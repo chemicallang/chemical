@@ -935,7 +935,8 @@ MIRBorrowCheckResult check_function_borrows(const MIRModule& module,
                     const MIROpcode dop =
                         function.instructions[def].opcode();
                     if (dop == MIROpcode::GlobalAddr ||
-                        dop == MIROpcode::FunctionAddr) {
+                        dop == MIROpcode::FunctionAddr ||
+                        dop == MIROpcode::ConstString) {
                         mask.set(MIR_ORIGIN_STATIC_BIT);
                     }
                 }
@@ -974,6 +975,19 @@ MIRBorrowCheckResult check_function_borrows(const MIRModule& module,
                 if (ops == nullptr || ops[0].kind() != MIROperandKind::Place ||
                     ops[0].id >= function.places.size()) {
                     break;
+                }
+                if (contains_future_handle_type(
+                        module, function.places[ops[0].id].type)) {
+                    if (const auto pl = place_loans.find(ops[0].id);
+                        pl != place_loans.end() && pl->second < loans.size()) {
+                        loans[pl->second].end = lin;
+                    }
+                    if (const auto pa = place_aliases.find(ops[0].id);
+                        pa != place_aliases.end()) {
+                        for (uint32_t alias : pa->second) {
+                            if (alias < loans.size()) loans[alias].end = lin;
+                        }
+                    }
                 }
                 LoanTarget t;
                 const PlaceId address_place = ops[0].id;
@@ -1216,6 +1230,9 @@ MIRBorrowCheckResult check_function_borrows(const MIRModule& module,
                     const auto pa = place_aliases.find(ops[0].id);
                     if (pa != place_aliases.end()) {
                         value_aliases[inst.result_or_place] = pa->second;
+                        for (uint32_t alias : pa->second) {
+                            if (alias < loans.size()) loans[alias].end = lin;
+                        }
                     }
                 }
                 // A reference stored in a struct field, either through a place
@@ -1350,6 +1367,26 @@ MIRBorrowCheckResult check_function_borrows(const MIRModule& module,
                     }
                     if (!loaded.empty()) {
                         value_origin_masks[inst.result_or_place] = loaded;
+                    }
+                }
+                break;
+            }
+            case MIROpcode::MoveOut: {
+                if (ops == nullptr || inst.operand_count < 1 ||
+                    ops[0].kind() != MIROperandKind::Place ||
+                    ops[0].id >= function.places.size() ||
+                    !contains_future_handle_type(
+                        module, function.places[ops[0].id].type)) {
+                    break;
+                }
+                if (const auto pl = place_loans.find(ops[0].id);
+                    pl != place_loans.end() && pl->second < loans.size()) {
+                    loans[pl->second].end = lin;
+                }
+                if (const auto pa = place_aliases.find(ops[0].id);
+                    pa != place_aliases.end()) {
+                    for (uint32_t alias : pa->second) {
+                        if (alias < loans.size()) loans[alias].end = lin;
                     }
                 }
                 break;
@@ -1976,6 +2013,15 @@ MIRBorrowCheckResult check_function_borrows(const MIRModule& module,
                     break;
                 }
                 const TypeId dest_type = function.places[ops[0].id].type;
+                {
+                    MIROriginMask init_origin;
+                    for (uint16_t i = 2; i < inst.operand_count; ++i) {
+                        init_origin.unite(origin_mask_for_operand(ops[i]));
+                    }
+                    if (!init_origin.empty()) {
+                        place_origin_masks[ops[0].id].unite(init_origin);
+                    }
+                }
                 if (!is_borrow_view_type(module, dest_type)) break;
                 uint32_t view_loan = MIR_INVALID_ID;
                 uint32_t view_source = MIR_INVALID_ID;
@@ -3208,6 +3254,18 @@ MIRBorrowCheckResult check_function_borrows(const MIRModule& module,
                     if (mapped_source != MIR_INVALID_ID) {
                         value_params[inst.result_or_place] = mapped_source;
                     }
+                } else if ((mapped_loan != MIR_INVALID_ID ||
+                            !ambiguous_loans.empty() || static_return) &&
+                           (returns_reference || returns_view ||
+                            returns_reference_aggregate || future_result)) {
+                    // The result loan was attached to the result place/value
+                    // above (direct reference, view, aggregate wrapper, or
+                    // future handle). Arguments do not escape merely because a
+                    // multi-reference inferred union keeps several caller
+                    // loans live through the result.
+                    for (uint16_t i = first; i < inst.operand_count; ++i) {
+                        use_value(ops[i], lin, false);
+                    }
                 } else if (known && (ref_args.size() <= 1 || pinned_multi)) {
                     // Known callee with no retained reference, or a multi-borrow
                     // HRTB call whose local referents are pinned until function
@@ -3221,6 +3279,207 @@ MIRBorrowCheckResult check_function_borrows(const MIRModule& module,
                     for (uint16_t i = first; i < inst.operand_count; ++i) {
                         use_value(ops[i], lin, true);
                     }
+                }
+                break;
+            }
+            case MIROpcode::DynamicCall: {
+                if (ops == nullptr || inst.operand_count < 3) break;
+                // Mark value operands used by the dynamic call so an argument
+                // loan stays live through the dispatch itself.
+                for (uint16_t i = 0; i < inst.operand_count; ++i) {
+                    if (ops[i].kind() == MIROperandKind::Value) {
+                        use_value(ops[i], lin, false);
+                    }
+                }
+                if (inst.result_or_place == MIR_INVALID_ID) break;
+                TypeId result_type = MIR_INVALID_ID;
+                if (inst.result_or_place < function.values.size()) {
+                    result_type = function.values[inst.result_or_place].type;
+                } else if (inst.result_or_place < function.places.size()) {
+                    result_type = function.places[inst.result_or_place].type;
+                }
+                if (result_type == MIR_INVALID_ID ||
+                    result_type >= module.types.types.size()) {
+                    break;
+                }
+                const bool returns_ref =
+                    module.types.types[result_type].kind ==
+                    MIRTypeKind::Reference;
+                const bool returns_view =
+                    is_borrow_view_type(module, result_type);
+                const bool returns_agg =
+                    !returns_ref && !returns_view &&
+                    is_aggregate_kind(module, result_type) &&
+                    contains_reference(module, result_type);
+                if (!returns_ref && !returns_view && !returns_agg) break;
+
+                std::vector<uint32_t> candidates;
+                std::vector<PlaceId> work_places;
+                std::unordered_set<PlaceId> seen_places;
+                auto push_place = [&](PlaceId p) {
+                    if (p < function.places.size() &&
+                        seen_places.insert(p).second) {
+                        work_places.push_back(p);
+                    }
+                };
+                auto add_candidate = [&](uint32_t loan) {
+                    if (loan >= loans.size()) return;
+                    if (std::find(candidates.begin(), candidates.end(), loan) ==
+                        candidates.end()) {
+                        candidates.push_back(loan);
+                    }
+                    if (loans[loan].target.known &&
+                        loans[loan].target.root < function.places.size()) {
+                        push_place(loans[loan].target.root);
+                    }
+                };
+                auto place_of_operand = [&](const MIROperand& op) -> PlaceId {
+                    if (op.kind() == MIROperandKind::Place) return op.id;
+                    if (op.kind() != MIROperandKind::Value) return MIR_INVALID_ID;
+                    const auto at = address_targets.find(op.id);
+                    if (at != address_targets.end() && at->second.known &&
+                        at->second.root < function.places.size()) {
+                        return at->second.root;
+                    }
+                    if (op.id < function.values.size()) {
+                        const uint32_t def = function.values[op.id].def_inst;
+                        if (def < function.instructions.size()) {
+                            const MIRInstruction& di =
+                                function.instructions[def];
+                            const MIROperand* dops = di.operand_count == 0
+                                                         ? nullptr
+                                                         : &function.operands[di.operand_offset];
+                            if (dops != nullptr && di.operand_count >= 1 &&
+                                di.opcode() == MIROpcode::Load &&
+                                dops[0].kind() == MIROperandKind::Place) {
+                                return dops[0].id;
+                            }
+                        }
+                    }
+                    return MIR_INVALID_ID;
+                };
+                auto seed_operand = [&](const MIROperand& op) {
+                    if (op.kind() == MIROperandKind::Value) {
+                        const auto vl = value_loans.find(op.id);
+                        if (vl != value_loans.end()) add_candidate(vl->second);
+                        const auto va = value_aliases.find(op.id);
+                        if (va != value_aliases.end()) {
+                            for (uint32_t alias : va->second) {
+                                add_candidate(alias);
+                            }
+                        }
+                    } else if (op.kind() == MIROperandKind::Place) {
+                        const auto pl = place_loans.find(op.id);
+                        if (pl != place_loans.end()) add_candidate(pl->second);
+                        const auto pa = place_aliases.find(op.id);
+                        if (pa != place_aliases.end()) {
+                            for (uint32_t alias : pa->second) {
+                                add_candidate(alias);
+                            }
+                        }
+                    }
+                    push_place(place_of_operand(op));
+                };
+
+                const PlaceId receiver_place = place_of_operand(ops[0]);
+                seed_operand(ops[0]);
+                for (uint16_t i = 3; i < inst.operand_count; ++i) {
+                    seed_operand(ops[i]);
+                }
+
+                // The dynamic receiver may itself be a local/parameter or may
+                // point at a struct carrying reference fields. A dynamic method
+                // returning a borrow can alias any of those reachable origins,
+                // so keep the receiver root and every reachable field loan live.
+                uint32_t receiver_loan = MIR_INVALID_ID;
+                if (receiver_place != MIR_INVALID_ID &&
+                    receiver_place < function.places.size()) {
+                    if (ops[0].kind() == MIROperandKind::Place) {
+                        const auto pl = place_loans.find(receiver_place);
+                        if (pl != place_loans.end()) receiver_loan = pl->second;
+                    } else if (ops[0].kind() == MIROperandKind::Value) {
+                        const auto vl = value_loans.find(ops[0].id);
+                        if (vl != value_loans.end()) receiver_loan = vl->second;
+                    }
+                    if (receiver_loan == MIR_INVALID_ID) {
+                        bool have_target = false;
+                        for (uint32_t c : candidates) {
+                            if (c < loans.size() && loans[c].target.known &&
+                                loans[c].target.root == receiver_place) {
+                                receiver_loan = c;
+                                have_target = true;
+                                break;
+                            }
+                        }
+                        if (!have_target) {
+                            Loan source;
+                            source.target.root = receiver_place;
+                            source.target.path =
+                                function.places[receiver_place].move_path_id;
+                            source.target.param_index =
+                                function.places[receiver_place].param_index;
+                            source.target.known = true;
+                            source.start = lin;
+                            source.end = lin;
+                            receiver_loan =
+                                static_cast<uint32_t>(loans.size());
+                            loans.push_back(std::move(source));
+                            candidates.push_back(receiver_loan);
+                        }
+                    }
+                }
+
+                while (!work_places.empty()) {
+                    const PlaceId root = work_places.back();
+                    work_places.pop_back();
+                    const auto pl = place_loans.find(root);
+                    if (pl != place_loans.end()) add_candidate(pl->second);
+                    const auto pa = place_aliases.find(root);
+                    if (pa != place_aliases.end()) {
+                        for (uint32_t alias : pa->second) {
+                            add_candidate(alias);
+                        }
+                    }
+                    for (const auto& fl : field_loans) {
+                        if (static_cast<PlaceId>(fl.first >> 32) != root) {
+                            continue;
+                        }
+                        add_candidate(fl.second);
+                    }
+                    for (const auto& fs : field_place_sources) {
+                        if (static_cast<PlaceId>(fs.first >> 32) != root) {
+                            continue;
+                        }
+                        push_place(fs.second);
+                    }
+                }
+
+                if (candidates.empty()) break;
+                uint32_t primary =
+                    receiver_loan != MIR_INVALID_ID ? receiver_loan
+                                                    : candidates.front();
+                if (std::find(candidates.begin(), candidates.end(), primary) ==
+                    candidates.end()) {
+                    candidates.insert(candidates.begin(), primary);
+                }
+                value_loans[inst.result_or_place] = primary;
+                if (candidates.size() > 1) {
+                    value_aliases[inst.result_or_place] = candidates;
+                } else {
+                    value_aliases.erase(inst.result_or_place);
+                }
+                if (loans[primary].target.param_index != MIR_INVALID_ID) {
+                    value_params[inst.result_or_place] =
+                        loans[primary].target.param_index;
+                }
+                MIROriginMask dynamic_origin;
+                dynamic_origin.unite(origin_mask_for_operand(ops[0]));
+                for (uint32_t c : candidates) {
+                    dynamic_origin.unite(origin_mask_for_loan(c));
+                }
+                if (!dynamic_origin.empty()) {
+                    value_origin_masks[inst.result_or_place].unite(
+                        dynamic_origin);
                 }
                 break;
             }
@@ -3611,11 +3870,43 @@ MIRBorrowCheckResult check_function_borrows(const MIRModule& module,
                     !defined_in_block[it->second]) {
                     block_use[b][it->second] = true;
                 }
+                const auto pal = place_aliases.find(ops[0].id);
+                if (pal != place_aliases.end()) {
+                    for (uint32_t alias : pal->second) {
+                        if (alias < nloans && !defined_in_block[alias]) {
+                            block_use[b][alias] = true;
+                        }
+                    }
+                }
                 if (inst.operand_count >= 2 && ops[1].kind() == MIROperandKind::Constant) {
                     const auto fit = field_loans.find(field_key(ops[0].id, ops[1].id));
                     if (fit != field_loans.end() && fit->second < nloans &&
                         !defined_in_block[fit->second]) {
                         block_use[b][fit->second] = true;
+                    }
+                }
+            }
+            // Moving or taking the address of a local/aggregate that carries a
+            // borrow (for example a FutureHandle passed to an executor) keeps
+            // its origin loans live through the use.
+            if (ops != nullptr && inst.operand_count >= 1 &&
+                ops[0].kind() == MIROperandKind::Place &&
+                ops[0].id < function.places.size() &&
+                contains_future_handle_type(
+                    module, function.places[ops[0].id].type) &&
+                (inst.opcode() == MIROpcode::AddressOf ||
+                 inst.opcode() == MIROpcode::MoveOut)) {
+                const auto it = place_loans.find(ops[0].id);
+                if (it != place_loans.end() && it->second < nloans &&
+                    !defined_in_block[it->second]) {
+                    block_use[b][it->second] = true;
+                }
+                const auto pal = place_aliases.find(ops[0].id);
+                if (pal != place_aliases.end()) {
+                    for (uint32_t alias : pal->second) {
+                        if (alias < nloans && !defined_in_block[alias]) {
+                            block_use[b][alias] = true;
+                        }
                     }
                 }
             }
@@ -3641,6 +3932,19 @@ MIRBorrowCheckResult check_function_borrows(const MIRModule& module,
                     if (fit != field_loans.end() && fit->second < nloans &&
                         !defined_in_block[fit->second]) {
                         block_use[b][fit->second] = true;
+                    }
+                    const auto pit = place_loans.find(root);
+                    if (pit != place_loans.end() && pit->second < nloans &&
+                        !defined_in_block[pit->second]) {
+                        block_use[b][pit->second] = true;
+                    }
+                    const auto pal = place_aliases.find(root);
+                    if (pal != place_aliases.end()) {
+                        for (uint32_t alias : pal->second) {
+                            if (alias < nloans && !defined_in_block[alias]) {
+                                block_use[b][alias] = true;
+                            }
+                        }
                     }
                 }
             }
@@ -3913,10 +4217,34 @@ MIRBorrowCheckResult check_function_borrows(const MIRModule& module,
                 if (it != place_loans.end() && it->second < nloans) {
                     live[it->second] = true;
                 }
+                const auto pal = place_aliases.find(ops[0].id);
+                if (pal != place_aliases.end()) {
+                    for (uint32_t alias : pal->second) {
+                        if (alias < nloans) live[alias] = true;
+                    }
+                }
                 if (inst.operand_count >= 2 && ops[1].kind() == MIROperandKind::Constant) {
                     const auto fit = field_loans.find(field_key(ops[0].id, ops[1].id));
                     if (fit != field_loans.end() && fit->second < nloans) {
                         live[fit->second] = true;
+                    }
+                }
+            }
+            if (ops != nullptr && inst.operand_count >= 1 &&
+                ops[0].kind() == MIROperandKind::Place &&
+                ops[0].id < function.places.size() &&
+                contains_future_handle_type(
+                    module, function.places[ops[0].id].type) &&
+                (inst.opcode() == MIROpcode::AddressOf ||
+                 inst.opcode() == MIROpcode::MoveOut)) {
+                const auto it = place_loans.find(ops[0].id);
+                if (it != place_loans.end() && it->second < nloans) {
+                    live[it->second] = true;
+                }
+                const auto pal = place_aliases.find(ops[0].id);
+                if (pal != place_aliases.end()) {
+                    for (uint32_t alias : pal->second) {
+                        if (alias < nloans) live[alias] = true;
                     }
                 }
             }
@@ -3938,6 +4266,16 @@ MIRBorrowCheckResult check_function_borrows(const MIRModule& module,
                     const auto fit = field_loans.find(field_key(root, ops[1].id));
                     if (fit != field_loans.end() && fit->second < nloans) {
                         live[fit->second] = true;
+                    }
+                    const auto pit = place_loans.find(root);
+                    if (pit != place_loans.end() && pit->second < nloans) {
+                        live[pit->second] = true;
+                    }
+                    const auto pal = place_aliases.find(root);
+                    if (pal != place_aliases.end()) {
+                        for (uint32_t alias : pal->second) {
+                            if (alias < nloans) live[alias] = true;
+                        }
                     }
                 }
             }

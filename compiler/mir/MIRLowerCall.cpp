@@ -11099,9 +11099,104 @@ uint32_t MIRLowerer::intern_region_signature(FunctionDeclaration* decl) {
             origin_config.param_carries_borrow.push_back(carries ? 1 : 0);
         }
         const FunctionOriginMetadata& origin = decl->return_origin;
-        if (origin.kind == ReturnOriginKind::InferredUnion) {
+        BaseType* return_type = decl->returnType
+                                    ? const_cast<BaseType*>(decl->returnType.getType())
+                                    : nullptr;
+        const bool metadata_inferred =
+            origin.kind == ReturnOriginKind::InferredUnion;
+        bool fallback_inferred = false;
+        if (origin.kind == ReturnOriginKind::ExistingLifetime &&
+            !origin.from_annotation) {
+            bool explicit_lifetime_syntax =
+                origin.uses_explicit_lifetime_syntax;
+            if (!explicit_lifetime_syntax) {
+                if (!decl->return_lifetime.empty()) {
+                    explicit_lifetime_syntax = true;
+                }
+                if (!explicit_lifetime_syntax &&
+                    decl->generic_parent != nullptr &&
+                    !decl->generic_parent->lifetime_params.empty()) {
+                    explicit_lifetime_syntax = true;
+                }
+                if (!explicit_lifetime_syntax && return_type != nullptr &&
+                    origin_type_has_written_lifetime(return_type)) {
+                    explicit_lifetime_syntax = true;
+                }
+                if (!explicit_lifetime_syntax) {
+                    for (FunctionParam* param : decl->params) {
+                        BaseType* pt = param
+                                           ? const_cast<BaseType*>(param->type.getType())
+                                           : nullptr;
+                        if (pt != nullptr &&
+                            origin_type_has_written_lifetime(pt)) {
+                            explicit_lifetime_syntax = true;
+                            break;
+                        }
+                    }
+                }
+            }
+            // Generic instantiations are shallow copies made before TypeVerify
+            // classifies the master's inferred return origin. Derive the same
+            // conservative default union here when the copied metadata is
+            // still the unresolved placeholder and no explicit lifetime syntax
+            // exists.
+            fallback_inferred =
+                !explicit_lifetime_syntax && return_type != nullptr &&
+                origin_type_carries_borrow(return_type);
+        }
+        if (metadata_inferred || fallback_inferred) {
             origin_config.contract = MIROriginContract::InferredUnion;
-            origin_config.source_param_indices = origin.source_param_indices;
+            if (metadata_inferred) {
+                origin_config.source_param_indices =
+                    origin.source_param_indices;
+            } else {
+                for (uint32_t i = 0;
+                     i < origin_config.param_carries_borrow.size(); ++i) {
+                    if (origin_config.param_carries_borrow[i] != 0) {
+                        origin_config.source_param_indices.push_back(i);
+                    }
+                }
+                // Methods returning an aggregate wrapper with `&self` use the
+                // receiver origin (legacy method elision rule); direct
+                // reference returns keep the full inferred union.
+                uint32_t self_ref_index = MIR_INVALID_ID;
+                for (uint32_t i = 0; i < decl->params.size(); ++i) {
+                    FunctionParam* param = decl->params[i];
+                    if (param == nullptr ||
+                        (param->name_view() != "self" &&
+                         param->name_view() != "this")) {
+                        continue;
+                    }
+                    BaseType* pt = param->type
+                                       ? const_cast<BaseType*>(param->type.getType())
+                                       : nullptr;
+                    BaseType* ptc = pt ? pt->canonical() : nullptr;
+                    if ((pt != nullptr &&
+                         pt->kind() == BaseTypeKind::Reference) ||
+                        (ptc != nullptr &&
+                         ptc->kind() == BaseTypeKind::Reference)) {
+                        self_ref_index = i;
+                        break;
+                    }
+                }
+                if (self_ref_index != MIR_INVALID_ID &&
+                    return_type != nullptr) {
+                    BaseType* rtc = return_type->canonical();
+                    const bool direct_ref =
+                        return_type->kind() == BaseTypeKind::Reference ||
+                        (rtc != nullptr &&
+                         rtc->kind() == BaseTypeKind::Reference);
+                    if (!direct_ref) {
+                        origin_config.source_param_indices.clear();
+                        if (self_ref_index <
+                            origin_config.param_carries_borrow.size() &&
+                            origin_config.param_carries_borrow[self_ref_index] != 0) {
+                            origin_config.source_param_indices.push_back(
+                                self_ref_index);
+                        }
+                    }
+                }
+            }
             // Default inferred union never gains the static origin (A1.2).
             origin_config.includes_static = false;
         } else if (origin.kind == ReturnOriginKind::ExplicitFrom) {

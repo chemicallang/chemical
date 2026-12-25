@@ -1,0 +1,44 @@
+schema = "bench-suite.v1"
+suite = "micro"
+workload = "origin-inference"
+tier = "exploratory"
+claim_kind = "compile-latency"
+title = "A1.5 explicit-lifetime vs inferred-origin compile latency micro (TCC)"
+runs = 6
+warmup = 2
+order = "ABBA"
+max_load_1m = 0.5
+explicit_threads = false
+
+[scope]
+process_included = true
+single_threaded = true
+allocator = "glibc"
+linker = "system"
+fma = "off"
+notes = "Equivalent generated Chemical sources (5000 functions returning references/views plus callers): explicit lifetime binders/where syntax vs inferred origins with three @from cases; ASCII byte sizes padded to match. Measures --check and full compile latency with release TCC, fresh --build-dir, --no-cache. Exploratory; host load recorded honestly."
+
+[parity]
+mode = "exit_and_stdout_sha256"
+expected_sha256 = ""
+scrub_env = []
+
+[chemical]
+language = "chemical"
+source_dir = "chemical-inferred"
+entry = "chemical-inferred/chemical.mod"
+source_files = ["chemical-explicit/chemical.mod", "chemical-explicit/src/main.ch",
+                "chemical-inferred/chemical.mod", "chemical-inferred/src/main.ch"]
+compiler = "TCCCompiler"
+mode = "debug_quick"
+flags = ["--no-cache", "--check"]
+overflow_policy = "legacy-release-wrap (debug_quick default; workload uses only reference reads and additions of small constants)"
+
+[rival]
+name = "explicit-lifetime"
+language = "chemical"
+source_dir = "chemical-explicit"
+entry = "chemical-explicit/chemical.mod"
+compiler = "TCCCompiler"
+flags = ["--no-cache", "--check"]
+tier = "exploratory"

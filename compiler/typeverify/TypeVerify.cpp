@@ -5204,25 +5204,54 @@ void apply_signature_lifetime_elision(FunctionDeclaration* decl, ASTDiagnoser& d
     const bool explicit_lifetime_syntax =
         has_explicit_binders || has_written_lifetimes;
 
+    bool has_self_ref = false;
+    uint32_t self_ref_index = 0xFFFFFFFFu;
+    for (size_t pi = 0; pi < decl->params.size(); ++pi) {
+        auto* param = decl->params[pi];
+        if (param && (param->name_view() == "self" ||
+                      param->name_view() == "this")) {
+            BaseType* pt = param->type
+                               ? const_cast<BaseType*>(param->type.getType())
+                               : nullptr;
+            BaseType* ptc = pt ? pt->canonical() : nullptr;
+            if ((pt != nullptr && pt->kind() == BaseTypeKind::Reference) ||
+                (ptc != nullptr && ptc->kind() == BaseTypeKind::Reference)) {
+                has_self_ref = true;
+                self_ref_index = static_cast<uint32_t>(pi);
+                break;
+            }
+        }
+    }
     // Additive origin inference: functions with no lifetime binders and no
     // explicit lifetime syntax get the conservative union of every
     // reference/borrow-carrying parameter as their return origin. Legacy
     // explicit-lifetime declarations keep their existing region semantics.
+    // Methods returning an aggregate wrapper (`Option<&T>`, a ref-holding
+    // struct/array) use the receiver's origin when `&self` is present, matching
+    // the legacy method elision rule; direct reference returns keep the union.
     if (!decl->return_origin.from_annotation &&
         decl->return_origin.kind == ReturnOriginKind::ExistingLifetime &&
         !explicit_lifetime_syntax && return_carries_borrow) {
         decl->return_origin.kind = ReturnOriginKind::InferredUnion;
         decl->return_origin.source_param_indices = borrow_param_indices;
+        if (has_self_ref) {
+            BaseType* rtc = return_type ? return_type->canonical() : nullptr;
+            const bool direct_ref =
+                (return_type != nullptr &&
+                 return_type->kind() == BaseTypeKind::Reference) ||
+                (rtc != nullptr && rtc->kind() == BaseTypeKind::Reference);
+            if (!direct_ref) {
+                decl->return_origin.source_param_indices.clear();
+                if (std::find(borrow_param_indices.begin(),
+                              borrow_param_indices.end(),
+                              self_ref_index) != borrow_param_indices.end()) {
+                    decl->return_origin.source_param_indices.push_back(
+                        self_ref_index);
+                }
+            }
+        }
         decl->return_origin.includes_static = false;
         decl->return_origin.resolved = true;
-    }
-
-    bool has_self_ref = false;
-    for (auto* param : decl->params) {
-        if (param && param->name_view() == "self") {
-            auto* ref = param->type ? const_cast<BaseType*>(param->type.getType())->as_reference_type() : nullptr;
-            if (ref) { has_self_ref = true; break; }
-        }
     }
 
     chem::string_view explicit_input;

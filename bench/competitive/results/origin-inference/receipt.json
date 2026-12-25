@@ -1,0 +1,174 @@
+{
+  "schema": "chemical-origin-inference-micro.v1",
+  "suite": "micro",
+  "workload": "origin-inference",
+  "tier": "exploratory",
+  "claim": false,
+  "note": "Exploratory A1.5 origin-inference compile-latency receipt; no perf claim unless load/conditions are claim-grade.",
+  "compiler": {
+    "path": "/home/wakaztahir/work/Chemical/chemical/cmake-build-release/TCCCompiler",
+    "sha256": "653fc098d0734089bdfa9d247ef7626beb3b3b69b8111b9f023fd154272ffbb0",
+    "check_flags": [
+      "--check",
+      "--no-cache"
+    ],
+    "compile_flags": [
+      "--no-cache"
+    ]
+  },
+  "source": {
+    "explicit": "bench/competitive/suites/micro/origin-inference/chemical-explicit/src/main.ch",
+    "inferred": "bench/competitive/suites/micro/origin-inference/chemical-inferred/src/main.ch",
+    "explicit_bytes": 733736,
+    "inferred_bytes": 733733,
+    "explicit_sha256": "e0fb355274b507cf721fa013769d3946f5fe9792f38997ed8a54e49e8825eb0b",
+    "inferred_sha256": "b2759823753752f4691c3cd2d0c8b46596a0c07cc581a52533768d8e0fec7314",
+    "generator": "bench/competitive/suites/micro/origin-inference/generate.py",
+    "functions": 5000
+  },
+  "environment": {
+    "cpu": "AMD Ryzen 5 7430U with Radeon Graphics",
+    "vcpus": 12,
+    "os": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
+    "load_1m_start": 1.51,
+    "load_1m_max": 3.51,
+    "load_ok": false,
+    "cpu_pin": 0,
+    "pinned": true,
+    "taskset": "/usr/bin/taskset"
+  },
+  "parity": {
+    "explicit_rc": 0,
+    "inferred_rc": 0,
+    "explicit_stdout_sha256": "993ca8b5f3cd7508aa604bcb59023f9d3b4287353d5f9ecd3946c7cb967b0aee",
+    "inferred_stdout_sha256": "993ca8b5f3cd7508aa604bcb59023f9d3b4287353d5f9ecd3946c7cb967b0aee",
+    "stdout": "checksum 13000",
+    "stdout_bytes": 15,
+    "ok": true
+  },
+  "config": {
+    "order": "ABBA",
+    "runs_per_arm": 6,
+    "warmup_per_arm": 2,
+    "executed_order": [
+      "inferred",
+      "explicit",
+      "explicit",
+      "inferred",
+      "inferred",
+      "explicit",
+      "explicit",
+      "inferred",
+      "inferred",
+      "explicit",
+      "explicit",
+      "inferred"
+    ],
+    "build_isolation": "fresh --build-dir per run; --no-cache"
+  },
+  "measurements": {
+    "check": {
+      "explicit": {
+        "samples_ms": [
+          939.8105609870981,
+          919.8415050050244,
+          962.3150060069747,
+          940.7680710137356,
+          942.7933469996788,
+          918.4566139883827
+        ],
+        "median_ms": 940.2893160004169,
+        "mad_ms": 11.475920997327194,
+        "min_ms": 918.4566139883827,
+        "max_ms": 962.3150060069747
+      },
+      "inferred": {
+        "samples_ms": [
+          1141.7007310083136,
+          1194.3920160119887,
+          1200.7464760099538,
+          1152.3452530091163,
+          1152.911731012864,
+          1154.3699280009605
+        ],
+        "median_ms": 1153.6408295069123,
+        "mad_ms": 6.617837498197332,
+        "min_ms": 1141.7007310083136,
+        "max_ms": 1200.7464760099538
+      },
+      "ratio_inferred_over_explicit": 1.2268998593050064,
+      "delta_percent": 22.689985930500644,
+      "target_reduction_percent": 15.0,
+      "target_ratio_max": 0.85,
+      "target_met": false
+    },
+    "compile": {
+      "explicit": {
+        "samples_ms": [
+          1103.10468901298,
+          1103.5592400003225,
+          1121.8746980011929,
+          1117.8220139991026,
+          1122.8143959888257,
+          1128.2008469861466
+        ],
+        "median_ms": 1119.8483560001478,
+        "mad_ms": 5.659265487338416,
+        "min_ms": 1103.10468901298,
+        "max_ms": 1128.2008469861466
+      },
+      "inferred": {
+        "samples_ms": [
+          1360.5095149832778,
+          1342.0130919839721,
+          1385.4437519912608,
+          1368.9595909963828,
+          1373.177419998683,
+          1397.1587560081389
+        ],
+        "median_ms": 1371.068505497533,
+        "mad_ms": 12.467118503991514,
+        "min_ms": 1342.0130919839721,
+        "max_ms": 1397.1587560081389
+      },
+      "ratio_inferred_over_explicit": 1.2243340789414454,
+      "delta_percent": 22.43340789414454,
+      "target_reduction_percent": 15.0,
+      "target_ratio_max": 0.85,
+      "target_met": false
+    }
+  },
+  "sizes": {
+    "binary_bytes_first_compile": {
+      "explicit": 5707688,
+      "inferred": 5527544
+    },
+    "stripped_bytes": {
+      "explicit": 5073392,
+      "inferred": 4983248
+    },
+    "timed_compile_binary_bytes": {
+      "explicit": [
+        5707688,
+        5707688,
+        5707688,
+        5707688,
+        5707688,
+        5707688
+      ],
+      "inferred": [
+        5527544,
+        5527544,
+        5527544,
+        5527544,
+        5527544,
+        5527544
+      ]
+    }
+  },
+  "compile_peak_rss_kb": {
+    "explicit": 90640,
+    "inferred": 84280
+  },
+  "generated_at": "2026-12-25T20:25:50Z"
+}

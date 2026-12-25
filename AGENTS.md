@@ -157,10 +157,22 @@ changing, or removing anything. They implement the
    condition is unmet, the legacy feature stays accepted in Release B and
    removal slips; nothing is deleted on a hope. Migration, probes, apps,
    benchmarks, and migration tooling all happen **before** Release B while the
-   old feature is still present.
+   old feature is still present. The executable fail-closed check is
+   `cd chemical && ./scripts/deletion-gate.sh --feature <lifetimes|call-modes|linear-std|closures|caps|std-api-removal> --root .. --chemical . --dry-run`
+   (add `--json` / `--report <path>` as needed; exit 0 only when every check is
+   `READY`, exit nonzero otherwise). There is **no bypass**: no
+   `--owner-decision` flag or environment variable overrides the owner ledger;
+   pending/rejected/deferred/missing rows, any legacy use outside the enumerated
+   `lang/tests/negative` / `lang/tests/migration` fixtures, or missing/stale/
+   placeholder evidence fails closed. Usage audit alone:
+   `python3 scripts/feature-usage-audit.py --feature lifetimes --json`
+   (self-tests: `--self-test` and
+   `python3 -m unittest discover -s scripts/tests -p 'test_deletion_gate.py' -v`).
 5. **References:** policy/scope
    [`docs/memory-safety-execution-plan.md`](../docs/memory-safety-execution-plan.md)
    (§2 scope/deletion gate, §3 benchmark proof, §6 release checklists),
+   [`docs/memory-safety-deletion-gate.md`](../docs/memory-safety-deletion-gate.md),
+   [`docs/evidence/deletion-gate/README.md`](../docs/evidence/deletion-gate/README.md),
    [`bench/competitive/README.md`](bench/competitive/README.md),
    [`bench/competitive/METHODOLOGY.md`](bench/competitive/METHODOLOGY.md), and
    [`docs/memory-safety-owner-decisions.md`](../docs/memory-safety-owner-decisions.md).

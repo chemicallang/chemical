@@ -59,7 +59,9 @@ same-host receipt; never delete/weaken losses, benchmarks, tests, or targets.
 - [ ] Mechanical zero-usage audit passes (e.g. `--deny-legacy-lifetimes` / `--deny-legacy-modes` / `scripts/feature-usage-audit.py`) outside enumerated negative/migration fixtures
 - [ ] Migration tool + golden corpus (`lang/tests/migration/**`) + parity/benchmark receipts are green
 - [ ] Explicit owner approval recorded in `docs/memory-safety-owner-decisions.md` (ID/date/scope/rollback)
-- Evidence links:
+- [ ] Ran `cd chemical && ./scripts/deletion-gate.sh --feature <feature> --root .. --chemical . --dry-run` (or `--json --report <path>`) and it exited **0** with `verdict: READY`; report attached (see `docs/memory-safety-deletion-gate.md`):
+- **No bypass:** there is no `--owner-decision` flag or environment-variable override; passing tests, silence, pending/rejected/deferred/blank ledger rows, any legacy use outside the enumerated `lang/tests/negative` / `lang/tests/migration` fixtures, or missing/stale/placeholder evidence all fail closed (`NOT READY`, nonzero exit).
+- Evidence links / gate report path:
 
 ## Final checklist
 

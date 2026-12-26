@@ -1,0 +1,472 @@
+{
+  "schema": "chemical-compact-micro.v1",
+  "suite": "micro",
+  "workload": {
+    "vec_elements": 200000,
+    "vec_read_passes": 10,
+    "vec_write_passes": 10,
+    "clear_cycles": 2000,
+    "clear_elements_per_cycle": 64,
+    "string_records": 50000,
+    "string_bytes_per_record": 24,
+    "string_read_passes": 3,
+    "utf8_probe": "h\u00e9llo \u6c34 \ud83d\ude00",
+    "operations": {
+      "vec_grow": "push from empty",
+      "vec_read": "indexed at() read",
+      "vec_write": "indexed set() write",
+      "vec_clear": "push+clear element",
+      "str_append": "24-byte record append",
+      "str_read": "indexed at() byte read",
+      "str_clear": "64-byte append+clear cycle"
+    }
+  },
+  "tier": "exploratory",
+  "claim": false,
+  "status": "ok",
+  "note": "Exploratory A1.8 CompactVec/VarString receipt; no perf claim. Internal phase timings via std::chrono::Instant; load/pin recorded honestly. VarString validates UTF-8 on every append while std::string does not, so append is expected to be slower; compact header/read results are directional only.",
+  "generated_at": "2026-12-26T06:24:01Z",
+  "commit": {
+    "head": "febb37f0ff68f88fb9e8bafa540886ece2026adf",
+    "head_dirty": true
+  },
+  "compiler": {
+    "path": "/home/wakaztahir/work/Chemical/chemical/cmake-build-release/TCCCompiler",
+    "sha256": "653fc098d0734089bdfa9d247ef7626beb3b3b69b8111b9f023fd154272ffbb0",
+    "flags": [
+      "--mode",
+      "release_fast",
+      "--no-cache"
+    ],
+    "compile_ms": 224.52664399997957
+  },
+  "source": {
+    "mod": "bench/competitive/suites/micro/compact/chemical/chemical.mod",
+    "main": "bench/competitive/suites/micro/compact/chemical/src/main.ch",
+    "main_sha256": "56e3f446e66c5793835882976b3140dac4dd0fd5059a2658bc53c72cd3543582",
+    "main_unsafe_token_count": 0,
+    "safe_tier_no_unsafe": true,
+    "main_stats": {
+      "path": "bench/competitive/suites/micro/compact/chemical/src/main.ch",
+      "bytes": 9783,
+      "lines": 281,
+      "sha256": "56e3f446e66c5793835882976b3140dac4dd0fd5059a2658bc53c72cd3543582",
+      "whitespace_tokens": 1091,
+      "unsafe_token_count": 0,
+      "unsafe_block_or_call_count": 0,
+      "public_unsafe_func_count": 0
+    },
+    "compact_std_source": {
+      "path": "lang/libs/std/src/compact.ch",
+      "bytes": 31523,
+      "lines": 978,
+      "sha256": "5b818e06a4fc69b9a645cb28dae7541479b8f7c4a1fd95fa00a834299bcbe72a",
+      "whitespace_tokens": 3622,
+      "unsafe_token_count": 77,
+      "unsafe_block_or_call_count": 69,
+      "public_unsafe_func_count": 0
+    }
+  },
+  "environment": {
+    "cpu": "AMD Ryzen 5 7430U with Radeon Graphics",
+    "vcpus": 12,
+    "os": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
+    "load_1m_start": 3.93,
+    "load_1m_max": 3.93,
+    "load_ok": false,
+    "cpu_pin": 0,
+    "pinned": true
+  },
+  "layout": {
+    "order": [
+      "CompactVec<u64>",
+      "vector<u64>",
+      "VarString",
+      "std::string"
+    ],
+    "bytes": [
+      16,
+      24,
+      16,
+      32
+    ],
+    "expected_bytes": [
+      16,
+      24,
+      16,
+      32
+    ],
+    "ok": true
+  },
+  "check": {
+    "checksums": {
+      "cv_grow": 59999900000,
+      "sv_grow": 59999900000,
+      "cv_read": 199999000000,
+      "sv_read": 199999000000,
+      "cv_write": 20001700000,
+      "sv_write": 20001700000,
+      "cv_clear": 4032000,
+      "sv_clear": 4032000,
+      "cs_len": 1200000,
+      "ss_len": 1200000,
+      "cs_sum": 212175000,
+      "ss_sum": 212175000,
+      "cs_clear": 128000,
+      "ss_clear": 128000,
+      "utf8_cv_len": 15,
+      "utf8_ss_len": 15,
+      "utf8_cv_sum": 2124,
+      "utf8_ss_sum": 2124
+    },
+    "expected": {
+      "cv_grow": 59999900000,
+      "sv_grow": 59999900000,
+      "cv_read": 199999000000,
+      "sv_read": 199999000000,
+      "cv_write": 20001700000,
+      "sv_write": 20001700000,
+      "cv_clear": 4032000,
+      "sv_clear": 4032000,
+      "cs_len": 1200000,
+      "ss_len": 1200000,
+      "cs_sum": 212175000,
+      "ss_sum": 212175000,
+      "cs_clear": 128000,
+      "ss_clear": 128000,
+      "utf8_cv_len": 15,
+      "utf8_ss_len": 15,
+      "utf8_cv_sum": 2124,
+      "utf8_ss_sum": 2124
+    },
+    "ok": true
+  },
+  "measurements": {
+    "runs": 6,
+    "warmup": 2,
+    "timing_ns_samples": {
+      "cv_grow_ns": [
+        3016209,
+        2956869,
+        2955175,
+        3103029,
+        3011850,
+        3049871
+      ],
+      "sv_grow_ns": [
+        2692310,
+        2775023,
+        3592715,
+        2615397,
+        2678174,
+        2672834
+      ],
+      "cv_read_ns": [
+        11882248,
+        11770461,
+        13075675,
+        12549942,
+        12316290,
+        11827897
+      ],
+      "sv_read_ns": [
+        12044267,
+        12006097,
+        12098798,
+        12181120,
+        12573906,
+        12414672
+      ],
+      "cv_write_ns": [
+        12137019,
+        12009523,
+        12056781,
+        12734784,
+        12287588,
+        12304999
+      ],
+      "sv_write_ns": [
+        12344783,
+        12176822,
+        12120839,
+        17083598,
+        12450028,
+        12317933
+      ],
+      "cv_clear_ns": [
+        1444031,
+        1434173,
+        1437549,
+        1941641,
+        1457987,
+        1451054
+      ],
+      "sv_clear_ns": [
+        1312077,
+        1326153,
+        1318368,
+        1979140,
+        1333626,
+        1342252
+      ],
+      "cs_append_ns": [
+        10867531,
+        10617107,
+        10647694,
+        11171402,
+        10117693,
+        10240991
+      ],
+      "ss_append_ns": [
+        6783377,
+        6712165,
+        6683692,
+        6815155,
+        6854458,
+        6910231
+      ],
+      "cs_read_ns": [
+        23463739,
+        20088957,
+        19986988,
+        20308563,
+        20080231,
+        20150791
+      ],
+      "ss_read_ns": [
+        30968489,
+        35347679,
+        30021828,
+        30401761,
+        28289754,
+        28314461
+      ],
+      "cs_clear_ns": [
+        570265,
+        534819,
+        619446,
+        570345,
+        487141,
+        475179
+      ],
+      "ss_clear_ns": [
+        108801,
+        110334,
+        140650,
+        111166,
+        110154,
+        112198
+      ]
+    },
+    "timing_ns_median": {
+      "cv_grow_ns": 3014029.5,
+      "sv_grow_ns": 2685242.0,
+      "cv_read_ns": 12099269.0,
+      "sv_read_ns": 12139959.0,
+      "cv_write_ns": 12212303.5,
+      "sv_write_ns": 12331358.0,
+      "cv_clear_ns": 1447542.5,
+      "sv_clear_ns": 1329889.5,
+      "cs_append_ns": 10632400.5,
+      "ss_append_ns": 6799266.0,
+      "cs_read_ns": 20119874.0,
+      "ss_read_ns": 30211794.5,
+      "cs_clear_ns": 552542.0,
+      "ss_clear_ns": 110750.0
+    },
+    "comparisons": {
+      "vec_grow": {
+        "compact_key": "cv_grow_ns",
+        "std_key": "sv_grow_ns",
+        "operations": 200000,
+        "unit": "push from empty",
+        "compact_median_ns": 3014029.5,
+        "std_median_ns": 2685242.0,
+        "compact_ns_per_op": 15.0701475,
+        "std_ns_per_op": 13.42621,
+        "compact_over_std": 1.1224424092875056,
+        "direction": "compact_slower"
+      },
+      "vec_read": {
+        "compact_key": "cv_read_ns",
+        "std_key": "sv_read_ns",
+        "operations": 2000000,
+        "unit": "indexed at() read",
+        "compact_median_ns": 12099269.0,
+        "std_median_ns": 12139959.0,
+        "compact_ns_per_op": 6.0496345,
+        "std_ns_per_op": 6.0699795,
+        "compact_over_std": 0.9966482588615003,
+        "direction": "compact_faster"
+      },
+      "vec_write": {
+        "compact_key": "cv_write_ns",
+        "std_key": "sv_write_ns",
+        "operations": 2000000,
+        "unit": "indexed set() write",
+        "compact_median_ns": 12212303.5,
+        "std_median_ns": 12331358.0,
+        "compact_ns_per_op": 6.10615175,
+        "std_ns_per_op": 6.165679,
+        "compact_over_std": 0.9903453861285999,
+        "direction": "compact_faster"
+      },
+      "vec_clear": {
+        "compact_key": "cv_clear_ns",
+        "std_key": "sv_clear_ns",
+        "operations": 128000,
+        "unit": "push+clear element",
+        "compact_median_ns": 1447542.5,
+        "std_median_ns": 1329889.5,
+        "compact_ns_per_op": 11.30892578125,
+        "std_ns_per_op": 10.38976171875,
+        "compact_over_std": 1.0884682524375144,
+        "direction": "compact_slower"
+      },
+      "str_append": {
+        "compact_key": "cs_append_ns",
+        "std_key": "ss_append_ns",
+        "operations": 50000,
+        "unit": "24-byte record append",
+        "compact_median_ns": 10632400.5,
+        "std_median_ns": 6799266.0,
+        "compact_ns_per_op": 212.64801,
+        "std_ns_per_op": 135.98532,
+        "compact_over_std": 1.5637571026048989,
+        "direction": "compact_slower"
+      },
+      "str_read": {
+        "compact_key": "cs_read_ns",
+        "std_key": "ss_read_ns",
+        "operations": 3600000,
+        "unit": "indexed at() byte read",
+        "compact_median_ns": 20119874.0,
+        "std_median_ns": 30211794.5,
+        "compact_ns_per_op": 5.588853888888889,
+        "std_ns_per_op": 8.392165138888888,
+        "compact_over_std": 0.6659609047718102,
+        "direction": "compact_faster"
+      },
+      "str_clear": {
+        "compact_key": "cs_clear_ns",
+        "std_key": "ss_clear_ns",
+        "operations": 2000,
+        "unit": "64-byte append+clear cycle",
+        "compact_median_ns": 552542.0,
+        "std_median_ns": 110750.0,
+        "compact_ns_per_op": 276.271,
+        "std_ns_per_op": 55.375,
+        "compact_over_std": 4.989092550790068,
+        "direction": "compact_slower"
+      }
+    },
+    "directional_wins": [
+      "vec_read",
+      "vec_write",
+      "str_read"
+    ],
+    "directional_losses": [
+      "vec_grow",
+      "vec_clear",
+      "str_append",
+      "str_clear"
+    ],
+    "wall_ms_samples": [
+      144.00883899998007,
+      144.28767499975947,
+      141.29286499974114,
+      149.46468900006948,
+      138.81514300010167,
+      138.46599699991202
+    ],
+    "wall_ms_median": 142.6508519998606,
+    "peak_rss_kb": 10388,
+    "binary_bytes": 364140,
+    "stripped_binary_bytes": 365784
+  },
+  "runtime_audit": {
+    "strict": {
+      "rc": 1,
+      "result": {
+        "allow_pthread": false,
+        "audited_allowed_libs": [
+          "^libc\\.so(\\.[0-9]+)*$",
+          "^libm\\.so(\\.[0-9]+)*$",
+          "^ld-linux.*\\.so(\\.[0-9]+)*$",
+          "^linux-vdso\\.so(\\.[0-9]+)*$"
+        ],
+        "audited_forbidden_patterns": [
+          "gc",
+          "scheduler",
+          "bendrt",
+          "refcount",
+          "unwind",
+          "runtime_vm"
+        ],
+        "binary_bytes": 364140,
+        "binary_sha256": "577219faab7f52e168bcd43c1409a5207da7c86b4b22246b418ec2936a7a85c1",
+        "forbidden_count": 0,
+        "forbidden_runtime_symbols": [],
+        "forbidden_strings": [],
+        "linked_libs": [
+          "ld-linux-x86-64.so.2",
+          "libc.so.6",
+          "linux-vdso.so.1"
+        ],
+        "ok": false,
+        "pthread_symbols": [
+          "pthread_create",
+          "pthread_join"
+        ],
+        "reasons": [
+          "pthread symbols without explicit allow_pthread/threading flag: pthread_create, pthread_join"
+        ],
+        "symbols_checked": 56,
+        "unexpected_libs": []
+      }
+    },
+    "allow_pthread": {
+      "rc": 0,
+      "result": {
+        "allow_pthread": true,
+        "audited_allowed_libs": [
+          "^libc\\.so(\\.[0-9]+)*$",
+          "^libm\\.so(\\.[0-9]+)*$",
+          "^ld-linux.*\\.so(\\.[0-9]+)*$",
+          "^linux-vdso\\.so(\\.[0-9]+)*$",
+          "^libpthread\\.so(\\.[0-9]+)*$"
+        ],
+        "audited_forbidden_patterns": [
+          "gc",
+          "scheduler",
+          "bendrt",
+          "refcount",
+          "unwind",
+          "runtime_vm"
+        ],
+        "binary_bytes": 364140,
+        "binary_sha256": "577219faab7f52e168bcd43c1409a5207da7c86b4b22246b418ec2936a7a85c1",
+        "forbidden_count": 0,
+        "forbidden_runtime_symbols": [],
+        "forbidden_strings": [],
+        "linked_libs": [
+          "ld-linux-x86-64.so.2",
+          "libc.so.6",
+          "linux-vdso.so.1"
+        ],
+        "ok": true,
+        "pthread_symbols": [
+          "pthread_create",
+          "pthread_join"
+        ],
+        "reasons": [],
+        "symbols_checked": 56,
+        "unexpected_libs": []
+      }
+    }
+  },
+  "artifacts": {
+    "receipt": "bench/competitive/results/compact-micro/receipt.json",
+    "summary": "bench/competitive/results/compact-micro/summary.md"
+  }
+}

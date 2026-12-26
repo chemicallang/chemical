@@ -1,0 +1,38 @@
+schema = "bench-suite.v1"
+suite = "micro"
+workload = "compact"
+tier = "exploratory"
+claim_kind = "perf"
+title = "A1.8 CompactVec/VarString read-write-clear micro (TCC release)"
+runs = 6
+warmup = 2
+order = "ABBA"
+max_load_1m = 0.5
+explicit_threads = false
+
+[scope]
+process_included = true
+single_threaded = true
+allocator = "glibc"
+linker = "system"
+fma = "off"
+notes = "Exploratory receipt only; no claim. Safe-tier Chemical benchmark source (0 unsafe tokens) comparing std::CompactVec<u64> vs std::vector<u64> and std::VarString vs std::string on grow/read/write/clear and append/read/clear plus UTF-8 round-trip parity and layout bytes. Suite-local runner; internal phase timings via std::chrono::Instant plus process wall/RSS/compile time. VarString validates UTF-8 on every append whereas std::string does not, so append is expected to lose directionally."
+
+[parity]
+mode = "exit_and_stdout_checksum"
+expected = "cv_grow=59999900000 sv_grow=59999900000 cv_read=199999000000 sv_read=199999000000 cv_write=20001700000 sv_write=20001700000 cv_clear=4032000 sv_clear=4032000 cs_len=1200000 ss_len=1200000 cs_sum=212175000 ss_sum=212175000 cs_clear=128000 ss_clear=128000 utf8_cv_len=15 utf8_ss_len=15 utf8_cv_sum=2124 utf8_ss_sum=2124"
+scrub_env = []
+
+[chemical]
+language = "chemical"
+source_dir = "chemical"
+entry = "chemical/chemical.mod"
+source_files = ["chemical/chemical.mod", "chemical/src/main.ch"]
+compiler = "TCCCompiler"
+mode = "release_fast"
+flags = ["--mode", "release_fast", "--no-cache"]
+overflow_policy = "legacy-release-wrap (release_fast default; checksums fit u64; indices fit u32)"
+
+[rival]
+name = "unavailable"
+tier = "exploratory"

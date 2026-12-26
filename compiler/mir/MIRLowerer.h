@@ -1431,6 +1431,21 @@ private:
     /** Lower a call through a capturing function instance (`std::function`). */
     MIRExprResult lower_capturing_function_call(MIRExprResult recv, BaseType* recv_type,
                                                 FunctionCall* call, std::string& error);
+    /**
+     * A1.9 conservative local non-escaping closure optimization. If the
+     * capturing lambda literal `lamb` is initializing the local variable
+     * `initializer` and every use of that variable in the enclosing function
+     * body is a direct synchronous call, construct the callable instance with
+     * its capture environment in the enclosing stack frame instead of calling
+     * `make2` (which heap-allocates). Sets `optimized` only when the stack
+     * instance was built; otherwise leaves `make2`/the existing path
+     * untouched. Never changes public instance/capture layout or ABI.
+     */
+    MIRExprResult try_materialize_stack_closure(LambdaFunction* lamb, Value* initializer,
+                                                BaseType* instance_type, bool& optimized,
+                                                std::string& error);
+    /** A1.9: conservative non-escaping predicate used by the stack path. */
+    bool closure_is_local_non_escaping(LambdaFunction* lamb, Value* initializer);
 
     // ── async / coroutine lowering ─────────────────────────────────────────
     bool lower_async_function(FunctionDeclaration* decl, MIRArena& arena, MIRFunction& func,

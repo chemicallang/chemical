@@ -8039,6 +8039,17 @@ MIRExprResult MIRLowerer::lower_arg_converted(Value* arg, BaseType* param_type,
             }
         }
         if (cap_inst && lambda_arg && lambda_arg->val_kind() == ValueKind::LambdaFunc) {
+            // A1.9: a capturing lambda proven non-escaping by the conservative
+            // local analysis keeps its capture environment in the enclosing
+            // frame; bypass make2's heap allocation and build the unchanged
+            // 80-byte callable instance in place. Any uncertainty falls
+            // through to the original make/make2 path.
+            bool stack_optimized = false;
+            MIRExprResult stack_res = try_materialize_stack_closure(
+                lambda_arg->as_lambda_func_unsafe(), arg, cap_inst,
+                stack_optimized, error);
+            if (!stack_res.ok()) return stack_res;
+            if (stack_optimized) return stack_res;
             BaseType* inst = cap_inst;
             FunctionDeclaration* imp = nullptr;
             ASTNode* in = inst ? inst->get_direct_linked_canonical_node() : nullptr;

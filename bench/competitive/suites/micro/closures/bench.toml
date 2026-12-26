@@ -1,0 +1,38 @@
+schema = "bench-suite.v1"
+suite = "micro"
+workload = "closures"
+tier = "exploratory"
+claim_kind = "perf"
+title = "A1.9 local non-escaping closure stack optimization micro (TCC release)"
+runs = 6
+warmup = 2
+order = "ABBA"
+max_load_1m = 0.5
+explicit_threads = false
+
+[scope]
+process_included = true
+single_threaded = true
+allocator = "glibc"
+linker = "system"
+fma = "off"
+notes = "Exploratory receipt only; no claim. Safe-tier Chemical benchmark source (0 unsafe tokens) comparing the A1.9 stack capture environment path against the unchanged make2 heap path selected by CHEM_DISABLE_CLOSURE_STACK=1. Internal direct-call phase timings via std::chrono::Instant plus process wall/RSS/compile/binary size, emitted-C structural audit and LD_PRELOAD malloc/free counts."
+
+[parity]
+mode = "exit_and_stdout_checksum"
+expected = "direct=40001200000 multi=30000600000"
+scrub_env = ["CHEM_DISABLE_CLOSURE_STACK"]
+
+[chemical]
+language = "chemical"
+source_dir = "chemical"
+entry = "chemical/chemical.mod"
+source_files = ["chemical/chemical.mod", "chemical/src/main.ch"]
+compiler = "TCCCompiler"
+mode = "release_fast"
+flags = ["--mode", "release_fast", "--no-cache"]
+overflow_policy = "legacy-release-wrap (release_fast default; checksums fit u64)"
+
+[rival]
+name = "CHEM_DISABLE_CLOSURE_STACK=1 heap baseline"
+tier = "exploratory"

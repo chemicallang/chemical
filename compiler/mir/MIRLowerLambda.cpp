@@ -107,12 +107,364 @@
 #include "ast/structures/UnnamedStruct.h"
 #include "ast/structures/GenericStructDecl.h"
 #include "ast/structures/UnnamedUnion.h"
+#include "ast/structures/TryCatch.h"
+#include "ast/statements/ThrowStatement.h"
+#include "ast/statements/Unreachable.h"
+#include "ast/values/MultipleValue.h"
 #include "ast/types/StructType.h"
 #include "compiler/symres/ImplementationsIndex.h"
 #include "compiler/symres/CoreNodes.h"
 #include "MIREmitter.h"
+#include "preprocess/visitors/RecursiveVisitor.h"
 
 namespace mir {
+
+/**
+ * A1.9 escape analysis helper: walks the enclosing function body and finds
+ * every reference to the local closure variable being initialized by a
+ * capturing lambda literal. Soundness is one-sided: anything we do not
+ * explicitly recognise as a direct synchronous call (or an unhandled AST node
+ * / value shape) marks the closure as escaping and leaves the existing
+ * heap/owning `make2` path unchanged.
+ */
+struct ClosureUseCollector : public RecursiveVisitor<ClosureUseCollector> {
+    ASTNode* target_var = nullptr;
+    LambdaFunction* target_lambda = nullptr;
+    bool escaped = false;
+    bool any_use = false;
+    bool in_nested_lambda = false;
+    bool in_target_lambda = false;
+    bool capture_address_escaped = false;
+    std::unordered_set<Value*> direct_callees;
+
+    void VisitVariableIdentifier(VariableIdentifier* id) {
+        if (id && target_var != nullptr && id->linked == target_var) {
+            any_use = true;
+            if (in_nested_lambda ||
+                direct_callees.find(static_cast<Value*>(id)) == direct_callees.end()) {
+                escaped = true;
+            }
+        }
+    }
+
+    void VisitCapturedVariable(CapturedVariable* cap) {
+        if (cap && target_var != nullptr && cap->linked == target_var) {
+            any_use = true;
+            escaped = true;
+        }
+    }
+
+    void VisitLambdaFunction(LambdaFunction* func) {
+        if (func == target_lambda) {
+            // The target lambda's own body is not an escape of its variable;
+            // capturing or self-referencing the variable itself, however, is
+            // (conservative). Traverse the body so a self-reference cannot be
+            // missed, but mark any use as escaped.
+            for (CapturedVariable* cap : func->captureList) {
+                if (cap && cap->linked == target_var) {
+                    any_use = true;
+                    escaped = true;
+                }
+            }
+            const bool prev_nested = in_nested_lambda;
+            const bool prev_target = in_target_lambda;
+            in_nested_lambda = true;
+            in_target_lambda = true;
+            visit_it(func->scope);
+            in_nested_lambda = prev_nested;
+            in_target_lambda = prev_target;
+            return;
+        }
+        const bool prev = in_nested_lambda;
+        const bool prev_target = in_target_lambda;
+        in_nested_lambda = true;
+        // A nested lambda executing later can outlive the enclosing scope or
+        // retain the capture environment; any capture/use inside it escapes.
+        // Inside the target lambda, a nested closure can also capture/borrow
+        // the outer stack capture environment, so keep such cases on the heap.
+        if (prev_target) capture_address_escaped = true;
+        for (CapturedVariable* cap : func->captureList) {
+            if (cap && target_var != nullptr && cap->linked == target_var) {
+                any_use = true;
+                escaped = true;
+            }
+        }
+        visit_it(func->scope);
+        in_nested_lambda = prev;
+        in_target_lambda = prev_target;
+    }
+
+    void VisitFunctionCall(FunctionCall* call) {
+        if (call && call->parent_val) {
+            Value* callee = call->parent_val;
+            if (callee->val_kind() == ValueKind::AccessChain) {
+                auto* ch = callee->as_access_chain_unsafe();
+                if (ch && ch->values.size() == 1) callee = ch->values.front();
+            }
+            if (callee && callee->val_kind() == ValueKind::Identifier) {
+                auto* id = callee->as_identifier_unsafe();
+                if (target_var != nullptr && target_var == id->linked) {
+                    direct_callees.insert(static_cast<Value*>(id));
+                }
+            }
+        }
+        RecursiveVisitor<ClosureUseCollector>::VisitFunctionCall(call);
+    }
+
+    void VisitAddrOfValue(AddrOfValue* value) {
+        // A closure body that takes the address of a captured value can hand
+        // a stack-capture-environment pointer to the caller or a global. Keep
+        // such closures on the heap path (conservative).
+        if (in_target_lambda) capture_address_escaped = true;
+        RecursiveVisitor<ClosureUseCollector>::VisitAddrOfValue(value);
+    }
+
+    void VisitReferenceOfValue(ReferenceOfValue* value) {
+        if (in_target_lambda) capture_address_escaped = true;
+        RecursiveVisitor<ClosureUseCollector>::VisitReferenceOfValue(value);
+    }
+
+    // RecursiveVisitor leaves these specialized nodes to VisitCommonNode;
+    // unhandled nodes therefore fall back conservatively. Benign control-flow
+    // and declaration nodes that cannot reference the closure are no-ops.
+    void VisitContinueStmt(ContinueStatement* /*node*/) {}
+    void VisitUnreachableStmt(UnreachableStmt* /*node*/) {}
+    void VisitVariantCaseVariable(VariantCaseVariable* /*node*/) {}
+
+    void VisitTryStmt(TryCatch* node) {
+        if (!node) return;
+        if (node->tryCall) visit_it(node->tryCall);
+        if (node->catchScope.has_value()) visit_it(node->catchScope.value());
+    }
+
+    void VisitThrowStmt(ThrowStatement* node) {
+        if (node && node->value) visit_it(node->value);
+    }
+
+    void VisitMultipleValue(MultipleValue* node) {
+        if (!node) return;
+        for (Value* value : node->values) {
+            if (value) visit_it(value);
+        }
+    }
+
+    void VisitCommonNode(ASTNode* /*node*/) {
+        // Any AST node we do not explicitly traverse could contain a use or
+        // escape of the closure variable. Never optimize around it.
+        escaped = true;
+    }
+
+    void VisitCommonValue(Value* value) {
+        if (!value) return;
+        switch (value->val_kind()) {
+            // Leaf values with no child expression that could reference the
+            // closure variable. Anything else is conservatively an escape.
+            case ValueKind::IntN:
+            case ValueKind::Float:
+            case ValueKind::Double:
+            case ValueKind::Bool:
+            case ValueKind::String:
+            case ValueKind::NullValue:
+            case ValueKind::RawLiteral:
+            case ValueKind::RetStructParamValue:
+            case ValueKind::GenericInstIdentifier:
+                return;
+            default:
+                escaped = true;
+                return;
+        }
+    }
+};
+
+static Value* unwrap_closure_marker_value(Value* v) {
+    while (v != nullptr) {
+        if (v->val_kind() == ValueKind::UnsafeValue) {
+            v = static_cast<UnsafeValue*>(v)->getValue();
+        } else if (v->val_kind() == ValueKind::CastedValue) {
+            v = v->as_casted_value_unsafe()->value;
+        } else {
+            break;
+        }
+    }
+    return v;
+}
+
+static StructMember* stack_closure_instance_field(StructDefinition* sd, const char* name) {
+    if (sd == nullptr) return nullptr;
+    ASTNode* child = sd->child(chem::string_view(name, static_cast<unsigned>(std::strlen(name))));
+    if (child == nullptr || child->kind() != ASTNodeKind::StructMember) return nullptr;
+    return child->as_struct_member_unsafe();
+}
+
+static bool stack_closure_instance_eligible(BaseType* instance_type, StructDefinition*& out_sd,
+                                             StructMember*& out_fn, StructMember*& out_data,
+                                             StructMember*& out_dtor, StructMember*& out_heap,
+                                             StructMember*& out_alloc) {
+    if (instance_type == nullptr) return false;
+    ASTNode* in = instance_type->get_direct_linked_canonical_node();
+    if (!in) in = instance_type->get_direct_linked_node();
+    if (in == nullptr || in->kind() != ASTNodeKind::StructDecl) return false;
+    auto* sd = in->as_struct_def_unsafe();
+    // The stack path writes the runtime fields of `default_function_instance`
+    // directly. Require that exact, unchanged 6-field layout so any other
+    // callable instance type falls back to the existing make2 path.
+    if (sd->name_view() != chem::string_view("default_function_instance")) return false;
+    if (sd->variables().size() != 6) return false;
+    StructMember* fn = stack_closure_instance_field(sd, "fn_pointer");
+    StructMember* data = stack_closure_instance_field(sd, "fn_data_ptr");
+    StructMember* dtor = stack_closure_instance_field(sd, "dtor");
+    StructMember* heap = stack_closure_instance_field(sd, "is_heap");
+    StructMember* alloc = stack_closure_instance_field(sd, "alloc_base");
+    StructMember* buffer = stack_closure_instance_field(sd, "buffer");
+    if (!fn || !data || !dtor || !heap || !alloc || !buffer) return false;
+    out_sd = sd;
+    out_fn = fn;
+    out_data = data;
+    out_dtor = dtor;
+    out_heap = heap;
+    out_alloc = alloc;
+    return true;
+}
+
+bool MIRLowerer::closure_is_local_non_escaping(LambdaFunction* lamb, Value* initializer) {
+    if (std::getenv("CHEM_DISABLE_CLOSURE_STACK") != nullptr) return false;
+    if (lamb == nullptr || lamb->captureList.empty() || lamb->isAsync()) return false;
+    // Only ordinary synchronous function bodies: async frames move the
+    // callable into the future frame, and comptime/template splices have
+    // different lexical scopes and lifetimes.
+    if (async_ || current_fn_is_comptime_ || current_func_ == nullptr) return false;
+    if (!inline_frames_.empty()) return false;
+    // A closure returning a pointer/reference could leak the address of a
+    // stack capture environment; leave such shapes on the heap path.
+    if (lamb->returnType) {
+        BaseType* rt = lamb->returnType->canonical();
+        if (rt && (rt->kind() == BaseTypeKind::Pointer ||
+                   rt->kind() == BaseTypeKind::Reference)) {
+            return false;
+        }
+    }
+
+    ASTNode* parent = lamb->get_parent();
+    if (parent == nullptr || parent->kind() != ASTNodeKind::VarInitStmt) return false;
+    auto* vi = parent->as_var_init_unsafe();
+    if (vi == nullptr || vi->is_top_level()) return false;
+    if (vi->attrs.is_thread_local || vi->attrs.is_reference ||
+        vi->attrs.is_comptime || vi->attrs.is_volatile ||
+        vi->attrs.never_destructed || vi->attrs.is_extern) {
+        return false;
+    }
+    if (vi->attrs.has_assignment || vi->attrs.has_address_taken || vi->attrs.has_move) {
+        return false;
+    }
+    Value* init = vi->value;
+    if (init == nullptr || init != initializer) return false;
+    if (unwrap_closure_marker_value(init) != static_cast<Value*>(lamb)) return false;
+
+    // Find the enclosing function declaration and require that we are
+    // lowering that exact function (not a nested lambda body or unrelated
+    // instantiated context).
+    ASTNode* p = vi->parent();
+    FunctionDeclaration* fd = nullptr;
+    for (int depth = 0; p != nullptr && depth < 64; ++depth) {
+        if (p->kind() == ASTNodeKind::FunctionDecl) {
+            fd = p->as_function_unsafe();
+            break;
+        }
+        p = p->parent();
+    }
+    if (fd == nullptr || fd->body.has_value() == false) return false;
+    if (static_cast<FunctionTypeBody*>(fd) != current_func_) return false;
+
+    ClosureUseCollector collector;
+    collector.target_var = vi;
+    collector.target_lambda = lamb;
+    collector.visit_it(fd->body.value());
+    return !collector.escaped && !collector.capture_address_escaped;
+}
+
+MIRExprResult MIRLowerer::try_materialize_stack_closure(
+        LambdaFunction* lamb, Value* initializer, BaseType* instance_type,
+        bool& optimized, std::string& error) {
+    optimized = false;
+    if (!closure_is_local_non_escaping(lamb, initializer)) {
+        return MIRExprResult::void_result();
+    }
+    StructDefinition* sd = nullptr;
+    StructMember* fn_mem = nullptr;
+    StructMember* data_mem = nullptr;
+    StructMember* dtor_mem = nullptr;
+    StructMember* heap_mem = nullptr;
+    StructMember* alloc_mem = nullptr;
+    if (!stack_closure_instance_eligible(instance_type, sd, fn_mem, data_mem, dtor_mem,
+                                         heap_mem, alloc_mem)) {
+        return MIRExprResult::void_result();
+    }
+    auto field_type = [&](StructMember* mem) -> TypeId {
+        if (!mem || !mem->type) return MIR_INVALID_ID;
+        return types_.map(const_cast<BaseType*>(mem->type.getType()));
+    };
+    if (field_type(fn_mem) == MIR_INVALID_ID ||
+        field_type(data_mem) == MIR_INVALID_ID ||
+        field_type(dtor_mem) == MIR_INVALID_ID ||
+        field_type(heap_mem) == MIR_INVALID_ID ||
+        field_type(alloc_mem) == MIR_INVALID_ID) {
+        return MIRExprResult::void_result();
+    }
+    if (!materialize_capturing_lambda(lamb, error)) {
+        return MIRExprResult::error();
+    }
+    const LambdaMaterialization& m = lambda_materializations_[lamb];
+    if (m.cap_temp == MIR_INVALID_ID || m.fn_ptr == MIR_NULL || m.dtor_ptr == MIR_NULL) {
+        return MIRExprResult::void_result();
+    }
+    const TypeId inst_t = types_.map(instance_type);
+    const PlaceId out = builder_->alloc_place(inst_t, MIRStorageClass::Temporary);
+    if (out == MIR_INVALID_ID) {
+        error = "failed to allocate stack closure instance";
+        return MIRExprResult::error();
+    }
+    builder_->zero_init(out);
+    auto store_field = [&](const char* fname, StructMember* mem, ValueId value,
+                           TypeId value_type) -> bool {
+        const TypeId ft = mem && mem->type
+                              ? types_.map(const_cast<BaseType*>(mem->type.getType()))
+                              : MIR_INVALID_ID;
+        if (ft == MIR_INVALID_ID) return false;
+        if (value_type != MIR_INVALID_ID && value_type != ft) {
+            value = builder_->cast(value, ft);
+        }
+        const ConstantId fc = module_.constants.add_string(
+            MIR_INVALID_ID, fname, static_cast<uint32_t>(std::strlen(fname)));
+        builder_->field_store(out, fc, value);
+        return true;
+    };
+
+    const TypeId cap_ptr_t = types_.pointer_type(m.cap_type, true);
+    const ValueId cap_addr = builder_->address_of(m.cap_temp, cap_ptr_t);
+    const TypeId bool_t = types_.bool_type();
+    const ValueId is_heap = builder_->const_bool(
+        bool_t, module_.constants.add_bool(bool_t, false));
+    const TypeId alloc_t = alloc_mem->type
+                               ? types_.map(const_cast<BaseType*>(alloc_mem->type.getType()))
+                               : MIR_INVALID_ID;
+    if (alloc_t == MIR_INVALID_ID) {
+        error = "stack closure alloc_base field has no MIR type";
+        return MIRExprResult::error();
+    }
+    const ValueId alloc_null = builder_->const_null(
+        alloc_t, module_.constants.add_null(alloc_t));
+
+    if (!store_field("fn_pointer", fn_mem, m.fn_ptr, m.fn_ptr_type) ||
+        !store_field("fn_data_ptr", data_mem, cap_addr, cap_ptr_t) ||
+        !store_field("dtor", dtor_mem, m.dtor_ptr, m.dtor_type) ||
+        !store_field("is_heap", heap_mem, is_heap, bool_t) ||
+        !store_field("alloc_base", alloc_mem, alloc_null, alloc_t)) {
+        error = "stack closure instance layout fields could not be lowered";
+        return MIRExprResult::error();
+    }
+    optimized = true;
+    return MIRExprResult::place(out, inst_t);
+}
 MIRExprResult MIRLowerer::lower_captured_variable(CapturedVariable* cap, bool as_address,
                                                   std::string& error) {
     if (lambda_closure_ptr_ == MIR_NULL &&

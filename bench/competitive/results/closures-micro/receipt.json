@@ -1,0 +1,405 @@
+{
+  "schema": "chemical-closures-micro.v1",
+  "suite": "micro",
+  "workload": {
+    "direct_iterations": 200000,
+    "multi_iterations": 100000,
+    "direct_closure_calls": 200000,
+    "multi_closure_calls": 300000,
+    "capture_environment_instances": 300000,
+    "operations": {
+      "direct": "create capturing closure, call once per iteration",
+      "multi": "create two-capture closure, call three times per iteration"
+    }
+  },
+  "tier": "exploratory",
+  "claim": false,
+  "status": "ok",
+  "note": "Exploratory A1.9 local non-escaping closure stack optimization receipt; no performance claim. Same source compiled with default stack capture path and with CHEM_DISABLE_CLOSURE_STACK=1 heap baseline. Internal phase timings via std::chrono::Instant; load/pin and host measurements recorded honestly.",
+  "generated_at": "2026-12-26T08:17:13Z",
+  "commit": {
+    "head": "2bc98e6d100917d879173f21462fec9d285d2365",
+    "head_dirty": true
+  },
+  "compiler": {
+    "path": "/home/wakaztahir/work/Chemical/chemical/cmake-build-release/TCCCompiler",
+    "sha256": "e93abf6b360d6a0c75e3325e25a6507758c93ddbd2be1bdf1725f0cd8005c37d",
+    "flags": [
+      "--mode",
+      "release_fast",
+      "--no-cache",
+      "--emit-c"
+    ]
+  },
+  "source": {
+    "mod": "bench/competitive/suites/micro/closures/chemical/chemical.mod",
+    "main": "bench/competitive/suites/micro/closures/chemical/src/main.ch",
+    "main_sha256": "1b0e4a95f320eea3604ab4678a3b5f722844cf2061e54129ca15101a9c0bb684",
+    "main_bytes": 1566,
+    "main_lines": 42,
+    "unsafe_token_count": 0,
+    "safe_tier_no_unsafe": true
+  },
+  "environment": {
+    "cpu": "AMD Ryzen 5 7430U with Radeon Graphics",
+    "vcpus": 12,
+    "os": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
+    "load_1m_start": 5.85,
+    "load_1m_max": 5.85,
+    "load_ok": false,
+    "cpu_pin": 0,
+    "pinned": true
+  },
+  "check": {
+    "expected": {
+      "direct": 40001200000,
+      "multi": 30000600000
+    },
+    "opt": {
+      "direct": 40001200000,
+      "multi": 30000600000
+    },
+    "baseline": {
+      "direct": 40001200000,
+      "multi": 30000600000
+    },
+    "opt_ok": true,
+    "baseline_ok": true,
+    "parity_ok": true
+  },
+  "arms": {
+    "opt": {
+      "env": "CHEM_DISABLE_CLOSURE_STACK unset (stack capture environment)",
+      "compile_ms": 315.7725319997553,
+      "binary_bytes": 332476,
+      "stripped_binary_bytes": 334120,
+      "peak_rss_kb": 1812,
+      "emitted_c_main_module_audit": {
+        "available": true,
+        "extraction": "release_fast_tail_forward_main",
+        "section_bytes": 12635,
+        "make2_refs": 0,
+        "malloc_calls": 0,
+        "stack_fn_data_stores": 2
+      },
+      "runtime_audit": {
+        "strict": {
+          "rc": 1,
+          "result": {
+            "allow_pthread": false,
+            "audited_allowed_libs": [
+              "^libc\\.so(\\.[0-9]+)*$",
+              "^libm\\.so(\\.[0-9]+)*$",
+              "^ld-linux.*\\.so(\\.[0-9]+)*$",
+              "^linux-vdso\\.so(\\.[0-9]+)*$"
+            ],
+            "audited_forbidden_patterns": [
+              "gc",
+              "scheduler",
+              "bendrt",
+              "refcount",
+              "unwind",
+              "runtime_vm"
+            ],
+            "binary_bytes": 332476,
+            "binary_sha256": "f8b4d05af76b60b28334e74603f1323ae425126ad8988a15f069ba7bee153427",
+            "forbidden_count": 0,
+            "forbidden_runtime_symbols": [],
+            "forbidden_strings": [],
+            "linked_libs": [
+              "ld-linux-x86-64.so.2",
+              "libc.so.6",
+              "linux-vdso.so.1"
+            ],
+            "ok": false,
+            "pthread_symbols": [
+              "pthread_create",
+              "pthread_join"
+            ],
+            "reasons": [
+              "pthread symbols without explicit allow_pthread/threading flag: pthread_create, pthread_join"
+            ],
+            "symbols_checked": 56,
+            "unexpected_libs": []
+          }
+        },
+        "allow_pthread": {
+          "rc": 0,
+          "result": {
+            "allow_pthread": true,
+            "audited_allowed_libs": [
+              "^libc\\.so(\\.[0-9]+)*$",
+              "^libm\\.so(\\.[0-9]+)*$",
+              "^ld-linux.*\\.so(\\.[0-9]+)*$",
+              "^linux-vdso\\.so(\\.[0-9]+)*$",
+              "^libpthread\\.so(\\.[0-9]+)*$"
+            ],
+            "audited_forbidden_patterns": [
+              "gc",
+              "scheduler",
+              "bendrt",
+              "refcount",
+              "unwind",
+              "runtime_vm"
+            ],
+            "binary_bytes": 332476,
+            "binary_sha256": "f8b4d05af76b60b28334e74603f1323ae425126ad8988a15f069ba7bee153427",
+            "forbidden_count": 0,
+            "forbidden_runtime_symbols": [],
+            "forbidden_strings": [],
+            "linked_libs": [
+              "ld-linux-x86-64.so.2",
+              "libc.so.6",
+              "linux-vdso.so.1"
+            ],
+            "ok": true,
+            "pthread_symbols": [
+              "pthread_create",
+              "pthread_join"
+            ],
+            "reasons": [],
+            "symbols_checked": 56,
+            "unexpected_libs": []
+          }
+        }
+      }
+    },
+    "baseline": {
+      "env": "CHEM_DISABLE_CLOSURE_STACK=1 (make2 heap capture path)",
+      "compile_ms": 270.8033409999189,
+      "binary_bytes": 332692,
+      "stripped_binary_bytes": 334336,
+      "peak_rss_kb": 1816,
+      "emitted_c_main_module_audit": {
+        "available": true,
+        "extraction": "release_fast_tail_forward_main",
+        "section_bytes": 13803,
+        "make2_refs": 2,
+        "malloc_calls": 0,
+        "stack_fn_data_stores": 0
+      },
+      "runtime_audit": {
+        "strict": {
+          "rc": 1,
+          "result": {
+            "allow_pthread": false,
+            "audited_allowed_libs": [
+              "^libc\\.so(\\.[0-9]+)*$",
+              "^libm\\.so(\\.[0-9]+)*$",
+              "^ld-linux.*\\.so(\\.[0-9]+)*$",
+              "^linux-vdso\\.so(\\.[0-9]+)*$"
+            ],
+            "audited_forbidden_patterns": [
+              "gc",
+              "scheduler",
+              "bendrt",
+              "refcount",
+              "unwind",
+              "runtime_vm"
+            ],
+            "binary_bytes": 332692,
+            "binary_sha256": "4d8be4fbe937781de623d3203ec4449fdd7b9f483e2198821ff42b7eebcda258",
+            "forbidden_count": 0,
+            "forbidden_runtime_symbols": [],
+            "forbidden_strings": [],
+            "linked_libs": [
+              "ld-linux-x86-64.so.2",
+              "libc.so.6",
+              "linux-vdso.so.1"
+            ],
+            "ok": false,
+            "pthread_symbols": [
+              "pthread_create",
+              "pthread_join"
+            ],
+            "reasons": [
+              "pthread symbols without explicit allow_pthread/threading flag: pthread_create, pthread_join"
+            ],
+            "symbols_checked": 56,
+            "unexpected_libs": []
+          }
+        },
+        "allow_pthread": {
+          "rc": 0,
+          "result": {
+            "allow_pthread": true,
+            "audited_allowed_libs": [
+              "^libc\\.so(\\.[0-9]+)*$",
+              "^libm\\.so(\\.[0-9]+)*$",
+              "^ld-linux.*\\.so(\\.[0-9]+)*$",
+              "^linux-vdso\\.so(\\.[0-9]+)*$",
+              "^libpthread\\.so(\\.[0-9]+)*$"
+            ],
+            "audited_forbidden_patterns": [
+              "gc",
+              "scheduler",
+              "bendrt",
+              "refcount",
+              "unwind",
+              "runtime_vm"
+            ],
+            "binary_bytes": 332692,
+            "binary_sha256": "4d8be4fbe937781de623d3203ec4449fdd7b9f483e2198821ff42b7eebcda258",
+            "forbidden_count": 0,
+            "forbidden_runtime_symbols": [],
+            "forbidden_strings": [],
+            "linked_libs": [
+              "ld-linux-x86-64.so.2",
+              "libc.so.6",
+              "linux-vdso.so.1"
+            ],
+            "ok": true,
+            "pthread_symbols": [
+              "pthread_create",
+              "pthread_join"
+            ],
+            "reasons": [],
+            "symbols_checked": 56,
+            "unexpected_libs": []
+          }
+        }
+      }
+    }
+  },
+  "measurements": {
+    "runs": 6,
+    "warmup": 2,
+    "order": "ABBA alternating opt/baseline and baseline/opt",
+    "phase_ns_samples": {
+      "opt": {
+        "direct_ns": [
+          6031472,
+          5771100,
+          5856999,
+          5819970,
+          5960020,
+          6227354
+        ],
+        "multi_ns": [
+          5031511,
+          5684650,
+          5068670,
+          5062289,
+          5075974,
+          5053121
+        ]
+      },
+      "baseline": {
+        "direct_ns": [
+          16420037,
+          15985332,
+          16365226,
+          16114812,
+          16657366,
+          16132825
+        ],
+        "multi_ns": [
+          12390770,
+          11974490,
+          12520160,
+          12408153,
+          12191302,
+          12332913
+        ]
+      }
+    },
+    "phase_ns_median": {
+      "opt": {
+        "direct_ns": 5908509.5,
+        "multi_ns": 5065479.5
+      },
+      "baseline": {
+        "direct_ns": 16249025.5,
+        "multi_ns": 12361841.5
+      }
+    },
+    "comparisons": {
+      "direct_ns": {
+        "operations": 200000,
+        "opt_median_ns": 5908509.5,
+        "baseline_median_ns": 16249025.5,
+        "opt_over_baseline": 0.3636223907704496,
+        "opt_ns_per_op": 29.5425475,
+        "baseline_ns_per_op": 81.2451275,
+        "direction": "opt_faster"
+      },
+      "multi_ns": {
+        "operations": 100000,
+        "opt_median_ns": 5065479.5,
+        "baseline_median_ns": 12361841.5,
+        "opt_over_baseline": 0.40976738781192107,
+        "opt_ns_per_op": 50.654795,
+        "baseline_ns_per_op": 123.618415,
+        "direction": "opt_faster"
+      }
+    },
+    "wall_ms_samples": {
+      "opt": [
+        13.065018998531741,
+        13.190310000936734,
+        12.559832999613718,
+        12.545366000267677,
+        12.76724700073828,
+        12.773018001098535
+      ],
+      "baseline": [
+        30.60908599945833,
+        29.7085190013604,
+        30.44671499992546,
+        30.06165199985844,
+        30.72340700055065,
+        30.369713000254706
+      ]
+    },
+    "wall_ms_median": {
+      "opt": 12.770132500918407,
+      "baseline": 30.408214000090084
+    }
+  },
+  "allocation_audit": {
+    "available": true,
+    "error": null,
+    "opt": {
+      "malloc": 5,
+      "calloc": 0,
+      "realloc": 4,
+      "free": 4
+    },
+    "baseline": {
+      "malloc": 300005,
+      "calloc": 0,
+      "realloc": 4,
+      "free": 300004
+    },
+    "malloc_delta_baseline_minus_opt": 300000,
+    "expected_capture_allocations": 300000,
+    "delta_matches_expected": true,
+    "free_delta_baseline_minus_opt": 300000
+  },
+  "emitted_c_audit": {
+    "ok": true,
+    "expected": "opt workload module has 0 make2 refs and 0 malloc calls; baseline has >0 make2 refs",
+    "arms": {
+      "opt": {
+        "available": true,
+        "extraction": "release_fast_tail_forward_main",
+        "section_bytes": 12635,
+        "make2_refs": 0,
+        "malloc_calls": 0,
+        "stack_fn_data_stores": 2
+      },
+      "baseline": {
+        "available": true,
+        "extraction": "release_fast_tail_forward_main",
+        "section_bytes": 13803,
+        "make2_refs": 2,
+        "malloc_calls": 0,
+        "stack_fn_data_stores": 0
+      }
+    }
+  },
+  "artifacts": {
+    "receipt": "bench/competitive/results/closures-micro/receipt.json",
+    "summary": "bench/competitive/results/closures-micro/summary.md"
+  }
+}

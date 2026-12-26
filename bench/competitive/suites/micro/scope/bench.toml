@@ -1,0 +1,36 @@
+schema = "bench-suite.v1"
+suite = "micro"
+workload = "scope"
+tier = "exploratory"
+claim_kind = "perf"
+title = "A1.14 scoped structured concurrency micro (exploratory)"
+runs = 5
+warmup = 1
+max_load_1m = 0.5
+explicit_threads = true
+
+[scope]
+process_included = true
+single_threaded = false
+allocator = "glibc"
+linker = "system"
+fma = "off"
+notes = "Exploratory receipt only; no claim. Safe-tier Chemical source comparing A1.14 std::concurrency scope spawn/join against existing std::thread.scoped_run_closure using the same pthread primitive."
+
+[parity]
+mode = "exit_and_stdout_checksum"
+expected = "scope=1000 baseline=1000"
+
+[chemical]
+language = "chemical"
+source_dir = "chemical"
+entry = "chemical/chemical.mod"
+source_files = ["chemical/chemical.mod", "chemical/src/main.ch"]
+compiler = "TCCCompiler"
+mode = "release_fast"
+flags = ["--mode", "release_fast", "--no-cache"]
+overflow_policy = "legacy-release-wrap (release_fast default)"
+
+[rival]
+name = "existing std::thread.scoped_run_closure path"
+tier = "exploratory"

@@ -1,0 +1,245 @@
+using namespace std;
+
+// A1.14 structured concurrency: scoped threads/structured concurrency API.
+// All borrowed stack values below are declared in the caller frame (outside
+// the scope body), matching the join-before-scope-return contract.
+
+@test
+func scope_borrowed_locals_and_multiple_workers(env : &mut TestEnv) {
+    var a = 1
+    var b = 10
+    var c = 0
+    std::concurrency.scope(|&mut a, &mut b, &mut c|(s : &mut std::concurrency.Scope) => {
+        s.spawn(|&mut a|() => { *a = *a + 1 })
+        s.spawn(|&mut b|() => { *b = *b + 10 })
+        std::concurrency.scoped_spawn_closure_mut(s, ||(v : &mut int) => {
+            *v = *v + 7
+        }, c)
+    })
+    if(a != 2 || b != 20 || c != 7) {
+        env.error("scoped workers did not borrow/update caller stack locals")
+    }
+}
+
+@test
+func scope_zero_worker_and_nested_scopes(env : &mut TestEnv) {
+    var ran = 0
+    std::concurrency.scope(|&mut ran|(s : &mut std::concurrency.Scope) => {
+        *ran = *ran + 1
+    })
+    if(ran != 1) {
+        env.error("zero-worker scope body must still run exactly once")
+    }
+    var inner_value = 0
+    var outer_value = 0
+    std::concurrency.scope(|&mut inner_value, &mut outer_value|(outer : &mut std::concurrency.Scope) => {
+        var outer_task = std::concurrency.scoped_spawn_closure_value_in(outer, ||() => {
+            return 22
+        })
+        std::concurrency.scope(|&mut inner_value|(inner : &mut std::concurrency.Scope) => {
+            var inner_task = std::concurrency.scoped_spawn_closure_value_in(inner, ||() => {
+                return 20
+            })
+            *inner_value = inner_task.join()
+        })
+        *outer_value = outer_task.join() + *inner_value
+    })
+    if(outer_value != 42) {
+        env.error("nested scopes did not join values before returning")
+    }
+}
+
+@test
+func scope_value_tasks_join_and_typed_helpers(env : &mut TestEnv) {
+    var base = 41
+    var seen = 0
+    var total = 0
+    std::concurrency.scope(|&base, &mut seen, &mut total|(s : &mut std::concurrency.Scope) => {
+        // Shared typed helper: T: Sync; closure updates a separately captured
+        // output slot while receiving the shared &T value.
+        std::concurrency.scoped_spawn_closure_value(s, |&mut seen|(v : &int) => {
+            *seen = *v + 1
+        }, base)
+        // Value-returning worker with borrowed capture; join yields T.
+        var t = std::concurrency.scoped_spawn_closure_value_in(s, |&base|() => {
+            return *base + 100
+        })
+        *total = t.join()
+    })
+    if(seen != 42 || total != 141) {
+        env.error("scoped value/shared helpers did not join or update correctly")
+    }
+}
+
+@test
+func scope_method_spawn_and_owned_captures(env : &mut TestEnv) {
+    var counter = 0
+    std::concurrency.scope(|&mut counter|(s : &mut std::concurrency.Scope) => {
+        var text = std::string("scoped")
+        s.spawn(|text, &mut counter|() => {
+            *counter = text.size() as int
+        })
+    })
+    if(counter != 6) {
+        env.error("method spawn did not join owned/borrowed captures")
+    }
+}
+
+@test
+func scope_multiple_workers_concurrent_shared_state(env : &mut TestEnv) {
+    var shared = std::arc(std::new_mutex(0))
+    var shared_for_scope = shared.clone()
+    std::concurrency.scope(|shared_for_scope|(s : &mut std::concurrency.Scope) => {
+        var i = 0
+        while(i < 4) {
+            var clone = shared_for_scope.clone()
+            s.spawn(|clone|() => {
+                var guard = clone.get().lock()
+                var value = guard.get()
+                *value = *value + 1
+            })
+            i = i + 1
+        }
+    })
+    var guard = shared.get().lock()
+    if(*guard.get() != 4) {
+        env.error("multiple scoped workers did not all run before scope return")
+    }
+}
+
+@test
+func scope_generic_free_capture_forms(env : &mut TestEnv) {
+    var a = 0
+    var b = 0
+    std::concurrency.scoped_run_closure(|&mut a, &mut b|(s : &mut std::concurrency.Scope) => {
+        std::concurrency.scoped_spawn_closure_in(s, |&mut a|() => {
+            *a = *a + 1
+        })
+        std::concurrency.scoped_spawn_closure_value(s, |&a, &mut b|(v : &int) => {
+            *b = *v + *a
+        }, a)
+        var v = std::concurrency.scoped_spawn_closure_value_in(s, ||() => {
+            return 9
+        })
+        if(v.join() != 9) {
+            *a = *a + 100
+        }
+    })
+    if(a < 1 || b < 1) {
+        env.error("generic capture-witness scope forms did not join")
+    }
+}
+
+var scope_drop_count : int = 0;
+var scope_drop_sum : int = 0;
+
+struct ScopeDropTracked {
+    var id : int
+    @delete func delete(&mut self) {
+        unsafe {
+            scope_drop_count = scope_drop_count + 1
+            scope_drop_sum = scope_drop_sum + self.id
+        }
+    }
+}
+
+@test
+func scope_task_result_drop_semantics(env : &mut TestEnv) {
+    unsafe {
+        scope_drop_count = 0
+        scope_drop_sum = 0
+    }
+    // A value task whose handle is never joined: the scope joins the worker
+    // and drops the unconsumed result exactly once.
+    std::concurrency.scope(||(s : &mut std::concurrency.Scope) => {
+        std::concurrency.scoped_spawn_closure_value_in(s, ||() => {
+            return ScopeDropTracked { id : 7 }
+        })
+    })
+    if(unsafe(scope_drop_count) != 1 || unsafe(scope_drop_sum) != 7) {
+        env.error("unconsumed scoped result must be joined/dropped exactly once")
+    }
+
+    // Bound handle dropped early: the scope still retains and joins the
+    // worker and drops its unconsumed result exactly once.
+    unsafe {
+        scope_drop_count = 0
+        scope_drop_sum = 0
+    }
+    std::concurrency.scope(||(s : &mut std::concurrency.Scope) => {
+        var t = std::concurrency.scoped_spawn_closure_value_in(s, ||() => {
+            return ScopeDropTracked { id : 11 }
+        })
+        var ignored = t
+    })
+    if(unsafe(scope_drop_count) != 1 || unsafe(scope_drop_sum) != 11) {
+        env.error("dropped scoped task handle must leave scope owner join/drop intact")
+    }
+
+    // Joined result moves to the caller and is dropped once by the caller.
+    unsafe {
+        scope_drop_count = 0
+        scope_drop_sum = 0
+    }
+    var got = std::Option.None<ScopeDropTracked>()
+    std::concurrency.scope(|&mut got|(s : &mut std::concurrency.Scope) => {
+        var t = std::concurrency.scoped_spawn_closure_value_in(s, ||() => {
+            return ScopeDropTracked { id : 13 }
+        })
+        *got = std::Option.Some<ScopeDropTracked>(t.join())
+    })
+    if(unsafe(scope_drop_count) != 0) {
+        env.error("joined result must not be dropped by scope cleanup")
+    }
+    if(got is std::Option.None) {
+        env.error("joined result missing")
+        return
+    }
+    var Some(result_value) = got else unsafe { unreachable }
+    if(result_value.id != 13) {
+        env.error("joined result value mismatch")
+    }
+}
+
+@test
+func scope_joins_before_return_even_when_handle_dropped(env : &mut TestEnv) {
+    var done = 0
+    std::concurrency.scope(|&mut done|(s : &mut std::concurrency.Scope) => {
+        // Temporary handle dropped at end of statement; drop detaches the
+        // handle only, so the scope must still join the worker before return.
+        std::concurrency.scoped_spawn_closure_in(s, |&mut done|() => {
+            std::concurrent.sleep_ms(10u)
+            *done = 7
+        })
+    })
+    if(done != 7) {
+        env.error("scope returned before a detached task handle's worker was joined")
+    }
+}
+
+@test
+func scope_body_return_after_explicit_join(env : &mut TestEnv) {
+    var value = 0
+    std::concurrency.scope(|&mut value|(s : &mut std::concurrency.Scope) => {
+        var t = std::concurrency.scoped_spawn_closure_value_in(s, ||() => {
+            return 123
+        })
+        *value = t.join()
+    })
+    if(value != 123) {
+        env.error("explicit join inside scope body did not return value")
+    }
+}
+
+@test
+func scope_spawn_mut_helper_updates_borrowed_value(env : &mut TestEnv) {
+    var value = 5
+    std::concurrency.scope(|&mut value|(s : &mut std::concurrency.Scope) => {
+        std::concurrency.scoped_spawn_closure_mut(s, ||(v : &mut int) => {
+            *v = *v * 2
+        }, value)
+    })
+    if(value != 10) {
+        env.error("spawn_mut typed helper did not update borrowed value before return")
+    }
+}

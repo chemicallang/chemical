@@ -556,6 +556,24 @@ public namespace std {
         }
     }
 
+        // A1.14 scoped structured-concurrency bridge entries. The actual
+        // implementation lives in scope.ch (std::concurrency); these live in
+        // the existing std::concurrent namespace so @scoped_callback
+        // forwarding recognizes them as std join-before-return scope sinks.
+        // Purely additive; existing signatures above are unchanged.
+        @retained public func scoped_run_closure(
+            body : std::scoped_send_function<(scope : &mut std::concurrency.Scope) => void>
+        ) {
+            std::concurrency.detail.scoped_run_closure(body)
+        }
+
+        @retained public func scoped_spawn_closure_in(
+            scope : &std::concurrency.Scope,
+            f : std::scoped_send_function<() => void>
+        ) : std::concurrency.ScopedTask<std::Unit> {
+            return std::concurrency.detail.scoped_spawn_closure_in(scope, f)
+        }
+
     }
 
     public namespace thread {

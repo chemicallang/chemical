@@ -1,0 +1,165 @@
+{
+  "schema": "chemical-scope-micro.v1",
+  "suite": "micro",
+  "tier": "exploratory",
+  "claim": false,
+  "status": "ok",
+  "note": "Exploratory A1.14 scoped structured-concurrency micro; no performance claim. Compares new std::concurrency.scope + Scope.spawn against existing std::thread.scoped_run_closure over the same pthread primitive.",
+  "generated_at": "2026-12-26T15:57:54Z",
+  "commit": {
+    "head": "44946e7b2a52fb13b42ed2cb2ae951f5fc3cede3",
+    "head_dirty": true
+  },
+  "compiler": {
+    "path": "/home/wakaztahir/work/Chemical/chemical/cmake-build-release/TCCCompiler",
+    "sha256": "d2d6fa64bd30ff144f024b385996ed6b5121cc7b3e68c4e301692f5900c233e1",
+    "flags": [
+      "--mode",
+      "release_fast",
+      "--no-cache"
+    ]
+  },
+  "source": {
+    "main": "bench/competitive/suites/micro/scope/chemical/src/main.ch",
+    "main_sha256": "ee63374687ee7f787267d6c1fcfe6a65617c658f716f4ea345a88b3071c2f363",
+    "unsafe_token_count": 0,
+    "safe_tier_no_unsafe": true,
+    "iterations_per_path": 500
+  },
+  "environment": {
+    "cpu": "unknown",
+    "os": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
+    "load_1m_start": 4.24,
+    "load_1m_max": 4.24,
+    "load_ok": false,
+    "note": "load_ok false means exploratory time only"
+  },
+  "compile_ms": 567.091703414917,
+  "binary_bytes": 470228,
+  "checks": {
+    "runs": [
+      {
+        "scope": 1000,
+        "baseline": 1000
+      },
+      {
+        "scope": 1000,
+        "baseline": 1000
+      },
+      {
+        "scope": 1000,
+        "baseline": 1000
+      },
+      {
+        "scope": 1000,
+        "baseline": 1000
+      },
+      {
+        "scope": 1000,
+        "baseline": 1000
+      }
+    ],
+    "expected": {
+      "scope": 1000,
+      "baseline": 1000
+    },
+    "parity_ok": true
+  },
+  "timing_ns_median": {
+    "scope": 32062206,
+    "baseline": 48020630
+  },
+  "timing_ns_per_scope": {
+    "scope": 64124.412,
+    "baseline": 96041.26
+  },
+  "runtime_symbols": [
+    "__errno_location",
+    "__gmon_start__",
+    "__libc_start_main",
+    "abort",
+    "clock_gettime",
+    "fflush",
+    "free",
+    "fwrite",
+    "getenv",
+    "isdigit",
+    "isspace",
+    "malloc",
+    "memcmp",
+    "memcpy",
+    "memmove",
+    "memset",
+    "printf",
+    "pthread_attr_destroy",
+    "pthread_attr_init",
+    "pthread_attr_setstacksize",
+    "pthread_cond_broadcast",
+    "pthread_cond_destroy",
+    "pthread_cond_init",
+    "pthread_cond_signal",
+    "pthread_cond_timedwait",
+    "pthread_cond_wait",
+    "pthread_create",
+    "pthread_join",
+    "pthread_mutex_destroy",
+    "pthread_mutex_init",
+    "pthread_mutex_lock",
+    "pthread_mutex_trylock",
+    "pthread_mutex_unlock",
+    "pthread_mutexattr_destroy",
+    "pthread_mutexattr_init",
+    "pthread_mutexattr_settype",
+    "pthread_rwlock_destroy",
+    "pthread_rwlock_init",
+    "pthread_rwlock_rdlock",
+    "pthread_rwlock_tryrdlock",
+    "pthread_rwlock_trywrlock",
+    "pthread_rwlock_unlock",
+    "pthread_rwlock_wrlock",
+    "pthread_self",
+    "realloc",
+    "strlen",
+    "strncmp",
+    "strtod",
+    "sysconf",
+    "usleep"
+  ],
+  "runtime_symbol_audit": {
+    "linked_libs": [
+      "linux-vdso.so.1 (0x00007e31f0ca7000)",
+      "\tlibc.so.6 => /usr/lib/x86_64-linux-gnu/libc.so.6 (0x00007e31f0a00000)",
+      "\t/lib64/ld-linux-x86-64.so.2 (0x00007e31f0ca9000)"
+    ],
+    "pthread_symbols": [
+      "pthread_attr_destroy",
+      "pthread_attr_init",
+      "pthread_attr_setstacksize",
+      "pthread_cond_broadcast",
+      "pthread_cond_destroy",
+      "pthread_cond_init",
+      "pthread_cond_signal",
+      "pthread_cond_timedwait",
+      "pthread_cond_wait",
+      "pthread_create",
+      "pthread_join",
+      "pthread_mutex_destroy",
+      "pthread_mutex_init",
+      "pthread_mutex_lock",
+      "pthread_mutex_trylock",
+      "pthread_mutex_unlock",
+      "pthread_mutexattr_destroy",
+      "pthread_mutexattr_init",
+      "pthread_mutexattr_settype",
+      "pthread_rwlock_destroy",
+      "pthread_rwlock_init",
+      "pthread_rwlock_rdlock",
+      "pthread_rwlock_tryrdlock",
+      "pthread_rwlock_trywrlock",
+      "pthread_rwlock_unlock",
+      "pthread_rwlock_wrlock",
+      "pthread_self"
+    ],
+    "forbidden_scheduler_symbols": []
+  }
+}

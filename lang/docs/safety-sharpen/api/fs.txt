@@ -3,9 +3,9 @@
 
 lang/libs/fs/posix/api.ch:1:public type __fsblkcnt_t = ulong
 lang/libs/fs/posix/api.ch:2:public type __fsfilcnt_t = ulong
-lang/libs/fs/posix/api.ch:38:    public struct Statvfs {
+lang/libs/fs/posix/api.ch:43:    public struct Statvfs {
 lang/libs/fs/posix/api.ch:5:public struct statvfs {
-lang/libs/fs/posix/api.ch:60:    public type ssize_t = isize;
+lang/libs/fs/posix/api.ch:67:    public type ssize_t = isize;
 lang/libs/fs/posix/directory.ch:1:func posix_mkdir(pathname : *char, mode : uint) : int {
 lang/libs/fs/posix/raw.ch:1005:func int_to_str(v : int, out : *mut char, out_len : size_t) : size_t {
 lang/libs/fs/posix/raw.ch:100:public unsafe func file_seek(f : *mut File, offset : i64, whence : int) : Result<u64, FsError> {

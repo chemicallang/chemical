@@ -15,20 +15,21 @@ lang/libs/datetime/src/datetime.ch:110:        public func day_of_year_val(&self
 lang/libs/datetime/src/datetime.ch:114:        public func is_leap_year_val(&self) : bool {
 lang/libs/datetime/src/datetime.ch:120:        public func format(&self, fmt : std::string_view) : std::string {
 lang/libs/datetime/src/datetime.ch:16:    public struct DateTime {
-lang/libs/datetime/src/datetime.ch:175:        public func now() : DateTime {
-lang/libs/datetime/src/datetime.ch:182:        public func to_iso8601(&self) : std::string {
-lang/libs/datetime/src/datetime.ch:232:        public func parse(fmt : std::string_view, input : std::string_view) : std::Result<DateTime, DateTimeError> {
-lang/libs/datetime/src/datetime.ch:286:        public func add_duration(&self, dur : &std::chrono::Duration) : DateTime {
-lang/libs/datetime/src/datetime.ch:292:        public func sub_duration(&self, dur : &std::chrono::Duration) : DateTime {
-lang/libs/datetime/src/datetime.ch:298:        public func duration_since(&self, other : &DateTime) : std::chrono::Duration {
-lang/libs/datetime/src/datetime.ch:306:        public func equals(&self, other : &DateTime) : bool {
+lang/libs/datetime/src/datetime.ch:180:        public func now() : DateTime {
+lang/libs/datetime/src/datetime.ch:187:        public func to_iso8601(&self) : std::string {
+lang/libs/datetime/src/datetime.ch:237:        public func parse(fmt : std::string_view, input : std::string_view) : std::Result<DateTime, DateTimeError> {
+lang/libs/datetime/src/datetime.ch:308:        public func add_duration(&self, dur : &std::chrono::Duration) : DateTime {
 lang/libs/datetime/src/datetime.ch:30:        public func init() : DateTime {
-lang/libs/datetime/src/datetime.ch:320:        func civil_from_days(days : i64, y : *mut i64, m : *mut i64, d : *mut i64) { unsafe {
-lang/libs/datetime/src/datetime.ch:341:        func days_from_civil(y : i64, m : i64, d : i64) : i64 {
-lang/libs/datetime/src/datetime.ch:358:        func from_unix_components(secs : i64, nanos : i64, tz : TimeZone) : DateTime {
-lang/libs/datetime/src/datetime.ch:383:    func parse_digits_2(s : std::string_view, pos : size_t) : i64 {
-lang/libs/datetime/src/datetime.ch:389:    func parse_digits_4(s : std::string_view, pos : size_t) : i64 {
+lang/libs/datetime/src/datetime.ch:314:        public func sub_duration(&self, dur : &std::chrono::Duration) : DateTime {
+lang/libs/datetime/src/datetime.ch:320:        public func duration_since(&self, other : &DateTime) : std::chrono::Duration {
+lang/libs/datetime/src/datetime.ch:328:        public func equals(&self, other : &DateTime) : bool {
+lang/libs/datetime/src/datetime.ch:342:        func civil_from_days(days : i64, y : *mut i64, m : *mut i64, d : *mut i64) { unsafe {
+lang/libs/datetime/src/datetime.ch:363:        func days_from_civil(y : i64, m : i64, d : i64) : i64 {
+lang/libs/datetime/src/datetime.ch:380:        func from_unix_components(secs : i64, nanos : i64, tz : TimeZone) : DateTime {
+lang/libs/datetime/src/datetime.ch:405:    func parse_all_digits(s : std::string_view, pos : size_t, count : size_t) : bool {
 lang/libs/datetime/src/datetime.ch:40:        public func from_components(
+lang/libs/datetime/src/datetime.ch:415:    func parse_digits_2(s : std::string_view, pos : size_t) : i64 {
+lang/libs/datetime/src/datetime.ch:421:    func parse_digits_4(s : std::string_view, pos : size_t) : i64 {
 lang/libs/datetime/src/datetime.ch:4:    public variant DateTimeError {
 lang/libs/datetime/src/datetime.ch:54:        public func try_from_components(
 lang/libs/datetime/src/datetime.ch:73:        public func from_system_time(st : &std::chrono::SystemTime) : DateTime {

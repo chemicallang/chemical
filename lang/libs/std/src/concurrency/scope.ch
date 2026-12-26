@@ -68,13 +68,13 @@ public struct ScopedTaskState<T> {
     return state
 }
 
-@retained public func <T> scoped_state_set_thread(state : *mut ScopedTaskState<T>, thread : *mut std::concurrent.Thread) {
+@retained public unsafe func <T> scoped_state_set_thread(state : *mut ScopedTaskState<T>, thread : *mut std::concurrent.Thread) {
     unsafe {
         state.thread = thread
     }
 }
 
-@retained public func <T> scoped_state_join(state : *mut ScopedTaskState<T>) {
+@retained public unsafe func <T> scoped_state_join(state : *mut ScopedTaskState<T>) {
     unsafe {
         if(!state.joined) {
             if(state.thread == null) {
@@ -86,7 +86,7 @@ public struct ScopedTaskState<T> {
     }
 }
 
-@retained public func <T> scoped_state_release(state : *mut ScopedTaskState<T>) {
+@retained public unsafe func <T> scoped_state_release(state : *mut ScopedTaskState<T>) {
     unsafe {
         if(state.refs == 0u32) {
             panic("scoped task state reference underflow")
@@ -108,7 +108,7 @@ public struct ScopedTaskState<T> {
 // Called by the owning scope's destructor: join the worker if needed, drop any
 // unconsumed result while the caller's borrowed locals are still alive,
 // invalidate later task joins, and release the scope's reference.
-@retained public func <T> scoped_state_finish_raw(raw : *mut void) {
+@retained func <T> scoped_state_finish_raw(raw : *mut void) {
     unsafe {
         var state = raw as *mut ScopedTaskState<T>
         if(state == null) {
@@ -150,13 +150,13 @@ public struct ScopedTask<'scope, T> {
     @delete
     func delete(&mut self) {
         if(self.state != null) {
-            scoped_state_release<T>(self.state)
+            unsafe { scoped_state_release<T>(self.state) }
             self.state = null
         }
     }
 }
 
-@retained public func <'a, T> scoped_task_make(state : *mut ScopedTaskState<T>, marker : &'a ScopedLifetime) : ScopedTask<'a, T> {
+@retained public unsafe func <'a, T> scoped_task_make(state : *mut ScopedTaskState<T>, marker : &'a ScopedLifetime) : ScopedTask<'a, T> {
     return ScopedTask<'a, T> {
         state : state,
         _scope : marker
@@ -196,7 +196,7 @@ public struct ScopeState {
     return st
 }
 
-@retained public func scope_push_job(state : *mut ScopeState, task_state : *mut void, finish : (p : *mut void) => void) {
+@retained public unsafe func scope_push_job(state : *mut ScopeState, task_state : *mut void, finish : (p : *mut void) => void) {
     unsafe {
         if(state == null) {
             panic("scoped scope state is empty")
@@ -227,7 +227,7 @@ public struct ScopeState {
     }
 }
 
-@retained public func scope_state_cleanup(state : *mut ScopeState) {
+@retained public unsafe func scope_state_cleanup(state : *mut ScopeState) {
     unsafe {
         if(state == null) {
             return
@@ -271,7 +271,7 @@ public struct Scope {
     @delete
     func delete(&mut self) {
         if(self.state != null) {
-            scope_state_cleanup(self.state)
+            unsafe { scope_state_cleanup(self.state) }
             unsafe {
                 delete self.state
             }
@@ -319,7 +319,7 @@ public struct ScopedMutData<T> {
     internal var state : *mut ScopedTaskState<std::Unit>
 }
 
-@retained public func scoped_void_entry(arg : *void) : *void {
+@retained func scoped_void_entry(arg : *void) : *void {
     unsafe {
         var data = arg as *mut ScopedVoidData
         data.f()
@@ -329,7 +329,7 @@ public struct ScopedMutData<T> {
     }
 }
 
-@retained public func <T> scoped_value_entry(arg : *void) : *void {
+@retained func <T> scoped_value_entry(arg : *void) : *void {
     unsafe {
         var data = arg as *mut ScopedValueData<T>
         var value = data.f()
@@ -339,7 +339,7 @@ public struct ScopedMutData<T> {
     }
 }
 
-@retained public func <T> scoped_shared_entry(arg : *void) : *void {
+@retained func <T> scoped_shared_entry(arg : *void) : *void {
     unsafe {
         var data = arg as *mut ScopedSharedData<T>
         data.f(&*data.value)
@@ -349,7 +349,7 @@ public struct ScopedMutData<T> {
     }
 }
 
-@retained public func <T> scoped_mut_entry(arg : *void) : *void {
+@retained func <T> scoped_mut_entry(arg : *void) : *void {
     unsafe {
         var data = arg as *mut ScopedMutData<T>
         data.f(&mut *data.value)
@@ -381,9 +381,11 @@ public struct ScopedMutData<T> {
         }
     }
     var t = unsafe(std::concurrent.spawn(scoped_void_entry, data as *void))
-    scoped_state_set_thread<std::Unit>(state, scope_thread_box(t))
-    scope_push_job(scope.state, state as *mut void, scoped_state_finish_raw<std::Unit>)
-    return scoped_task_make<std::Unit>(state, &scope._marker)
+    unsafe {
+        scoped_state_set_thread<std::Unit>(state, scope_thread_box(t))
+        scope_push_job(scope.state, state as *mut void, scoped_state_finish_raw<std::Unit>)
+    }
+    return unsafe(scoped_task_make<std::Unit>(state, &scope._marker))
 }
 
 @retained public func <'a, T> scoped_spawn_closure_value_in(
@@ -406,9 +408,11 @@ public struct ScopedMutData<T> {
         }
     }
     var t = unsafe(std::concurrent.spawn(scoped_value_entry<T>, data as *void))
-    scoped_state_set_thread<T>(state, scope_thread_box(t))
-    scope_push_job(scope.state, state as *mut void, scoped_state_finish_raw<T>)
-    return scoped_task_make<T>(state, &scope._marker)
+    unsafe {
+        scoped_state_set_thread<T>(state, scope_thread_box(t))
+        scope_push_job(scope.state, state as *mut void, scoped_state_finish_raw<T>)
+    }
+    return unsafe(scoped_task_make<T>(state, &scope._marker))
 }
 
 @retained public func <'a, T> scoped_spawn_closure_value(
@@ -433,9 +437,11 @@ public struct ScopedMutData<T> {
         }
     }
     var t = unsafe(std::concurrent.spawn(scoped_shared_entry<T>, data as *void))
-    scoped_state_set_thread<std::Unit>(state, scope_thread_box(t))
-    scope_push_job(scope.state, state as *mut void, scoped_state_finish_raw<std::Unit>)
-    return scoped_task_make<std::Unit>(state, &scope._marker)
+    unsafe {
+        scoped_state_set_thread<std::Unit>(state, scope_thread_box(t))
+        scope_push_job(scope.state, state as *mut void, scoped_state_finish_raw<std::Unit>)
+    }
+    return unsafe(scoped_task_make<std::Unit>(state, &scope._marker))
 }
 
 @retained public func <'a, T> scoped_spawn_closure_mut(
@@ -460,9 +466,11 @@ public struct ScopedMutData<T> {
         }
     }
     var t = unsafe(std::concurrent.spawn(scoped_mut_entry<T>, data as *void))
-    scoped_state_set_thread<std::Unit>(state, scope_thread_box(t))
-    scope_push_job(scope.state, state as *mut void, scoped_state_finish_raw<std::Unit>)
-    return scoped_task_make<std::Unit>(state, &scope._marker)
+    unsafe {
+        scoped_state_set_thread<std::Unit>(state, scope_thread_box(t))
+        scope_push_job(scope.state, state as *mut void, scoped_state_finish_raw<std::Unit>)
+    }
+    return unsafe(scoped_task_make<std::Unit>(state, &scope._marker))
 }
 
 // Creates the scope-local owned guard and runs the body on the calling thread.
@@ -527,9 +535,11 @@ public func scope(body : std::scoped_send_function<(scope : &mut Scope) => void>
         }
     }
     var t = unsafe(std::concurrent.spawn(detail.scoped_void_entry, data as *void))
-    scoped_state_set_thread<std::Unit>(state, scope_thread_box(t))
-    scope_push_job(scope.state, state as *mut void, scoped_state_finish_raw<std::Unit>)
-    return scoped_task_make<std::Unit>(state, &scope._marker)
+    unsafe {
+        scoped_state_set_thread<std::Unit>(state, scope_thread_box(t))
+        scope_push_job(scope.state, state as *mut void, scoped_state_finish_raw<std::Unit>)
+    }
+    return unsafe(scoped_task_make<std::Unit>(state, &scope._marker))
 }
 
 @retained public func <'a, T, C> scoped_spawn_closure_value_in(
@@ -552,9 +562,11 @@ public func scope(body : std::scoped_send_function<(scope : &mut Scope) => void>
         }
     }
     var t = unsafe(std::concurrent.spawn(detail.scoped_value_entry<T>, data as *void))
-    scoped_state_set_thread<T>(state, scope_thread_box(t))
-    scope_push_job(scope.state, state as *mut void, scoped_state_finish_raw<T>)
-    return scoped_task_make<T>(state, &scope._marker)
+    unsafe {
+        scoped_state_set_thread<T>(state, scope_thread_box(t))
+        scope_push_job(scope.state, state as *mut void, scoped_state_finish_raw<T>)
+    }
+    return unsafe(scoped_task_make<T>(state, &scope._marker))
 }
 
 @retained public func <'a, T, C> scoped_spawn_closure_value(
@@ -579,9 +591,11 @@ public func scope(body : std::scoped_send_function<(scope : &mut Scope) => void>
         }
     }
     var t = unsafe(std::concurrent.spawn(detail.scoped_shared_entry<T>, data as *void))
-    scoped_state_set_thread<std::Unit>(state, scope_thread_box(t))
-    scope_push_job(scope.state, state as *mut void, scoped_state_finish_raw<std::Unit>)
-    return scoped_task_make<std::Unit>(state, &scope._marker)
+    unsafe {
+        scoped_state_set_thread<std::Unit>(state, scope_thread_box(t))
+        scope_push_job(scope.state, state as *mut void, scoped_state_finish_raw<std::Unit>)
+    }
+    return unsafe(scoped_task_make<std::Unit>(state, &scope._marker))
 }
 
 @retained public func <'a, T, C> scoped_spawn_closure_mut(
@@ -606,9 +620,11 @@ public func scope(body : std::scoped_send_function<(scope : &mut Scope) => void>
         }
     }
     var t = unsafe(std::concurrent.spawn(detail.scoped_mut_entry<T>, data as *void))
-    scoped_state_set_thread<std::Unit>(state, scope_thread_box(t))
-    scope_push_job(scope.state, state as *mut void, scoped_state_finish_raw<std::Unit>)
-    return scoped_task_make<std::Unit>(state, &scope._marker)
+    unsafe {
+        scoped_state_set_thread<std::Unit>(state, scope_thread_box(t))
+        scope_push_job(scope.state, state as *mut void, scoped_state_finish_raw<std::Unit>)
+    }
+    return unsafe(scoped_task_make<std::Unit>(state, &scope._marker))
 }
 
 }

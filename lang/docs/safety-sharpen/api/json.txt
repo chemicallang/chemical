@@ -16,47 +16,48 @@ lang/libs/json/src/containers.ch:176:    func deserialize(&self) : std::Result<s
 lang/libs/json/src/containers.ch:39:    func deserialize(&self) : std::Result<std::vector<T>, std::SerializationError> {
 lang/libs/json/src/containers.ch:73:    func serialize(&self, encoder : &JsonEncoder) : std::Result<std::Unit, std::SerializationError> {
 lang/libs/json/src/containers.ch:98:    func serialize(&self, encoder : &JsonEncoder) : std::Result<std::Unit, std::SerializationError> { unsafe {
-lang/libs/json/src/decode.ch:111:    func decode_double(&self) : std::Result<double, std::SerializationError> {
-lang/libs/json/src/decode.ch:119:    func decode_float(&self) : std::Result<float, std::SerializationError> {
-lang/libs/json/src/decode.ch:127:    func decode_str(&self) : std::Result<std::string_view, std::SerializationError> {
 lang/libs/json/src/decode.ch:12:public func se_repl(value : &mut std::SerializationError, repl : std::SerializationError) : std::SerializationError {
-lang/libs/json/src/decode.ch:135:    func decode_bytes(&self) : std::Result<std::span<u8>, std::SerializationError> {
-lang/libs/json/src/decode.ch:139:    func array(&self) : std::Result<JsonArrayDecoder, std::SerializationError> {
-lang/libs/json/src/decode.ch:147:    func object(&self) : std::Result<JsonObjectDecoder, std::SerializationError> {
-lang/libs/json/src/decode.ch:155:    func map(&self) : std::Result<JsonMapDecoder, std::SerializationError> {
-lang/libs/json/src/decode.ch:167:public struct JsonArrayDecoder {
-lang/libs/json/src/decode.ch:174:    func item_decoder(&mut self) : std::Result<JsonDecoder, std::SerializationError> { unsafe {
-lang/libs/json/src/decode.ch:183:    func remaining(&self) : u64 {
-lang/libs/json/src/decode.ch:187:    func total(&self) : u64 {
-lang/libs/json/src/decode.ch:195:public struct JsonObjectDecoder {
-lang/libs/json/src/decode.ch:202:    func item_decoder(&mut self) : std::Result<std::pair<std::string_view, JsonDecoder>, std::SerializationError> {
-lang/libs/json/src/decode.ch:214:    func total(&self) : u64 {
-lang/libs/json/src/decode.ch:222:public struct TypeDecoder<T> { var decoder : &JsonDecoder }
-lang/libs/json/src/decode.ch:224:public func <T> (decoder : &JsonDecoder) decode() : std::Result<T, std::SerializationError> {
-lang/libs/json/src/decode.ch:231:public struct JsonMapDecoder {
-lang/libs/json/src/decode.ch:237:    func item_decoder(&mut self) : std::Result<std::pair<JsonStringDecoder, JsonDecoder>, std::SerializationError> {
-lang/libs/json/src/decode.ch:249:    func total(&self) : u64 {
-lang/libs/json/src/decode.ch:257:public struct JsonStringDecoder {
-lang/libs/json/src/decode.ch:262:    func decode_null(&self) : std::Result<std::Unit, std::SerializationError> {
-lang/libs/json/src/decode.ch:266:    func decode_bool(&self) : std::Result<bool, std::SerializationError> {
-lang/libs/json/src/decode.ch:270:    func decode_char(&self) : std::Result<char, std::SerializationError> {
-lang/libs/json/src/decode.ch:274:    func decode_u64(&self) : std::Result<u64, std::SerializationError> {
-lang/libs/json/src/decode.ch:278:    func decode_i64(&self) : std::Result<i64, std::SerializationError> {
-lang/libs/json/src/decode.ch:282:    func decode_double(&self) : std::Result<double, std::SerializationError> {
-lang/libs/json/src/decode.ch:286:    func decode_float(&self) : std::Result<float, std::SerializationError> {
-lang/libs/json/src/decode.ch:290:    func decode_str(&self) : std::Result<std::string_view, std::SerializationError> {
-lang/libs/json/src/decode.ch:294:    func decode_bytes(&self) : std::Result<std::span<u8>, std::SerializationError> {
-lang/libs/json/src/decode.ch:298:    func array(&self) : std::Result<std::ArrayDecoder, std::SerializationError> {
-lang/libs/json/src/decode.ch:302:    func object(&self) : std::Result<std::ObjectDecoder, std::SerializationError> {
-lang/libs/json/src/decode.ch:306:    func map(&self) : std::Result<std::MapDecoder, std::SerializationError> {
+lang/libs/json/src/decode.ch:148:    func decode_null(&self) : std::Result<std::Unit, std::SerializationError> {
+lang/libs/json/src/decode.ch:155:    func decode_bool(&self) : std::Result<bool, std::SerializationError> {
+lang/libs/json/src/decode.ch:163:    func decode_char(&self) : std::Result<char, std::SerializationError> {
+lang/libs/json/src/decode.ch:174:    func decode_u64(&self) : std::Result<u64, std::SerializationError> {
+lang/libs/json/src/decode.ch:191:    func decode_i64(&self) : std::Result<i64, std::SerializationError> {
+lang/libs/json/src/decode.ch:223:    func decode_double(&self) : std::Result<double, std::SerializationError> {
+lang/libs/json/src/decode.ch:231:    func decode_float(&self) : std::Result<float, std::SerializationError> {
+lang/libs/json/src/decode.ch:239:    func decode_str(&self) : std::Result<std::string_view, std::SerializationError> {
+lang/libs/json/src/decode.ch:247:    func decode_bytes(&self) : std::Result<std::span<u8>, std::SerializationError> {
+lang/libs/json/src/decode.ch:251:    func array(&self) : std::Result<JsonArrayDecoder, std::SerializationError> {
+lang/libs/json/src/decode.ch:259:    func object(&self) : std::Result<JsonObjectDecoder, std::SerializationError> {
+lang/libs/json/src/decode.ch:267:    func map(&self) : std::Result<JsonMapDecoder, std::SerializationError> {
+lang/libs/json/src/decode.ch:279:public struct JsonArrayDecoder {
+lang/libs/json/src/decode.ch:286:    func item_decoder(&mut self) : std::Result<JsonDecoder, std::SerializationError> { unsafe {
+lang/libs/json/src/decode.ch:295:    func remaining(&self) : u64 {
+lang/libs/json/src/decode.ch:299:    func total(&self) : u64 {
+lang/libs/json/src/decode.ch:307:public struct JsonObjectDecoder {
+lang/libs/json/src/decode.ch:314:    func item_decoder(&mut self) : std::Result<std::pair<std::string_view, JsonDecoder>, std::SerializationError> {
+lang/libs/json/src/decode.ch:326:    func total(&self) : u64 {
+lang/libs/json/src/decode.ch:334:public struct TypeDecoder<T> { var decoder : &JsonDecoder }
+lang/libs/json/src/decode.ch:336:public func <T> (decoder : &JsonDecoder) decode() : std::Result<T, std::SerializationError> {
+lang/libs/json/src/decode.ch:343:public struct JsonMapDecoder {
+lang/libs/json/src/decode.ch:349:    func item_decoder(&mut self) : std::Result<std::pair<JsonStringDecoder, JsonDecoder>, std::SerializationError> {
 lang/libs/json/src/decode.ch:34:public func <T> take_ok(t : &mut std::Result<T, std::SerializationError>) : T {
+lang/libs/json/src/decode.ch:361:    func total(&self) : u64 {
+lang/libs/json/src/decode.ch:369:public struct JsonStringDecoder {
+lang/libs/json/src/decode.ch:374:    func decode_null(&self) : std::Result<std::Unit, std::SerializationError> {
+lang/libs/json/src/decode.ch:378:    func decode_bool(&self) : std::Result<bool, std::SerializationError> {
+lang/libs/json/src/decode.ch:382:    func decode_char(&self) : std::Result<char, std::SerializationError> {
+lang/libs/json/src/decode.ch:386:    func decode_u64(&self) : std::Result<u64, std::SerializationError> {
+lang/libs/json/src/decode.ch:390:    func decode_i64(&self) : std::Result<i64, std::SerializationError> {
+lang/libs/json/src/decode.ch:394:    func decode_double(&self) : std::Result<double, std::SerializationError> {
+lang/libs/json/src/decode.ch:398:    func decode_float(&self) : std::Result<float, std::SerializationError> {
+lang/libs/json/src/decode.ch:402:    func decode_str(&self) : std::Result<std::string_view, std::SerializationError> {
+lang/libs/json/src/decode.ch:406:    func decode_bytes(&self) : std::Result<std::span<u8>, std::SerializationError> {
+lang/libs/json/src/decode.ch:410:    func array(&self) : std::Result<std::ArrayDecoder, std::SerializationError> {
+lang/libs/json/src/decode.ch:414:    func object(&self) : std::Result<std::ObjectDecoder, std::SerializationError> {
+lang/libs/json/src/decode.ch:418:    func map(&self) : std::Result<std::MapDecoder, std::SerializationError> {
 lang/libs/json/src/decode.ch:4:public struct JsonDecoder {
 lang/libs/json/src/decode.ch:55:public func se_err(message : std::string_view) : std::SerializationError {
-lang/libs/json/src/decode.ch:65:    func decode_null(&self) : std::Result<std::Unit, std::SerializationError> {
-lang/libs/json/src/decode.ch:72:    func decode_bool(&self) : std::Result<bool, std::SerializationError> {
-lang/libs/json/src/decode.ch:80:    func decode_char(&self) : std::Result<char, std::SerializationError> {
-lang/libs/json/src/decode.ch:91:    func decode_u64(&self) : std::Result<u64, std::SerializationError> {
-lang/libs/json/src/decode.ch:99:    func decode_i64(&self) : std::Result<i64, std::SerializationError> {
+lang/libs/json/src/decode.ch:67:func json_exact_magnitude(s : std::string_view, neg_out : *mut bool, mag_out : *mut u64) : bool {
 lang/libs/json/src/emit.ch:4:func (output : &mut std::string) append_value_inner(value : &JsonValue, pretty : bool, indent : int) { unsafe {
 lang/libs/json/src/emit.ch:71:public func (output : &mut std::string) append_value(value : &JsonValue) {
 lang/libs/json/src/emit.ch:75:public func (output : &mut std::string) append_value_pretty(value : &JsonValue, indent : int = 0) {
@@ -140,22 +141,22 @@ lang/libs/json/src/json.ch:2:public interface JsonSaxHandler {
 lang/libs/json/src/json.ch:305:    func parse_string_value(&mut self) : json::raw::ParseResult {
 lang/libs/json/src/json.ch:317:    func parse_string_key(&mut self) : json::raw::ParseResult {
 lang/libs/json/src/json.ch:329:    func parse_string_body(&mut self, outlen : &mut size_t) : json::raw::ParseResult {
-lang/libs/json/src/json.ch:420:public struct ParseResult {
-lang/libs/json/src/json.ch:424:    func Ok() : ParseResult {
-lang/libs/json/src/json.ch:431:    func Err(p : size_t, m : *char) : ParseResult {
-lang/libs/json/src/json.ch:443:public unsafe func parse(parser : &mut JsonParser, buffer : *char, length : size_t, h : &mut JsonSaxHandler) : ParseResult {
-lang/libs/json/src/json.ch:449:public unsafe func json_escape_into_raw(output : &mut std::string, str : *char, len : u64) {
-lang/libs/json/src/json.ch:459:public unsafe func parse_i64(s : *char) : i64 {
-lang/libs/json/src/json.ch:474:public unsafe func parse_u64(s : *char) : u64 {
-lang/libs/json/src/json.ch:486:public unsafe func parse_double(s : *char) : double {
-lang/libs/json/src/json.ch:529:public func new_counts() : std::vector<u64> {
-lang/libs/json/src/json.ch:533:public func new_encoder(buffer : &mut std::string, counts : &mut std::vector<u64>) : JsonEncoder {
-lang/libs/json/src/json.ch:537:public func try_parse(text : std::string_view) : std::Option<JsonValue> {
-lang/libs/json/src/json.ch:546:public unsafe func container_begin_item(buffer : *mut std::string, counts : *mut std::vector<u64>) { unsafe {
-lang/libs/json/src/json.ch:554:public func <T> cast_encoder(e : &JsonEncoder) : &std::Encoder<T> {
-lang/libs/json/src/json.ch:558:public func <T, K : std::Deserializer<T>> decode_dispatch_1(k : &K) : std::Result<T, std::SerializationError> {
-lang/libs/json/src/json.ch:562:public func <T, K : std::Deserializer<T>> decode_dispatch_2(t : &TypeDecoder<T>) : std::Result<T, std::SerializationError> {
+lang/libs/json/src/json.ch:423:public struct ParseResult {
+lang/libs/json/src/json.ch:427:    func Ok() : ParseResult {
+lang/libs/json/src/json.ch:434:    func Err(p : size_t, m : *char) : ParseResult {
+lang/libs/json/src/json.ch:446:public unsafe func parse(parser : &mut JsonParser, buffer : *char, length : size_t, h : &mut JsonSaxHandler) : ParseResult {
+lang/libs/json/src/json.ch:452:public unsafe func json_escape_into_raw(output : &mut std::string, str : *char, len : u64) {
+lang/libs/json/src/json.ch:462:public unsafe func parse_i64(s : *char) : i64 {
+lang/libs/json/src/json.ch:477:public unsafe func parse_u64(s : *char) : u64 {
+lang/libs/json/src/json.ch:489:public unsafe func parse_double(s : *char) : double {
+lang/libs/json/src/json.ch:543:public func new_counts() : std::vector<u64> {
+lang/libs/json/src/json.ch:547:public func new_encoder(buffer : &mut std::string, counts : &mut std::vector<u64>) : JsonEncoder {
+lang/libs/json/src/json.ch:551:public func try_parse(text : std::string_view) : std::Option<JsonValue> {
+lang/libs/json/src/json.ch:560:public unsafe func container_begin_item(buffer : *mut std::string, counts : *mut std::vector<u64>) { unsafe {
+lang/libs/json/src/json.ch:568:public func <T> cast_encoder(e : &JsonEncoder) : &std::Encoder<T> {
 lang/libs/json/src/json.ch:56:    public func parse_view(&mut self, text : &str, h : &mut JsonSaxHandler) : json::raw::ParseResult {
+lang/libs/json/src/json.ch:572:public func <T, K : std::Deserializer<T>> decode_dispatch_1(k : &K) : std::Result<T, std::SerializationError> {
+lang/libs/json/src/json.ch:576:public func <T, K : std::Deserializer<T>> decode_dispatch_2(t : &TypeDecoder<T>) : std::Result<T, std::SerializationError> {
 lang/libs/json/src/json.ch:5:    func on_null(&self, )
 lang/libs/json/src/json.ch:6:    func on_bool(&self, value : bool)
 lang/libs/json/src/json.ch:72:    func at_end(&self) : bool { return pos >= len; }

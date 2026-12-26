@@ -17,203 +17,218 @@ lang/libs/page/src/bundle.ch:34:    public func make() : Bundle {
 lang/libs/page/src/bundle.ch:48:    public func add(&mut self, path : std::string_view, bytes : std::string_view, content_type : std::string_view, immutable : bool) : bool {
 lang/libs/page/src/bundle.ch:55:    public func add_owned(&mut self, path : std::string_view, bytes : std::string, content_type : std::string_view, immutable : bool) : bool {
 lang/libs/page/src/bundle.ch:93:    public func from_site(&mut self, site : &StaticSite) : bool {
-lang/libs/page/src/minify.ch:126:func min_skip_template(src : std::string_view, start : size_t) : MinSpan {
-lang/libs/page/src/minify.ch:144:func min_skip_line_comment(src : std::string_view, start : size_t) : size_t {
-lang/libs/page/src/minify.ch:151:func min_skip_block_comment(src : std::string_view, start : size_t) : MinSpan {
-lang/libs/page/src/minify.ch:167:func min_needs_space(a : char, b : char) : bool {
-lang/libs/page/src/minify.ch:179:func min_keeps_newline(a : char, b : char) : bool {
-lang/libs/page/src/minify.ch:197:func min_prefix_keyword(word : std::string_view) : bool {
-lang/libs/page/src/minify.ch:219:func min_kind_after_char(kind : int, c : char) : int {
-lang/libs/page/src/minify.ch:231:public func js_is_minifiable(source : std::string_view) : bool {
-lang/libs/page/src/minify.ch:290:public struct MinState {
-lang/libs/page/src/minify.ch:297:func js_emit_minified(source : std::string_view, out : &mut std::string, state : &mut MinState) {
-lang/libs/page/src/minify.ch:31:func min_word_char(c : char) : bool {
-lang/libs/page/src/minify.ch:381:public func mangle_js(source : std::string_view) : std::string {
-lang/libs/page/src/minify.ch:38:func min_space_char(c : char) : bool {
-lang/libs/page/src/minify.ch:42:func min_view_eq(v : std::string_view, lit : std::string_view) : bool {
-lang/libs/page/src/minify.ch:433:func min_function_block_end(source : std::string_view, start : ubigint) : ubigint {
-lang/libs/page/src/minify.ch:492:public func minify_js(source : std::string_view) : std::string {
-lang/libs/page/src/minify.ch:534:func min_alpha() : std::string_view {
-lang/libs/page/src/minify.ch:539:func min_short_len(slot : ubigint) : ubigint {
-lang/libs/page/src/minify.ch:545:func min_short_char(slot : ubigint, i : ubigint) : char {
-lang/libs/page/src/minify.ch:554:func min_is_keyword(name : std::string_view) : bool {
-lang/libs/page/src/minify.ch:57:public struct MinSpan {
-lang/libs/page/src/minify.ch:602:func min_digit(c : char) : bool {
-lang/libs/page/src/minify.ch:607:func min_bytes_eq(src : std::string_view, start : ubigint, length : ubigint, name : std::string_view) : bool {
-lang/libs/page/src/minify.ch:619:func min_slice(src : std::string_view, start : ubigint, length : ubigint) : std::string_view {
-lang/libs/page/src/minify.ch:626:func min_src_has_short(src : std::string_view, a : char, b : char, len : ubigint) : bool {
-lang/libs/page/src/minify.ch:62:func min_skip_quoted(src : std::string_view, start : size_t, quote : char) : MinSpan {
-lang/libs/page/src/minify.ch:658:func min_is_function_unit(src : std::string_view) : bool {
-lang/libs/page/src/minify.ch:670:struct MinBinding {
-lang/libs/page/src/minify.ch:680:func min_push_binding(list : &mut std::vector<MinBinding>, src : std::string_view, start : ubigint, length : ubigint) {
-lang/libs/page/src/minify.ch:694:func min_push_param(list : &mut std::vector<MinBinding>, src : std::string_view, start : ubigint, end : ubigint) {
-lang/libs/page/src/minify.ch:706:public func mangle_js_locals(piece : std::string_view) : std::string {
-lang/libs/page/src/minify.ch:76:func min_skip_interpolation(src : std::string_view, start : size_t) : MinSpan {
-lang/libs/page/src/minify.ch:947:public func css_is_minifiable(source : std::string_view) : bool {
-lang/libs/page/src/minify.ch:970:func css_drops_space_after(c : char) : bool {
-lang/libs/page/src/minify.ch:974:func css_drops_space_before(c : char) : bool {
-lang/libs/page/src/minify.ch:981:public func minify_css(source : std::string_view) : std::string {
-lang/libs/page/src/page.ch:1030:    public func emit_route_noindex(&mut self) {
-lang/libs/page/src/page.ch:1035:    func require_random_css_hash(&self, hash : size_t) : bool {
-lang/libs/page/src/page.ch:1043:    func set_random_css_hash(&mut self, hash : size_t) {
-lang/libs/page/src/page.ch:1051:    func append_css_char_ptr(&mut self, value : *char) {
-lang/libs/page/src/page.ch:1059:    func append_css_char(&mut self, value : char) {
-lang/libs/page/src/page.ch:1067:    func append_css_integer(&mut self, value : bigint) {
+lang/libs/page/src/minify.ch:1017:func min_bytes_eq(src : std::string_view, start : ubigint, length : ubigint, name : std::string_view) : bool {
+lang/libs/page/src/minify.ch:1029:func min_slice(src : std::string_view, start : ubigint, length : ubigint) : std::string_view {
+lang/libs/page/src/minify.ch:1039:func min_range_has_short(src : std::string_view, start : ubigint, end : ubigint, a : char, b : char, len : ubigint) : bool {
+lang/libs/page/src/minify.ch:1054:func min_src_has_short(src : std::string_view, regions : &std::vector<MinRegion>, a : char, b : char, len : ubigint) : bool {
+lang/libs/page/src/minify.ch:1095:func min_is_function_unit(src : std::string_view) : bool {
+lang/libs/page/src/minify.ch:1110:struct MinBinding {
+lang/libs/page/src/minify.ch:1124:func min_push_binding(list : &mut std::vector<MinBinding>, src : std::string_view, start : ubigint, length : ubigint, block_scoped : bool = false, depth : ubigint = 0) {
+lang/libs/page/src/minify.ch:1138:func min_push_param(list : &mut std::vector<MinBinding>, src : std::string_view, start : ubigint, end : ubigint, block_scoped : bool = false, depth : ubigint = 0) {
+lang/libs/page/src/minify.ch:1150:func min_mark_region_unusable(src : std::string_view, start : ubigint, end : ubigint, bindings : &mut std::vector<MinBinding>, usable : &mut std::vector<ubigint>) {
+lang/libs/page/src/minify.ch:1171:func min_matching_paren(src : std::string_view, open : ubigint, regions : &std::vector<MinRegion>) : ubigint {
+lang/libs/page/src/minify.ch:1206:public func mangle_js_locals(piece : std::string_view) : std::string {
+lang/libs/page/src/minify.ch:1219:func mangle_arrow_locals(piece : std::string_view) : std::string {
+lang/libs/page/src/minify.ch:1224:func mangle_bindings(piece : std::string_view) : std::string {
+lang/libs/page/src/minify.ch:128:func min_skip_template(src : std::string_view, start : size_t) : MinSpan {
+lang/libs/page/src/minify.ch:146:func min_skip_line_comment(src : std::string_view, start : size_t) : size_t {
+lang/libs/page/src/minify.ch:153:func min_skip_block_comment(src : std::string_view, start : size_t) : MinSpan {
+lang/libs/page/src/minify.ch:1634:public func css_is_minifiable(source : std::string_view) : bool {
+lang/libs/page/src/minify.ch:1657:func css_drops_space_after(c : char) : bool {
+lang/libs/page/src/minify.ch:1661:func css_drops_space_before(c : char) : bool {
+lang/libs/page/src/minify.ch:1668:public func minify_css(source : std::string_view) : std::string {
+lang/libs/page/src/minify.ch:168:func min_span_has_newline(src : std::string_view, start : size_t, end : size_t) : bool {
+lang/libs/page/src/minify.ch:183:func min_skip_regex(src : std::string_view, start : size_t) : MinSpan {
+lang/libs/page/src/minify.ch:215:func min_needs_space(a : char, b : char) : bool {
+lang/libs/page/src/minify.ch:227:func min_keeps_newline(a : char, b : char) : bool {
+lang/libs/page/src/minify.ch:245:func min_prefix_keyword(word : std::string_view) : bool {
+lang/libs/page/src/minify.ch:267:func min_kind_after_char(kind : int, c : char) : int {
+lang/libs/page/src/minify.ch:280:public func js_is_minifiable(source : std::string_view) : bool {
+lang/libs/page/src/minify.ch:33:func min_word_char(c : char) : bool {
+lang/libs/page/src/minify.ch:350:public struct MinState {
+lang/libs/page/src/minify.ch:366:func js_emit_minified(source : std::string_view, out : &mut std::string, state : &mut MinState) {
+lang/libs/page/src/minify.ch:40:func min_space_char(c : char) : bool {
+lang/libs/page/src/minify.ch:44:func min_view_eq(v : std::string_view, lit : std::string_view) : bool {
+lang/libs/page/src/minify.ch:508:public func mangle_js(source : std::string_view) : std::string {
+lang/libs/page/src/minify.ch:59:public struct MinSpan {
+lang/libs/page/src/minify.ch:64:func min_skip_quoted(src : std::string_view, start : size_t, quote : char) : MinSpan {
+lang/libs/page/src/minify.ch:667:func min_function_block_end(source : std::string_view, start : ubigint) : ubigint {
+lang/libs/page/src/minify.ch:734:func min_brace_block_end(source : std::string_view, start : ubigint) : ubigint {
+lang/libs/page/src/minify.ch:78:func min_skip_interpolation(src : std::string_view, start : size_t) : MinSpan {
+lang/libs/page/src/minify.ch:792:public func minify_js(source : std::string_view) : std::string {
+lang/libs/page/src/minify.ch:836:func min_alpha() : std::string_view {
+lang/libs/page/src/minify.ch:841:func min_short_len(slot : ubigint) : ubigint {
+lang/libs/page/src/minify.ch:847:func min_short_char(slot : ubigint, i : ubigint) : char {
+lang/libs/page/src/minify.ch:856:func min_is_keyword(name : std::string_view) : bool {
+lang/libs/page/src/minify.ch:915:func min_slot_is_keyword(slot : ubigint) : bool {
+lang/libs/page/src/minify.ch:923:func min_digit(c : char) : bool {
+lang/libs/page/src/minify.ch:928:struct MinRegion {
+lang/libs/page/src/minify.ch:939:func min_collect_opaque(src : std::string_view, regions : &mut std::vector<MinRegion>) : bool {
+lang/libs/page/src/page.ch:1011:    public func append_router_table_base(&mut self, router : std::string_view) {
+lang/libs/page/src/page.ch:1024:    public func emit_route_title(&mut self, router : std::string_view, id : std::string_view,
+lang/libs/page/src/page.ch:1037:    public func set_head(&mut self, head : &PageHead) {
+lang/libs/page/src/page.ch:1068:    public func emit_route_noindex(&mut self) {
 lang/libs/page/src/page.ch:106:func append_router_js_quoted(v : std::string_view, out : &mut std::string) {
-lang/libs/page/src/page.ch:1075:    func append_css_uinteger(&mut self, value : ubigint) {
-lang/libs/page/src/page.ch:1083:    func append_css_float(&mut self, value : float) {
-lang/libs/page/src/page.ch:1091:    func append_css_double(&mut self, value : double) {
-lang/libs/page/src/page.ch:1099:    public func append_js(&mut self, value : &std::str) {
-lang/libs/page/src/page.ch:1107:    func append_js_raw(&mut self, value : *char, len : size_t) {
-lang/libs/page/src/page.ch:1122:    public func append_js_string_array(&mut self, items : &std::vector<std::string>) {
-lang/libs/page/src/page.ch:1141:    public func append_js_string_view_array(&mut self, items : &std::vector<std::string_view>) {
-lang/libs/page/src/page.ch:1159:    func append_js_char_ptr(&mut self, value : *char) {
-lang/libs/page/src/page.ch:1170:    func append_js_escaped_char_ptr(&mut self, value : *char) {
-lang/libs/page/src/page.ch:1179:    func append_js_escaped(&mut self, value : *char, len : size_t) {
-lang/libs/page/src/page.ch:1188:    func append_js_char(&mut self, value : char) {
-lang/libs/page/src/page.ch:1196:    func append_js_integer(&mut self, value : bigint) {
-lang/libs/page/src/page.ch:1204:    func append_js_uinteger(&mut self, value : ubigint) {
-lang/libs/page/src/page.ch:1212:    func append_js_float(&mut self, value : float) {
-lang/libs/page/src/page.ch:1220:    func append_js_double(&mut self, value : double) {
-lang/libs/page/src/page.ch:1235:    public func move_js_range_in(buf : &mut std::string, fromStart : ubigint, fromEnd : ubigint, index : ubigint) {
-lang/libs/page/src/page.ch:1295:    func get_js_pos(&self) : ubigint {
+lang/libs/page/src/page.ch:1073:    func require_random_css_hash(&self, hash : size_t) : bool {
+lang/libs/page/src/page.ch:1081:    func set_random_css_hash(&mut self, hash : size_t) {
+lang/libs/page/src/page.ch:1089:    func append_css_char_ptr(&mut self, value : *char) {
+lang/libs/page/src/page.ch:1097:    func append_css_char(&mut self, value : char) {
+lang/libs/page/src/page.ch:1105:    func append_css_integer(&mut self, value : bigint) {
+lang/libs/page/src/page.ch:1113:    func append_css_uinteger(&mut self, value : ubigint) {
+lang/libs/page/src/page.ch:1121:    func append_css_float(&mut self, value : float) {
+lang/libs/page/src/page.ch:1129:    func append_css_double(&mut self, value : double) {
+lang/libs/page/src/page.ch:1137:    public func append_js(&mut self, value : &std::str) {
+lang/libs/page/src/page.ch:1145:    func append_js_raw(&mut self, value : *char, len : size_t) {
+lang/libs/page/src/page.ch:1160:    public func append_js_string_array(&mut self, items : &std::vector<std::string>) {
+lang/libs/page/src/page.ch:1179:    public func append_js_string_view_array(&mut self, items : &std::vector<std::string_view>) {
+lang/libs/page/src/page.ch:1197:    func append_js_char_ptr(&mut self, value : *char) {
+lang/libs/page/src/page.ch:1208:    func append_js_escaped_char_ptr(&mut self, value : *char) {
+lang/libs/page/src/page.ch:1217:    func append_js_escaped(&mut self, value : *char, len : size_t) {
+lang/libs/page/src/page.ch:1226:    func append_js_char(&mut self, value : char) {
+lang/libs/page/src/page.ch:1234:    func append_js_integer(&mut self, value : bigint) {
+lang/libs/page/src/page.ch:1242:    func append_js_uinteger(&mut self, value : ubigint) {
+lang/libs/page/src/page.ch:1250:    func append_js_float(&mut self, value : float) {
+lang/libs/page/src/page.ch:1258:    func append_js_double(&mut self, value : double) {
+lang/libs/page/src/page.ch:1273:    public func move_js_range_in(buf : &mut std::string, fromStart : ubigint, fromEnd : ubigint, index : ubigint) {
 lang/libs/page/src/page.ch:12:public func escape_html(value : &std::str) : std::string {
-lang/libs/page/src/page.ch:1303:    func move_js_range(&mut self, fromStart : ubigint, fromEnd : ubigint, index : ubigint) {
-lang/libs/page/src/page.ch:1312:    func append_head_js(&mut self, value : *char, len : size_t) {
-lang/libs/page/src/page.ch:1316:    func append_head_js_char_ptr(&mut self, value : *char) {
-lang/libs/page/src/page.ch:1329:    public func append_head_js_view(&mut self, value : &std::string_view) {
-lang/libs/page/src/page.ch:1333:    func append_head_js_char(&mut self, value : char) {
-lang/libs/page/src/page.ch:1337:    func append_head_js_integer(&mut self, value : bigint) {
+lang/libs/page/src/page.ch:1333:    func get_js_pos(&self) : ubigint {
 lang/libs/page/src/page.ch:133:struct RouteSnapshot {
-lang/libs/page/src/page.ch:1341:    func append_head_js_uinteger(&mut self, value : ubigint) {
-lang/libs/page/src/page.ch:1345:    func append_head_js_float(&mut self, value : float) {
-lang/libs/page/src/page.ch:1349:    func append_head_js_double(&mut self, value : double) {
-lang/libs/page/src/page.ch:1353:    func appendHtmlTagStart(str : &mut std::string, lang : std::string_view = "", htmlClass : std::string_view = "") {
-lang/libs/page/src/page.ch:1373:    func appendBodyTagStart(str : &mut std::string, bodyClass : std::string_view = "") {
-lang/libs/page/src/page.ch:1383:    func toString(&self, lang : std::string_view = "", htmlClass : std::string_view = "", bodyClass : std::string_view = "") : std::string {
-lang/libs/page/src/page.ch:1417:    public func toStringExternalJs(&self, externalScript : std::string_view, lang : std::string_view = "", htmlClass : std::string_view = "", bodyClass : std::string_view = "") : std::string {
-lang/libs/page/src/page.ch:1451:    public func toStringWithAssets(&self, headAssets : std::string_view, bodyScriptSrc : std::string_view, lang : std::string_view = "", htmlClass : std::string_view = "", bodyClass : std::string_view = "") : std::string {
-lang/libs/page/src/page.ch:1490:    func toStringHeadOnly(&self) : std::string {
-lang/libs/page/src/page.ch:1494:    func toStringHeadJsOnly(&self) : std::string {
-lang/libs/page/src/page.ch:1498:    func toStringHtmlOnly(&self) : std::string {
-lang/libs/page/src/page.ch:1505:    func toStringCssOnly(&self) : std::string {
+lang/libs/page/src/page.ch:1341:    func move_js_range(&mut self, fromStart : ubigint, fromEnd : ubigint, index : ubigint) {
+lang/libs/page/src/page.ch:1353:    func append_head_js(&mut self, value : *char, len : size_t) {
+lang/libs/page/src/page.ch:1357:    func append_head_js_char_ptr(&mut self, value : *char) {
+lang/libs/page/src/page.ch:1370:    public func append_head_js_view(&mut self, value : &std::string_view) {
+lang/libs/page/src/page.ch:1374:    func append_head_js_char(&mut self, value : char) {
+lang/libs/page/src/page.ch:1378:    func append_head_js_integer(&mut self, value : bigint) {
+lang/libs/page/src/page.ch:1382:    func append_head_js_uinteger(&mut self, value : ubigint) {
+lang/libs/page/src/page.ch:1386:    func append_head_js_float(&mut self, value : float) {
+lang/libs/page/src/page.ch:1390:    func append_head_js_double(&mut self, value : double) {
+lang/libs/page/src/page.ch:1394:    func appendHtmlTagStart(str : &mut std::string, lang : std::string_view = "", htmlClass : std::string_view = "") {
+lang/libs/page/src/page.ch:1414:    func appendBodyTagStart(str : &mut std::string, bodyClass : std::string_view = "") {
+lang/libs/page/src/page.ch:1424:    func toString(&self, lang : std::string_view = "", htmlClass : std::string_view = "", bodyClass : std::string_view = "") : std::string {
+lang/libs/page/src/page.ch:1458:    public func toStringExternalJs(&self, externalScript : std::string_view, lang : std::string_view = "", htmlClass : std::string_view = "", bodyClass : std::string_view = "") : std::string {
+lang/libs/page/src/page.ch:1492:    public func toStringWithAssets(&self, headAssets : std::string_view, bodyScriptSrc : std::string_view, lang : std::string_view = "", htmlClass : std::string_view = "", bodyClass : std::string_view = "") : std::string {
 lang/libs/page/src/page.ch:150:func ensure_route_snapshots() {
-lang/libs/page/src/page.ch:1512:    func toStringJsOnly(&self) : std::string {
-lang/libs/page/src/page.ch:1519:    public func toStringJsEndOnly(&self) : std::string {
-lang/libs/page/src/page.ch:1523:    func appendTitle(&mut self, view : &std::string_view) {
-lang/libs/page/src/page.ch:1529:    func appendFavicon(&mut self, type : &std::string_view, path : &std::string_view) {
-lang/libs/page/src/page.ch:1537:    func appendPngFavicon(&mut self, path : &std::string_view) {
-lang/libs/page/src/page.ch:1541:    func appendViewportMeta(&mut self) {
-lang/libs/page/src/page.ch:1545:    func appendCharsetUTF8Meta(&mut self) {
-lang/libs/page/src/page.ch:1549:    func defaultPrepare(&mut self) {
-lang/libs/page/src/page.ch:1558:    func defaultUniversalSetup(&mut self) {
-lang/libs/page/src/page.ch:1592:    public func ensure_router_runtime(&mut self) {
-lang/libs/page/src/page.ch:1608:    func getFinalizedPageJs(&self) : std::string {
+lang/libs/page/src/page.ch:1531:    func toStringHeadOnly(&self) : std::string {
+lang/libs/page/src/page.ch:1535:    func toStringHeadJsOnly(&self) : std::string {
+lang/libs/page/src/page.ch:1539:    func toStringHtmlOnly(&self) : std::string {
+lang/libs/page/src/page.ch:1546:    func toStringCssOnly(&self) : std::string {
+lang/libs/page/src/page.ch:1553:    func toStringJsOnly(&self) : std::string {
+lang/libs/page/src/page.ch:1560:    public func toStringJsEndOnly(&self) : std::string {
+lang/libs/page/src/page.ch:1564:    func appendTitle(&mut self, view : &std::string_view) {
+lang/libs/page/src/page.ch:1570:    func appendFavicon(&mut self, type : &std::string_view, path : &std::string_view) {
+lang/libs/page/src/page.ch:1578:    func appendPngFavicon(&mut self, path : &std::string_view) {
+lang/libs/page/src/page.ch:1582:    func appendViewportMeta(&mut self) {
+lang/libs/page/src/page.ch:1586:    func appendCharsetUTF8Meta(&mut self) {
+lang/libs/page/src/page.ch:1590:    func defaultPrepare(&mut self) {
+lang/libs/page/src/page.ch:1599:    func defaultUniversalSetup(&mut self) {
 lang/libs/page/src/page.ch:161:func route_snapshot_key(key : std::string_view) : std::string {
-lang/libs/page/src/page.ch:1620:    func htmlPageToString(&self, name : &std::string_view, lang : std::string_view = "", htmlClass : std::string_view = "", bodyClass : std::string_view = "") : std::string {
-lang/libs/page/src/page.ch:1649:    func writeToFile(&self, path : &std::string_view) {
-lang/libs/page/src/page.ch:1661:    func writeToDirectory(&self, path : &std::string_view, name : &std::string_view, lang : std::string_view = "", htmlClass : std::string_view = "", bodyClass : std::string_view = "") {
+lang/libs/page/src/page.ch:1634:    public func ensure_router_runtime(&mut self) {
+lang/libs/page/src/page.ch:1650:    func getFinalizedPageJs(&self) : std::string {
+lang/libs/page/src/page.ch:1667:    func htmlPageToString(&self, name : &std::string_view, lang : std::string_view = "", htmlClass : std::string_view = "", bodyClass : std::string_view = "") : std::string {
 lang/libs/page/src/page.ch:166:public struct HtmlPage {
+lang/libs/page/src/page.ch:1696:    func writeToFile(&self, path : &std::string_view) {
 lang/libs/page/src/page.ch:16:public func escape_html_view(value : std::string_view) : std::string {
-lang/libs/page/src/page.ch:1733:public func site_routes_aggregate(documents : &std::vector<std::string_view>) : std::string {
-lang/libs/page/src/page.ch:1747:public func write_site_routes(dir : std::string_view, page_names : &std::vector<std::string_view>) : int {
-lang/libs/page/src/page.ch:259:    func next_hydration_id(&mut self) : ubigint {
-lang/libs/page/src/page.ch:265:    func begin_hydration_marker(&mut self, id : ubigint) {
-lang/libs/page/src/page.ch:273:    func begin_hydration_comment(&mut self, id : ubigint) {
-lang/libs/page/src/page.ch:279:    func getHead(&self) : std::string_view {
-lang/libs/page/src/page.ch:283:    func getHtml(&self) : std::string_view {
-lang/libs/page/src/page.ch:287:    func getCss(&self) : std::string_view {
-lang/libs/page/src/page.ch:291:    func getJs(&self) : std::string_view {
-lang/libs/page/src/page.ch:295:    func getHeadJs(&self) : std::string_view {
-lang/libs/page/src/page.ch:322:    public func set_minify(&mut self, on : bool) {
-lang/libs/page/src/page.ch:326:    public func is_minify_enabled(&self) : bool {
-lang/libs/page/src/page.ch:335:    func append_output_head_js(&self, out : &mut std::string) {
-lang/libs/page/src/page.ch:344:    func append_output_css(&self, out : &mut std::string) {
-lang/libs/page/src/page.ch:357:    public unsafe func attach_shared(&mut self, s : *mut SharedAssets) {
-lang/libs/page/src/page.ch:364:    public func attach_shared_ref(&mut self, s : &mut SharedAssets) {
+lang/libs/page/src/page.ch:1708:    func writeToDirectory(&self, path : &std::string_view, name : &std::string_view, lang : std::string_view = "", htmlClass : std::string_view = "", bodyClass : std::string_view = "") {
+lang/libs/page/src/page.ch:1780:public func site_routes_aggregate(documents : &std::vector<std::string_view>) : std::string {
+lang/libs/page/src/page.ch:1794:public func write_site_routes(dir : std::string_view, page_names : &std::vector<std::string_view>) : int {
+lang/libs/page/src/page.ch:273:    func next_hydration_id(&mut self) : ubigint {
+lang/libs/page/src/page.ch:279:    func begin_hydration_marker(&mut self, id : ubigint) {
+lang/libs/page/src/page.ch:287:    func begin_hydration_comment(&mut self, id : ubigint) {
+lang/libs/page/src/page.ch:293:    func getHead(&self) : std::string_view {
+lang/libs/page/src/page.ch:297:    func getHtml(&self) : std::string_view {
+lang/libs/page/src/page.ch:301:    func getCss(&self) : std::string_view {
+lang/libs/page/src/page.ch:305:    func getJs(&self) : std::string_view {
+lang/libs/page/src/page.ch:309:    func getHeadJs(&self) : std::string_view {
+lang/libs/page/src/page.ch:336:    public func set_minify(&mut self, on : bool) {
+lang/libs/page/src/page.ch:340:    public func is_minify_enabled(&self) : bool {
+lang/libs/page/src/page.ch:349:    func append_output_head_js(&self, out : &mut std::string) {
+lang/libs/page/src/page.ch:358:    func append_output_css(&self, out : &mut std::string) {
 lang/libs/page/src/page.ch:36:public func slot_marker_prefix() : std::string_view {
-lang/libs/page/src/page.ch:375:    public func detach_shared(&mut self) {
-lang/libs/page/src/page.ch:379:    public func has_shared(&self) : bool {
-lang/libs/page/src/page.ch:383:    public func begin_local_js(&mut self) {
-lang/libs/page/src/page.ch:387:    public func end_local_js(&mut self) {
-lang/libs/page/src/page.ch:391:    public func begin_local_css(&mut self) {
-lang/libs/page/src/page.ch:395:    public func end_local_css(&mut self) {
-lang/libs/page/src/page.ch:399:    public func local_js(&self) : std::string {
-lang/libs/page/src/page.ch:407:    public func local_css(&self) : std::string {
+lang/libs/page/src/page.ch:371:    public unsafe func attach_shared(&mut self, s : *mut SharedAssets) {
+lang/libs/page/src/page.ch:378:    public func attach_shared_ref(&mut self, s : &mut SharedAssets) {
+lang/libs/page/src/page.ch:389:    public func detach_shared(&mut self) {
+lang/libs/page/src/page.ch:393:    public func has_shared(&self) : bool {
+lang/libs/page/src/page.ch:398:    public func set_shared_read_only(&mut self, on : bool) {
+lang/libs/page/src/page.ch:403:    public func is_shared_read_only(&self) : bool {
+lang/libs/page/src/page.ch:408:    public func missing_shared_bytes(&self) : bool {
 lang/libs/page/src/page.ch:40:public func slot_marker_suffix() : std::string_view {
-lang/libs/page/src/page.ch:411:    func runtime_css(&mut self, v : &std::string_view) {
-lang/libs/page/src/page.ch:418:    func runtime_js(&mut self, v : &std::string_view) {
-lang/libs/page/src/page.ch:425:    func runtime_head_js(&mut self, v : &std::string_view) {
-lang/libs/page/src/page.ch:435:    public func append_html(&mut self, value : &std::str) {
-lang/libs/page/src/page.ch:440:    func append_html_raw(&mut self, value : *char, len : size_t) {
-lang/libs/page/src/page.ch:444:    func append_html_char_ptr(&mut self, value : *char) {
-lang/libs/page/src/page.ch:448:    func append_html_char(&mut self, value : char) {
-lang/libs/page/src/page.ch:461:    func append_text_char_ptr(&mut self, value : *char) {
-lang/libs/page/src/page.ch:466:    func append_text_char(&mut self, value : char) {
-lang/libs/page/src/page.ch:479:    public func append_text(&mut self, value : &std::string_view) {
+lang/libs/page/src/page.ch:415:    func sink_write_allowed(&mut self) : bool {
+lang/libs/page/src/page.ch:421:    public func begin_local_js(&mut self) {
+lang/libs/page/src/page.ch:425:    public func end_local_js(&mut self) {
+lang/libs/page/src/page.ch:429:    public func begin_local_css(&mut self) {
+lang/libs/page/src/page.ch:433:    public func end_local_css(&mut self) {
+lang/libs/page/src/page.ch:437:    public func local_js(&self) : std::string {
+lang/libs/page/src/page.ch:445:    public func local_css(&self) : std::string {
+lang/libs/page/src/page.ch:449:    func runtime_css(&mut self, v : &std::string_view) {
+lang/libs/page/src/page.ch:456:    func runtime_js(&mut self, v : &std::string_view) {
+lang/libs/page/src/page.ch:463:    func runtime_head_js(&mut self, v : &std::string_view) {
+lang/libs/page/src/page.ch:473:    public func append_html(&mut self, value : &std::str) {
+lang/libs/page/src/page.ch:478:    func append_html_raw(&mut self, value : *char, len : size_t) {
 lang/libs/page/src/page.ch:47:public func is_valid_slot_name(name : &std::string_view) : bool {
-lang/libs/page/src/page.ch:483:    func append_html_integer(&mut self, value : bigint) {
-lang/libs/page/src/page.ch:487:    func append_html_uinteger(&mut self, value : ubigint) {
-lang/libs/page/src/page.ch:491:    func append_html_float(&mut self, value : float) {
-lang/libs/page/src/page.ch:495:    func append_html_double(&mut self, value : double) {
-lang/libs/page/src/page.ch:512:    public func slot(&mut self, name : std::string_view) {
-lang/libs/page/src/page.ch:519:    func get_html_size(&self) : ubigint {
-lang/libs/page/src/page.ch:523:    func truncate_html(&mut self, size : ubigint) {
-lang/libs/page/src/page.ch:527:    public func append_head(&mut self, value : &std::str) {
-lang/libs/page/src/page.ch:531:    func append_head_raw(&mut self, value : *char, len : size_t) {
-lang/libs/page/src/page.ch:535:    func append_head_view(&mut self, value : &std::string_view) {
-lang/libs/page/src/page.ch:539:    func append_head_char_ptr(&mut self, value : *char) {
-lang/libs/page/src/page.ch:543:    func append_head_char(&mut self, value : char) {
-lang/libs/page/src/page.ch:547:    func append_head_text_char_ptr(&mut self, value : *char) {
-lang/libs/page/src/page.ch:552:    func append_head_text_char(&mut self, value : char) {
-lang/libs/page/src/page.ch:563:    func append_head_integer(&mut self, value : bigint) {
-lang/libs/page/src/page.ch:567:    func append_head_uinteger(&mut self, value : ubigint) {
-lang/libs/page/src/page.ch:571:    func append_head_float(&mut self, value : float) {
-lang/libs/page/src/page.ch:575:    func append_head_double(&mut self, value : double) {
-lang/libs/page/src/page.ch:579:    public func append_css(&mut self, value : &std::str) {
-lang/libs/page/src/page.ch:584:    func append_css_raw(&mut self, value : *char, len : size_t) {
-lang/libs/page/src/page.ch:592:    func append_css_view(&mut self, value : &std::string_view) {
-lang/libs/page/src/page.ch:600:    func require_css_hash(&self, hash : size_t) : bool {
-lang/libs/page/src/page.ch:608:    func set_css_hash(&mut self, hash : size_t) {
-lang/libs/page/src/page.ch:618:    public func used_universal(&self) : bool {
-lang/libs/page/src/page.ch:622:    func require_component(&mut self, hash : size_t) : bool {
-lang/libs/page/src/page.ch:640:    func record_js_unit(&mut self, hash : ubigint, name : std::string_view, start : ubigint, length : ubigint) {
-lang/libs/page/src/page.ch:647:    func set_component_hash(&mut self, hash : size_t) {
-lang/libs/page/src/page.ch:658:    func require_js_hash(&self, hash : size_t) : bool {
-lang/libs/page/src/page.ch:666:    func set_js_hash(&mut self, hash : size_t) {
+lang/libs/page/src/page.ch:482:    func append_html_char_ptr(&mut self, value : *char) {
+lang/libs/page/src/page.ch:486:    func append_html_char(&mut self, value : char) {
+lang/libs/page/src/page.ch:499:    func append_text_char_ptr(&mut self, value : *char) {
+lang/libs/page/src/page.ch:504:    func append_text_char(&mut self, value : char) {
+lang/libs/page/src/page.ch:517:    public func append_text(&mut self, value : &std::string_view) {
+lang/libs/page/src/page.ch:521:    func append_html_integer(&mut self, value : bigint) {
+lang/libs/page/src/page.ch:525:    func append_html_uinteger(&mut self, value : ubigint) {
+lang/libs/page/src/page.ch:529:    func append_html_float(&mut self, value : float) {
+lang/libs/page/src/page.ch:533:    func append_html_double(&mut self, value : double) {
+lang/libs/page/src/page.ch:550:    public func slot(&mut self, name : std::string_view) {
+lang/libs/page/src/page.ch:557:    func get_html_size(&self) : ubigint {
+lang/libs/page/src/page.ch:561:    func truncate_html(&mut self, size : ubigint) {
+lang/libs/page/src/page.ch:565:    public func append_head(&mut self, value : &std::str) {
+lang/libs/page/src/page.ch:569:    func append_head_raw(&mut self, value : *char, len : size_t) {
+lang/libs/page/src/page.ch:573:    func append_head_view(&mut self, value : &std::string_view) {
+lang/libs/page/src/page.ch:577:    func append_head_char_ptr(&mut self, value : *char) {
+lang/libs/page/src/page.ch:581:    func append_head_char(&mut self, value : char) {
+lang/libs/page/src/page.ch:585:    func append_head_text_char_ptr(&mut self, value : *char) {
+lang/libs/page/src/page.ch:590:    func append_head_text_char(&mut self, value : char) {
+lang/libs/page/src/page.ch:601:    func append_head_integer(&mut self, value : bigint) {
+lang/libs/page/src/page.ch:605:    func append_head_uinteger(&mut self, value : ubigint) {
+lang/libs/page/src/page.ch:609:    func append_head_float(&mut self, value : float) {
+lang/libs/page/src/page.ch:613:    func append_head_double(&mut self, value : double) {
+lang/libs/page/src/page.ch:617:    public func append_css(&mut self, value : &std::str) {
+lang/libs/page/src/page.ch:622:    func append_css_raw(&mut self, value : *char, len : size_t) {
+lang/libs/page/src/page.ch:630:    func append_css_view(&mut self, value : &std::string_view) {
+lang/libs/page/src/page.ch:638:    func require_css_hash(&self, hash : size_t) : bool {
+lang/libs/page/src/page.ch:646:    func set_css_hash(&mut self, hash : size_t) {
+lang/libs/page/src/page.ch:656:    public func used_universal(&self) : bool {
+lang/libs/page/src/page.ch:660:    func require_component(&mut self, hash : size_t) : bool {
 lang/libs/page/src/page.ch:66:public variant PageParameter {
-lang/libs/page/src/page.ch:682:    public func <T : PageParam> add_parameter(&mut self, key : &std::str, value : &T) {
-lang/libs/page/src/page.ch:689:    public func add_parameter_view(&mut self, key : std::string_view, value : std::string_view) {
-lang/libs/page/src/page.ch:697:    public func add_parameter_owned(&mut self, key : std::string_view, value : std::string_view) {
-lang/libs/page/src/page.ch:716:    public func add_owned_parameter(&mut self, key : std::string_view, value : std::string_view) {
-lang/libs/page/src/page.ch:720:    public func get_owned_parameter(&self, key : std::string_view) : std::string_view {
-lang/libs/page/src/page.ch:732:    public func has_owned_parameter(&self, key : std::string_view) : bool {
-lang/libs/page/src/page.ch:741:    public unsafe func add_parameter_object_raw(&mut self, key : std::string_view, ptr : *mut void) {
-lang/libs/page/src/page.ch:747:    public func get_parameter_object_ptr(&self, key : std::string_view) : *mut void {
-lang/libs/page/src/page.ch:761:    public func get_parameter(&self, key : std::string_view) : std::string_view { unsafe {
-lang/libs/page/src/page.ch:775:    public func get_parameter_text(&self, key : std::string_view) : SsrText {
-lang/libs/page/src/page.ch:783:    public func route_snapshot_append(&mut self, key : std::string_view) : bool {
+lang/libs/page/src/page.ch:678:    func record_js_unit(&mut self, hash : ubigint, name : std::string_view, start : ubigint, length : ubigint) {
+lang/libs/page/src/page.ch:685:    func set_component_hash(&mut self, hash : size_t) {
+lang/libs/page/src/page.ch:696:    func require_js_hash(&self, hash : size_t) : bool {
+lang/libs/page/src/page.ch:704:    func set_js_hash(&mut self, hash : size_t) {
+lang/libs/page/src/page.ch:720:    public func <T : PageParam> add_parameter(&mut self, key : &std::str, value : &T) {
+lang/libs/page/src/page.ch:727:    public func add_parameter_view(&mut self, key : std::string_view, value : std::string_view) {
+lang/libs/page/src/page.ch:735:    public func add_parameter_owned(&mut self, key : std::string_view, value : std::string_view) {
+lang/libs/page/src/page.ch:754:    public func add_owned_parameter(&mut self, key : std::string_view, value : std::string_view) {
+lang/libs/page/src/page.ch:758:    public func get_owned_parameter(&self, key : std::string_view) : std::string_view {
+lang/libs/page/src/page.ch:770:    public func has_owned_parameter(&self, key : std::string_view) : bool {
+lang/libs/page/src/page.ch:779:    public unsafe func add_parameter_object_raw(&mut self, key : std::string_view, ptr : *mut void) {
+lang/libs/page/src/page.ch:785:    public func get_parameter_object_ptr(&self, key : std::string_view) : *mut void {
+lang/libs/page/src/page.ch:799:    public func get_parameter(&self, key : std::string_view) : std::string_view { unsafe {
 lang/libs/page/src/page.ch:79:public struct PageHead {
-lang/libs/page/src/page.ch:802:    public func route_snapshot_store(&mut self, key : std::string_view, start : ubigint) {
-lang/libs/page/src/page.ch:815:    public func route_snapshot_hits_count(&self) : ubigint {
-lang/libs/page/src/page.ch:819:    public func route_snapshot_misses_count(&self) : ubigint {
-lang/libs/page/src/page.ch:825:    public func reset_route_snapshots(&mut self) {
-lang/libs/page/src/page.ch:836:    public func has_parameter(&self, key : std::string_view) : bool {
-lang/libs/page/src/page.ch:840:    public func mark_route_missing(&mut self) {
-lang/libs/page/src/page.ch:844:    public func route_missing(&self) : bool {
-lang/libs/page/src/page.ch:848:    public func add_route_pattern(&mut self, router : std::string_view,
-lang/libs/page/src/page.ch:863:    public func route_manifest_json(&self) : std::string {
+lang/libs/page/src/page.ch:813:    public func get_parameter_text(&self, key : std::string_view) : SsrText {
+lang/libs/page/src/page.ch:821:    public func route_snapshot_append(&mut self, key : std::string_view) : bool {
+lang/libs/page/src/page.ch:840:    public func route_snapshot_store(&mut self, key : std::string_view, start : ubigint) {
+lang/libs/page/src/page.ch:853:    public func route_snapshot_hits_count(&self) : ubigint {
+lang/libs/page/src/page.ch:857:    public func route_snapshot_misses_count(&self) : ubigint {
+lang/libs/page/src/page.ch:863:    public func reset_route_snapshots(&mut self) {
 lang/libs/page/src/page.ch:86:public struct RouteManifestEntry {
-lang/libs/page/src/page.ch:871:    public func route_manifest_document(&self, name : std::string_view, base : std::string_view) : std::string {
-lang/libs/page/src/page.ch:884:    func route_manifest_routers_json(&self, out : &mut std::string) {
-lang/libs/page/src/page.ch:929:    public func append_js_end(&mut self, value : &std::str) {
-lang/libs/page/src/page.ch:933:    func append_js_end_raw(&mut self, value : *char, len : size_t) {
+lang/libs/page/src/page.ch:874:    public func has_parameter(&self, key : std::string_view) : bool {
+lang/libs/page/src/page.ch:878:    public func mark_route_missing(&mut self) {
+lang/libs/page/src/page.ch:882:    public func route_missing(&self) : bool {
+lang/libs/page/src/page.ch:886:    public func add_route_pattern(&mut self, router : std::string_view,
+lang/libs/page/src/page.ch:901:    public func route_manifest_json(&self) : std::string {
+lang/libs/page/src/page.ch:909:    public func route_manifest_document(&self, name : std::string_view, base : std::string_view) : std::string {
+lang/libs/page/src/page.ch:922:    func route_manifest_routers_json(&self, out : &mut std::string) {
 lang/libs/page/src/page.ch:93:func route_json_escape(v : std::string_view, out : &mut std::string) {
-lang/libs/page/src/page.ch:940:    public func route_selected(&self, router : std::string_view, id : std::string_view,
-lang/libs/page/src/page.ch:951:    public func append_router_initial_activation(&mut self, router : std::string_view,
-lang/libs/page/src/page.ch:973:    public func append_router_table_base(&mut self, router : std::string_view) {
-lang/libs/page/src/page.ch:986:    public func emit_route_title(&mut self, router : std::string_view, id : std::string_view,
-lang/libs/page/src/page.ch:999:    public func set_head(&mut self, head : &PageHead) {
+lang/libs/page/src/page.ch:967:    public func append_js_end(&mut self, value : &std::str) {
+lang/libs/page/src/page.ch:971:    func append_js_end_raw(&mut self, value : *char, len : size_t) {
+lang/libs/page/src/page.ch:978:    public func route_selected(&self, router : std::string_view, id : std::string_view,
+lang/libs/page/src/page.ch:989:    public func append_router_initial_activation(&mut self, router : std::string_view,
 lang/libs/page/src/PageExportConfig.ch:1:struct PageExportConfig {
 lang/libs/page/src/PageWriter.ch:100:    func writeToPageHtml(&mut self, page : &mut HtmlPage, buffer : &mut std::string) {
 lang/libs/page/src/PageWriter.ch:103:    func writeToPageJs(&mut self, page : &mut HtmlPage, buffer : &mut std::string) {
@@ -281,36 +296,37 @@ lang/libs/page/src/shared_assets.ch:204:    public func ranges_are_safe(&self) :
 lang/libs/page/src/shared_assets.ch:227:    public func unit_is_self_contained(&self, i : ubigint) : bool {
 lang/libs/page/src/shared_assets.ch:254:    public func take_unit(&mut self, i : ubigint) : std::string {
 lang/libs/page/src/shared_assets.ch:290:    func unit_index_of(&self, hash : ubigint) : int {
-lang/libs/page/src/shared_assets.ch:304:    public func set_minify(&mut self, on : bool) {
-lang/libs/page/src/shared_assets.ch:309:    public func is_minify_enabled(&self) : bool {
-lang/libs/page/src/shared_assets.ch:326:    public func minify_buffers(&mut self) {
-lang/libs/page/src/shared_assets.ch:346:    func js_pieces_are_minifiable(&self) : bool {
-lang/libs/page/src/shared_assets.ch:364:    func minify_js_pieces(&mut self) {
-lang/libs/page/src/shared_assets.ch:455:    func js_slice(&self, start : ubigint, length : ubigint) : std::string_view {
-lang/libs/page/src/shared_assets.ch:462:    public func freeze(&mut self) {
-lang/libs/page/src/shared_assets.ch:471:    public func is_frozen(&self) : bool {
-lang/libs/page/src/shared_assets.ch:477:    public func is_stale(&self) : bool {
-lang/libs/page/src/shared_assets.ch:488:    public func base_name(&self) : std::string_view {
-lang/libs/page/src/shared_assets.ch:494:    public func js_name(&self) : std::string {
-lang/libs/page/src/shared_assets.ch:509:    public func css_name(&self) : std::string {
-lang/libs/page/src/shared_assets.ch:526:    public func write_frozen(&self, dir : &std::string_view) : bool {
-lang/libs/page/src/shared_assets.ch:556:    public func write_to(&self, dir : &std::string_view, base_name : &std::string_view) {
-lang/libs/page/src/shared_assets.ch:580:func occurrences(hay : &std::string_view, needle : &std::string_view) : ubigint {
-lang/libs/page/src/shared_assets.ch:606:public struct SharedUnit {
+lang/libs/page/src/shared_assets.ch:306:    func append_minified_gap(gap : std::string_view, out : &mut std::string, state : &mut MinState) {
+lang/libs/page/src/shared_assets.ch:319:    public func set_minify(&mut self, on : bool) {
+lang/libs/page/src/shared_assets.ch:324:    public func is_minify_enabled(&self) : bool {
+lang/libs/page/src/shared_assets.ch:341:    public func minify_buffers(&mut self) {
+lang/libs/page/src/shared_assets.ch:372:    func js_pieces_are_minifiable(&self) : bool {
+lang/libs/page/src/shared_assets.ch:390:    func minify_js_pieces(&mut self) {
+lang/libs/page/src/shared_assets.ch:481:    func js_slice(&self, start : ubigint, length : ubigint) : std::string_view {
+lang/libs/page/src/shared_assets.ch:488:    public func freeze(&mut self) {
+lang/libs/page/src/shared_assets.ch:497:    public func is_frozen(&self) : bool {
+lang/libs/page/src/shared_assets.ch:503:    public func is_stale(&self) : bool {
+lang/libs/page/src/shared_assets.ch:514:    public func base_name(&self) : std::string_view {
+lang/libs/page/src/shared_assets.ch:520:    public func js_name(&self) : std::string {
+lang/libs/page/src/shared_assets.ch:535:    public func css_name(&self) : std::string {
+lang/libs/page/src/shared_assets.ch:552:    public func write_frozen(&self, dir : &std::string_view) : bool {
+lang/libs/page/src/shared_assets.ch:582:    public func write_to(&self, dir : &std::string_view, base_name : &std::string_view) {
+lang/libs/page/src/shared_assets.ch:606:func occurrences(hay : &std::string_view, needle : &std::string_view) : ubigint {
 lang/libs/page/src/shared_assets.ch:60:    public func js(&self) : std::string_view {
-lang/libs/page/src/shared_assets.ch:616:public func unit_owner_dynamic() : ubigint {
-lang/libs/page/src/shared_assets.ch:623:public func unit_owner_none() : ubigint {
-lang/libs/page/src/shared_assets.ch:636:public struct SharedAssetsHandle {
-lang/libs/page/src/shared_assets.ch:640:    public func make(name : &std::str = "") : SharedAssetsHandle {
-lang/libs/page/src/shared_assets.ch:649:    public func is_valid(&self) : bool {
+lang/libs/page/src/shared_assets.ch:632:public struct SharedUnit {
+lang/libs/page/src/shared_assets.ch:642:public func unit_owner_dynamic() : ubigint {
+lang/libs/page/src/shared_assets.ch:649:public func unit_owner_none() : ubigint {
 lang/libs/page/src/shared_assets.ch:64:    public func css(&self) : std::string_view {
-lang/libs/page/src/shared_assets.ch:655:    public func get(&self) : &SharedAssets {
-lang/libs/page/src/shared_assets.ch:661:    public func get_mut(&mut self) : &mut SharedAssets {
-lang/libs/page/src/shared_assets.ch:666:    func destruct(&self) {
-lang/libs/page/src/shared_assets.ch:675:func hex12(value : size_t) : std::string {
+lang/libs/page/src/shared_assets.ch:662:public struct SharedAssetsHandle {
+lang/libs/page/src/shared_assets.ch:666:    public func make(name : &std::str = "") : SharedAssetsHandle {
+lang/libs/page/src/shared_assets.ch:675:    public func is_valid(&self) : bool {
+lang/libs/page/src/shared_assets.ch:681:    public func get(&self) : &SharedAssets {
+lang/libs/page/src/shared_assets.ch:687:    public func get_mut(&mut self) : &mut SharedAssets {
 lang/libs/page/src/shared_assets.ch:68:    public func js_size(&self) : ubigint {
-lang/libs/page/src/shared_assets.ch:692:public func shared_assets(name : std::string_view = "") : *mut SharedAssets {
-lang/libs/page/src/shared_assets.ch:703:public unsafe func shared_assets_free(s : *mut SharedAssets) {
+lang/libs/page/src/shared_assets.ch:692:    func destruct(&self) {
+lang/libs/page/src/shared_assets.ch:701:func hex12(value : size_t) : std::string {
+lang/libs/page/src/shared_assets.ch:718:public func shared_assets(name : std::string_view = "") : *mut SharedAssets {
+lang/libs/page/src/shared_assets.ch:729:public unsafe func shared_assets_free(s : *mut SharedAssets) {
 lang/libs/page/src/shared_assets.ch:72:    public func css_size(&self) : ubigint {
 lang/libs/page/src/shared_assets.ch:96:    public func record_unit(&mut self, hash : ubigint, name : std::string_view, start : ubigint, length : ubigint) {
 lang/libs/page/src/ssr.ch:112:public func ssrAttrValueProp(val : &SsrAttributeValue, name : SsrText) : SsrAttributeValue {
@@ -331,36 +347,37 @@ lang/libs/page/src/ssr.ch:233:public func ssrTextEquals(val : &SsrAttributeValue
 lang/libs/page/src/ssr.ch:24:public variant SsrAttributeValue {
 lang/libs/page/src/ssr.ch:287:func appendSsrValueText(val : &SsrAttributeValue, out : &mut std::string) : bool {
 lang/libs/page/src/ssr.ch:334:public func ssrValuesEqual(left : &SsrAttributeValue, right : &SsrAttributeValue) : bool {
-lang/libs/page/src/ssr.ch:345:public func ssrPickValue(cond : bool, ifTrue : SsrAttributeValue, ifFalse : SsrAttributeValue) : SsrAttributeValue {
-lang/libs/page/src/ssr.ch:352:public func ssrMakeTextValue(text : SsrText) : SsrAttributeValue {
-lang/libs/page/src/ssr.ch:356:public func ssrMakeBoolValue(value : bool) : SsrAttributeValue {
-lang/libs/page/src/ssr.ch:360:public func ssrMakeUIntegerValue(value : ubigint) : SsrAttributeValue {
-lang/libs/page/src/ssr.ch:364:public func ssrMakeIntegerValue(value : bigint) : SsrAttributeValue {
-lang/libs/page/src/ssr.ch:368:public func ssrMakeMultipleValue(value : MultipleAttributeValues) : SsrAttributeValue {
-lang/libs/page/src/ssr.ch:372:public func ssrNoneValue() : SsrAttributeValue {
-lang/libs/page/src/ssr.ch:376:public func appendHtmlEscaped(output : &mut std::string, text : &std::string_view) {
+lang/libs/page/src/ssr.ch:345:public func ssrValueIsNullish(val : &SsrAttributeValue) : bool {
+lang/libs/page/src/ssr.ch:358:public func ssrPickValue(cond : bool, ifTrue : SsrAttributeValue, ifFalse : SsrAttributeValue) : SsrAttributeValue {
+lang/libs/page/src/ssr.ch:365:public func ssrMakeTextValue(text : SsrText) : SsrAttributeValue {
+lang/libs/page/src/ssr.ch:369:public func ssrMakeBoolValue(value : bool) : SsrAttributeValue {
+lang/libs/page/src/ssr.ch:373:public func ssrMakeUIntegerValue(value : ubigint) : SsrAttributeValue {
+lang/libs/page/src/ssr.ch:377:public func ssrMakeIntegerValue(value : bigint) : SsrAttributeValue {
+lang/libs/page/src/ssr.ch:381:public func ssrMakeMultipleValue(value : MultipleAttributeValues) : SsrAttributeValue {
+lang/libs/page/src/ssr.ch:385:public func ssrNoneValue() : SsrAttributeValue {
+lang/libs/page/src/ssr.ch:389:public func appendHtmlEscaped(output : &mut std::string, text : &std::string_view) {
 lang/libs/page/src/ssr.ch:38:public struct SsrAttribute {
-lang/libs/page/src/ssr.ch:393:public func appendJsHex2(output : &mut std::string, v : uint) {
-lang/libs/page/src/ssr.ch:399:func appendJsEscaped(output : &mut std::string, text : &std::string_view) {
-lang/libs/page/src/ssr.ch:442:func writeAttrValue(page : &mut HtmlPage, output : &mut std::string, attrVal : &SsrAttributeValue, target : AttrValueTarget) { unsafe {
+lang/libs/page/src/ssr.ch:406:public func appendJsHex2(output : &mut std::string, v : uint) {
+lang/libs/page/src/ssr.ch:412:func appendJsEscaped(output : &mut std::string, text : &std::string_view) {
+lang/libs/page/src/ssr.ch:455:func writeAttrValue(page : &mut HtmlPage, output : &mut std::string, attrVal : &SsrAttributeValue, target : AttrValueTarget) { unsafe {
 lang/libs/page/src/ssr.ch:4:    func equals(&self, other : &std::string_view) : bool {
-lang/libs/page/src/ssr.ch:500:func writePrimitiveAttrValue(page : &mut HtmlPage, output : &mut std::string, attrVal : &SsrAttributeValue) {
-lang/libs/page/src/ssr.ch:504:func writeJsPrimitiveAttrValue(page : &mut HtmlPage, output : &mut std::string, attrVal : &SsrAttributeValue) {
-lang/libs/page/src/ssr.ch:510:struct SpecialAttrs {
-lang/libs/page/src/ssr.ch:517:func make_special_attrs() : SpecialAttrs {
-lang/libs/page/src/ssr.ch:526:func accumulateAttrs(list : &SsrAttributeList, special : &mut SpecialAttrs) {
+lang/libs/page/src/ssr.ch:513:func writePrimitiveAttrValue(page : &mut HtmlPage, output : &mut std::string, attrVal : &SsrAttributeValue) {
+lang/libs/page/src/ssr.ch:517:func writeJsPrimitiveAttrValue(page : &mut HtmlPage, output : &mut std::string, attrVal : &SsrAttributeValue) {
+lang/libs/page/src/ssr.ch:523:struct SpecialAttrs {
+lang/libs/page/src/ssr.ch:530:func make_special_attrs() : SpecialAttrs {
+lang/libs/page/src/ssr.ch:539:func accumulateAttrs(list : &SsrAttributeList, special : &mut SpecialAttrs) {
 lang/libs/page/src/ssr.ch:56:public func (t : &SsrText) getSsrAttributeValue(page : &mut HtmlPage) : SsrAttributeValue {
-lang/libs/page/src/ssr.ch:594:func attr_part_into(page : &mut HtmlPage, part : &SsrAttributeValue, to_js : bool, into : &mut std::string) {
-lang/libs/page/src/ssr.ch:609:func join_attr_parts(page : &mut HtmlPage, parts : &std::vector<*SsrAttributeValue>, sep : char, to_js : bool, base_data : *char, base_size : size_t) : std::string {
 lang/libs/page/src/ssr.ch:60:public struct SsrAttributeList {
-lang/libs/page/src/ssr.ch:629:public func renderHtmlAttrs(page : &mut HtmlPage, list : &SsrAttributeList) { unsafe {
-lang/libs/page/src/ssr.ch:664:public func renderHtmlAttrsWithBase(page : &mut HtmlPage, list : &SsrAttributeList, baseClass : SsrText) { unsafe {
+lang/libs/page/src/ssr.ch:629:func attr_part_into(page : &mut HtmlPage, part : &SsrAttributeValue, to_js : bool, into : &mut std::string) {
+lang/libs/page/src/ssr.ch:644:func join_attr_parts(page : &mut HtmlPage, parts : &std::vector<*SsrAttributeValue>, sep : char, to_js : bool, base_data : *char, base_size : size_t) : std::string {
+lang/libs/page/src/ssr.ch:664:public func renderHtmlAttrs(page : &mut HtmlPage, list : &SsrAttributeList) { unsafe {
 lang/libs/page/src/ssr.ch:68:public func getMultipleAttributeValues(val : &SsrAttributeValue) : MultipleAttributeValues {
-lang/libs/page/src/ssr.ch:696:public func renderJsAttrs(page : &mut HtmlPage, list : &SsrAttributeList) { unsafe {
-lang/libs/page/src/ssr.ch:733:public func renderHtmlAttrValue(page : &mut HtmlPage, attrVal : &SsrAttributeValue) {
-lang/libs/page/src/ssr.ch:737:public func renderHtmlChildValue(page : &mut HtmlPage, attrVal : &SsrAttributeValue) {
-lang/libs/page/src/ssr.ch:745:public func renderJsAttrValue(page : &mut HtmlPage, attrVal : &SsrAttributeValue) {
-lang/libs/page/src/ssr.ch:749:public func renderCssAttrValue(page : &mut HtmlPage, attrVal : &SsrAttributeValue) {
+lang/libs/page/src/ssr.ch:699:public func renderHtmlAttrsWithBase(page : &mut HtmlPage, list : &SsrAttributeList, baseClass : SsrText) { unsafe {
+lang/libs/page/src/ssr.ch:731:public func renderJsAttrs(page : &mut HtmlPage, list : &SsrAttributeList) { unsafe {
+lang/libs/page/src/ssr.ch:768:public func renderHtmlAttrValue(page : &mut HtmlPage, attrVal : &SsrAttributeValue) {
+lang/libs/page/src/ssr.ch:772:public func renderHtmlChildValue(page : &mut HtmlPage, attrVal : &SsrAttributeValue) {
+lang/libs/page/src/ssr.ch:780:public func renderJsAttrValue(page : &mut HtmlPage, attrVal : &SsrAttributeValue) {
+lang/libs/page/src/ssr.ch:784:public func renderCssAttrValue(page : &mut HtmlPage, attrVal : &SsrAttributeValue) {
 lang/libs/page/src/ssr.ch:7:    func equals_text(&self, other : &SsrText) : bool {
 lang/libs/page/src/ssr.ch:80:public func ssrMultipleGet(values : MultipleAttributeValues, index : ubigint) : SsrAttributeValue {
 lang/libs/page/src/ssr.ch:90:public func getSsrAttributeValue(list : SsrAttributeList, name : SsrText) : SsrAttributeValue {
@@ -370,47 +387,48 @@ lang/libs/page/src/static_site.ch:1079:    public func export_sitemap(&mut self)
 lang/libs/page/src/static_site.ch:107:    public func make(out_dir : std::string_view, base_name : std::string_view = "app", asset_prefix : std::string_view = "assets") : StaticSite {
 lang/libs/page/src/static_site.ch:1110:    public func export_robots(&mut self, sitemap : bool = true) : bool {
 lang/libs/page/src/static_site.ch:1144:    public func attach_dynamic(&mut self, page : &mut HtmlPage) : bool {
-lang/libs/page/src/static_site.ch:1179:    public func render_dynamic(&mut self, page : &mut HtmlPage) : std::string {
-lang/libs/page/src/static_site.ch:1224:    public func dynamic_response(&self, html : &std::string, cache_control : std::string_view = "no-store") : SiteResponse {
-lang/libs/page/src/static_site.ch:1234:    public func dynamic_error_message(&self) : std::string_view {
-lang/libs/page/src/static_site.ch:1246:    func plan_vendor(&mut self, shared : &mut SharedAssets) {
-lang/libs/page/src/static_site.ch:1274:    func plan_chunks(&mut self, shared : &mut SharedAssets) {
-lang/libs/page/src/static_site.ch:1340:    func artifact_index_of(&self, path : &std::string_view) : int {
-lang/libs/page/src/static_site.ch:1355:    func push_artifact(&mut self, path : std::string, bytes : std::string, content_type : std::string_view, immutable : bool) {
-lang/libs/page/src/static_site.ch:1387:    func fail_with(&mut self, message : std::string_view) {
-lang/libs/page/src/static_site.ch:1398:public struct SiteArtifact {
-lang/libs/page/src/static_site.ch:1420:public struct SiteResponse {
-lang/libs/page/src/static_site.ch:1434:    public func ok(&self) : bool {
-lang/libs/page/src/static_site.ch:1438:    public func not_found(&self) : bool {
-lang/libs/page/src/static_site.ch:1443:    public func not_modified(&self) : bool {
-lang/libs/page/src/static_site.ch:1448:func site_response(status : int, content_type : std::string_view, cache_control : std::string_view, body : std::string_view, etag : std::string_view) : SiteResponse {
-lang/libs/page/src/static_site.ch:1461:func site_response_encoded(status : int, content_type : std::string_view, cache_control : std::string_view,
-lang/libs/page/src/static_site.ch:1475:func site_not_found() : SiteResponse {
-lang/libs/page/src/static_site.ch:1489:public func page_etag_matches(if_none_match : std::string_view, etag : std::string_view) : bool {
+lang/libs/page/src/static_site.ch:1183:    public func render_dynamic(&mut self, page : &mut HtmlPage) : std::string {
+lang/libs/page/src/static_site.ch:1230:    public func dynamic_response(&self, html : &std::string, cache_control : std::string_view = "no-store") : SiteResponse {
+lang/libs/page/src/static_site.ch:1240:    public func dynamic_error_message(&self) : std::string_view {
+lang/libs/page/src/static_site.ch:1252:    func plan_vendor(&mut self, shared : &mut SharedAssets) {
+lang/libs/page/src/static_site.ch:1280:    func plan_chunks(&mut self, shared : &mut SharedAssets) {
+lang/libs/page/src/static_site.ch:1346:    func artifact_index_of(&self, path : &std::string_view) : int {
+lang/libs/page/src/static_site.ch:1361:    func push_artifact(&mut self, path : std::string, bytes : std::string, content_type : std::string_view, immutable : bool) {
+lang/libs/page/src/static_site.ch:1393:    func fail_with(&mut self, message : std::string_view) {
+lang/libs/page/src/static_site.ch:1404:public struct SiteArtifact {
+lang/libs/page/src/static_site.ch:1426:public struct SiteResponse {
+lang/libs/page/src/static_site.ch:1440:    public func ok(&self) : bool {
+lang/libs/page/src/static_site.ch:1444:    public func not_found(&self) : bool {
+lang/libs/page/src/static_site.ch:1449:    public func not_modified(&self) : bool {
+lang/libs/page/src/static_site.ch:1454:func site_response(status : int, content_type : std::string_view, cache_control : std::string_view, body : std::string_view, etag : std::string_view) : SiteResponse {
+lang/libs/page/src/static_site.ch:1467:func site_response_encoded(status : int, content_type : std::string_view, cache_control : std::string_view,
+lang/libs/page/src/static_site.ch:1481:func site_not_found() : SiteResponse {
 lang/libs/page/src/static_site.ch:148:    public func set_site_url(&mut self, url : std::string_view) {
-lang/libs/page/src/static_site.ch:1513:public func quoted_etag(bytes : std::string_view) : std::string {
-lang/libs/page/src/static_site.ch:1519:func quoted_etag_of(bytes : &std::string) : std::string {
-lang/libs/page/src/static_site.ch:1535:func is_compressible_type(content_type : std::string_view) : bool {
-lang/libs/page/src/static_site.ch:1547:func compress_artifact(bytes : &std::string) : std::string {
-lang/libs/page/src/static_site.ch:1558:func accept_token_is(header : std::string_view, start : size_t, end : size_t, lit : std::string_view) : bool {
-lang/libs/page/src/static_site.ch:1571:func accept_q_is_zero(header : std::string_view, start : size_t, end : size_t) : bool {
+lang/libs/page/src/static_site.ch:1495:public func page_etag_matches(if_none_match : std::string_view, etag : std::string_view) : bool {
+lang/libs/page/src/static_site.ch:1519:public func quoted_etag(bytes : std::string_view) : std::string {
+lang/libs/page/src/static_site.ch:1525:func quoted_etag_of(bytes : &std::string) : std::string {
+lang/libs/page/src/static_site.ch:1541:func is_compressible_type(content_type : std::string_view) : bool {
+lang/libs/page/src/static_site.ch:1553:func compress_artifact(bytes : &std::string) : std::string {
+lang/libs/page/src/static_site.ch:1564:func accept_token_is(header : std::string_view, start : size_t, end : size_t, lit : std::string_view) : bool {
+lang/libs/page/src/static_site.ch:1577:func accept_q_is_zero(header : std::string_view, start : size_t, end : size_t) : bool {
 lang/libs/page/src/static_site.ch:158:    public func set_minify(&mut self, on : bool) {
-lang/libs/page/src/static_site.ch:1600:func accepts_gzip(header : std::string_view) : bool {
-lang/libs/page/src/static_site.ch:1633:func head_tags_for(url_prefix : &std::string_view, css_name : &std::string_view, vendor_name : &std::string_view, js_name : &std::string_view) : std::string {
-lang/libs/page/src/static_site.ch:1662:func append_chemical_json_string(out : &mut std::string, value : std::string_view) {
+lang/libs/page/src/static_site.ch:1606:func accepts_gzip(header : std::string_view) : bool {
+lang/libs/page/src/static_site.ch:1639:func head_tags_for(url_prefix : &std::string_view, css_name : &std::string_view, vendor_name : &std::string_view, js_name : &std::string_view) : std::string {
+lang/libs/page/src/static_site.ch:1668:func append_chemical_json_string(out : &mut std::string, value : std::string_view) {
 lang/libs/page/src/static_site.ch:166:    public func is_minify_enabled(&self) : bool {
-lang/libs/page/src/static_site.ch:1684:func append_chemical_string(out : &mut std::string, value : std::string_view) {
-lang/libs/page/src/static_site.ch:1710:func append_string_chunks(out : &mut std::string, value : std::string_view) {
-lang/libs/page/src/static_site.ch:1734:public func normalize_request_path(path : std::string_view) : std::string {
-lang/libs/page/src/static_site.ch:1777:func page_url_prefix(target : std::string_view, asset_prefix : std::string_view) : std::string {
+lang/libs/page/src/static_site.ch:1690:func append_chemical_string(out : &mut std::string, value : std::string_view) {
+lang/libs/page/src/static_site.ch:1716:func append_string_chunks(out : &mut std::string, value : std::string_view) {
+lang/libs/page/src/static_site.ch:1740:func srp_hex_value(c : char) : int {
+lang/libs/page/src/static_site.ch:1747:public func normalize_request_path(path : std::string_view) : std::string {
 lang/libs/page/src/static_site.ch:177:    public func set_gzip(&mut self, on : bool) {
-lang/libs/page/src/static_site.ch:1798:func sitemap_loc(site_url : &std::string, target : &std::string_view) : std::string {
-lang/libs/page/src/static_site.ch:1825:func artifact_exists(dir : std::string_view, name : &std::string_view) : bool {
+lang/libs/page/src/static_site.ch:1827:func page_url_prefix(target : std::string_view, asset_prefix : std::string_view) : std::string {
 lang/libs/page/src/static_site.ch:182:    public func is_gzip_enabled(&self) : bool {
-lang/libs/page/src/static_site.ch:1837:func ensure_file_dir(path : std::string_view) {
-lang/libs/page/src/static_site.ch:1860:func ensure_dir_path(path : std::string_view) {
-lang/libs/page/src/static_site.ch:1885:func ensure_parent_dirs(root : std::string_view, path : std::string_view) {
+lang/libs/page/src/static_site.ch:1848:func sitemap_loc(site_url : &std::string, target : &std::string_view) : std::string {
+lang/libs/page/src/static_site.ch:1875:func artifact_exists(dir : std::string_view, name : &std::string_view) : bool {
+lang/libs/page/src/static_site.ch:1887:func ensure_file_dir(path : std::string_view) {
 lang/libs/page/src/static_site.ch:188:    public func has_gzip_variants(&self) : bool {
+lang/libs/page/src/static_site.ch:1910:func ensure_dir_path(path : std::string_view) {
+lang/libs/page/src/static_site.ch:1935:func ensure_parent_dirs(root : std::string_view, path : std::string_view) {
 lang/libs/page/src/static_site.ch:201:    public func add(&mut self, page : &mut HtmlPage, path : std::string_view) {
 lang/libs/page/src/static_site.ch:220:    public func chunked_unit_count(&self) : ubigint {
 lang/libs/page/src/static_site.ch:227:    public func retained_unit_count(&self) : ubigint {

@@ -88,9 +88,9 @@ lang/libs/image/src/safe.ch:41:func decode_png(data : *u8, len : size_t) : Resul
 lang/libs/image/src/safe.ch:45:func decode_bmp(data : *u8, len : size_t) : Result<Image, ImageError> {
 lang/libs/image/src/safe.ch:49:func decode_ppm(data : *u8, len : size_t) : Result<Image, ImageError> {
 lang/libs/image/src/safe.ch:55:func encode_png_bytes(img : &Image) : Result<vector<u8>, ImageError> {
-lang/libs/image/src/safe.ch:61:func encode_bmp_bytes(img : &Image) : Result<vector<u8>, ImageError> {
-lang/libs/image/src/safe.ch:67:func encode_ppm_bytes(img : &Image) : Result<vector<u8>, ImageError> {
-lang/libs/image/src/safe.ch:75:func save_to_path(img : &Image, path : &path::Path) : Result<std::Unit, ImageError> {
+lang/libs/image/src/safe.ch:64:func encode_bmp_bytes(img : &Image) : Result<vector<u8>, ImageError> {
+lang/libs/image/src/safe.ch:73:func encode_ppm_bytes(img : &Image) : Result<vector<u8>, ImageError> {
+lang/libs/image/src/safe.ch:84:func save_to_path(img : &Image, path : &path::Path) : Result<std::Unit, ImageError> {
 lang/libs/image/src/types.ch:100:    public func new(width : int, height : int, channels : int) : std::Result<Image, ImageError> {
 lang/libs/image/src/types.ch:128:    public func new_rgba(width : int, height : int) : std::Result<Image, ImageError> {
 lang/libs/image/src/types.ch:132:    public func new_rgb(width : int, height : int) : std::Result<Image, ImageError> {
@@ -115,17 +115,17 @@ lang/libs/image/src/types.ch:209:    public func pixels_mut(&mut self) : &mut [u
 lang/libs/image/src/types.ch:214:    func pixels_view(&self) : &[u8] { return self.pixels() }
 lang/libs/image/src/types.ch:215:    func pixels_mut_view(&mut self) : &mut [u8] { return self.pixels_mut() }
 lang/libs/image/src/types.ch:221:    func pixel(&self, x : int, y : int) : std::Result<RGBA8, ImageError> {
-lang/libs/image/src/types.ch:227:    func get(&self, x : int, y : int) : std::Result<RGBA8, ImageError> {
-lang/libs/image/src/types.ch:234:    func set(&mut self, x : int, y : int, color : RGBA8) : std::Result<std::Unit, ImageError> {
-lang/libs/image/src/types.ch:240:    func crop(&self, x : int, y : int, w : int, h : int) : std::Result<Image, ImageError> {
-lang/libs/image/src/types.ch:248:    func flip_h(&mut self) : std::Result<std::Unit, ImageError> {
-lang/libs/image/src/types.ch:257:    func flip_v(&mut self) : std::Result<std::Unit, ImageError> {
-lang/libs/image/src/types.ch:265:    func flip(&mut self, horizontal : bool) : std::Result<std::Unit, ImageError> {
-lang/libs/image/src/types.ch:276:    func blit(&mut self, src : &Image, dx : int, dy : int) : std::Result<std::Unit, ImageError> {
-lang/libs/image/src/types.ch:286:    func encode_png(&self) : std::Result<vector<u8>, ImageError> {
-lang/libs/image/src/types.ch:290:    func encode_bmp(&self) : std::Result<vector<u8>, ImageError> {
-lang/libs/image/src/types.ch:294:    func encode_ppm(&self) : std::Result<vector<u8>, ImageError> {
-lang/libs/image/src/types.ch:299:    func save(&self, path : &path::Path) : std::Result<std::Unit, ImageError> {
+lang/libs/image/src/types.ch:230:    func get(&self, x : int, y : int) : std::Result<RGBA8, ImageError> {
+lang/libs/image/src/types.ch:237:    func set(&mut self, x : int, y : int, color : RGBA8) : std::Result<std::Unit, ImageError> {
+lang/libs/image/src/types.ch:243:    func crop(&self, x : int, y : int, w : int, h : int) : std::Result<Image, ImageError> {
+lang/libs/image/src/types.ch:254:    func flip_h(&mut self) : std::Result<std::Unit, ImageError> {
+lang/libs/image/src/types.ch:263:    func flip_v(&mut self) : std::Result<std::Unit, ImageError> {
+lang/libs/image/src/types.ch:271:    func flip(&mut self, horizontal : bool) : std::Result<std::Unit, ImageError> {
+lang/libs/image/src/types.ch:282:    func blit(&mut self, src : &Image, dx : int, dy : int) : std::Result<std::Unit, ImageError> {
+lang/libs/image/src/types.ch:292:    func encode_png(&self) : std::Result<vector<u8>, ImageError> {
+lang/libs/image/src/types.ch:296:    func encode_bmp(&self) : std::Result<vector<u8>, ImageError> {
+lang/libs/image/src/types.ch:300:    func encode_ppm(&self) : std::Result<vector<u8>, ImageError> {
+lang/libs/image/src/types.ch:305:    func save(&self, path : &path::Path) : std::Result<std::Unit, ImageError> {
 lang/libs/image/src/types.ch:51:public struct RGBA8 {
 lang/libs/image/src/types.ch:58:    func make(r_ : u8, g_ : u8, b_ : u8, a_ : u8 = 255) : RGBA8 {
 lang/libs/image/src/types.ch:63:public struct RGB8 {

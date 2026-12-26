@@ -15,76 +15,78 @@ lang/libs/http/src/access_log.ch:44:func access_sink_quiet(entry : &AccessEntry)
 lang/libs/http/src/access_log.ch:48:public func format_access_date(epoch_secs : i64) : string {
 lang/libs/http/src/access_log.ch:76:func clf_hex_digit(value : u8) : char {
 lang/libs/http/src/access_log.ch:88:func append_clf_field(out : &mut string, value : string_view) {
-lang/libs/http/src/body.ch:103:    public func size(&self) : size_t { return self.total }
-lang/libs/http/src/body.ch:106:    public func remaining(&self) : size_t { return self.buf.len() }
-lang/libs/http/src/body.ch:108:    public func is_empty(&self) : bool { return self.buf.len() == 0u }
-lang/libs/http/src/body.ch:111:    public func view(&self) : std::span<'self, u8> { return self.buf.view() }
-lang/libs/http/src/body.ch:115:    public func text(&self) : std::string_view {
-lang/libs/http/src/body.ch:120:    public func read(&mut self, out : &mut [u8]) : Result<size_t, std::io::IoError> {
-lang/libs/http/src/body.ch:132:    public func read_exact(&mut self, out : &mut [u8]) : Result<std::Unit, std::io::IoError> {
-lang/libs/http/src/body.ch:141:    public func read_to_end(&mut self, out : &mut std::vector<u8>) : Result<size_t, std::io::IoError> {
-lang/libs/http/src/body.ch:156:    public func read_to_string(&mut self) : Result<std::string, std::io::IoError> {
-lang/libs/http/src/body.ch:168:    public func set_text(&mut self, text : std::string_view) {
-lang/libs/http/src/body.ch:175:    public func set_bytes(&mut self, data : &[u8]) {
-lang/libs/http/src/body.ch:182:    func append(&mut self, data : &[u8]) {
-lang/libs/http/src/body.ch:188:    func append_raw(&mut self, src : *u8, n : usize) {
-lang/libs/http/src/body.ch:195:    func reserve_hint(&mut self, n : usize) {
-lang/libs/http/src/body.ch:200:    func take_all(&mut self) : std::vector<u8> {
-lang/libs/http/src/body.ch:21:public variant ResponseBody {
-lang/libs/http/src/body.ch:36:    public func size(&self) : u64 {
-lang/libs/http/src/body.ch:48:    public func is_view(&self) : bool {
-lang/libs/http/src/body.ch:55:    public func is_empty(&self) : bool {
-lang/libs/http/src/body.ch:60:    public func text(&self) : Option<std::string_view> {
-lang/libs/http/src/body.ch:70:    public func data(&self) : Option<std::span<'self, u8>> {
-lang/libs/http/src/body.ch:81:public func (b: &ResponseBody) is_text() : bool {
-lang/libs/http/src/body.ch:90:public struct RequestBody {
-lang/libs/http/src/body.ch:95:    func constructor() {
-lang/libs/http/src/client.ch:109:func url_port(v : string_view) : Option<u16> {
+lang/libs/http/src/body.ch:106:    public func data(&self) : Option<std::span<'self, u8>> {
+lang/libs/http/src/body.ch:117:public func (b: &ResponseBody) is_text() : bool {
+lang/libs/http/src/body.ch:126:public struct RequestBody {
+lang/libs/http/src/body.ch:131:    func constructor() {
+lang/libs/http/src/body.ch:139:    public func size(&self) : size_t { return self.total }
+lang/libs/http/src/body.ch:142:    public func remaining(&self) : size_t { return self.buf.len() }
+lang/libs/http/src/body.ch:144:    public func is_empty(&self) : bool { return self.buf.len() == 0u }
+lang/libs/http/src/body.ch:147:    public func view(&self) : std::span<'self, u8> { return self.buf.view() }
+lang/libs/http/src/body.ch:151:    public func text(&self) : std::string_view {
+lang/libs/http/src/body.ch:156:    public func read(&mut self, out : &mut [u8]) : Result<size_t, std::io::IoError> {
+lang/libs/http/src/body.ch:168:    public func read_exact(&mut self, out : &mut [u8]) : Result<std::Unit, std::io::IoError> {
+lang/libs/http/src/body.ch:177:    public func read_to_end(&mut self, out : &mut std::vector<u8>) : Result<size_t, std::io::IoError> {
+lang/libs/http/src/body.ch:192:    public func read_to_string(&mut self) : Result<std::string, std::io::IoError> {
+lang/libs/http/src/body.ch:204:    public func set_text(&mut self, text : std::string_view) {
+lang/libs/http/src/body.ch:211:    public func set_bytes(&mut self, data : &[u8]) {
+lang/libs/http/src/body.ch:218:    func append(&mut self, data : &[u8]) {
+lang/libs/http/src/body.ch:224:    func append_raw(&mut self, src : *u8, n : usize) {
+lang/libs/http/src/body.ch:231:    func reserve_hint(&mut self, n : usize) {
+lang/libs/http/src/body.ch:236:    func take_all(&mut self) : std::vector<u8> {
+lang/libs/http/src/body.ch:26:public type StreamProducer = std::function<() => std::Option<std::string>>
+lang/libs/http/src/body.ch:32:public variant ResponseBody {
+lang/libs/http/src/body.ch:55:    public func size(&self) : u64 {
+lang/libs/http/src/body.ch:71:    public func is_stream(&self) : bool {
+lang/libs/http/src/body.ch:79:    public func is_view(&self) : bool {
+lang/libs/http/src/body.ch:86:    public func is_empty(&self) : bool {
+lang/libs/http/src/body.ch:96:    public func text(&self) : Option<std::string_view> {
 lang/libs/http/src/client.ch:11:public struct URL {
-lang/libs/http/src/client.ch:123:func http_base64(data : &[u8]) : string {
-lang/libs/http/src/client.ch:152:public struct RequestBuilder {
-lang/libs/http/src/client.ch:169:    public func new(m : &str, u : URL) : RequestBuilder {
-lang/libs/http/src/client.ch:178:    public func header(&mut self, k: &str, v: &str) : &mut RequestBuilder {
-lang/libs/http/src/client.ch:183:    public func header_view(&mut self, k : &string_view, v : &string_view) : &mut RequestBuilder {
-lang/libs/http/src/client.ch:188:    public func query(&mut self, k : string_view, v : string_view) : &mut RequestBuilder {
-lang/libs/http/src/client.ch:196:    public func set_body(&mut self, b : &string_view, content_type : &str = "text/plain") : &mut RequestBuilder {
-lang/libs/http/src/client.ch:204:    public func set_body_bytes(&mut self, b : &[u8], content_type : &str = "text/plain") : &mut RequestBuilder {
-lang/libs/http/src/client.ch:212:    public func set_body_str(&mut self, b : &str, content_type : &str = "text/plain") : &mut RequestBuilder {
-lang/libs/http/src/client.ch:217:    public func basic_auth(&mut self, user : &str, pass : &str) : &mut RequestBuilder {
-lang/libs/http/src/client.ch:229:    public func timeout(&mut self, secs: long) : &mut RequestBuilder {
-lang/libs/http/src/client.ch:234:    public func is_head(&self) : bool {
-lang/libs/http/src/client.ch:245:    public func is_wire_safe(&self) : bool {
-lang/libs/http/src/client.ch:259:    public func build(&self, absolute: bool = false) : string {
+lang/libs/http/src/client.ch:124:func url_port(v : string_view) : Option<u16> {
+lang/libs/http/src/client.ch:138:func http_base64(data : &[u8]) : string {
+lang/libs/http/src/client.ch:167:public struct RequestBuilder {
+lang/libs/http/src/client.ch:184:    public func new(m : &str, u : URL) : RequestBuilder {
+lang/libs/http/src/client.ch:193:    public func header(&mut self, k: &str, v: &str) : &mut RequestBuilder {
+lang/libs/http/src/client.ch:198:    public func header_view(&mut self, k : &string_view, v : &string_view) : &mut RequestBuilder {
+lang/libs/http/src/client.ch:203:    public func query(&mut self, k : string_view, v : string_view) : &mut RequestBuilder {
+lang/libs/http/src/client.ch:211:    public func set_body(&mut self, b : &string_view, content_type : &str = "text/plain") : &mut RequestBuilder {
+lang/libs/http/src/client.ch:219:    public func set_body_bytes(&mut self, b : &[u8], content_type : &str = "text/plain") : &mut RequestBuilder {
+lang/libs/http/src/client.ch:227:    public func set_body_str(&mut self, b : &str, content_type : &str = "text/plain") : &mut RequestBuilder {
+lang/libs/http/src/client.ch:232:    public func basic_auth(&mut self, user : &str, pass : &str) : &mut RequestBuilder {
+lang/libs/http/src/client.ch:244:    public func timeout(&mut self, secs: long) : &mut RequestBuilder {
+lang/libs/http/src/client.ch:249:    public func is_head(&self) : bool {
+lang/libs/http/src/client.ch:260:    public func is_wire_safe(&self) : bool {
+lang/libs/http/src/client.ch:274:    public func build(&self, absolute: bool = false) : string {
 lang/libs/http/src/client.ch:28:    public func is_https(&self) : bool {
-lang/libs/http/src/client.ch:315:public struct TrustStore {
-lang/libs/http/src/client.ch:328:public struct Client {
+lang/libs/http/src/client.ch:330:public struct TrustStore {
 lang/libs/http/src/client.ch:33:    public func has_explicit_port(&self) : bool {
-lang/libs/http/src/client.ch:358:    public func set_ca_chain(&mut self, chain : tls::CertificateChain) : &mut Client {
-lang/libs/http/src/client.ch:367:    func ensure_ca(&self) : Result<Unit, HttpError> {
-lang/libs/http/src/client.ch:384:    public func insecure_skip_verify(&mut self, skip : bool = true) : &mut Client {
-lang/libs/http/src/client.ch:389:    public func set_proxy(&mut self, host: &str, port: uint) : &mut Client {
+lang/libs/http/src/client.ch:343:public struct Client {
+lang/libs/http/src/client.ch:373:    public func set_ca_chain(&mut self, chain : tls::CertificateChain) : &mut Client {
+lang/libs/http/src/client.ch:382:    func ensure_ca(&self) : Result<Unit, HttpError> {
 lang/libs/http/src/client.ch:38:    public func parse(url_str: &string_view) : Option<URL> {
-lang/libs/http/src/client.ch:395:    func tls_config(&self, host : &str) : Result<tls::TlsConfig, HttpError> {
-lang/libs/http/src/client.ch:424:    func open_connection(&self, req_builder : &RequestBuilder, host_str : std::str,
-lang/libs/http/src/client.ch:495:    public func request(&self, req_builder : &RequestBuilder) : Result<Response, HttpError> {
-lang/libs/http/src/client.ch:554:    public func get(&self, url_str: &str) : Result<Response, HttpError> {
-lang/libs/http/src/client.ch:559:    public func get_view(&self, url_str: &string_view) : Result<Response, HttpError> {
-lang/libs/http/src/client.ch:568:    public func post(&self, url_str: &str, body: &string_view, content_type: &str = "text/plain") : Result<Response, HttpError> {
-lang/libs/http/src/client.ch:573:    public func post_view(&self, url_str: &string_view, body: &string_view, content_type: &str = "text/plain") : Result<Response, HttpError> {
-lang/libs/http/src/client.ch:577:    public func put(&self, url_str: &str, body: &string_view, content_type: &str = "text/plain") : Result<Response, HttpError> {
-lang/libs/http/src/client.ch:582:    public func put_view(&self, url_str: &string_view, body: &string_view, content_type: &str = "text/plain") : Result<Response, HttpError> {
-lang/libs/http/src/client.ch:586:    public func patch(&self, url_str: &str, body: &string_view, content_type: &str = "text/plain") : Result<Response, HttpError> {
-lang/libs/http/src/client.ch:591:    public func patch_view(&self, url_str: &string_view, body: &string_view, content_type: &str = "text/plain") : Result<Response, HttpError> {
-lang/libs/http/src/client.ch:595:    public func delete(&self, url_str: &str) : Result<Response, HttpError> {
-lang/libs/http/src/client.ch:600:    public func delete_view(&self, url_str: &string_view) : Result<Response, HttpError> {
-lang/libs/http/src/client.ch:604:    public func head(&self, url_str: &str) : Result<Response, HttpError> {
-lang/libs/http/src/client.ch:609:    public func head_view(&self, url_str: &string_view) : Result<Response, HttpError> {
-lang/libs/http/src/client.ch:613:    func simple(&self, method : &str, url_str : &string_view) : Result<Response, HttpError> {
-lang/libs/http/src/client.ch:623:    func with_body(&self, method : &str, url_str : &string_view, body : &string_view, content_type : &str) : Result<Response, HttpError> {
-lang/libs/http/src/client.ch:636:func proxy_tunnel_ok(tunnel : &mut Stream) : bool {
-lang/libs/http/src/compress.ch:11:func accept_token_is(header : string_view, start : size_t, end : size_t, lit : string_view) : bool {
-lang/libs/http/src/compress.ch:24:func accept_q_is_zero(header : string_view, start : size_t, end : size_t) : bool {
-lang/libs/http/src/compress.ch:53:public func accepts_gzip(header : string_view) : bool {
+lang/libs/http/src/client.ch:399:    public func insecure_skip_verify(&mut self, skip : bool = true) : &mut Client {
+lang/libs/http/src/client.ch:404:    public func set_proxy(&mut self, host: &str, port: uint) : &mut Client {
+lang/libs/http/src/client.ch:410:    func tls_config(&self, host : &str) : Result<tls::TlsConfig, HttpError> {
+lang/libs/http/src/client.ch:439:    func open_connection(&self, req_builder : &RequestBuilder, host_str : std::str,
+lang/libs/http/src/client.ch:510:    public func request(&self, req_builder : &RequestBuilder) : Result<Response, HttpError> {
+lang/libs/http/src/client.ch:569:    public func get(&self, url_str: &str) : Result<Response, HttpError> {
+lang/libs/http/src/client.ch:574:    public func get_view(&self, url_str: &string_view) : Result<Response, HttpError> {
+lang/libs/http/src/client.ch:583:    public func post(&self, url_str: &str, body: &string_view, content_type: &str = "text/plain") : Result<Response, HttpError> {
+lang/libs/http/src/client.ch:588:    public func post_view(&self, url_str: &string_view, body: &string_view, content_type: &str = "text/plain") : Result<Response, HttpError> {
+lang/libs/http/src/client.ch:592:    public func put(&self, url_str: &str, body: &string_view, content_type: &str = "text/plain") : Result<Response, HttpError> {
+lang/libs/http/src/client.ch:597:    public func put_view(&self, url_str: &string_view, body: &string_view, content_type: &str = "text/plain") : Result<Response, HttpError> {
+lang/libs/http/src/client.ch:601:    public func patch(&self, url_str: &str, body: &string_view, content_type: &str = "text/plain") : Result<Response, HttpError> {
+lang/libs/http/src/client.ch:606:    public func patch_view(&self, url_str: &string_view, body: &string_view, content_type: &str = "text/plain") : Result<Response, HttpError> {
+lang/libs/http/src/client.ch:610:    public func delete(&self, url_str: &str) : Result<Response, HttpError> {
+lang/libs/http/src/client.ch:615:    public func delete_view(&self, url_str: &string_view) : Result<Response, HttpError> {
+lang/libs/http/src/client.ch:619:    public func head(&self, url_str: &str) : Result<Response, HttpError> {
+lang/libs/http/src/client.ch:624:    public func head_view(&self, url_str: &string_view) : Result<Response, HttpError> {
+lang/libs/http/src/client.ch:628:    func simple(&self, method : &str, url_str : &string_view) : Result<Response, HttpError> {
+lang/libs/http/src/client.ch:638:    func with_body(&self, method : &str, url_str : &string_view, body : &string_view, content_type : &str) : Result<Response, HttpError> {
+lang/libs/http/src/client.ch:651:func proxy_tunnel_ok(tunnel : &mut Stream) : bool {
+lang/libs/http/src/compress.ch:12:func accept_token_is(header : string_view, start : size_t, end : size_t, lit : string_view) : bool {
+lang/libs/http/src/compress.ch:29:func accept_q_is_zero(header : string_view, start : size_t, end : size_t) : bool {
+lang/libs/http/src/compress.ch:70:public func accepts_gzip(header : string_view) : bool {
 lang/libs/http/src/cookies.ch:116:public struct CookieOptions {
 lang/libs/http/src/cookies.ch:128:    public func make(path : string_view = "/", same_site : string_view = "Lax",
 lang/libs/http/src/cookies.ch:149:    public func with(&self, path : string_view = "", same_site : string_view = "",
@@ -102,6 +104,7 @@ lang/libs/http/src/cookies.ch:97:    public func of(req : &Request) : CookieJar 
 lang/libs/http/src/date.ch:129:public func now_http_date() : string {
 lang/libs/http/src/date.ch:136:public func is_imf_fixdate(text : std::string_view) : bool {
 lang/libs/http/src/date.ch:18:func http_date_weekday(index : i64) : *char {
+lang/libs/http/src/date.ch:203:public func parse_http_date(text : std::string_view) : std::Option<i64> {
 lang/libs/http/src/date.ch:30:func http_date_month(index : i64) : *char {
 lang/libs/http/src/date.ch:47:func http_date_two_digits(out : &mut string, value : i64) {
 lang/libs/http/src/date.ch:54:func http_date_days_from_civil(year_in : i64, month : i64, day : i64) : i64 {
@@ -153,36 +156,40 @@ lang/libs/http/src/multipart.ch:86:    public func text(&self) : string_view {
 lang/libs/http/src/multipart.ch:92:    public func filename_or_empty(&self) : string_view {
 lang/libs/http/src/parser.ch:116:func is_transient(e : std::io::IoError) : bool {
 lang/libs/http/src/parser.ch:126:func take_line(stream : &mut Stream, buf : &mut net::Buffer, limit : usize, budget_ms : long) : Result<Option<string>, HttpError> {
-lang/libs/http/src/parser.ch:151:func parse_decimal(v : string_view) : u64 {
+lang/libs/http/src/parser.ch:152:func parse_hex(v : string_view) : u64 {
 lang/libs/http/src/parser.ch:15:public func url_decode(in_s : &string_view) : string {
-lang/libs/http/src/parser.ch:168:func take_bytes(stream : &mut Stream, buf : &mut net::Buffer, body : *mut RequestBody, want : usize, budget_ms : long) : Result<Unit, HttpError> {
-lang/libs/http/src/parser.ch:211:func take_chunked(stream : &mut Stream, buf : &mut net::Buffer, body : *mut RequestBody, max_body : usize, budget_ms : long) : Result<Unit, HttpError> {
-lang/libs/http/src/parser.ch:254:func read_request_head(stream : &mut Stream, buf : &mut net::Buffer,
-lang/libs/http/src/parser.ch:289:func field_count(headers : &HeaderMap, name : &str) : usize {
-lang/libs/http/src/parser.ch:314:public func read_request_body(stream : &mut Stream, buf : &mut net::Buffer, req : &mut Request,
-lang/libs/http/src/parser.ch:353:func read_response_head(stream : &mut Stream, buf : &mut net::Buffer,
+lang/libs/http/src/parser.ch:176:func parse_decimal(v : string_view) : u64 {
+lang/libs/http/src/parser.ch:193:func take_bytes(stream : &mut Stream, buf : &mut net::Buffer, body : *mut RequestBody, want : usize, budget_ms : long) : Result<Unit, HttpError> {
+lang/libs/http/src/parser.ch:236:func take_chunked(stream : &mut Stream, buf : &mut net::Buffer, body : *mut RequestBody, max_body : usize, budget_ms : long) : Result<Unit, HttpError> {
+lang/libs/http/src/parser.ch:279:func read_request_head(stream : &mut Stream, buf : &mut net::Buffer,
+lang/libs/http/src/parser.ch:314:func field_count(headers : &HeaderMap, name : &str) : usize {
+lang/libs/http/src/parser.ch:339:public func read_request_body(stream : &mut Stream, buf : &mut net::Buffer, req : &mut Request,
+lang/libs/http/src/parser.ch:378:func read_response_head(stream : &mut Stream, buf : &mut net::Buffer,
 lang/libs/http/src/parser.ch:37:public func hex_value(c: char) : int {
-lang/libs/http/src/parser.ch:393:public func read_response_body(stream : &mut Stream, buf : &mut net::Buffer, res : &mut Response,
-lang/libs/http/src/parser.ch:451:func parse_request_from_bytes(buf:*u8, n: usize, max_headers : uint) : Option<Request> { unsafe {
+lang/libs/http/src/parser.ch:418:public func read_response_body(stream : &mut Stream, buf : &mut net::Buffer, res : &mut Response,
 lang/libs/http/src/parser.ch:45:public func parse_query(qs: &string_view) : vector<std::pair<string, string>> {
-lang/libs/http/src/parser.ch:524:func parse_response_from_bytes(buf:*u8, n: usize) : Option<Response> { unsafe {
+lang/libs/http/src/parser.ch:476:func parse_request_from_bytes(buf:*u8, n: usize, max_headers : uint) : Option<Request> { unsafe {
+lang/libs/http/src/parser.ch:549:func parse_response_from_bytes(buf:*u8, n: usize) : Option<Response> { unsafe {
 lang/libs/http/src/parser.ch:74:func find_header_end(buf : &net::Buffer) : size_t {
 lang/libs/http/src/parser.ch:92:func fill(stream : &mut Stream, buf : &mut net::Buffer, budget_ms : long) : Result<size_t, HttpError> {
-lang/libs/http/src/range.ch:118:func body_is_rangeable(body : &ResponseBody) : bool {
-lang/libs/http/src/range.ch:131:func body_slice(body : &ResponseBody, first : usize, last : usize) : ResponseBody {
-lang/libs/http/src/range.ch:164:public func apply_byte_range(res : &mut Response, decision : RangeDecision) {
-lang/libs/http/src/range.ch:229:public func range_decision_for(range : string_view, if_range : Option<string_view>,
+lang/libs/http/src/range.ch:166:func body_is_rangeable(body : &ResponseBody) : bool {
+lang/libs/http/src/range.ch:179:func body_slice(body : &ResponseBody, first : usize, last : usize) : ResponseBody {
+lang/libs/http/src/range.ch:212:public func apply_byte_range(res : &mut Response, decision : RangeDecision) {
 lang/libs/http/src/range.ch:27:public variant RangeDecision {
+lang/libs/http/src/range.ch:283:public func range_decision_for(range : string_view, if_range : Option<string_view>,
 lang/libs/http/src/range.ch:36:    public func is_slice(&self) : bool {
 lang/libs/http/src/range.ch:44:func range_digits(view : string_view, from : usize, to : usize, out : *mut usize) : bool {
-lang/libs/http/src/range.ch:63:public func parse_byte_range(value : string_view, length : usize) : RangeDecision {
-lang/libs/http/src/router.ch:102:public func split_segments(s: &string) : vector<string> {
+lang/libs/http/src/range.ch:63:func range_trim(value : string_view) : string_view {
+lang/libs/http/src/range.ch:79:func range_unit_is_bytes(unit : string_view) : bool {
+lang/libs/http/src/range.ch:93:public func parse_byte_range(value : string_view, length : usize) : RangeDecision {
+lang/libs/http/src/router.ch:109:public func split_segments(s: &string) : vector<string> {
 lang/libs/http/src/router.ch:13:public type Handler = std.send_sync_function<(req: http.Request) => http.Response>
 lang/libs/http/src/router.ch:15:public struct Route {
 lang/libs/http/src/router.ch:21:public struct Router {
 lang/libs/http/src/router.ch:33:    public func add(&mut self, method : std::str, pattern : std::str, h: Handler) {
 lang/libs/http/src/router.ch:47:    public func match_route(&self, method: &string, path: &string,
-lang/libs/http/src/router.ch:63:public func match_pattern(pattern: &string, path: &string, params : &mut vector<std::pair<string, string>>) : bool {
+lang/libs/http/src/router.ch:63:func match_pattern_rollback(base : size_t, params : &mut vector<std::pair<string, string>>) {
+lang/libs/http/src/router.ch:67:public func match_pattern(pattern: &string, path: &string, params : &mut vector<std::pair<string, string>>) : bool {
 lang/libs/http/src/server.ch:138:    public func bind(cfg : ServerConfig) : Result<Server, net::NetError> {
 lang/libs/http/src/server.ch:148:    public func local_addr(&self) : Result<net::SocketAddr, net::NetError> {
 lang/libs/http/src/server.ch:15:public struct ServerConfig {
@@ -194,34 +201,46 @@ lang/libs/http/src/server.ch:236:    func reason_for_status(status : u16) : stri
 lang/libs/http/src/server.ch:246:    func date_header(&self) : string {
 lang/libs/http/src/server.ch:256:    func log_access(&self, remote : string_view, method : string_view, target : string_view,
 lang/libs/http/src/server.ch:276:    func serve_ready(&self, stream : &mut http::Stream, buf : &mut net::Buffer,
-lang/libs/http/src/server.ch:378:    func try_reserve_connection(&self) : bool {
-lang/libs/http/src/server.ch:388:    func release_connection(&self) {
-lang/libs/http/src/server.ch:398:    func refuse_overloaded(&self, fd : net::raw::Socket) {
-lang/libs/http/src/server.ch:419:    func serve_connection(&self, connection : http::Stream, remote : string_view) {
-lang/libs/http/src/server.ch:430:    func dispatch(&self, req : http::Request) : http::Response {
-lang/libs/http/src/server.ch:447:    public func serve(self) {
-lang/libs/http/src/server.ch:463:    public func serve_async(self) : std.concurrent.Thread {
-lang/libs/http/src/server.ch:468:    func serve_accept(&mut self) {
-lang/libs/http/src/server.ch:513:    func serve_iocp(&mut self) {
+lang/libs/http/src/server.ch:384:    func try_reserve_connection(&self) : bool {
+lang/libs/http/src/server.ch:394:    func release_connection(&self) {
+lang/libs/http/src/server.ch:404:    func refuse_overloaded(&self, fd : net::raw::Socket) {
+lang/libs/http/src/server.ch:425:    func serve_connection(&self, connection : http::Stream, remote : string_view) {
+lang/libs/http/src/server.ch:436:    func dispatch(&self, req : http::Request) : http::Response {
+lang/libs/http/src/server.ch:453:    public func serve(self) {
+lang/libs/http/src/server.ch:469:    public func serve_async(self) : std.concurrent.Thread {
+lang/libs/http/src/server.ch:474:    func serve_accept(&mut self) {
+lang/libs/http/src/server.ch:519:    func serve_iocp(&mut self) {
 lang/libs/http/src/server.ch:59:public struct ShutdownHandle {
-lang/libs/http/src/server.ch:607:    func open_stream(&self, tcp : net::TcpStream) : Option<http::Stream> {
-lang/libs/http/src/server.ch:626:func serve_thread(server : Server) {
+lang/libs/http/src/server.ch:619:    func open_stream(&self, tcp : net::TcpStream) : Option<http::Stream> {
 lang/libs/http/src/server.ch:62:    public func shutdown(&self) {
-lang/libs/http/src/server.ch:634:func peer_string(stream : &net::TcpStream) : string {
-lang/libs/http/src/server.ch:642:public func parse_host_port(addr : string_view, default_port : u16) : Option<net::SocketAddr> {
-lang/libs/http/src/server.ch:672:func parse_port(v : string_view) : Option<u16> {
-lang/libs/http/src/server.ch:686:func request_wants_keep_alive(req : &http::Request) : bool {
+lang/libs/http/src/server.ch:638:func serve_thread(server : Server) {
+lang/libs/http/src/server.ch:646:func peer_string(stream : &net::TcpStream) : string {
+lang/libs/http/src/server.ch:654:public func parse_host_port(addr : string_view, default_port : u16) : Option<net::SocketAddr> {
+lang/libs/http/src/server.ch:684:func parse_port(v : string_view) : Option<u16> {
 lang/libs/http/src/server.ch:68:    public func is_stopping(&self) : bool {
+lang/libs/http/src/server.ch:698:func request_wants_keep_alive(req : &http::Request) : bool {
 lang/libs/http/src/server.ch:85:    func refresh(&mut self, secs : i64) : string {
 lang/libs/http/src/server.ch:98:public struct Server {
+lang/libs/http/src/sse.ch:115:func append_sse_data(out : &mut string, data : string_view) {
+lang/libs/http/src/sse.ch:151:public func sse_comment(text : string_view) : string {
+lang/libs/http/src/sse.ch:183:public func sse_response(producer : StreamProducer) : Response {
+lang/libs/http/src/sse.ch:29:public struct SseEvent {
+lang/libs/http/src/sse.ch:36:    public func make(data : string_view) : SseEvent {
+lang/libs/http/src/sse.ch:48:    public func with_id(&mut self, id : string_view) : &mut SseEvent {
+lang/libs/http/src/sse.ch:55:    public func with_event(&mut self, event : string_view) : &mut SseEvent {
+lang/libs/http/src/sse.ch:63:    public func with_retry(&mut self, ms : int) : &mut SseEvent {
+lang/libs/http/src/sse.ch:71:    public func format_into(&self, out : &mut string) {
+lang/libs/http/src/sse.ch:84:    public func to_wire(&self) : string {
+lang/libs/http/src/sse.ch:95:func append_sse_field(out : &mut string, name : string_view, value : string_view) {
+lang/libs/http/src/static.ch:104:    public func serve_http(&self, req : &http.Request) : http::Response {
 lang/libs/http/src/static.ch:12:func file_etag(meta : &fs::Metadata) : string {
-lang/libs/http/src/static.ch:191:public func create_file_server(root : std::str) : FileServer {
+lang/libs/http/src/static.ch:229:public func create_file_server(root : std::str) : FileServer {
 lang/libs/http/src/static.ch:25:func etag_list_matches(if_none_match : string_view, etag : string_view) : bool {
 lang/libs/http/src/static.ch:45:func trim_ascii_space(value : string_view) : string_view {
-lang/libs/http/src/static.ch:62:func request_matches_etag(req : &http.Request, name : &str, etag : string_view) : bool {
-lang/libs/http/src/static.ch:69:public struct FileServer {
-lang/libs/http/src/static.ch:80:    func get_mime_type(ext: &string) : string_view {
-lang/libs/http/src/static.ch:86:    public func serve_http(&self, req : &http.Request) : http::Response {
+lang/libs/http/src/static.ch:63:func has_traversal_segment(rel : string_view) : bool {
+lang/libs/http/src/static.ch:80:func request_matches_etag(req : &http.Request, name : &str, etag : string_view) : bool {
+lang/libs/http/src/static.ch:87:public struct FileServer {
+lang/libs/http/src/static.ch:98:    func get_mime_type(ext: &string) : string_view {
 lang/libs/http/src/stream.ch:103:    func raw_fd(&self) : net::raw::Socket {
 lang/libs/http/src/stream.ch:112:    func detach(&mut self) : net::raw::Socket {
 lang/libs/http/src/stream.ch:121:    func read(&mut self, buf : &mut [u8]) : Result<size_t, std::io::IoError> {
@@ -275,41 +294,44 @@ lang/libs/http/src/types.ch:352:    public func set_body_text(&mut self, text : 
 lang/libs/http/src/types.ch:357:    public func set_body_bytes(&mut self, data : &[u8]) {
 lang/libs/http/src/types.ch:373:    public func with_header(&mut self, name : std::string_view, value : std::string_view) : &mut Request {
 lang/libs/http/src/types.ch:379:    public func with_cookie_pair(&mut self, name : std::string_view, value : std::string_view) : &mut Request {
-lang/libs/http/src/types.ch:391:    public func with_cookie(&mut self, header : std::string_view) : &mut Request {
-lang/libs/http/src/types.ch:398:    public func with_form(&mut self, body : std::string_view) : &mut Request {
-lang/libs/http/src/types.ch:407:    public func with_json(&mut self, body : std::string_view) : &mut Request {
-lang/libs/http/src/types.ch:417:    public func content_type(&self) : string {
+lang/libs/http/src/types.ch:402:    public func with_cookie(&mut self, header : std::string_view) : &mut Request {
+lang/libs/http/src/types.ch:409:    public func with_form(&mut self, body : std::string_view) : &mut Request {
+lang/libs/http/src/types.ch:418:    public func with_json(&mut self, body : std::string_view) : &mut Request {
 lang/libs/http/src/types.ch:41:func http_lit(value : *char) : string { unsafe { return string::make_no_len(value) } }
+lang/libs/http/src/types.ch:428:    public func content_type(&self) : string {
 lang/libs/http/src/types.ch:43:func http_ctor(data : *char, size : size_t) : string { unsafe { return string::constructor(data, size) } }
-lang/libs/http/src/types.ch:442:    public func is_form_post(&self) : bool {
-lang/libs/http/src/types.ch:451:    public func is_content_type(&self, want : &str) : bool {
+lang/libs/http/src/types.ch:453:    public func is_form_post(&self) : bool {
 lang/libs/http/src/types.ch:45:func http_make_string(value : &str) : string {
-lang/libs/http/src/types.ch:495:public func request(method : std::string_view, path : std::string_view) : Request {
+lang/libs/http/src/types.ch:462:    public func is_content_type(&self, want : &str) : bool {
+lang/libs/http/src/types.ch:506:public func request(method : std::string_view, path : std::string_view) : Request {
 lang/libs/http/src/types.ch:51:func http_io_error() : std::io::IoError {
-lang/libs/http/src/types.ch:520:public struct Response {
-lang/libs/http/src/types.ch:537:    public func set_header_view(&mut self, k : &string_view, v : &string_view) {
-lang/libs/http/src/types.ch:541:    public func set_header(&mut self, k : string, v : string) {
-lang/libs/http/src/types.ch:545:    public func set_body(&mut self, body : ResponseBody) {
-lang/libs/http/src/types.ch:551:    public func text(&mut self, v : &string_view) {
+lang/libs/http/src/types.ch:531:public struct Response {
+lang/libs/http/src/types.ch:548:    public func set_header_view(&mut self, k : &string_view, v : &string_view) {
+lang/libs/http/src/types.ch:552:    public func set_header(&mut self, k : string, v : string) {
+lang/libs/http/src/types.ch:556:    public func set_body(&mut self, body : ResponseBody) {
 lang/libs/http/src/types.ch:55:func header_name_equals(a : string_view, b : string_view) : bool {
-lang/libs/http/src/types.ch:561:    public func html(&mut self, v : &string_view) {
-lang/libs/http/src/types.ch:572:    public func cookie(&mut self, name : string_view, value : string_view, opts : CookieOptions) {
-lang/libs/http/src/types.ch:581:    public func delete_cookie(&mut self, name : string_view, opts : CookieOptions) {
-lang/libs/http/src/types.ch:586:    public func bytes(&mut self, v : &[u8]) {
-lang/libs/http/src/types.ch:602:public func status_text(code : u16) : string_view {
-lang/libs/http/src/types.ch:645:public func response_empty(status : u16) : Response {
-lang/libs/http/src/types.ch:651:public func response_text(status : u16, v : &string_view) : Response {
-lang/libs/http/src/types.ch:658:public func response_html(status : u16, v : &string_view) : Response {
-lang/libs/http/src/types.ch:665:public func response_bytes(status : u16, v : &[u8]) : Response {
-lang/libs/http/src/types.ch:674:public func response_json_text(status : u16, serialized : &string_view) : Response {
-lang/libs/http/src/types.ch:684:public func response_not_found() : Response {
+lang/libs/http/src/types.ch:562:    public func text(&mut self, v : &string_view) {
+lang/libs/http/src/types.ch:572:    public func html(&mut self, v : &string_view) {
+lang/libs/http/src/types.ch:583:    public func cookie(&mut self, name : string_view, value : string_view, opts : CookieOptions) {
+lang/libs/http/src/types.ch:592:    public func delete_cookie(&mut self, name : string_view, opts : CookieOptions) {
+lang/libs/http/src/types.ch:597:    public func bytes(&mut self, v : &[u8]) {
+lang/libs/http/src/types.ch:613:public func status_text(code : u16) : string_view {
+lang/libs/http/src/types.ch:656:public func response_empty(status : u16) : Response {
+lang/libs/http/src/types.ch:662:public func response_text(status : u16, v : &string_view) : Response {
+lang/libs/http/src/types.ch:669:public func response_html(status : u16, v : &string_view) : Response {
+lang/libs/http/src/types.ch:676:public func response_bytes(status : u16, v : &[u8]) : Response {
+lang/libs/http/src/types.ch:685:public func response_json_text(status : u16, serialized : &string_view) : Response {
+lang/libs/http/src/types.ch:695:public func response_not_found() : Response {
 lang/libs/http/src/types.ch:70:public func text_equals(a : string_view, b : string_view) : bool {
 lang/libs/http/src/types.ch:88:public struct HeaderMap {
 lang/libs/http/src/types.ch:93:    func make() {
 lang/libs/http/src/types.ch:99:    public func empty(&self) : bool {
-lang/libs/http/src/writer.ch:101:public func (b: &mut ResponseBody) write_onto(out : &mut Stream) : Result<Unit, HttpError> {
-lang/libs/http/src/writer.ch:155:public func (res: &mut Response) write_to(out : &mut Stream, keep_alive : bool, head_only : bool,
+lang/libs/http/src/writer.ch:101:func append_hex(out: &mut string, value: ubigint) {
+lang/libs/http/src/writer.ch:126:func write_text_bytes(out : &mut Stream, text : string_view) : Result<Unit, HttpError> {
+lang/libs/http/src/writer.ch:142:func write_one_chunk(out : &mut Stream, payload : std::span<u8>) : Result<Unit, HttpError> {
+lang/libs/http/src/writer.ch:159:public func (b: &mut ResponseBody) write_onto(out : &mut Stream, chunked : bool = true) : Result<Unit, HttpError> {
 lang/libs/http/src/writer.ch:18:func status_allows_body(code : u16) : bool {
+lang/libs/http/src/writer.ch:244:public func (res: &mut Response) write_to(out : &mut Stream, keep_alive : bool, head_only : bool,
 lang/libs/http/src/writer.ch:41:func wire_safe_field_value(value : string_view) : bool {
 lang/libs/http/src/writer.ch:54:func wire_safe_field_name(value : string_view) : bool {
 lang/libs/http/src/writer.ch:72:func response_head_is_wire_safe(res : &Response) : bool {

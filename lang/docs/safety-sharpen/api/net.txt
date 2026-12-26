@@ -34,36 +34,36 @@ lang/libs/net/src/buffer.ch:70:    public func as_ptr(&self) : *u8 {
 lang/libs/net/src/buffer.ch:75:    public func get_byte(&self, idx: usize) : u8 { return v.at(read_pos + idx) }
 lang/libs/net/src/buffer.ch:77:    public func clear(&mut self) {
 lang/libs/net/src/buffer.ch:83:    public func take(&mut self) : std::vector<u8> {
-lang/libs/net/src/raw.ch:158:    public unsafe func listen_addr(addr_str : *char, port : uint) : Socket {
 lang/libs/net/src/raw.ch:15:    public type Socket = usize;
-lang/libs/net/src/raw.ch:166:    public func accept_socket(listen_sock: Socket) : Socket {
-lang/libs/net/src/raw.ch:176:    public unsafe func recv_all(s: Socket, buf: *mut u8, cap: usize) : int {
-lang/libs/net/src/raw.ch:186:    public unsafe func send_all(s: Socket, p:*char, len:int) : int {
-lang/libs/net/src/raw.ch:201:    public func close_socket(s: Socket) { net::sock_close(s) }
-lang/libs/net/src/raw.ch:203:    public unsafe func dial(addr_str:*char, port: uint) : Socket {
+lang/libs/net/src/raw.ch:162:    public unsafe func listen_addr(addr_str : *char, port : uint) : Socket {
+lang/libs/net/src/raw.ch:170:    public func accept_socket(listen_sock: Socket) : Socket {
+lang/libs/net/src/raw.ch:180:    public unsafe func recv_all(s: Socket, buf: *mut u8, cap: usize) : int {
+lang/libs/net/src/raw.ch:190:    public unsafe func send_all(s: Socket, p:*char, len:int) : int {
+lang/libs/net/src/raw.ch:205:    public func close_socket(s: Socket) { net::sock_close(s) }
+lang/libs/net/src/raw.ch:207:    public unsafe func dial(addr_str:*char, port: uint) : Socket {
 lang/libs/net/src/raw.ch:24:    struct timeval { var tv_sec: long; var tv_usec: long }
-lang/libs/net/src/raw.ch:276:    public struct in_addr { var s_addr: u32; }
-lang/libs/net/src/raw.ch:277:    public struct sockaddr_in {
 lang/libs/net/src/raw.ch:27:    public func set_recv_timeout(s:Socket, secs: long, usecs: long) {
-lang/libs/net/src/raw.ch:287:public struct AsyncSocket {
-lang/libs/net/src/raw.ch:290:    public func valid(&self) : bool {
-lang/libs/net/src/raw.ch:294:    public func raw(&self) : int {
-lang/libs/net/src/raw.ch:298:    public func close(&self) {
-lang/libs/net/src/raw.ch:305:    public unsafe func read(&self, buf : *mut u8, cap : usize) : core::async::FutureHandle<'static, int> {
-lang/libs/net/src/raw.ch:310:    public unsafe func write(&self, data : *char, len : int) : core::async::FutureHandle<'static, int> {
-lang/libs/net/src/raw.ch:315:    public func accept(&self) : core::async::FutureHandle<'static, int> {
-lang/libs/net/src/raw.ch:321:public func async_socket(fd : int) : AsyncSocket {
-lang/libs/net/src/raw.ch:326:public unsafe func async_listener(addr_str : *char, port : uint) : AsyncSocket {
-lang/libs/net/src/raw.ch:333:public unsafe func dial_async(addr_str : *char, port : uint) : core::async::FutureHandle<'static, int> {
-lang/libs/net/src/raw.ch:416:public unsafe func release_tcp(stream : &mut net::TcpStream) : Socket {
+lang/libs/net/src/raw.ch:280:    public struct in_addr { var s_addr: u32; }
+lang/libs/net/src/raw.ch:281:    public struct sockaddr_in {
+lang/libs/net/src/raw.ch:291:public struct AsyncSocket {
+lang/libs/net/src/raw.ch:294:    public func valid(&self) : bool {
+lang/libs/net/src/raw.ch:298:    public func raw(&self) : int {
+lang/libs/net/src/raw.ch:302:    public func close(&self) {
+lang/libs/net/src/raw.ch:309:    public unsafe func read(&self, buf : *mut u8, cap : usize) : core::async::FutureHandle<'static, int> {
+lang/libs/net/src/raw.ch:314:    public unsafe func write(&self, data : *char, len : int) : core::async::FutureHandle<'static, int> {
+lang/libs/net/src/raw.ch:319:    public func accept(&self) : core::async::FutureHandle<'static, int> {
+lang/libs/net/src/raw.ch:325:public func async_socket(fd : int) : AsyncSocket {
+lang/libs/net/src/raw.ch:330:public unsafe func async_listener(addr_str : *char, port : uint) : AsyncSocket {
+lang/libs/net/src/raw.ch:337:public unsafe func dial_async(addr_str : *char, port : uint) : core::async::FutureHandle<'static, int> {
 lang/libs/net/src/raw.ch:41:    public func set_keep_alive(s:Socket, enable: bool) {
-lang/libs/net/src/raw.ch:422:public func set_nonblocking(s : Socket) { net::sock_set_nonblocking(s) }
-lang/libs/net/src/raw.ch:423:public func set_blocking(s : Socket) { net::sock_set_blocking(s) }
-lang/libs/net/src/raw.ch:425:public func listener_fd(listener : &net::TcpListener) : Socket { return listener.fd }
-lang/libs/net/src/raw.ch:426:public func stream_fd(stream : &net::TcpStream) : Socket { return stream.fd }
-lang/libs/net/src/raw.ch:428:public func stream_from_fd(fd : Socket) : net::TcpStream { return net::TcpStream { fd : fd } }
-lang/libs/net/src/raw.ch:429:public func listener_from_fd(fd : Socket) : net::TcpListener { return net::TcpListener { fd : fd } }
-lang/libs/net/src/raw.ch:431:public func stream_box_from_fd(fd : Socket) : *mut net::TcpStream {
+lang/libs/net/src/raw.ch:420:public unsafe func release_tcp(stream : &mut net::TcpStream) : Socket {
+lang/libs/net/src/raw.ch:426:public func set_nonblocking(s : Socket) { net::sock_set_nonblocking(s) }
+lang/libs/net/src/raw.ch:427:public func set_blocking(s : Socket) { net::sock_set_blocking(s) }
+lang/libs/net/src/raw.ch:429:public func listener_fd(listener : &net::TcpListener) : Socket { return listener.fd }
+lang/libs/net/src/raw.ch:430:public func stream_fd(stream : &net::TcpStream) : Socket { return stream.fd }
+lang/libs/net/src/raw.ch:432:public func stream_from_fd(fd : Socket) : net::TcpStream { return net::TcpStream { fd : fd } }
+lang/libs/net/src/raw.ch:433:public func listener_from_fd(fd : Socket) : net::TcpListener { return net::TcpListener { fd : fd } }
+lang/libs/net/src/raw.ch:435:public func stream_box_from_fd(fd : Socket) : *mut net::TcpStream {
 lang/libs/net/src/raw.ch:56:    public func set_no_delay(s : Socket, enable : bool) {
 lang/libs/net/src/raw.ch:64:    public func htons_port(p: u16) : u16 {
 lang/libs/net/src/raw.ch:70:    public unsafe func try_listen_addr(addr_str:*char, port: uint) : Socket {

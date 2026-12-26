@@ -105,6 +105,38 @@ lang/libs/std/src/arc.ch:44:    public func new(value : T) : Arc<T> {
 lang/libs/std/src/arc.ch:49:    public func try_new(value : T) : std::Result<Arc<T>, std::alloc::AllocError> {
 lang/libs/std/src/arc.ch:54:    func delete(&mut self) {
 lang/libs/std/src/arc.ch:92:    public func clone(&self) : Arc<T> {
+lang/libs/std/src/arena.ch:104:    func make() {
+lang/libs/std/src/arena.ch:115:    public func new() : Arena<T> {
+lang/libs/std/src/arena.ch:119:    public func with_capacity(cap : size_t) : Arena<T> {
+lang/libs/std/src/arena.ch:127:    func try_reserve(&mut self, new_cap : size_t) : bool {
+lang/libs/std/src/arena.ch:139:    func ensure_slot_capacity(&mut self) {
+lang/libs/std/src/arena.ch:154:    func index_matches(&self, index : ArenaIndex) : bool {
+lang/libs/std/src/arena.ch:15:public struct ArenaIndex {
+lang/libs/std/src/arena.ch:163:    public func len(&self) : size_t {
+lang/libs/std/src/arena.ch:167:    public func is_empty(&self) : bool {
+lang/libs/std/src/arena.ch:172:    public func slot_count(&self) : size_t {
+lang/libs/std/src/arena.ch:176:    public func capacity(&self) : size_t {
+lang/libs/std/src/arena.ch:180:    public func epoch(&self) : u32 {
+lang/libs/std/src/arena.ch:185:    public func alloc(&mut self, value : T) : ArenaIndex {
+lang/libs/std/src/arena.ch:20:    public func index(&self) : u32 {
+lang/libs/std/src/arena.ch:211:    public func get(&self, index : ArenaIndex) : Option<&T> {
+lang/libs/std/src/arena.ch:219:    public func get_mut(&mut self, index : ArenaIndex) : arena_mut<'self, T> {
+lang/libs/std/src/arena.ch:228:    public func contains(&self, index : ArenaIndex) : bool {
+lang/libs/std/src/arena.ch:236:    public func remove(&mut self, index : ArenaIndex) : Option<T> {
+lang/libs/std/src/arena.ch:24:    public func epoch(&self) : u32 {
+lang/libs/std/src/arena.ch:254:    public func replace(&mut self, index : ArenaIndex, value : T) : Option<T> {
+lang/libs/std/src/arena.ch:270:    public func set(&mut self, index : ArenaIndex, value : T) : bool {
+lang/libs/std/src/arena.ch:287:    public func clear(&mut self) {
+lang/libs/std/src/arena.ch:306:    public func reset(&mut self) {
+lang/libs/std/src/arena.ch:318:    public func get_disjoint_mut(&mut self, first : ArenaIndex, second : ArenaIndex) : mut_pair<'self, T> {
+lang/libs/std/src/arena.ch:32:    public func from_parts(index : u32, epoch : u32) : ArenaIndex {
+lang/libs/std/src/arena.ch:337:    public func debug_set_epoch(&mut self, epoch : u32) : bool {
+lang/libs/std/src/arena.ch:346:    func delete(&mut self) {
+lang/libs/std/src/arena.ch:49:public variant arena_mut<'a, T> {
+lang/libs/std/src/arena.ch:53:    public func is_present(&self) : bool [no_panic] {
+lang/libs/std/src/arena.ch:57:    public func is_absent(&self) : bool [no_panic] {
+lang/libs/std/src/arena.ch:66:public struct arena_slot<T> {
+lang/libs/std/src/arena.ch:94:public struct Arena<T> {
 lang/libs/std/src/box.ch:112:public unsafe func <T> box_unchecked(ptr : *mut T) : Box<T> {
 lang/libs/std/src/box.ch:127:func <T> drop_erased(p : *mut void) {
 lang/libs/std/src/box.ch:145:public struct DynBox<I> {
@@ -153,22 +185,129 @@ lang/libs/std/src/clone_impl.ch:86:    public func clone(&self) : double {
 lang/libs/std/src/clone_impl.ch:8:    public func clone(&self) : int {
 lang/libs/std/src/clone_impl.ch:92:    public func clone(&self) : string {
 lang/libs/std/src/clone_impl.ch:98:    public func clone(&self) : string_view {
-lang/libs/std/src/concurrency/threadpool.ch:1005:            public unsafe func spawn(&mut self, f : (value : &T) => void) {
+lang/libs/std/src/compact.ch:118:public struct CompactVec<T> {
+lang/libs/std/src/compact.ch:128:    func make() {
+lang/libs/std/src/compact.ch:145:    public func new() : CompactVec<T> {
+lang/libs/std/src/compact.ch:149:    public func with_capacity(init_cap : size_t) : CompactVec<T> {
+lang/libs/std/src/compact.ch:153:    public func try_with_capacity(init_cap : size_t) : std::Result<CompactVec<T>, std::alloc::AllocError> {
+lang/libs/std/src/compact.ch:162:    func make_with_capacity(init_cap : size_t) {
+lang/libs/std/src/compact.ch:196:    func try_reserve(&mut self, new_cap : size_t) : bool {
+lang/libs/std/src/compact.ch:228:    public func reserve(&mut self, new_cap : size_t) {
+lang/libs/std/src/compact.ch:234:    func try_ensure_capacity_for_one_more(&mut self) : bool {
+lang/libs/std/src/compact.ch:262:    public func try_push(&mut self, value : T) : bool {
+lang/libs/std/src/compact.ch:280:    public func push(&mut self, value : T) {
+lang/libs/std/src/compact.ch:286:    public func push_back(&mut self, value : T) {
+lang/libs/std/src/compact.ch:290:    public func pop(&mut self) : Option<T> {
+lang/libs/std/src/compact.ch:303:    public func pop_unchecked(&mut self) : T {
+lang/libs/std/src/compact.ch:314:    public func get(&self, index : size_t) : Option<&T> {
+lang/libs/std/src/compact.ch:321:    public func get_copy(&self, index : size_t) : Option<T> where T : Copy {
+lang/libs/std/src/compact.ch:331:    public func get_mut(&mut self, index : size_t) : compact_mut<'self, T> {
+lang/libs/std/src/compact.ch:338:    public func at(&self, index : size_t) : T where T : Copy {
+lang/libs/std/src/compact.ch:343:    public func at_ref(&self, index : size_t) : &T {
+lang/libs/std/src/compact.ch:348:    public func at_mut(&mut self, index : size_t) : &mut T {
+lang/libs/std/src/compact.ch:353:    public func set(&mut self, index : size_t, value : T) {
+lang/libs/std/src/compact.ch:35:public func __compact_vec_bounds_check(index : size_t, size : size_t) {
+lang/libs/std/src/compact.ch:362:    public func try_set(&mut self, index : size_t, value : T) : bool {
+lang/libs/std/src/compact.ch:372:    public func insert(&mut self, index : size_t, value : T) {
+lang/libs/std/src/compact.ch:399:    public func remove(&mut self, index : size_t) {
+lang/libs/std/src/compact.ch:420:    public func erase(&mut self, index : size_t) {
+lang/libs/std/src/compact.ch:424:    public func remove_last(&mut self) {
+lang/libs/std/src/compact.ch:42:public func __compact_vec_nonempty_check(size : size_t) {
+lang/libs/std/src/compact.ch:433:    public func pop_back(&mut self) {
+lang/libs/std/src/compact.ch:437:    public func size(&self) : size_t {
+lang/libs/std/src/compact.ch:441:    public func len(&self) : size_t {
+lang/libs/std/src/compact.ch:445:    public func capacity(&self) : size_t {
+lang/libs/std/src/compact.ch:449:    public func empty(&self) : bool {
+lang/libs/std/src/compact.ch:453:    public func is_empty(&self) : bool {
+lang/libs/std/src/compact.ch:457:    public func clear(&mut self) {
+lang/libs/std/src/compact.ch:466:    public func release(&mut self) {
+lang/libs/std/src/compact.ch:479:    func delete(&mut self) {
+lang/libs/std/src/compact.ch:483:    public func try_shrink_to_fit(&mut self) : bool {
+lang/libs/std/src/compact.ch:510:    public func shrink_to_fit(&mut self) {
+lang/libs/std/src/compact.ch:516:    public func as_span(&self) : span<'self, T> {
+lang/libs/std/src/compact.ch:520:    public func as_mut_span(&mut self) : mut_span<'self, T> {
+lang/libs/std/src/compact.ch:524:    public func to_view(&self) : span<'self, T> {
+lang/libs/std/src/compact.ch:530:public variant compact_mut<'a, T> {
+lang/libs/std/src/compact.ch:534:    public func is_present(&self) : bool [no_panic] {
+lang/libs/std/src/compact.ch:538:    public func is_absent(&self) : bool [no_panic] {
+lang/libs/std/src/compact.ch:543:func <T : core::ops::Clone> __compact_vec_clone_value(value : *T) : T {
+lang/libs/std/src/compact.ch:554:    public func clone(&self) : CompactVec<T> {
+lang/libs/std/src/compact.ch:572:public struct VarString {
+lang/libs/std/src/compact.ch:583:    func make() {
+lang/libs/std/src/compact.ch:591:    public func new() : VarString {
+lang/libs/std/src/compact.ch:598:    func try_ensure_capacity(&mut self, min_cap : size_t) : bool {
+lang/libs/std/src/compact.ch:645:    func try_append_checked(&mut self, source : *char, len : size_t) : bool {
+lang/libs/std/src/compact.ch:685:    public func try_reserve(&mut self, new_cap : size_t) : bool {
+lang/libs/std/src/compact.ch:689:    public func reserve(&mut self, new_cap : size_t) {
+lang/libs/std/src/compact.ch:695:    public func from_view(value : std::string_view) : VarString {
+lang/libs/std/src/compact.ch:706:    public func try_from_view(value : std::string_view) : std::Result<VarString, std::string_view> {
+lang/libs/std/src/compact.ch:717:    public func from_str(value : &std::str) : VarString {
+lang/libs/std/src/compact.ch:725:    public func from_string(value : &std::string) : VarString {
+lang/libs/std/src/compact.ch:733:    public func try_push_view(&mut self, value : std::string_view) : bool {
+lang/libs/std/src/compact.ch:737:    public func push_view(&mut self, value : std::string_view) {
+lang/libs/std/src/compact.ch:743:    public func push_str(&mut self, value : std::string_view) {
+lang/libs/std/src/compact.ch:747:    public func append(&mut self, value : std::string_view) {
+lang/libs/std/src/compact.ch:751:    public func try_append(&mut self, value : std::string_view) : bool {
+lang/libs/std/src/compact.ch:757:    public func try_push_char(&mut self, value : char) : bool {
+lang/libs/std/src/compact.ch:763:    public func push_char(&mut self, value : char) {
+lang/libs/std/src/compact.ch:769:    public func append_char(&mut self, value : char) {
+lang/libs/std/src/compact.ch:776:    public func try_push_codepoint(&mut self, cp : u32) : bool {
+lang/libs/std/src/compact.ch:807:    public func push_codepoint(&mut self, cp : u32) {
+lang/libs/std/src/compact.ch:813:    public func append_codepoint(&mut self, cp : u32) {
+lang/libs/std/src/compact.ch:817:    public func size(&self) : size_t {
+lang/libs/std/src/compact.ch:821:    public func len(&self) : size_t {
+lang/libs/std/src/compact.ch:825:    public func byte_len(&self) : size_t {
+lang/libs/std/src/compact.ch:829:    public func capacity(&self) : size_t {
+lang/libs/std/src/compact.ch:833:    public func empty(&self) : bool {
+lang/libs/std/src/compact.ch:837:    public func is_empty(&self) : bool {
+lang/libs/std/src/compact.ch:841:    public func data(&self) : *char {
+lang/libs/std/src/compact.ch:848:    public func to_view(&self) : 'self std::string_view {
+lang/libs/std/src/compact.ch:852:    public func as_view(&self) : 'self std::string_view {
+lang/libs/std/src/compact.ch:856:    public func as_bytes(&self) : span<'self, u8> {
+lang/libs/std/src/compact.ch:860:    public func as_str(&self) : 'self std::str {
+lang/libs/std/src/compact.ch:864:    public func get(&self, index : size_t) : std::Option<char> {
+lang/libs/std/src/compact.ch:871:    public func at(&self, index : size_t) : char {
+lang/libs/std/src/compact.ch:878:    public func equals(&self, other : &VarString) : bool {
+lang/libs/std/src/compact.ch:888:    public func equals_view(&self, other : &std::string_view) : bool {
+lang/libs/std/src/compact.ch:898:    public func starts_with(&self, prefix : &std::string_view) : bool {
+lang/libs/std/src/compact.ch:908:    public func to_string(&self) : std::string {
+lang/libs/std/src/compact.ch:912:    public func clear(&mut self) {
+lang/libs/std/src/compact.ch:921:    public func try_shrink_to_fit(&mut self) : bool {
+lang/libs/std/src/compact.ch:943:    public func shrink_to_fit(&mut self) {
+lang/libs/std/src/compact.ch:950:    func delete(&mut self) {
+lang/libs/std/src/compact.ch:964:    public func clone(&self) : VarString {
+lang/libs/std/src/concurrency/scope.ch:129:public struct ScopedTask<'scope, T> {
+lang/libs/std/src/concurrency/scope.ch:133:    public func join(&mut self) : T {
+lang/libs/std/src/concurrency/scope.ch:151:    func delete(&mut self) {
+lang/libs/std/src/concurrency/scope.ch:172:public struct ScopeJob {
+lang/libs/std/src/concurrency/scope.ch:178:public struct ScopeState {
+lang/libs/std/src/concurrency/scope.ch:267:public struct Scope {
+lang/libs/std/src/concurrency/scope.ch:272:    func delete(&mut self) {
+lang/libs/std/src/concurrency/scope.ch:285:    public func spawn(&self, f : std::scoped_send_function<() => void>) : ScopedTask<'self, std::Unit> {
+lang/libs/std/src/concurrency/scope.ch:297:public struct ScopedVoidData {
+lang/libs/std/src/concurrency/scope.ch:303:public struct ScopedValueData<T> {
+lang/libs/std/src/concurrency/scope.ch:309:public struct ScopedSharedData<T> {
+lang/libs/std/src/concurrency/scope.ch:316:public struct ScopedMutData<T> {
+lang/libs/std/src/concurrency/scope.ch:36:public struct ScopedLifetime {
+lang/libs/std/src/concurrency/scope.ch:46:public struct ScopedTaskState<T> {
+lang/libs/std/src/concurrency/scope.ch:493:public func scope(body : std::scoped_send_function<(scope : &mut Scope) => void>) {
+lang/libs/std/src/concurrency/threadpool.ch:1013:        public struct ScopedScope<T : Sync> {
 lang/libs/std/src/concurrency/threadpool.ch:101:            public unsafe func from_raw(h : usize) : Thread {
-lang/libs/std/src/concurrency/threadpool.ch:1030:            func delete(&mut self) {
-lang/libs/std/src/concurrency/threadpool.ch:1048:        public func <T> scoped_run(value : &T, body : (scope : &mut ScopedScope<T>) => void) where T : Sync {
+lang/libs/std/src/concurrency/threadpool.ch:1023:            public unsafe func spawn(&mut self, f : (value : &T) => void) {
+lang/libs/std/src/concurrency/threadpool.ch:1048:            func delete(&mut self) {
 lang/libs/std/src/concurrency/threadpool.ch:105:            public func join(&mut self) {
-lang/libs/std/src/concurrency/threadpool.ch:1063:        public struct ScopedClosureScope {
-lang/libs/std/src/concurrency/threadpool.ch:1068:            func delete(&mut self) {
-lang/libs/std/src/concurrency/threadpool.ch:1086:        public func <C> scoped_spawn_closure_in(
-lang/libs/std/src/concurrency/threadpool.ch:1112:        public func <T, C> scoped_spawn_closure_value_in(
-lang/libs/std/src/concurrency/threadpool.ch:1140:        public func <T, C> scoped_spawn_closure_mut_in(
-lang/libs/std/src/concurrency/threadpool.ch:1171:        public func scoped_spawn_closure_in_erased(
+lang/libs/std/src/concurrency/threadpool.ch:1066:        public func <T> scoped_run(value : &T, body : (scope : &mut ScopedScope<T>) => void) where T : Sync {
+lang/libs/std/src/concurrency/threadpool.ch:1081:        public struct ScopedClosureScope {
+lang/libs/std/src/concurrency/threadpool.ch:1086:            func delete(&mut self) {
+lang/libs/std/src/concurrency/threadpool.ch:1104:        public func <C> scoped_spawn_closure_in(
+lang/libs/std/src/concurrency/threadpool.ch:1130:        public func <T, C> scoped_spawn_closure_value_in(
+lang/libs/std/src/concurrency/threadpool.ch:1158:        public func <T, C> scoped_spawn_closure_mut_in(
 lang/libs/std/src/concurrency/threadpool.ch:117:        public unsafe func join_thread(thread : *mut Thread) {
-lang/libs/std/src/concurrency/threadpool.ch:1197:        public func <T> scoped_spawn_closure_value_in_erased(
-lang/libs/std/src/concurrency/threadpool.ch:1225:        public func <T> scoped_spawn_closure_mut_in_erased(
-lang/libs/std/src/concurrency/threadpool.ch:1258:        public func <B> scoped_run_closure(
+lang/libs/std/src/concurrency/threadpool.ch:1189:        public func scoped_spawn_closure_in_erased(
+lang/libs/std/src/concurrency/threadpool.ch:1215:        public func <T> scoped_spawn_closure_value_in_erased(
+lang/libs/std/src/concurrency/threadpool.ch:1243:        public func <T> scoped_spawn_closure_mut_in_erased(
 lang/libs/std/src/concurrency/threadpool.ch:126:        public unsafe func spawn(entry:(arg : *void) => *void, arg:*void) : Thread {
+lang/libs/std/src/concurrency/threadpool.ch:1276:        public func <B> scoped_run_closure(
 lang/libs/std/src/concurrency/threadpool.ch:130:        public struct Promise<T> {
 lang/libs/std/src/concurrency/threadpool.ch:150:            func set(&mut self,x:T){
 lang/libs/std/src/concurrency/threadpool.ch:159:        public struct Future<T>{
@@ -198,45 +337,44 @@ lang/libs/std/src/concurrency/threadpool.ch:471:        public func <U, C> submi
 lang/libs/std/src/concurrency/threadpool.ch:475:        public func create_pool(n:uint) : ThreadPool {
 lang/libs/std/src/concurrency/threadpool.ch:517:    public func try_create_pool(n:uint) : std::Result<ThreadPool, std::alloc::AllocError> {
 lang/libs/std/src/concurrency/threadpool.ch:54:        public func sleep_ms(ms: ulong) {
-lang/libs/std/src/concurrency/threadpool.ch:564:        public struct ResultCell<T> {
-lang/libs/std/src/concurrency/threadpool.ch:569:        public struct SpawnData<T, U> {
-lang/libs/std/src/concurrency/threadpool.ch:576:        public struct VoidSpawnData<T> {
-lang/libs/std/src/concurrency/threadpool.ch:586:        public struct ClosureSpawnData<U> {
-lang/libs/std/src/concurrency/threadpool.ch:592:        public struct VoidClosureSpawnData {
-lang/libs/std/src/concurrency/threadpool.ch:597:        public struct ScopedClosureSpawnData {
-lang/libs/std/src/concurrency/threadpool.ch:605:        public struct ScopedClosureValueData<T> {
-lang/libs/std/src/concurrency/threadpool.ch:611:        public struct ScopedClosureMutData<T> {
-lang/libs/std/src/concurrency/threadpool.ch:616:        func <T, U> thread_entry(arg : *void) : *void {
-lang/libs/std/src/concurrency/threadpool.ch:627:        func <T> void_thread_entry(arg : *void) : *void {
+lang/libs/std/src/concurrency/threadpool.ch:582:        public struct ResultCell<T> {
+lang/libs/std/src/concurrency/threadpool.ch:587:        public struct SpawnData<T, U> {
+lang/libs/std/src/concurrency/threadpool.ch:594:        public struct VoidSpawnData<T> {
+lang/libs/std/src/concurrency/threadpool.ch:604:        public struct ClosureSpawnData<U> {
+lang/libs/std/src/concurrency/threadpool.ch:610:        public struct VoidClosureSpawnData {
+lang/libs/std/src/concurrency/threadpool.ch:615:        public struct ScopedClosureSpawnData {
+lang/libs/std/src/concurrency/threadpool.ch:623:        public struct ScopedClosureValueData<T> {
+lang/libs/std/src/concurrency/threadpool.ch:629:        public struct ScopedClosureMutData<T> {
 lang/libs/std/src/concurrency/threadpool.ch:62:        unsafe func spawn_native(entry:(arg : *void) => *void,arg:*void) : usize {
-lang/libs/std/src/concurrency/threadpool.ch:637:        func <U> closure_thread_entry(arg : *void) : *void {
-lang/libs/std/src/concurrency/threadpool.ch:647:        func void_closure_thread_entry(arg : *void) : *void {
-lang/libs/std/src/concurrency/threadpool.ch:656:        func scoped_closure_thread_entry(arg : *void) : *void {
-lang/libs/std/src/concurrency/threadpool.ch:665:        func <T> scoped_closure_value_entry(arg : *void) : *void {
-lang/libs/std/src/concurrency/threadpool.ch:674:        func <T> scoped_closure_mut_entry(arg : *void) : *void {
-lang/libs/std/src/concurrency/threadpool.ch:683:        public struct JoinHandle<T> {
-lang/libs/std/src/concurrency/threadpool.ch:688:            public func join(&mut self) : T {
-lang/libs/std/src/concurrency/threadpool.ch:703:            func delete(&mut self) {
-lang/libs/std/src/concurrency/threadpool.ch:720:        public unsafe func <T, U> spawn(f : (value : T) => U, arg : T) : JoinHandle<U> where T : Send + 'static, U : Send + 'static {
-lang/libs/std/src/concurrency/threadpool.ch:746:        public func <T> spawn_void(f : (value : T) => void, arg : T) : std::concurrent.Thread where T : Send + 'static {
-lang/libs/std/src/concurrency/threadpool.ch:763:        public func <U, C> spawn_closure(f : %capture<() => U, std::default_function_instance, C>) : JoinHandle<U> where C : Send + 'static, U : Send + 'static {
-lang/libs/std/src/concurrency/threadpool.ch:788:        public func <C> spawn_void_closure(f : %capture<() => void, std::default_function_instance, C>) : std::concurrent.Thread where C : Send + 'static {
+lang/libs/std/src/concurrency/threadpool.ch:634:        func <T, U> thread_entry(arg : *void) : *void {
+lang/libs/std/src/concurrency/threadpool.ch:645:        func <T> void_thread_entry(arg : *void) : *void {
+lang/libs/std/src/concurrency/threadpool.ch:655:        func <U> closure_thread_entry(arg : *void) : *void {
+lang/libs/std/src/concurrency/threadpool.ch:665:        func void_closure_thread_entry(arg : *void) : *void {
+lang/libs/std/src/concurrency/threadpool.ch:674:        func scoped_closure_thread_entry(arg : *void) : *void {
+lang/libs/std/src/concurrency/threadpool.ch:683:        func <T> scoped_closure_value_entry(arg : *void) : *void {
+lang/libs/std/src/concurrency/threadpool.ch:692:        func <T> scoped_closure_mut_entry(arg : *void) : *void {
+lang/libs/std/src/concurrency/threadpool.ch:701:        public struct JoinHandle<T> {
+lang/libs/std/src/concurrency/threadpool.ch:706:            public func join(&mut self) : T {
+lang/libs/std/src/concurrency/threadpool.ch:721:            func delete(&mut self) {
+lang/libs/std/src/concurrency/threadpool.ch:738:        public unsafe func <T, U> spawn(f : (value : T) => U, arg : T) : JoinHandle<U> where T : Send + 'static, U : Send + 'static {
+lang/libs/std/src/concurrency/threadpool.ch:764:        public func <T> spawn_void(f : (value : T) => void, arg : T) : std::concurrent.Thread where T : Send + 'static {
+lang/libs/std/src/concurrency/threadpool.ch:781:        public func <U, C> spawn_closure(f : %capture<() => U, std::default_function_instance, C>) : JoinHandle<U> where C : Send + 'static, U : Send + 'static {
 lang/libs/std/src/concurrency/threadpool.ch:7:public struct SYSTEM_INFO {
-lang/libs/std/src/concurrency/threadpool.ch:807:        public func <C> scoped_spawn_closure(f : %capture<() => void, std::default_function_instance, C>) where C : Send {
-lang/libs/std/src/concurrency/threadpool.ch:826:        public func <T, C> scoped_spawn_closure_value(
-lang/libs/std/src/concurrency/threadpool.ch:846:        public func <T, C> scoped_spawn_closure_mut(
+lang/libs/std/src/concurrency/threadpool.ch:806:        public func <C> spawn_void_closure(f : %capture<() => void, std::default_function_instance, C>) : std::concurrent.Thread where C : Send + 'static {
+lang/libs/std/src/concurrency/threadpool.ch:825:        public func <C> scoped_spawn_closure(f : %capture<() => void, std::default_function_instance, C>) where C : Send {
+lang/libs/std/src/concurrency/threadpool.ch:844:        public func <T, C> scoped_spawn_closure_value(
 lang/libs/std/src/concurrency/threadpool.ch:84:        func join_native(h:usize){
-lang/libs/std/src/concurrency/threadpool.ch:868:        public func scoped_spawn_closure_erased(
-lang/libs/std/src/concurrency/threadpool.ch:884:        public func <T> scoped_spawn_closure_value_erased(
-lang/libs/std/src/concurrency/threadpool.ch:902:        public func <T> scoped_spawn_closure_mut_erased(
-lang/libs/std/src/concurrency/threadpool.ch:921:        public struct ScopedData<T : Sync> {
-lang/libs/std/src/concurrency/threadpool.ch:927:        public struct ScopedMutData<T : Send> {
-lang/libs/std/src/concurrency/threadpool.ch:932:        func <T> scoped_entry(arg : *void) : *void {
-lang/libs/std/src/concurrency/threadpool.ch:941:        func <T> scoped_mut_entry(arg : *void) : *void {
-lang/libs/std/src/concurrency/threadpool.ch:954:        public func <T> scoped_spawn(f : (value : &T) => void, value : &T) where T : Sync {
+lang/libs/std/src/concurrency/threadpool.ch:864:        public func <T, C> scoped_spawn_closure_mut(
+lang/libs/std/src/concurrency/threadpool.ch:886:        public func scoped_spawn_closure_erased(
+lang/libs/std/src/concurrency/threadpool.ch:902:        public func <T> scoped_spawn_closure_value_erased(
+lang/libs/std/src/concurrency/threadpool.ch:920:        public func <T> scoped_spawn_closure_mut_erased(
+lang/libs/std/src/concurrency/threadpool.ch:939:        public struct ScopedData<T : Sync> {
+lang/libs/std/src/concurrency/threadpool.ch:945:        public struct ScopedMutData<T : Send> {
+lang/libs/std/src/concurrency/threadpool.ch:950:        func <T> scoped_entry(arg : *void) : *void {
+lang/libs/std/src/concurrency/threadpool.ch:959:        func <T> scoped_mut_entry(arg : *void) : *void {
 lang/libs/std/src/concurrency/threadpool.ch:95:        public struct Thread {
-lang/libs/std/src/concurrency/threadpool.ch:972:        public func <T> scoped_spawn_mut(f : (value : &mut T) => void, value : &mut T) where T : Send {
-lang/libs/std/src/concurrency/threadpool.ch:995:        public struct ScopedScope<T : Sync> {
+lang/libs/std/src/concurrency/threadpool.ch:972:        public func <T> scoped_spawn(f : (value : &T) => void, value : &T) where T : Sync {
+lang/libs/std/src/concurrency/threadpool.ch:990:        public func <T> scoped_spawn_mut(f : (value : &mut T) => void, value : &mut T) where T : Send {
 lang/libs/std/src/cstring.ch:10:public func cstring_make(value : &str) : std::Result<CString, NulError> {
 lang/libs/std/src/cstring.ch:29:public func <'a> cstr_from_bytes(bytes : &'a [u8]) : std::Result<CStr<'a>, NulError> {
 lang/libs/std/src/cstring.ch:3:public variant NulError {
@@ -256,16 +394,17 @@ lang/libs/std/src/deque.ch:119:    func empty(&self) : bool { return data_size =
 lang/libs/std/src/deque.ch:121:    func get_ptr(&self, index : size_t) : *mut T {
 lang/libs/std/src/deque.ch:141:    func get_ref(&self, index : size_t) : &T {
 lang/libs/std/src/deque.ch:145:    func get_mut(&mut self, index : size_t) : &mut T {
-lang/libs/std/src/deque.ch:149:    func clear(&mut self) {
-lang/libs/std/src/deque.ch:164:    func delete(&mut self) {
-lang/libs/std/src/deque.ch:175:        func begin_chunks(&self) : size_t { return 0 }
-lang/libs/std/src/deque.ch:176:        func valid_chunk(&self, c : size_t) : bool { return c < block_count }
-lang/libs/std/src/deque.ch:177:        func current_chunk(&self, c : size_t) : core::iterable::Chunk<T> {
-lang/libs/std/src/deque.ch:180:        func next_chunk(&self, c : size_t) : size_t { return c + 1 }
-lang/libs/std/src/deque.ch:181:        func rbegin_chunks(&self) : size_t {
-lang/libs/std/src/deque.ch:187:        func previous_chunk(&self, c : size_t) : size_t { return c - 1 }
-lang/libs/std/src/deque.ch:188:        func total_size(&self) : size_t { return data_size }
+lang/libs/std/src/deque.ch:151:    func get_disjoint_mut(&mut self, i : size_t, j : size_t) : mut_pair<'self, T> {
+lang/libs/std/src/deque.ch:166:    func clear(&mut self) {
+lang/libs/std/src/deque.ch:181:    func delete(&mut self) {
 lang/libs/std/src/deque.ch:18:    func make() {
+lang/libs/std/src/deque.ch:192:        func begin_chunks(&self) : size_t { return 0 }
+lang/libs/std/src/deque.ch:193:        func valid_chunk(&self, c : size_t) : bool { return c < block_count }
+lang/libs/std/src/deque.ch:194:        func current_chunk(&self, c : size_t) : core::iterable::Chunk<T> {
+lang/libs/std/src/deque.ch:197:        func next_chunk(&self, c : size_t) : size_t { return c + 1 }
+lang/libs/std/src/deque.ch:198:        func rbegin_chunks(&self) : size_t {
+lang/libs/std/src/deque.ch:204:        func previous_chunk(&self, c : size_t) : size_t { return c - 1 }
+lang/libs/std/src/deque.ch:205:        func total_size(&self) : size_t { return data_size }
 lang/libs/std/src/deque.ch:27:    func try_reserve_blocks(&mut self, new_cap : size_t) : bool {
 lang/libs/std/src/deque.ch:43:    func reserve_blocks(&mut self, new_cap : size_t) {
 lang/libs/std/src/deque.ch:49:    func try_add_block(&mut self) : bool {
@@ -293,6 +432,32 @@ lang/libs/std/src/function.ch:211:public type FnOnce<T> = %capture<T, default_fu
 lang/libs/std/src/function.ch:3:public type destructor_type = (obj : *mut void) => void
 lang/libs/std/src/function.ch:52:    unsafe func make2(ptr : *mut void, cap : *mut void, destr : destructor_type, size_data : size_t, align_data : size_t) {
 lang/libs/std/src/function.ch:6:public struct default_function_instance {
+lang/libs/std/src/gen_arena.ch:102:    func try_reserve(&mut self, new_cap : size_t) : bool {
+lang/libs/std/src/gen_arena.ch:114:    func ensure_slot_capacity(&mut self) {
+lang/libs/std/src/gen_arena.ch:129:    func handle_matches(&self, handle : Handle<T>) : bool {
+lang/libs/std/src/gen_arena.ch:140:    public func len(&self) : size_t {
+lang/libs/std/src/gen_arena.ch:144:    public func is_empty(&self) : bool {
+lang/libs/std/src/gen_arena.ch:149:    public func slot_count(&self) : size_t {
+lang/libs/std/src/gen_arena.ch:153:    public func capacity(&self) : size_t {
+lang/libs/std/src/gen_arena.ch:161:    public func insert(&mut self, value : T) : Handle<T> {
+lang/libs/std/src/gen_arena.ch:18:public struct Handle<T> {
+lang/libs/std/src/gen_arena.ch:203:    public func get(&self, handle : Handle<T>) : Option<&T> {
+lang/libs/std/src/gen_arena.ch:212:    public func get_mut(&mut self, handle : Handle<T>) : arena_mut<'self, T> {
+lang/libs/std/src/gen_arena.ch:221:    public func contains(&self, handle : Handle<T>) : bool {
+lang/libs/std/src/gen_arena.ch:231:    public func remove(&mut self, handle : Handle<T>) : Option<T> {
+lang/libs/std/src/gen_arena.ch:23:    public func index(&self) : u32 {
+lang/libs/std/src/gen_arena.ch:256:    public func clear(&mut self) {
+lang/libs/std/src/gen_arena.ch:279:    public func reset(&mut self) {
+lang/libs/std/src/gen_arena.ch:27:    public func generation(&self) : u32 {
+lang/libs/std/src/gen_arena.ch:289:    public func get_disjoint_mut(&mut self, first : Handle<T>, second : Handle<T>) : mut_pair<'self, T> {
+lang/libs/std/src/gen_arena.ch:310:    public func debug_set_slot_generation(&mut self, index : u32, generation : u32) : bool {
+lang/libs/std/src/gen_arena.ch:322:    func delete(&mut self) {
+lang/libs/std/src/gen_arena.ch:37:    public func from_parts(index : u32, generation : u32) : Handle<T> {
+lang/libs/std/src/gen_arena.ch:50:public struct gen_arena_slot<T> {
+lang/libs/std/src/gen_arena.ch:73:public struct GenArena<T> {
+lang/libs/std/src/gen_arena.ch:81:    func make() {
+lang/libs/std/src/gen_arena.ch:90:    public func new() : GenArena<T> {
+lang/libs/std/src/gen_arena.ch:94:    public func with_capacity(cap : size_t) : GenArena<T> {
 lang/libs/std/src/hashing/compare_impl.ch:14:    func equals(&self, other : &self) : bool {
 lang/libs/std/src/hashing/compare_impl.ch:20:    func equals(&self, other : &self) : bool {
 lang/libs/std/src/hashing/compare_impl.ch:26:    func equals(&self, other : &self) : bool {
@@ -382,14 +547,27 @@ lang/libs/std/src/non_null.ch:24:    public func is_null(&self) : bool {
 lang/libs/std/src/non_null.ch:34:public unsafe func <T> non_null(ptr : *mut T) : NonNull<T> {
 lang/libs/std/src/non_null.ch:45:public unsafe func <T> non_null_try(ptr : *mut T) : Option<NonNull<T>> {
 lang/libs/std/src/non_null.ch:55:public unsafe func <T> non_null_unchecked(ptr : *mut T) : NonNull<T> {
+lang/libs/std/src/option.ch:102:public func <U, T> (opt : &mut Option<T>) map_or(default : U, f : std::function<(value : T) => U>) : U {
+lang/libs/std/src/option.ch:113:public func <U, T> (opt : &mut Option<T>) map_or_else(fallback : std::function<() => U>, f : std::function<(value : T) => U>) : U {
 lang/libs/std/src/option.ch:11:    func is_none(&self) : bool [no_panic] {
+lang/libs/std/src/option.ch:127:public func <U, T> (opt : &mut Option<T>) and_then(f : (value : T) => Option<U>) : Option<U> {
+lang/libs/std/src/option.ch:138:public func <T> (opt : &mut Option<T>) or(other : Option<T>) : Option<T> {
+lang/libs/std/src/option.ch:149:public func <T> (opt : &mut Option<T>) or_else(other : () => Option<T>) : Option<T> {
+lang/libs/std/src/option.ch:160:public func <T> (opt : &mut Option<T>) unwrap_or_else(f : std::function<() => T>) : T {
+lang/libs/std/src/option.ch:171:public func <T> (opt : &mut Option<T>) filter(predicate : std::function<(value : &T) => bool>) : Option<T> {
 lang/libs/std/src/option.ch:17:    func unwrap_or(&mut self, default : T) : T {
+lang/libs/std/src/option.ch:185:public func <T> (opt : &Option<T>) is_some_and(predicate : std::function<(value : &T) => bool>) : bool {
+lang/libs/std/src/option.ch:195:public func <T> (opt : &Option<T>) is_none_or(predicate : std::function<(value : &T) => bool>) : bool {
+lang/libs/std/src/option.ch:205:public func <E, T> (opt : &mut Option<T>) ok_or(error : E) : Result<T, E> {
+lang/libs/std/src/option.ch:215:public func <E, T> (opt : &mut Option<T>) ok_or_else(err : std::function<() => E>) : Result<T, E> {
+lang/libs/std/src/option.ch:227:public func <U, T> (opt : &mut Option<T>) zip(other : Option<U>) : Option<pair<T, U>> {
 lang/libs/std/src/option.ch:22:    func take_or_none(&mut self) : Option<T> {
 lang/libs/std/src/option.ch:27:    func take(&mut self) : Option<T> {
 lang/libs/std/src/option.ch:36:    func take_unchecked(&mut self) : T {
 lang/libs/std/src/option.ch:3:public variant Option<T> {
 lang/libs/std/src/option.ch:53:    public func clone(&self) : Option<T> {
 lang/libs/std/src/option.ch:7:    func is_some(&self) : bool [no_panic] {
+lang/libs/std/src/option.ch:91:public func <U, T> (opt : &mut Option<T>) map(f : std::function<(value : T) => U>) : Option<U> {
 lang/libs/std/src/ordered_map.ch:107:    func make() {
 lang/libs/std/src/ordered_map.ch:124:    func delete(&self) {
 lang/libs/std/src/ordered_map.ch:13:public struct ordered_map<Key : Hashable + Eq, Value> {
@@ -399,33 +577,34 @@ lang/libs/std/src/ordered_map.ch:226:    func get_ptr(&self, key : &Key) : *mut 
 lang/libs/std/src/ordered_map.ch:22:    func hash_now(&self, key : &Key) : size_t {
 lang/libs/std/src/ordered_map.ch:242:    public func get(&self, key : &Key) : Option<&Value> {
 lang/libs/std/src/ordered_map.ch:248:    public func get_mut(&mut self, key : &Key) : Option<&mut Value> {
-lang/libs/std/src/ordered_map.ch:254:    public func at_mut(&mut self, key : &Key) : &mut Value {
-lang/libs/std/src/ordered_map.ch:260:    func at(&self, key : &Key) : &Value {
-lang/libs/std/src/ordered_map.ch:269:    func find(&self, key : &Key, value : &mut Value) : bool where Value : Copy {
+lang/libs/std/src/ordered_map.ch:258:    public func get_disjoint_mut(&mut self, key1 : &Key, key2 : &Key) : mut_pair<'self, Value> {
 lang/libs/std/src/ordered_map.ch:26:    func hash_with_capacity(&self, key : &Key) : size_t {
-lang/libs/std/src/ordered_map.ch:279:    func contains(&self, key : &Key) : bool {
-lang/libs/std/src/ordered_map.ch:283:    func erase(&mut self, key : &Key) : bool {
+lang/libs/std/src/ordered_map.ch:273:    public func at_mut(&mut self, key : &Key) : &mut Value {
+lang/libs/std/src/ordered_map.ch:279:    func at(&self, key : &Key) : &Value {
+lang/libs/std/src/ordered_map.ch:288:    func find(&self, key : &Key, value : &mut Value) : bool where Value : Copy {
+lang/libs/std/src/ordered_map.ch:298:    func contains(&self, key : &Key) : bool {
+lang/libs/std/src/ordered_map.ch:302:    func erase(&mut self, key : &Key) : bool {
 lang/libs/std/src/ordered_map.ch:30:    func compare_now(key : &Key, key2 : &Key) : bool {
-lang/libs/std/src/ordered_map.ch:322:    func clear(&mut self) : void {
-lang/libs/std/src/ordered_map.ch:340:    func size(&self) : size_t {
-lang/libs/std/src/ordered_map.ch:344:    func empty(&self) : bool {
-lang/libs/std/src/ordered_map.ch:348:    func isEmpty(&self) : bool {
-lang/libs/std/src/ordered_map.ch:352:    func iterator(&self) : ordered_map_iterator<Key, Value> {
-lang/libs/std/src/ordered_map.ch:360:        func begin(&self) : ordered_map_iterator<Key, Value> {
-lang/libs/std/src/ordered_map.ch:364:        func valid(&self, c : ordered_map_iterator<Key, Value>) : bool {
-lang/libs/std/src/ordered_map.ch:368:        func current(&self, c : ordered_map_iterator<Key, Value>) : &ordered_map_node<Key, Value> {
+lang/libs/std/src/ordered_map.ch:341:    func clear(&mut self) : void {
+lang/libs/std/src/ordered_map.ch:359:    func size(&self) : size_t {
+lang/libs/std/src/ordered_map.ch:363:    func empty(&self) : bool {
+lang/libs/std/src/ordered_map.ch:367:    func isEmpty(&self) : bool {
 lang/libs/std/src/ordered_map.ch:36:    func try_resize(&mut self) : bool {
-lang/libs/std/src/ordered_map.ch:372:        func next(&self, c : ordered_map_iterator<Key, Value>) : ordered_map_iterator<Key, Value> {
-lang/libs/std/src/ordered_map.ch:381:        func rbegin(&self) : ordered_map_iterator<Key, Value> {
-lang/libs/std/src/ordered_map.ch:387:        func previous(&self, c : ordered_map_iterator<Key, Value>) : ordered_map_iterator<Key, Value> {
-lang/libs/std/src/ordered_map.ch:393:        func count(&self) : size_t {
+lang/libs/std/src/ordered_map.ch:371:    func iterator(&self) : ordered_map_iterator<Key, Value> {
+lang/libs/std/src/ordered_map.ch:379:        func begin(&self) : ordered_map_iterator<Key, Value> {
+lang/libs/std/src/ordered_map.ch:383:        func valid(&self, c : ordered_map_iterator<Key, Value>) : bool {
+lang/libs/std/src/ordered_map.ch:387:        func current(&self, c : ordered_map_iterator<Key, Value>) : &ordered_map_node<Key, Value> {
+lang/libs/std/src/ordered_map.ch:391:        func next(&self, c : ordered_map_iterator<Key, Value>) : ordered_map_iterator<Key, Value> {
 lang/libs/std/src/ordered_map.ch:3:public struct ordered_map_node<Key : Hashable + Eq, Value> {
-lang/libs/std/src/ordered_map.ch:400:public struct ordered_map_iterator<Key, Value> {
-lang/libs/std/src/ordered_map.ch:404:    func next(&mut self) {
-lang/libs/std/src/ordered_map.ch:409:    func prev(&mut self) {
-lang/libs/std/src/ordered_map.ch:414:    public func key(&self) : &Key {
-lang/libs/std/src/ordered_map.ch:417:    public func value(&self) : &Value {
-lang/libs/std/src/ordered_map.ch:420:    public func valid(&self) : bool {
+lang/libs/std/src/ordered_map.ch:400:        func rbegin(&self) : ordered_map_iterator<Key, Value> {
+lang/libs/std/src/ordered_map.ch:406:        func previous(&self, c : ordered_map_iterator<Key, Value>) : ordered_map_iterator<Key, Value> {
+lang/libs/std/src/ordered_map.ch:412:        func count(&self) : size_t {
+lang/libs/std/src/ordered_map.ch:419:public struct ordered_map_iterator<Key, Value> {
+lang/libs/std/src/ordered_map.ch:423:    func next(&mut self) {
+lang/libs/std/src/ordered_map.ch:428:    func prev(&mut self) {
+lang/libs/std/src/ordered_map.ch:433:    public func key(&self) : &Key {
+lang/libs/std/src/ordered_map.ch:436:    public func value(&self) : &Value {
+lang/libs/std/src/ordered_map.ch:439:    public func valid(&self) : bool {
 lang/libs/std/src/ordered_map.ch:72:    func resize(&mut self) : void {
 lang/libs/std/src/os_string.ch:104:    func to_utf8(&self) : std::string {
 lang/libs/std/src/os_string.ch:115:        func utf8_to_u16(utf8 : &std::string) : std::u16string {
@@ -449,8 +628,8 @@ lang/libs/std/src/os_string.ch:90:    func append_utf8_view(&mut self, utf8 : &s
 lang/libs/std/src/os_string.ch:95:    func append_native(&mut self, native : &native_string_t) {
 lang/libs/std/src/os_string.ch:9:    public type native_string_t = u16string;
 lang/libs/std/src/pair.ch:3:    public struct pair<T, K> {
-lang/libs/std/src/panic.ch:15:public func __chc_panic(message : *char, file : *char, line : uint, column : uint)
-lang/libs/std/src/panic.ch:18:public unsafe func raw_panic(message : *char, location : Location) {
+lang/libs/std/src/panic.ch:16:public func __chc_panic(message : *char, file : *char, line : uint, column : uint)
+lang/libs/std/src/panic.ch:20:public unsafe func raw_panic(message : *char, location : Location) {
 lang/libs/std/src/panic.ch:4:public struct Location {
 lang/libs/std/src/phantom.ch:18:public struct PhantomData<T> {}
 lang/libs/std/src/rc.ch:107:    public func get_mut(&mut self) : Option<&mut T> {
@@ -490,9 +669,19 @@ lang/libs/std/src/ref_cell.ch:78:    public func get(&self) : &T {
 lang/libs/std/src/ref_cell.ch:83:public struct RefMut<'a, T> {
 lang/libs/std/src/ref_cell.ch:88:    func delete(&mut self) {
 lang/libs/std/src/ref_cell.ch:92:    public func get_mut(&mut self) : &mut T {
+lang/libs/std/src/result.ch:100:public func <T, E, F> result_map_err(r : Result<T, E>, f : std::function<(value : E) => F>) : Result<T, F> {
+lang/libs/std/src/result.ch:112:public func <T, E, U> result_and_then(r : Result<T, E>, f : (value : T) => Result<U, E>) : Result<U, E> {
 lang/libs/std/src/result.ch:11:    func is_err(&self) : bool [no_panic] {
+lang/libs/std/src/result.ch:124:public func <T, E, F> result_or_else(r : Result<T, E>, f : (value : E) => Result<T, F>) : Result<T, F> {
+lang/libs/std/src/result.ch:16:    func ok(self) : std::Option<T> {
+lang/libs/std/src/result.ch:25:    func err(self) : std::Option<E> {
+lang/libs/std/src/result.ch:36:    func unwrap_or(self, default : T) : T {
 lang/libs/std/src/result.ch:3:public variant Result<T, E> {
+lang/libs/std/src/result.ch:46:    func unwrap_or_else(self, f : std::function<() => T>) : T {
+lang/libs/std/src/result.ch:56:    func is_ok_and(&self, predicate : std::function<(value : &T) => bool>) : bool {
+lang/libs/std/src/result.ch:65:    func is_err_and(&self, predicate : std::function<(value : &E) => bool>) : bool {
 lang/libs/std/src/result.ch:7:    func is_ok(&self) : bool [no_panic] {
+lang/libs/std/src/result.ch:88:public func <T, E, U> result_map(r : Result<T, E>, f : std::function<(value : T) => U>) : Result<U, E> {
 lang/libs/std/src/rwlock_guard.ch:112:public func <T> new_rwlock(value : T) : RwLock<T> {
 lang/libs/std/src/rwlock_guard.ch:14:public struct RwLock<T> {
 lang/libs/std/src/rwlock_guard.ch:19:    public func read(&self) : RwLockReadGuard<T> {
@@ -558,65 +747,76 @@ lang/libs/std/src/serialization.ch:94:    func decode_bytes(&self) : std::Result
 lang/libs/std/src/serialization.ch:96:    func array(&self) : std::Result<ArrayDecoder, SerializationError>
 lang/libs/std/src/serialization.ch:98:    func object(&self) : std::Result<ObjectDecoder, SerializationError>
 lang/libs/std/src/serialization.ch:9:public struct SerializationError {
-lang/libs/std/src/span.ch:100:    func size(&self) : size_t {
-lang/libs/std/src/span.ch:104:    func empty(&self) : bool {
-lang/libs/std/src/span.ch:108:    func get(&self, index : size_t) : span<T> where T: Copy + core::ops::PartialEq {
 lang/libs/std/src/span.ch:10:public struct mut_slice_pair<T> {
-lang/libs/std/src/span.ch:128:public struct span<'a, T> {
-lang/libs/std/src/span.ch:150:    unsafe func constructor(array_ptr : *T, array_size : size_t) : span<'a, T> {
-lang/libs/std/src/span.ch:158:    func empty_make() : span<'a, T> {
-lang/libs/std/src/span.ch:165:    func data(&self) : *T {
-lang/libs/std/src/span.ch:169:    func get(&self, loc : size_t) : Option<&T> {
-lang/libs/std/src/span.ch:16:public struct span_windows<T> {
-lang/libs/std/src/span.ch:174:    func at(&self, loc : size_t) : *T {
-lang/libs/std/src/span.ch:181:    func at_ref(&self, loc : size_t) : &T {
-lang/libs/std/src/span.ch:185:    func size(&self) : size_t {
-lang/libs/std/src/span.ch:189:    func empty(&self) : bool {
-lang/libs/std/src/span.ch:193:    func subview(&self, start : size_t, end : size_t) : span<'self, T> {
-lang/libs/std/src/span.ch:204:    func split_at(&self, at : size_t) : slice_pair<T> {
-lang/libs/std/src/span.ch:20:    func size(&self) : size_t {
-lang/libs/std/src/span.ch:222:    func windows(&self, width : size_t) : span_windows<T> {
-lang/libs/std/src/span.ch:229:    func chunks(&self, width : size_t) : span_chunks<T> {
-lang/libs/std/src/span.ch:237:    func split_by(&self, predicate : (value:&T)=>bool) : span_split<T> where T: Copy {
-lang/libs/std/src/span.ch:252:    func split(&self, delim : T) : span_delim_split<T> where T: Copy + core::ops::PartialEq {
-lang/libs/std/src/span.ch:25:    func empty(&self) : bool {
-lang/libs/std/src/span.ch:268:        func data(&self) : *T {
-lang/libs/std/src/span.ch:271:        func size(&self) : size_t {
-lang/libs/std/src/span.ch:281:    func index(&self, loc : size_t) : &T {
-lang/libs/std/src/span.ch:287:public struct mut_span<'a, T> {
-lang/libs/std/src/span.ch:29:    func get(&self, index : size_t) : span<T> {
-lang/libs/std/src/span.ch:307:    unsafe func constructor(array_ptr : *mut T, array_size : size_t) : mut_span<'a, T> {
-lang/libs/std/src/span.ch:315:    func empty_make() : span<'a, T> {
-lang/libs/std/src/span.ch:322:    func data(&self) : *mut T {
-lang/libs/std/src/span.ch:326:    func get(&self, loc : size_t) : Option<&T> {
-lang/libs/std/src/span.ch:331:    func get_mut(&mut self, loc : size_t) : Option<&mut T> {
-lang/libs/std/src/span.ch:336:    func at(&self, loc : size_t) : *mut T {
-lang/libs/std/src/span.ch:343:    func at_ref(&self, loc : size_t) : &T {
-lang/libs/std/src/span.ch:347:    func at_mut(&mut self, loc : size_t) : &mut T {
-lang/libs/std/src/span.ch:351:    func set(&mut self, loc : size_t, value : T) {
-lang/libs/std/src/span.ch:358:    func size(&self) : size_t {
-lang/libs/std/src/span.ch:362:    func empty(&self) : bool {
-lang/libs/std/src/span.ch:366:    func subview(&mut self, start : size_t, end : size_t) : mut_span<'self, T> {
-lang/libs/std/src/span.ch:36:public struct span_chunks<T> {
-lang/libs/std/src/span.ch:377:    func split_at(&mut self, at : size_t) : mut_slice_pair<T> {
-lang/libs/std/src/span.ch:395:    func windows(&self, width : size_t) : span_windows<T> {
-lang/libs/std/src/span.ch:399:    func chunks(&self, width : size_t) : span_chunks<T> {
-lang/libs/std/src/span.ch:403:    func split_by(&self, predicate : (value:&T)=>bool) : span_split<T> where T: Copy {
-lang/libs/std/src/span.ch:407:    func split(&self, delim : T) : span_delim_split<T> where T: Copy + core::ops::PartialEq {
-lang/libs/std/src/span.ch:40:    func size(&self) : size_t {
-lang/libs/std/src/span.ch:411:    func as_span(&self) : span<'self, T> {
-lang/libs/std/src/span.ch:416:        func data(&self) : *T {
-lang/libs/std/src/span.ch:419:        func size(&self) : size_t {
-lang/libs/std/src/span.ch:427:    func index(&self, loc : size_t) : &T {
-lang/libs/std/src/span.ch:433:    func index_mut(&mut self, loc : size_t) : &mut T {
-lang/libs/std/src/span.ch:45:    func empty(&self) : bool {
-lang/libs/std/src/span.ch:49:    func get(&self, index : size_t) : span<T> {
+lang/libs/std/src/span.ch:113:public struct span_delim_split<T> {
+lang/libs/std/src/span.ch:118:    func size(&self) : size_t {
+lang/libs/std/src/span.ch:122:    func empty(&self) : bool {
+lang/libs/std/src/span.ch:126:    func get(&self, index : size_t) : span<T> where T: Copy + core::ops::PartialEq {
+lang/libs/std/src/span.ch:146:public struct span<'a, T> {
+lang/libs/std/src/span.ch:168:    unsafe func constructor(array_ptr : *T, array_size : size_t) : span<'a, T> {
+lang/libs/std/src/span.ch:176:    func empty_make() : span<'a, T> {
+lang/libs/std/src/span.ch:183:    func data(&self) : *T {
+lang/libs/std/src/span.ch:187:    func get(&self, loc : size_t) : Option<&T> {
+lang/libs/std/src/span.ch:192:    func at(&self, loc : size_t) : *T {
+lang/libs/std/src/span.ch:199:    func at_ref(&self, loc : size_t) : &T {
+lang/libs/std/src/span.ch:203:    func size(&self) : size_t {
+lang/libs/std/src/span.ch:207:    func empty(&self) : bool {
+lang/libs/std/src/span.ch:20:public variant mut_pair<'a, T> {
+lang/libs/std/src/span.ch:211:    func subview(&self, start : size_t, end : size_t) : span<'self, T> {
+lang/libs/std/src/span.ch:222:    func split_at(&self, at : size_t) : slice_pair<T> {
+lang/libs/std/src/span.ch:240:    func windows(&self, width : size_t) : span_windows<T> {
+lang/libs/std/src/span.ch:247:    func chunks(&self, width : size_t) : span_chunks<T> {
+lang/libs/std/src/span.ch:24:    func is_present(&self) : bool [no_panic] {
+lang/libs/std/src/span.ch:255:    func split_by(&self, predicate : (value:&T)=>bool) : span_split<T> where T: Copy {
+lang/libs/std/src/span.ch:270:    func split(&self, delim : T) : span_delim_split<T> where T: Copy + core::ops::PartialEq {
+lang/libs/std/src/span.ch:286:        func data(&self) : *T {
+lang/libs/std/src/span.ch:289:        func size(&self) : size_t {
+lang/libs/std/src/span.ch:28:    func is_absent(&self) : bool [no_panic] {
+lang/libs/std/src/span.ch:297:public struct mut_span_chunks<'a, 'b, T> {
+lang/libs/std/src/span.ch:302:    func size(&self) : size_t {
+lang/libs/std/src/span.ch:308:    func empty(&self) : bool {
+lang/libs/std/src/span.ch:312:    func has_next(&self) : bool {
+lang/libs/std/src/span.ch:316:    func next(&mut self) : Option<mut_span<'self, T>> {
+lang/libs/std/src/span.ch:332:    func index(&self, loc : size_t) : &T {
+lang/libs/std/src/span.ch:338:public struct mut_span<'a, T> {
+lang/libs/std/src/span.ch:34:public struct span_windows<T> {
+lang/libs/std/src/span.ch:358:    unsafe func constructor(array_ptr : *mut T, array_size : size_t) : mut_span<'a, T> {
+lang/libs/std/src/span.ch:366:    func empty_make() : span<'a, T> {
+lang/libs/std/src/span.ch:373:    func data(&self) : *mut T {
+lang/libs/std/src/span.ch:377:    func get(&self, loc : size_t) : Option<&T> {
+lang/libs/std/src/span.ch:382:    func get_mut(&mut self, loc : size_t) : Option<&mut T> {
+lang/libs/std/src/span.ch:38:    func size(&self) : size_t {
+lang/libs/std/src/span.ch:390:    func get_disjoint_mut(&mut self, i : size_t, j : size_t) : mut_pair<'self, T> {
+lang/libs/std/src/span.ch:400:    func at(&self, loc : size_t) : *mut T {
+lang/libs/std/src/span.ch:407:    func at_ref(&self, loc : size_t) : &T {
+lang/libs/std/src/span.ch:411:    func at_mut(&mut self, loc : size_t) : &mut T {
+lang/libs/std/src/span.ch:415:    func set(&mut self, loc : size_t, value : T) {
+lang/libs/std/src/span.ch:422:    func size(&self) : size_t {
+lang/libs/std/src/span.ch:426:    func empty(&self) : bool {
+lang/libs/std/src/span.ch:430:    func subview(&mut self, start : size_t, end : size_t) : mut_span<'self, T> {
+lang/libs/std/src/span.ch:43:    func empty(&self) : bool {
+lang/libs/std/src/span.ch:441:    func split_at(&mut self, at : size_t) : mut_slice_pair<T> {
+lang/libs/std/src/span.ch:460:    func split_at_mut(&mut self, at : size_t) : Option<mut_slice_pair<T>> {
+lang/libs/std/src/span.ch:479:    func chunks_mut(&mut self, width : size_t) : mut_span_chunks<'self, 'a, T> {
+lang/libs/std/src/span.ch:47:    func get(&self, index : size_t) : span<T> {
+lang/libs/std/src/span.ch:488:    func windows(&self, width : size_t) : span_windows<T> {
+lang/libs/std/src/span.ch:492:    func chunks(&self, width : size_t) : span_chunks<T> {
+lang/libs/std/src/span.ch:496:    func split_by(&self, predicate : (value:&T)=>bool) : span_split<T> where T: Copy {
 lang/libs/std/src/span.ch:4:public struct slice_pair<T> {
-lang/libs/std/src/span.ch:59:public struct span_split<T> {
-lang/libs/std/src/span.ch:64:    func size(&self) : size_t {
-lang/libs/std/src/span.ch:68:    func empty(&self) : bool {
-lang/libs/std/src/span.ch:72:    func get(&self, index : size_t) : span<T> where T: Copy {
-lang/libs/std/src/span.ch:95:public struct span_delim_split<T> {
+lang/libs/std/src/span.ch:500:    func split(&self, delim : T) : span_delim_split<T> where T: Copy + core::ops::PartialEq {
+lang/libs/std/src/span.ch:504:    func as_span(&self) : span<'self, T> {
+lang/libs/std/src/span.ch:509:        func data(&self) : *T {
+lang/libs/std/src/span.ch:512:        func size(&self) : size_t {
+lang/libs/std/src/span.ch:520:    func index(&self, loc : size_t) : &T {
+lang/libs/std/src/span.ch:526:    func index_mut(&mut self, loc : size_t) : &mut T {
+lang/libs/std/src/span.ch:54:public struct span_chunks<T> {
+lang/libs/std/src/span.ch:58:    func size(&self) : size_t {
+lang/libs/std/src/span.ch:63:    func empty(&self) : bool {
+lang/libs/std/src/span.ch:67:    func get(&self, index : size_t) : span<T> {
+lang/libs/std/src/span.ch:77:public struct span_split<T> {
+lang/libs/std/src/span.ch:82:    func size(&self) : size_t {
+lang/libs/std/src/span.ch:86:    func empty(&self) : bool {
+lang/libs/std/src/span.ch:90:    func get(&self, index : size_t) : span<T> where T: Copy {
 lang/libs/std/src/std.ch:23:public func exit(code : int)
 lang/libs/std/src/std.ch:24:public func quick_exit(code : int)
 lang/libs/std/src/str.ch:103:    func size(&self) : size_t {
@@ -884,34 +1084,35 @@ lang/libs/std/src/unordered_map2.ch:22:    func hash_now(&self, key : &Key) : si
 lang/libs/std/src/unordered_map2.ch:233:    func get_ptr(&self, key : &Key) : *mut Value {
 lang/libs/std/src/unordered_map2.ch:249:    public func get(&self, key : &Key) : Option<&Value> {
 lang/libs/std/src/unordered_map2.ch:255:    public func get_mut(&mut self, key : &Key) : Option<&mut Value> {
-lang/libs/std/src/unordered_map2.ch:261:    public func at_mut(&mut self, key : &Key) : &mut Value {
-lang/libs/std/src/unordered_map2.ch:267:    func at(&self, key : &Key) : &Value {
+lang/libs/std/src/unordered_map2.ch:265:    public func get_disjoint_mut(&mut self, key1 : &Key, key2 : &Key) : mut_pair<'self, Value> {
 lang/libs/std/src/unordered_map2.ch:26:    func hash_with_capacity(&self, key : &Key) : size_t {
-lang/libs/std/src/unordered_map2.ch:276:    func get_key_ptr(&self, key : &Key) : *mut Key {
-lang/libs/std/src/unordered_map2.ch:294:    func find(&self, key : &Key, value : &mut Value) : bool where Value : Copy {
-lang/libs/std/src/unordered_map2.ch:304:    func contains(&self, key : &Key) : bool {
-lang/libs/std/src/unordered_map2.ch:309:    func erase(&mut self, key : &Key) : bool {
+lang/libs/std/src/unordered_map2.ch:280:    public func at_mut(&mut self, key : &Key) : &mut Value {
+lang/libs/std/src/unordered_map2.ch:286:    func at(&self, key : &Key) : &Value {
+lang/libs/std/src/unordered_map2.ch:295:    func get_key_ptr(&self, key : &Key) : *mut Key {
 lang/libs/std/src/unordered_map2.ch:30:    func compare_now(key : &Key, key2 : &Key) : bool {
-lang/libs/std/src/unordered_map2.ch:337:    func clear(&mut self) : void {
-lang/libs/std/src/unordered_map2.ch:356:    func size(&self) : size_t {
-lang/libs/std/src/unordered_map2.ch:361:    func empty(&self) : bool {
-lang/libs/std/src/unordered_map2.ch:366:    func isEmpty(&self) : bool {
+lang/libs/std/src/unordered_map2.ch:313:    func find(&self, key : &Key, value : &mut Value) : bool where Value : Copy {
+lang/libs/std/src/unordered_map2.ch:323:    func contains(&self, key : &Key) : bool {
+lang/libs/std/src/unordered_map2.ch:328:    func erase(&mut self, key : &Key) : bool {
+lang/libs/std/src/unordered_map2.ch:356:    func clear(&mut self) : void {
 lang/libs/std/src/unordered_map2.ch:36:    func try_resize(&mut self) : bool {
-lang/libs/std/src/unordered_map2.ch:370:    func iterator(&self) : unordered_map_iterator<Key, Value> {
-lang/libs/std/src/unordered_map2.ch:393:        func begin(&self) : unordered_map_iterator<Key, Value> {
-lang/libs/std/src/unordered_map2.ch:397:        func valid(&self, c : unordered_map_iterator<Key, Value>) : bool {
+lang/libs/std/src/unordered_map2.ch:375:    func size(&self) : size_t {
+lang/libs/std/src/unordered_map2.ch:380:    func empty(&self) : bool {
+lang/libs/std/src/unordered_map2.ch:385:    func isEmpty(&self) : bool {
+lang/libs/std/src/unordered_map2.ch:389:    func iterator(&self) : unordered_map_iterator<Key, Value> {
 lang/libs/std/src/unordered_map2.ch:3:public struct unordered_map_node<Key : Hashable + Eq, Value> {
-lang/libs/std/src/unordered_map2.ch:401:        func current(&self, c : unordered_map_iterator<Key, Value>) : &unordered_map_node<Key, Value> {
-lang/libs/std/src/unordered_map2.ch:405:        func next(&self, c : unordered_map_iterator<Key, Value>) : unordered_map_iterator<Key, Value> {
-lang/libs/std/src/unordered_map2.ch:415:        func rbegin(&self) : unordered_map_iterator<Key, Value> {
-lang/libs/std/src/unordered_map2.ch:425:        func previous(&self, c : unordered_map_iterator<Key, Value>) : unordered_map_iterator<Key, Value> {
-lang/libs/std/src/unordered_map2.ch:442:        func count(&self) : size_t {
-lang/libs/std/src/unordered_map2.ch:449:public struct unordered_map_iterator<Key, Value> {
-lang/libs/std/src/unordered_map2.ch:455:    func next(&mut self) {
-lang/libs/std/src/unordered_map2.ch:481:    public func key(&self) : &Key {
-lang/libs/std/src/unordered_map2.ch:484:    public func value(&self) : &Value {
-lang/libs/std/src/unordered_map2.ch:487:    public func valid(&self) : bool {
-lang/libs/std/src/unordered_map2.ch:490:    public func size(&self) : size_t {
+lang/libs/std/src/unordered_map2.ch:412:        func begin(&self) : unordered_map_iterator<Key, Value> {
+lang/libs/std/src/unordered_map2.ch:416:        func valid(&self, c : unordered_map_iterator<Key, Value>) : bool {
+lang/libs/std/src/unordered_map2.ch:420:        func current(&self, c : unordered_map_iterator<Key, Value>) : &unordered_map_node<Key, Value> {
+lang/libs/std/src/unordered_map2.ch:424:        func next(&self, c : unordered_map_iterator<Key, Value>) : unordered_map_iterator<Key, Value> {
+lang/libs/std/src/unordered_map2.ch:434:        func rbegin(&self) : unordered_map_iterator<Key, Value> {
+lang/libs/std/src/unordered_map2.ch:444:        func previous(&self, c : unordered_map_iterator<Key, Value>) : unordered_map_iterator<Key, Value> {
+lang/libs/std/src/unordered_map2.ch:461:        func count(&self) : size_t {
+lang/libs/std/src/unordered_map2.ch:468:public struct unordered_map_iterator<Key, Value> {
+lang/libs/std/src/unordered_map2.ch:474:    func next(&mut self) {
+lang/libs/std/src/unordered_map2.ch:500:    public func key(&self) : &Key {
+lang/libs/std/src/unordered_map2.ch:503:    public func value(&self) : &Value {
+lang/libs/std/src/unordered_map2.ch:506:    public func valid(&self) : bool {
+lang/libs/std/src/unordered_map2.ch:509:    public func size(&self) : size_t {
 lang/libs/std/src/unordered_map2.ch:73:    func resize(&mut self) : void {
 lang/libs/std/src/utils.ch:10:public func <T> swap(a : &mut T, b : &mut T) {
 lang/libs/std/src/utils.ch:16:func internal_view_find(me : &std::string_view, needle : &std::string_view) : size_t {
@@ -931,36 +1132,46 @@ lang/libs/std/src/vector.ch:204:    func get_copy(&self, index : size_t) : Optio
 lang/libs/std/src/vector.ch:209:    func get_ptr(&self, index : size_t) : *mut T {
 lang/libs/std/src/vector.ch:214:    func get(&self, index : size_t) : Option<&T> {
 lang/libs/std/src/vector.ch:219:    func get_mut(&mut self, index : size_t) : Option<&mut T> {
-lang/libs/std/src/vector.ch:224:    func try_set(&mut self, index : size_t, value : T) : bool {
-lang/libs/std/src/vector.ch:230:    func pop(&mut self) : Option<T> {
-lang/libs/std/src/vector.ch:241:    func pop_unchecked(&mut self) : T {
-lang/libs/std/src/vector.ch:252:    func at_ref(&self, index : size_t) : &T {
-lang/libs/std/src/vector.ch:257:    func at_mut(&mut self, index : size_t) : &mut T {
-lang/libs/std/src/vector.ch:262:    func set(&mut self, index : size_t, value : T) {
+lang/libs/std/src/vector.ch:227:    func get_disjoint_mut(&mut self, i : size_t, j : size_t) : mut_pair<'self, T> {
+lang/libs/std/src/vector.ch:237:    func try_set(&mut self, index : size_t, value : T) : bool {
+lang/libs/std/src/vector.ch:243:    func pop(&mut self) : Option<T> {
+lang/libs/std/src/vector.ch:254:    func pop_unchecked(&mut self) : T {
+lang/libs/std/src/vector.ch:265:    func at_ref(&self, index : size_t) : &T {
 lang/libs/std/src/vector.ch:26:    func make() {
-lang/libs/std/src/vector.ch:271:    func size(&self) : size_t {
-lang/libs/std/src/vector.ch:275:    func capacity(&self) : size_t {
-lang/libs/std/src/vector.ch:279:    func data(&self) : *T {
-lang/libs/std/src/vector.ch:283:    func mutable_data(&mut self) : *mut T {
-lang/libs/std/src/vector.ch:287:    func last_ptr(&self) : *mut T {
-lang/libs/std/src/vector.ch:292:    func remove(&mut self, index : size_t) {
-lang/libs/std/src/vector.ch:305:    func erase(&mut self, index : size_t) {
-lang/libs/std/src/vector.ch:309:    func remove_last(&mut self) {
-lang/libs/std/src/vector.ch:318:    func pop_back(&mut self) {
-lang/libs/std/src/vector.ch:322:    func empty(&self) : bool {
-lang/libs/std/src/vector.ch:326:    func clear(&mut self) {
-lang/libs/std/src/vector.ch:335:    unsafe func set_len(&mut self, new_size : size_t) {
-lang/libs/std/src/vector.ch:340:    func delete(&mut self) {
-lang/libs/std/src/vector.ch:350:        func data(&self) : *T {
-lang/libs/std/src/vector.ch:353:        func size(&self) : size_t {
-lang/libs/std/src/vector.ch:360:func <T : core::ops::Clone> __vector_clone_value(value : *T) : T {
-lang/libs/std/src/vector.ch:370:public interface SpanView<T> {
-lang/libs/std/src/vector.ch:371:    func as_span(&self) : span<'self, T>
-lang/libs/std/src/vector.ch:372:    func as_mut_span(&mut self) : mut_span<'self, T>
-lang/libs/std/src/vector.ch:376:    public func as_span(&self) : span<'self, T> {
-lang/libs/std/src/vector.ch:380:    public func as_mut_span(&mut self) : mut_span<'self, T> {
-lang/libs/std/src/vector.ch:386:    public func clone(&self) : vector<T> {
+lang/libs/std/src/vector.ch:270:    func at_mut(&mut self, index : size_t) : &mut T {
+lang/libs/std/src/vector.ch:275:    func subview(&mut self, start : size_t, end : size_t) : mut_span<'self, T> {
+lang/libs/std/src/vector.ch:287:    func split_at_mut(&mut self, at : size_t) : Option<mut_slice_pair<T>> {
+lang/libs/std/src/vector.ch:306:    func chunks_mut(&mut self, width : size_t) : vector_chunks_mut<'self, T> {
+lang/libs/std/src/vector.ch:315:    func set(&mut self, index : size_t, value : T) {
+lang/libs/std/src/vector.ch:324:    func size(&self) : size_t {
+lang/libs/std/src/vector.ch:328:    func capacity(&self) : size_t {
+lang/libs/std/src/vector.ch:332:    func data(&self) : *T {
+lang/libs/std/src/vector.ch:336:    func mutable_data(&mut self) : *mut T {
+lang/libs/std/src/vector.ch:340:    func last_ptr(&self) : *mut T {
+lang/libs/std/src/vector.ch:345:    func remove(&mut self, index : size_t) {
+lang/libs/std/src/vector.ch:358:    func erase(&mut self, index : size_t) {
+lang/libs/std/src/vector.ch:362:    func remove_last(&mut self) {
+lang/libs/std/src/vector.ch:371:    func pop_back(&mut self) {
+lang/libs/std/src/vector.ch:375:    func empty(&self) : bool {
+lang/libs/std/src/vector.ch:379:    func clear(&mut self) {
+lang/libs/std/src/vector.ch:388:    unsafe func set_len(&mut self, new_size : size_t) {
+lang/libs/std/src/vector.ch:392:    public func release(&mut self) {
+lang/libs/std/src/vector.ch:405:    func delete(&mut self) { self.release() }
+lang/libs/std/src/vector.ch:408:        func data(&self) : *T {
+lang/libs/std/src/vector.ch:411:        func size(&self) : size_t {
+lang/libs/std/src/vector.ch:421:public struct vector_chunks_mut<'a, T> {
+lang/libs/std/src/vector.ch:426:    func size(&self) : size_t {
+lang/libs/std/src/vector.ch:432:    func empty(&self) : bool {
+lang/libs/std/src/vector.ch:436:    func has_next(&self) : bool {
 lang/libs/std/src/vector.ch:43:    public func with_capacity(init_cap : size_t) : vector<T> {
+lang/libs/std/src/vector.ch:440:    func next(&mut self) : Option<mut_span<'self, T>> {
+lang/libs/std/src/vector.ch:453:func <T : core::ops::Clone> __vector_clone_value(value : *T) : T {
+lang/libs/std/src/vector.ch:463:public interface SpanView<T> {
+lang/libs/std/src/vector.ch:464:    func as_span(&self) : span<'self, T>
+lang/libs/std/src/vector.ch:465:    func as_mut_span(&mut self) : mut_span<'self, T>
+lang/libs/std/src/vector.ch:469:    public func as_span(&self) : span<'self, T> {
+lang/libs/std/src/vector.ch:473:    public func as_mut_span(&mut self) : mut_span<'self, T> {
+lang/libs/std/src/vector.ch:479:    public func clone(&self) : vector<T> {
 lang/libs/std/src/vector.ch:47:    public func try_with_capacity(init_cap : size_t) : std::Result<vector<T>, std::alloc::AllocError> {
 lang/libs/std/src/vector.ch:4:public func __vector_bounds_check(index : size_t, size : size_t) {
 lang/libs/std/src/vector.ch:56:    func make_with_capacity(init_cap : size_t) {

@@ -1,0 +1,34 @@
+schema = "bench-suite.v1"
+suite = "micro"
+workload = "alias-facts"
+tier = "exploratory"
+claim_kind = "perf"
+title = "A1.10 alias/access metadata (LLVM attrs + C restrict) micro"
+runs = 8
+warmup = 2
+order = "ABBA"
+max_load_1m = 0.5
+explicit_threads = false
+
+[scope]
+process_included = true
+single_threaded = true
+allocator = "glibc"
+linker = "system"
+fma = "off"
+notes = "Same Chemical source compiled with alias facts enabled vs CHEM_DISABLE_ALIAS_FACTS=1. Exploratory receipt; no perf claim unless load/pin gates pass (claim=false in all exploratory receipts)."
+
+[parity]
+mode = "exit_and_checksum"
+expected_sha256 = ""
+scrub_env = ["CHEM_DISABLE_ALIAS_FACTS"]
+
+[chemical]
+language = "chemical"
+source_dir = "chemical"
+entry = "chemical/chemical.mod"
+source_files = ["chemical/chemical.mod", "chemical/src/main.ch"]
+compiler = "Compiler"
+mode = "release_fast"
+flags = ["--mode", "release_fast", "--no-cache"]
+rollback_env = "CHEM_DISABLE_ALIAS_FACTS=1"

@@ -690,6 +690,7 @@ set(COMMON_SOURCES
         compiler/mir/MIRBorrowCheck.cpp
         compiler/mir/MIRRegionSignature.cpp
         compiler/mir/MIRFacts.cpp
+        compiler/mir/MIRAliasFacts.cpp
         compiler/mir/MIRRangeAnalysis.cpp
         compiler/mir/MIRCheckElision.cpp
         compiler/mir/MIRRangeReport.cpp
@@ -1019,6 +1020,7 @@ add_executable(MIRTests
         compiler/mir/tests/mir_tests.cpp
         compiler/mir/tests/mir_range_tests.cpp
         compiler/mir/tests/mir_check_tests.cpp
+        compiler/mir/tests/mir_alias_tests.cpp
         compiler/mir/MIRArena.cpp
         compiler/mir/MIRInstruction.cpp
         compiler/mir/MIRBuilder.cpp
@@ -1032,6 +1034,7 @@ add_executable(MIRTests
         compiler/mir/MIRTargetSupport.cpp
         compiler/mir/MIRDeclPrinter.cpp
         compiler/mir/MIRFacts.cpp
+        compiler/mir/MIRAliasFacts.cpp
         compiler/mir/MIRRangeAnalysis.cpp
         compiler/mir/MIRCheckElision.cpp
         compiler/mir/MIRRangeReport.cpp

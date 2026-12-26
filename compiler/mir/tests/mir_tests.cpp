@@ -30,6 +30,8 @@ using namespace mir;
 int run_mir_range_tests(int& checks);
 // Check-elision / descriptor / report tests live in mir_check_tests.cpp (A1.4).
 int run_mir_check_tests(int& checks);
+// Alias/access facts tests live in mir_alias_tests.cpp (A1.10).
+int run_mir_alias_tests(int& checks);
 
 static int g_checks = 0;
 #define CHECK(x)                                                              \
@@ -3532,6 +3534,7 @@ int main() {
     ok &= test_vtable_def_printer();
     if (run_mir_range_tests(g_checks) != 0) ok = false;
     if (run_mir_check_tests(g_checks) != 0) ok = false;
+    if (run_mir_alias_tests(g_checks) != 0) ok = false;
     if (!ok) {
         std::cerr << "mir_tests: FAILED\n";
         return 1;

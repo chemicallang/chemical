@@ -15,27 +15,32 @@
 #include "compiler/llvmimpl.h"
 
 #include "compiler/mir/MIRModule.h"
+#include "compiler/mir/MIRAliasFacts.h"
 #include "compiler/mir/MIRABI.h"
 #include "compiler/mir/MIRInstruction.h"
 #include "compiler/mir/MIRFunction.h"
 #include "compiler/mir/MIRLayout.h"
+#include "compiler/mir/MIRRangeAnalysis.h"
 #include "compiler/mir/MIRTraversal.h"
 #include "compiler/mir/MIRDump.h"
 
 #include <llvm/BinaryFormat/Dwarf.h>
+#include <llvm/IR/Attributes.h>
 #include <llvm/IR/BasicBlock.h>
+#include <llvm/IR/ConstantRange.h>
 #include <llvm/IR/Constants.h>
 #include <llvm/IR/DIBuilder.h>
 #include <llvm/IR/DataLayout.h>
 #include <llvm/IR/DebugInfoMetadata.h>
 #include <llvm/IR/DerivedTypes.h>
-#include <llvm/IR/Attributes.h>
 #include <llvm/IR/Function.h>
 #include <llvm/IR/GlobalVariable.h>
 #include <llvm/IR/IRBuilder.h>
 #include <llvm/IR/Instructions.h>
+#include <llvm/IR/MDBuilder.h>
 #include <llvm/IR/Module.h>
 #include <llvm/IR/Type.h>
+#include <llvm/IR/Verifier.h>
 #include <llvm/Support/Alignment.h>
 
 #include <cstring>
@@ -58,6 +63,131 @@ namespace {
 // always off. Set them on the compiler command line, as every use does.
 const bool kMirLlvmTrace = std::getenv("MIR_LLVM_TRACE") != nullptr;
 const bool kMirLlvmDump = std::getenv("MIR_LLVM_DUMP") != nullptr;
+const bool kMirLlvmVerify = std::getenv("CHEM_MIR_LLVM_VERIFY") != nullptr;
+
+// A1.3 range analysis runs as the optional range input to alias facts on the
+// LLVM definition path (the C backend does not consume ranges). The rollback
+// toggle `CHEM_DISABLE_ALIAS_FACTS=1` skips it with all alias facts. Ordinary
+// emission bounds the optional range pass to small functions (large std/glue
+// functions have a disproportionate dataflow cost and could push compile
+// latency over suite timeouts); a caller can force it on all function sizes
+// with CHEM_ENABLE_ALIAS_RANGES=1.
+bool mir_alias_ranges_enabled(const mir::MIRFunction& body) {
+    if (mir::miri_alias_facts_disabled()) return false;
+    if (const char* v = std::getenv("CHEM_ENABLE_ALIAS_RANGES")) {
+        if (v[0] == '1') return true;
+    }
+    return body.instructions.size() <= 48 && body.values.size() <= 64;
+}
+
+// Convert a validated A1.3 interval into an LLVM `range` attribute value.
+// Returns an empty Attribute when the range is full/empty/unrepresentable.
+llvm::Attribute mir_range_attribute(const mir::MIRModule& m, llvm::LLVMContext& ctx,
+                                    mir::TypeId type, const mir::MIRIntRange& r) {
+    mir::MIRIntTypeInfo info;
+    if (!mir::miri_int_type_info(m.types, type, info) || !info.known) return {};
+    if (info.bits == 0 || info.bits > 64) return {};
+    if (r.kind != mir::MIRIntRange::Kind::Interval) return {};
+    if (r.is_unsigned != info.is_unsigned || r.bits != info.bits) return {};
+    if (info.is_bool) return {}; // range on i1 is always full; skip
+    if (r == mir::MIRIntRange::full(info.is_unsigned, info.bits)) return {};
+    const unsigned bits = info.bits;
+    llvm::APInt lo(bits, r.lo_bits, !r.is_unsigned);
+    llvm::APInt hi(bits, r.hi_bits, !r.is_unsigned);
+    llvm::APInt upper = hi + llvm::APInt(bits, 1);
+    if (upper == lo) return {}; // wraps to the full set
+    llvm::ConstantRange cr(lo, upper);
+    if (cr.isFullSet() || cr.isEmptySet()) return {};
+    return llvm::Attribute::get(ctx, llvm::Attribute::Range, cr);
+}
+
+static bool is_pow2_u32(uint32_t v) { return v != 0 && (v & (v - 1)) == 0; }
+
+// Apply A1.10 parameter/return attributes computed by MIRAliasFacts. Only called
+// for a function with a MIR body (definitions); declarations/FFI/extern are
+// skipped inside the analysis and remain without attributes.
+static void mir_apply_alias_attrs(Codegen& gen, const mir::MIRModule& m,
+                                  const mir::MIRFunction& body,
+                                  llvm::Function* fn) {
+    mir::MIRAliasFacts facts;
+    mir::MIRRangeFacts range_storage;
+    const mir::MIRRangeFacts* range_ptr = nullptr;
+    if (mir_alias_ranges_enabled(body)) {
+        mir::compute_range_facts(m, body, range_storage);
+        range_ptr = &range_storage;
+    }
+    mir::compute_alias_facts(m, body, facts, range_ptr);
+    if (const char* report = std::getenv("CHEM_ALIAS_REPORT")) {
+        if (report[0] != '\0' && report[0] != '0')
+            std::cerr << mir::alias_facts_report(m, body, facts);
+    }
+    if (!facts.computed || facts.disabled) return;
+    llvm::FunctionType* fty = fn->getFunctionType();
+    const uint32_t nparams = static_cast<uint32_t>(
+        fty ? fty->getNumParams() : 0);
+    for (uint32_t i = 0; i < facts.params.size() && i < nparams; ++i) {
+        const mir::MIRAliasValueFact& pf = facts.params[i];
+        if (!pf.eligible) continue;
+        if (pf.type == mir::MIR_INVALID_ID || pf.type >= m.types.size()) continue;
+        const mir::MIRTypeRecord& tr = m.types.get(pf.type);
+        llvm::Type* aty = fty->getParamType(i);
+        if (tr.kind == mir::MIRTypeKind::Reference) {
+            if (!aty->isPointerTy()) continue;
+            if (pf.noalias) fn->addParamAttr(i, llvm::Attribute::NoAlias);
+            if (pf.readonly) fn->addParamAttr(i, llvm::Attribute::ReadOnly);
+            if (pf.nonnull) fn->addParamAttr(i, llvm::Attribute::NonNull);
+            if (pf.noundef) fn->addParamAttr(i, llvm::Attribute::NoUndef);
+            if (pf.dereferenceable && pf.dereferenceable_bytes > 0)
+                fn->addParamAttr(
+                    i, llvm::Attribute::getWithDereferenceableBytes(
+                           *gen.ctx, pf.dereferenceable_bytes));
+            if (pf.alignment >= 2 && is_pow2_u32(pf.alignment))
+                fn->addParamAttr(
+                    i, llvm::Attribute::getWithAlignment(
+                           *gen.ctx, llvm::Align(pf.alignment)));
+        } else if (tr.kind == mir::MIRTypeKind::Int ||
+                   tr.kind == mir::MIRTypeKind::Bool ||
+                   tr.kind == mir::MIRTypeKind::Float) {
+            if (pf.noundef) fn->addParamAttr(i, llvm::Attribute::NoUndef);
+            if (pf.has_range && tr.kind == mir::MIRTypeKind::Int) {
+                llvm::Attribute ra =
+                    mir_range_attribute(m, *gen.ctx, pf.type, pf.range);
+                if (ra.isValid()) fn->addParamAttr(i, ra);
+            }
+        }
+    }
+    // Return attributes are emitted only when every explicit return produced a
+    // compatible fact (see compute_alias_facts).
+    const mir::MIRAliasValueFact& rf = facts.return_fact;
+    if (rf.eligible && body.function_type < m.types.size() &&
+        rf.type == m.types.get(body.function_type).element) {
+        const mir::MIRTypeRecord& rr = m.types.get(rf.type);
+        llvm::Type* rty = fn->getReturnType();
+        if (rr.kind == mir::MIRTypeKind::Reference) {
+            if (rty->isPointerTy()) {
+                if (rf.nonnull) fn->addRetAttr(llvm::Attribute::NonNull);
+                if (rf.noundef) fn->addRetAttr(llvm::Attribute::NoUndef);
+                if (rf.dereferenceable && rf.dereferenceable_bytes > 0)
+                    fn->addRetAttr(
+                        llvm::Attribute::getWithDereferenceableBytes(
+                            *gen.ctx, rf.dereferenceable_bytes));
+                if (rf.alignment >= 2 && is_pow2_u32(rf.alignment))
+                    fn->addRetAttr(
+                        llvm::Attribute::getWithAlignment(
+                            *gen.ctx, llvm::Align(rf.alignment)));
+            }
+        } else if (rr.kind == mir::MIRTypeKind::Int ||
+                   rr.kind == mir::MIRTypeKind::Bool ||
+                   rr.kind == mir::MIRTypeKind::Float) {
+            if (rf.noundef) fn->addRetAttr(llvm::Attribute::NoUndef);
+            if (rf.has_range && rr.kind == mir::MIRTypeKind::Int) {
+                llvm::Attribute ra =
+                    mir_range_attribute(m, *gen.ctx, rf.type, rf.range);
+                if (ra.isValid()) fn->addRetAttr(ra);
+            }
+        }
+    }
+}
 
 // ── atomic selectors ────────────────────────────────────────────────────────
 // MIR encodes the LLVM atomic order/scope/op as the same integers the
@@ -425,6 +555,7 @@ void Codegen::mir_ensure_panic_runtime() {
             ft, llvm::GlobalValue::InternalLinkage, "__chc_panic", module.get());
         panic_fn->addFnAttr(llvm::Attribute::NoReturn);
         panic_fn->addFnAttr(llvm::Attribute::NoUnwind);
+        panic_fn->addFnAttr(llvm::Attribute::Cold);
         llvm::BasicBlock* entry = llvm::BasicBlock::Create(*ctx, "entry", panic_fn);
         llvm::IRBuilder<> b(entry);
         llvm::Value* format = b.CreateGlobalStringPtr(
@@ -465,6 +596,7 @@ void Codegen::mir_ensure_panic_runtime() {
             ft, llvm::GlobalValue::InternalLinkage, entry.name, module.get());
         fn->addFnAttr(llvm::Attribute::NoReturn);
         fn->addFnAttr(llvm::Attribute::NoUnwind);
+        fn->addFnAttr(llvm::Attribute::Cold);
         llvm::BasicBlock* bb = llvm::BasicBlock::Create(*ctx, "entry", fn);
         llvm::IRBuilder<> b(bb);
         llvm::Value* message = b.CreateGlobalStringPtr(entry.message);
@@ -547,6 +679,8 @@ llvm::Function* Codegen::mir_function(const mir::MIRModule& m, uint32_t symbol) 
     } else {
         fn->addFnAttr(llvm::Attribute::NoUnwind);
     }
+    // A1.10 alias/access metadata (parameters/return) on definitions only.
+    if (body != nullptr && !c_abi) mir_apply_alias_attrs(*this, m, *body, fn);
     mir_fn_cache_[symbol] = fn;
     return fn;
 }
@@ -670,11 +804,26 @@ bool Codegen::mir_emit_function(const mir::MIRModule& m, const mir::MIRFunction&
     llvm::Function* lfn = mir_function(m, fn.symbol);
     if (!lfn) return false;
     if (!lfn->empty()) return true;
+    auto verify_lfn = [&]() -> bool {
+        if (!kMirLlvmVerify) return true;
+        if (!llvm::verifyFunction(*lfn, &llvm::errs())) return true;
+        std::cerr << "[MIR-LLVM] verifier failed for "
+                  << std::string(lfn->getName()) << "\n";
+        return false;
+    };
     if (kMirLlvmTrace)
         std::cerr << "[MIR-LLVM] emit " << std::string(lfn->getName()) << "\n";
     if (kMirLlvmDump) {
         std::cerr << "==== " << std::string(lfn->getName()) << " ====\n";
         mir::dump_function(fn, m, std::cerr);
+    }
+    // A1.10 cold trap blocks: recorded check-abort blocks get branch weights
+    // and cold calls to the failure helpers so the optimizer keeps them out of
+    // the hot path. The abort blocks' helper functions are `cold nounwind
+    // noreturn` (mir_ensure_panic_runtime).
+    std::unordered_set<uint32_t> cold_blocks;
+    for (const mir::MIRCheckSite& site : fn.check_sites) {
+        if (site.abort_block != MIR_NULL) cold_blocks.insert(site.abort_block);
     }
 
     const bool sret = abi::needs_sret(m, m.types.get(fn.function_type).element);
@@ -692,7 +841,7 @@ bool Codegen::mir_emit_function(const mir::MIRModule& m, const mir::MIRFunction&
         entry = llvm::BasicBlock::Create(*ctx, "entry", lfn);
         builder->SetInsertPoint(entry);
         builder->CreateRetVoid();
-        return true;
+        return verify_lfn();
     }
 
     std::vector<llvm::Value*> vals(fn.values.size(), nullptr);
@@ -2207,6 +2356,15 @@ bool Codegen::mir_emit_function(const mir::MIRModule& m, const mir::MIRFunction&
                         ci = builder->CreateCall(callee_fn, args);
                         ci->setCallingConv(callee_fn->getCallingConv());
                         if (c_abi) c_abi_param_attrs(*this, m, callee_rec->c_abi_type, nullptr, ci);
+                        const MIROperand* cs = arg(0);
+                        if (cs && cs->kind() == MIROperandKind::Symbol) {
+                            const std::string_view cname =
+                                mir::symbol_name_view(m, cs->id);
+                            if (cname.size() >= 6 && cname.substr(0, 6) == "__chc_") {
+                                ci->addFnAttr(llvm::Attribute::Cold);
+                                ci->addFnAttr(llvm::Attribute::NoUnwind);
+                            }
+                        }
                     } else {
                         const MIROperand* f = arg(0);
                         TypeId ft = fn.values[f->id].type;
@@ -2534,7 +2692,16 @@ bool Codegen::mir_emit_function(const mir::MIRModule& m, const mir::MIRFunction&
                     const MIROperand* t = arg(1);
                     const MIROperand* f = arg(2);
                     if (c && t && f) {
-                        builder->CreateCondBr(as_i1(op_val(*c)), blocks[t->id], blocks[f->id]);
+                        llvm::BranchInst* br = builder->CreateCondBr(
+                            as_i1(op_val(*c)), blocks[t->id], blocks[f->id]);
+                        const bool t_cold = cold_blocks.count(t->id) != 0;
+                        const bool f_cold = cold_blocks.count(f->id) != 0;
+                        if (t_cold != f_cold) {
+                            unsigned wt = t_cold ? 1u : 10000u;
+                            unsigned wf = f_cold ? 1u : 10000u;
+                            llvm::MDNode* w = llvm::MDBuilder(*ctx).createBranchWeights(wt, wf);
+                            br->setMetadata(llvm::LLVMContext::MD_prof, w);
+                        }
                     }
                     break;
                 }
@@ -2944,7 +3111,7 @@ bool Codegen::mir_emit_function(const mir::MIRModule& m, const mir::MIRFunction&
     }
     if (mir_di_sp_) builder->SetCurrentDebugLocation(nullptr);
     mir_di_sp_ = nullptr;
-    return true;
+    return verify_lfn();
 }
 
 // ── Global initializers from MIR constant expressions (action A3) ────────────

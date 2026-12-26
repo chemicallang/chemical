@@ -1,0 +1,565 @@
+{
+  "schema": "chemical-alias-facts-micro.v1",
+  "suite": "micro",
+  "workload": "alias-facts",
+  "tier": "exploratory",
+  "claim": false,
+  "note": "Exploratory A1.10 receipt; not claim-grade; no perf claim unless load/pin gates pass.",
+  "compiler": {
+    "path": "/home/wakaztahir/work/Chemical/chemical/cmake-build-debug/Compiler",
+    "sha256": "56049b3bbc5be61cca3181800f12e1eb1e8096640325c2da2dcb9e914d54d0be",
+    "tcc_path": "/home/wakaztahir/work/Chemical/chemical/cmake-build-release/TCCCompiler",
+    "tcc_sha256": "d2d6fa64bd30ff144f024b385996ed6b5121cc7b3e68c4e301692f5900c233e1",
+    "flags": [
+      "--mode",
+      "release_fast",
+      "--no-cache"
+    ]
+  },
+  "source": {
+    "entry": "bench/competitive/suites/micro/alias-facts/chemical/chemical.mod",
+    "main": "bench/competitive/suites/micro/alias-facts/chemical/src/main.ch",
+    "sha256": "d01d35ac7af20dd59d493ea900050e3729798d10176f25d70728fafd207e4f5a"
+  },
+  "environment": {
+    "cpu": "AMD Ryzen 5 7430U with Radeon Graphics",
+    "vcpus": 12,
+    "os": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
+    "cpu_pin": 0,
+    "taskset": "/usr/bin/taskset",
+    "load_1m_start": 9.25,
+    "load_1m_max": 9.25,
+    "load_ok": false,
+    "pinned": true
+  },
+  "parity": {
+    "on_rc": 0,
+    "off_rc": 0,
+    "on_checksum": 624000000,
+    "off_checksum": 624000000,
+    "ok": true
+  },
+  "ir": {
+    "enabled": {
+      "compile_rc": 0,
+      "verifier_ok": true,
+      "signatures": {
+        "alias_facts_micro_sum64": "define i64 @alias_facts_micro_sum64(ptr noundef nonnull readonly align 8 dereferenceable(512) %0, i32 noundef %1) #0 {",
+        "alias_facts_micro_add64": "define void @alias_facts_micro_add64(ptr noalias noundef nonnull align 8 dereferenceable(512) %0, i64 noundef %1, i32 noundef %2) #0 {",
+        "alias_facts_micro_dot64": "define i64 @alias_facts_micro_dot64(ptr noundef nonnull readonly align 8 dereferenceable(512) %0, ptr noundef nonnull readonly align 8 dereferenceable(512) %1, i32 noundef %2) #0 {"
+      },
+      "alias_report": [
+        "alias-facts function=alias_facts_micro_sum64 computed=true disabled=false abi_safe=true body_alias_safe=true has_range_facts=true range_bailed_out=false hash=11428045684161893504",
+        "alias-param function=alias_facts_micro_sum64 index=0 type=3 flags=eligible=true;freeze=true;readonly=true;nonnull=true;deref=512;align=8;noundef=true;",
+        "alias-param function=alias_facts_micro_sum64 index=1 type=4 flags=eligible=true;freeze=true;noundef=true;range=u[0,4294967295];",
+        "alias-facts function=alias_facts_micro_add64 computed=true disabled=false abi_safe=true body_alias_safe=true has_range_facts=false range_bailed_out=false hash=15171682214267674585",
+        "alias-param function=alias_facts_micro_add64 index=0 type=7 flags=eligible=true;freeze=true;noalias=true;nonnull=true;deref=512;align=8;noundef=true;",
+        "alias-param function=alias_facts_micro_add64 index=1 type=1 flags=eligible=true;freeze=true;noundef=true;",
+        "alias-param function=alias_facts_micro_add64 index=2 type=4 flags=eligible=true;freeze=true;noundef=true;",
+        "alias-facts function=alias_facts_micro_dot64 computed=true disabled=false abi_safe=true body_alias_safe=true has_range_facts=false range_bailed_out=false hash=641144537541649453",
+        "alias-param function=alias_facts_micro_dot64 index=0 type=3 flags=eligible=true;freeze=true;readonly=true;nonnull=true;deref=512;align=8;noundef=true;",
+        "alias-param function=alias_facts_micro_dot64 index=1 type=3 flags=eligible=true;freeze=true;readonly=true;nonnull=true;deref=512;align=8;noundef=true;",
+        "alias-param function=alias_facts_micro_dot64 index=2 type=4 flags=eligible=true;freeze=true;noundef=true;"
+      ],
+      "ll_path": "/tmp/chem-alias-facts-micro-dnaupr9u/ir_enabled/modules/alias_facts_micro/llvm_ir.ll"
+    },
+    "disabled": {
+      "compile_rc": 0,
+      "verifier_ok": true,
+      "signatures": {
+        "alias_facts_micro_sum64": "define i64 @alias_facts_micro_sum64(ptr %0, i32 %1) #0 {",
+        "alias_facts_micro_add64": "define void @alias_facts_micro_add64(ptr %0, i64 %1, i32 %2) #0 {",
+        "alias_facts_micro_dot64": "define i64 @alias_facts_micro_dot64(ptr %0, ptr %1, i32 %2) #0 {"
+      },
+      "alias_report": [
+        "alias-facts function=alias_facts_micro_sum64 computed=true disabled=true abi_safe=false body_alias_safe=false has_range_facts=false range_bailed_out=false hash=12041314703646768900",
+        "alias-param function=alias_facts_micro_sum64 index=0 type=3 flags=none;",
+        "alias-param function=alias_facts_micro_sum64 index=1 type=4 flags=none;",
+        "alias-facts function=alias_facts_micro_add64 computed=true disabled=true abi_safe=false body_alias_safe=false has_range_facts=false range_bailed_out=false hash=6345537726491708857",
+        "alias-param function=alias_facts_micro_add64 index=0 type=7 flags=none;",
+        "alias-param function=alias_facts_micro_add64 index=1 type=1 flags=none;",
+        "alias-param function=alias_facts_micro_add64 index=2 type=4 flags=none;",
+        "alias-facts function=alias_facts_micro_dot64 computed=true disabled=true abi_safe=false body_alias_safe=false has_range_facts=false range_bailed_out=false hash=13361774552563963381",
+        "alias-param function=alias_facts_micro_dot64 index=0 type=3 flags=none;",
+        "alias-param function=alias_facts_micro_dot64 index=1 type=3 flags=none;",
+        "alias-param function=alias_facts_micro_dot64 index=2 type=4 flags=none;"
+      ],
+      "ll_path": "/tmp/chem-alias-facts-micro-dnaupr9u/ir_disabled/modules/alias_facts_micro/llvm_ir.ll"
+    },
+    "checks": {
+      "sum64_readonly_nonnull_deref": true,
+      "add64_noalias_nonnull_deref": true,
+      "dot64_two_readonly": true,
+      "disabled_none": true
+    },
+    "ok": true
+  },
+  "c_emitter": {
+    "available": true,
+    "enabled": {
+      "compile_rc": 0,
+      "translated_c": "/tmp/chem-alias-facts-micro-dnaupr9u/c_enabled/Translated.c",
+      "add64_decl": "static void alias_facts_micro_add64(int64_t (*restrict __chx_a0)[64], int64_t __chx_a1, uint32_t __chx_a2) {",
+      "sum64_decl": "int main(void);static int64_t alias_facts_micro_sum64(int64_t (*__chx_a0)[64], uint32_t __chx_a1) {",
+      "dot64_decl": "static int64_t alias_facts_micro_dot64(int64_t (*__chx_a0)[64], int64_t (*__chx_a1)[64], uint32_t __chx_a2) {",
+      "restrict_count": 1
+    },
+    "disabled": {
+      "compile_rc": 0,
+      "translated_c": "/tmp/chem-alias-facts-micro-dnaupr9u/c_disabled/Translated.c",
+      "add64_decl": "static void alias_facts_micro_add64(int64_t (*__chx_a0)[64], int64_t __chx_a1, uint32_t __chx_a2) {",
+      "sum64_decl": "int main(void);static int64_t alias_facts_micro_sum64(int64_t (*__chx_a0)[64], uint32_t __chx_a1) {",
+      "dot64_decl": "static int64_t alias_facts_micro_dot64(int64_t (*__chx_a0)[64], int64_t (*__chx_a1)[64], uint32_t __chx_a2) {",
+      "restrict_count": 0
+    },
+    "checks": {
+      "add64_restrict": true,
+      "sum64_no_restrict": true,
+      "disabled_no_restrict": true,
+      "tcc_parity": true
+    },
+    "parity": {
+      "enabled": {
+        "rc": 0,
+        "checksum": 624000000
+      },
+      "disabled": {
+        "rc": 0,
+        "checksum": 624000000
+      }
+    },
+    "ok": true
+  },
+  "language_cases": {
+    "ok": true,
+    "cases": {
+      "positive_source_emitted": {
+        "ok": true,
+        "signatures": {
+          "alias_case_pos_read_i": "define i32 @alias_case_pos_read_i(ptr noundef nonnull readonly align 4 dereferenceable(4) %0) #0 {",
+          "alias_case_pos_bump_i": "define void @alias_case_pos_bump_i(ptr noalias noundef nonnull align 4 dereferenceable(4) %0) #0 {",
+          "alias_case_pos_ret42": "define noundef range(i32 42, 43) i32 @alias_case_pos_ret42() #0 {",
+          "alias_case_pos_sum_arr": "define i64 @alias_case_pos_sum_arr(ptr noundef nonnull readonly align 8 dereferenceable(64) %0, i32 noundef %1) #0 {",
+          "alias_case_pos_add_arr": "define void @alias_case_pos_add_arr(ptr noalias noundef nonnull align 8 dereferenceable(64) %0, i64 noundef %1, i32 noundef %2) #0 {"
+        },
+        "error": ""
+      },
+      "positive_attrs": {
+        "ok": true,
+        "checks": {
+          "read_int": true,
+          "bump_int": true,
+          "ret42_range": true,
+          "sum_arr": true,
+          "add_arr": true
+        },
+        "signatures": {
+          "read_i": "define i32 @alias_case_pos_read_i(ptr noundef nonnull readonly align 4 dereferenceable(4) %0) #0 {",
+          "bump_i": "define void @alias_case_pos_bump_i(ptr noalias noundef nonnull align 4 dereferenceable(4) %0) #0 {",
+          "ret42": "define noundef range(i32 42, 43) i32 @alias_case_pos_ret42() #0 {",
+          "sum_arr": "define i64 @alias_case_pos_sum_arr(ptr noundef nonnull readonly align 8 dereferenceable(64) %0, i32 noundef %1) #0 {",
+          "add_arr": "define void @alias_case_pos_add_arr(ptr noalias noundef nonnull align 8 dereferenceable(64) %0, i64 noundef %1, i32 noundef %2) #0 {"
+        }
+      },
+      "disabled_no_attrs": {
+        "ok": true,
+        "checks": {
+          "alias_case_disabled_read_i": true,
+          "alias_case_disabled_bump_i": true,
+          "alias_case_disabled_ret42": true,
+          "alias_case_disabled_sum_arr": true,
+          "alias_case_disabled_add_arr": true
+        },
+        "signatures": {
+          "alias_case_disabled_read_i": "define i32 @alias_case_disabled_read_i(ptr %0) #0 {",
+          "alias_case_disabled_bump_i": "define void @alias_case_disabled_bump_i(ptr %0) #0 {",
+          "alias_case_disabled_ret42": "define i32 @alias_case_disabled_ret42() #0 {",
+          "alias_case_disabled_sum_arr": "define i64 @alias_case_disabled_sum_arr(ptr %0, i32 %1) #0 {",
+          "alias_case_disabled_add_arr": "define void @alias_case_disabled_add_arr(ptr %0, i64 %1, i32 %2) #0 {"
+        },
+        "error": ""
+      },
+      "negative_no_attrs": {
+        "ok": true,
+        "checks": {
+          "alias_case_neg_read_cell": {
+            "ok": true,
+            "hits": {
+              "noalias": false,
+              "readonly": false,
+              "nonnull": false,
+              "dereferenceable": false,
+              "noundef": false,
+              "align": false,
+              "range": false
+            },
+            "signature": "define i32 @alias_case_neg_read_cell(ptr %0) #0 {"
+          },
+          "alias_case_neg_read_refcell": {
+            "ok": true,
+            "hits": {
+              "noalias": false,
+              "readonly": false,
+              "nonnull": false,
+              "dereferenceable": false,
+              "noundef": false,
+              "align": false,
+              "range": false
+            },
+            "signature": "define i32 @alias_case_neg_read_refcell(ptr %0) #0 {"
+          },
+          "alias_case_neg_read_cell2": {
+            "ok": true,
+            "hits": {
+              "noalias": false,
+              "readonly": false,
+              "nonnull": false,
+              "dereferenceable": false,
+              "noundef": false,
+              "align": false,
+              "range": false
+            },
+            "signature": "define i32 @alias_case_neg_read_cell2(ptr %0) #0 {"
+          },
+          "alias_case_neg_read_crepr": {
+            "ok": true,
+            "hits": {
+              "noalias": false,
+              "readonly": false,
+              "nonnull": false,
+              "dereferenceable": false,
+              "noundef": false,
+              "align": false,
+              "range": false
+            },
+            "signature": "define i32 @alias_case_neg_read_crepr(ptr %0) #0 {"
+          },
+          "alias_case_neg_read_packed": {
+            "ok": true,
+            "hits": {
+              "noalias": false,
+              "readonly": false,
+              "nonnull": false,
+              "dereferenceable": false,
+              "noundef": false,
+              "align": false,
+              "range": false
+            },
+            "signature": "define i32 @alias_case_neg_read_packed(ptr %0) #0 {"
+          },
+          "alias_case_neg_read_opt": {
+            "ok": true,
+            "hits": {
+              "noalias": false,
+              "readonly": false,
+              "nonnull": false,
+              "dereferenceable": false,
+              "noundef": false,
+              "align": false,
+              "range": false
+            },
+            "signature": "define i32 @alias_case_neg_read_opt(ptr %0) #0 {"
+          },
+          "alias_case_neg_read_raw": {
+            "ok": true,
+            "hits": {
+              "noalias": false,
+              "readonly": false,
+              "nonnull": false,
+              "dereferenceable": false,
+              "noundef": false,
+              "align": false,
+              "range": false
+            },
+            "signature": "define i32 @alias_case_neg_read_raw(ptr %0) #0 {"
+          }
+        },
+        "extern_decl": "declare i32 @getpid() #0",
+        "extern_hits": {
+          "noalias": false,
+          "readonly": false,
+          "nonnull": false,
+          "dereferenceable": false,
+          "noundef": false,
+          "align": false,
+          "range": false
+        },
+        "error": ""
+      }
+    }
+  },
+  "asan_ubsan": {
+    "enabled": {
+      "compile_rc": 0,
+      "run_rc": 0,
+      "checksum": 624000000,
+      "sanitizer_stderr": ""
+    },
+    "disabled": {
+      "compile_rc": 0,
+      "run_rc": 0,
+      "checksum": 624000000,
+      "sanitizer_stderr": ""
+    },
+    "ok": true
+  },
+  "config": {
+    "order": "ABBA",
+    "runs_per_arm": 8,
+    "warmup_per_arm": 2,
+    "executed_order": [
+      "on",
+      "off",
+      "off",
+      "on",
+      "on",
+      "off",
+      "off",
+      "on",
+      "on",
+      "off",
+      "off",
+      "on",
+      "on",
+      "off",
+      "off",
+      "on"
+    ]
+  },
+  "measurements": {
+    "enabled_ms": {
+      "samples": [
+        127.33523099814192,
+        127.61120000141091,
+        127.48085000202991,
+        126.75805300023057,
+        127.7952609998465,
+        129.2053390025103,
+        127.60491900189663,
+        128.7190399998508
+      ],
+      "median": 127.60805950165377
+    },
+    "disabled_ms": {
+      "samples": [
+        126.78187700294075,
+        127.23759000073187,
+        126.98859899683157,
+        129.59610100006103,
+        128.5829480002576,
+        128.85217499933788,
+        127.60793499910505,
+        128.81306399867753
+      ],
+      "median": 128.09544149968133
+    },
+    "enabled_internal_timing_ns": [
+      124319844,
+      124722088,
+      124661085,
+      123815552,
+      124377140,
+      126041127,
+      124585936,
+      125814317
+    ],
+    "disabled_internal_timing_ns": [
+      124148216,
+      124039716,
+      124007827,
+      126649993,
+      125399019,
+      125398038,
+      125137296,
+      125898784
+    ],
+    "ratio_enabled_over_disabled": 0.996195165164962,
+    "delta_percent": -0.3804834835038018
+  },
+  "compile_time_ms": {
+    "enabled_samples": [
+      5302.014236000105,
+      5336.991863001458,
+      5334.179532001144
+    ],
+    "disabled_samples": [
+      5230.052953000268,
+      5238.511857001868,
+      5244.829620001838
+    ],
+    "enabled_median": 5334.179532001144,
+    "disabled_median": 5238.511857001868
+  },
+  "binary": {
+    "enabled_bytes": 236048,
+    "disabled_bytes": 236048,
+    "enabled_stripped_bytes": 154136,
+    "disabled_stripped_bytes": 154136,
+    "enabled_max_rss_kb": 1400,
+    "disabled_max_rss_kb": 1412
+  },
+  "clbg": {
+    "nbody": {
+      "arms": {
+        "enabled": {
+          "compile_rc": 0,
+          "compile_ms": 6740.621919001569,
+          "run_rc": 0,
+          "run_samples_ms": [
+            1557.2272760000487,
+            1559.8313410009723,
+            1573.121559998981
+          ],
+          "run_ms": 1559.8313410009723,
+          "sha256": "9e6262e9c055ce334b0a857555496545c90e536b87df2c7b30bc3732e06650fa",
+          "error": ""
+        },
+        "disabled": {
+          "compile_rc": 0,
+          "compile_ms": 6723.9597650004725,
+          "run_rc": 0,
+          "run_samples_ms": [
+            1564.6011019998696,
+            1558.6795109993545,
+            1559.2446259979624
+          ],
+          "run_ms": 1559.2446259979624,
+          "sha256": "9e6262e9c055ce334b0a857555496545c90e536b87df2c7b30bc3732e06650fa",
+          "error": ""
+        }
+      },
+      "parity_ok": true,
+      "note": "exploratory env on/off measurement; no claim"
+    },
+    "spectral-norm": {
+      "arms": {
+        "enabled": {
+          "compile_rc": 0,
+          "compile_ms": 7017.934804000106,
+          "run_rc": 0,
+          "run_samples_ms": [
+            1343.449760999647,
+            1332.2427849998348,
+            1348.9222220014199
+          ],
+          "run_ms": 1343.449760999647,
+          "sha256": "f9d5b5e3eb7657cf1bbba4cc856651864df9cd9fd9a6be9b9bc5fcbb67150deb",
+          "error": ""
+        },
+        "disabled": {
+          "compile_rc": 0,
+          "compile_ms": 7041.2372589998995,
+          "run_rc": 0,
+          "run_samples_ms": [
+            1348.1128950006678,
+            1347.800997999002,
+            1340.1194119978754
+          ],
+          "run_ms": 1347.800997999002,
+          "sha256": "f9d5b5e3eb7657cf1bbba4cc856651864df9cd9fd9a6be9b9bc5fcbb67150deb",
+          "error": ""
+        }
+      },
+      "parity_ok": true,
+      "note": "exploratory env on/off measurement; no claim"
+    },
+    "fannkuch-redux": {
+      "arms": {
+        "enabled": {
+          "compile_rc": 0,
+          "compile_ms": 6778.3764519990655,
+          "run_rc": 0,
+          "run_samples_ms": [
+            255.34955699913553,
+            255.20409800083144,
+            255.94473799719708
+          ],
+          "run_ms": 255.34955699913553,
+          "sha256": "26f4debed9b9f8db7609e17f35756a3f72c1d85d40977a4377a1ef34ffc4d4c8",
+          "error": ""
+        },
+        "disabled": {
+          "compile_rc": 0,
+          "compile_ms": 6688.247248999687,
+          "run_rc": 0,
+          "run_samples_ms": [
+            254.93516999995336,
+            254.82663000002503,
+            251.49223299740697
+          ],
+          "run_ms": 254.82663000002503,
+          "sha256": "26f4debed9b9f8db7609e17f35756a3f72c1d85d40977a4377a1ef34ffc4d4c8",
+          "error": ""
+        }
+      },
+      "parity_ok": true,
+      "note": "exploratory env on/off measurement; no claim"
+    },
+    "mandelbrot": {
+      "arms": {
+        "enabled": {
+          "compile_rc": 0,
+          "compile_ms": 6852.030155001557,
+          "run_rc": 0,
+          "run_samples_ms": [
+            112.94316400017124,
+            113.52095300026122,
+            110.80231500091031
+          ],
+          "run_ms": 112.94316400017124,
+          "sha256": "9011a2debe0723e886a9d3b67ac56f3fc26f23325b815648477c852b86ae8656",
+          "error": ""
+        },
+        "disabled": {
+          "compile_rc": 0,
+          "compile_ms": 6660.995270001877,
+          "run_rc": 0,
+          "run_samples_ms": [
+            111.45039300026838,
+            110.74222299794201,
+            116.44965899904491
+          ],
+          "run_ms": 111.45039300026838,
+          "sha256": "9011a2debe0723e886a9d3b67ac56f3fc26f23325b815648477c852b86ae8656",
+          "error": ""
+        }
+      },
+      "parity_ok": true,
+      "note": "exploratory env on/off measurement; no claim"
+    },
+    "binary-trees": {
+      "arms": {
+        "enabled": {
+          "compile_rc": 0,
+          "compile_ms": 6796.2586030007515,
+          "run_rc": 0,
+          "run_samples_ms": [
+            15.12470099987695,
+            13.805021000734996,
+            13.991726002132054
+          ],
+          "run_ms": 13.991726002132054,
+          "sha256": "9b06eb15889e01a565b4e672cbfb7eaeb22896be70aa7acdb21195b9f755dd95",
+          "error": ""
+        },
+        "disabled": {
+          "compile_rc": 0,
+          "compile_ms": 6738.35148100261,
+          "run_rc": 0,
+          "run_samples_ms": [
+            15.358963999460684,
+            15.355056999396766,
+            14.268388000346022
+          ],
+          "run_ms": 15.355056999396766,
+          "sha256": "9b06eb15889e01a565b4e672cbfb7eaeb22896be70aa7acdb21195b9f755dd95",
+          "error": ""
+        }
+      },
+      "parity_ok": true,
+      "note": "exploratory env on/off measurement; no claim"
+    }
+  },
+  "generated_at": "2026-12-26T11:27:18Z",
+  "all_gates_ok": true
+}

@@ -3,6 +3,7 @@
 #include "MIREmitter.h"
 
 #include "MIRFacts.h"
+#include "MIRAliasFacts.h"
 #include "MIRTargetSupport.h"
 #include "MIRMangleBuffer.h"
 #include "MIRTraversal.h"
@@ -12,6 +13,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <functional>
+#include <iostream>
 #include <string>
 #include <utility>
 #include <vector>
@@ -604,6 +606,59 @@ static std::string fn_ptr_type(const MIRModule& module, const MIRTypeRecord& r) 
     return s;
 }
 
+// Parameter declarator with an optional A1.10 `restrict` qualifier. Only
+// applied to a top-level pointer/reference parameter whose fact proves an
+// exclusive `&mut` referent (no shared, raw, FFI, interior-mutable or unsized
+// type reaches here). C ignores top-level parameter qualifiers for function
+// type compatibility, so definitions with `restrict` remain compatible with
+// their generated prototypes; no pointee `const`/signature change is made.
+static void append_c_param_declarator(const MIRModule& module, TypeId type,
+                                      std::string_view name, bool restrict_ok,
+                                      std::string& out) {
+    if (!restrict_ok || type == MIR_INVALID_ID || type >= module.types.size()) {
+        append_c_declarator(module, type, name, out);
+        return;
+    }
+    const MIRTypeRecord& r = module.types.get(type);
+    if (r.kind != MIRTypeKind::Reference && r.kind != MIRTypeKind::Pointer) {
+        append_c_declarator(module, type, name, out);
+        return;
+    }
+    if (r.element != MIR_INVALID_ID && r.element < module.types.size() &&
+        module.types.get(r.element).kind == MIRTypeKind::Array) {
+        // pointer/reference to fixed array: `T (*restrict name)[N]...`
+        TypeId cur = r.element;
+        std::string dims;
+        while (cur != MIR_INVALID_ID && cur < module.types.size() &&
+               module.types.get(cur).kind == MIRTypeKind::Array) {
+            const MIRTypeRecord& ar = module.types.get(cur);
+            dims += '[';
+            append_uint(dims, ar.data_count);
+            dims += ']';
+            cur = ar.element;
+        }
+        if (cur != MIR_INVALID_ID && cur < module.types.size() &&
+            module.types.get(cur).kind != MIRTypeKind::Function) {
+            append_c_type_of(module, cur, out);
+            out += " (*restrict ";
+            out.append(name.data(), name.size());
+            out += ')';
+            out += dims;
+            return;
+        }
+        append_c_declarator(module, type, name, out);
+        return;
+    }
+    if (r.element != MIR_INVALID_ID && r.element < module.types.size() &&
+        module.types.get(r.element).kind == MIRTypeKind::Function) {
+        append_c_declarator(module, type, name, out);
+        return;
+    }
+    append_c_type_of(module, type, out);
+    out += " restrict ";
+    out.append(name.data(), name.size());
+}
+
 static std::string declarator(const MIRModule& module, TypeId type, std::string_view name) {
     std::string s;
     append_c_declarator(module, type, name, s);
@@ -987,6 +1042,16 @@ bool emit_function_c(const MIRFunction& function, const MIRModule& module,
         // definition has to spell it too or i386 C rejects the redeclaration.
         out += "__chem_stdcall ";
     }
+    // A1.10 alias facts: only the parameter `restrict` decision is consumed by
+    // the C spelling. The rollback toggle makes compute_alias_facts publish no
+    // facts, so no qualifiers are emitted.
+    static thread_local MIRAliasFacts alias_facts;
+    compute_alias_facts(module, function, alias_facts, nullptr);
+    if (const char* report = std::getenv("CHEM_ALIAS_REPORT")) {
+        if (report[0] != '\0' && report[0] != '0') {
+            std::cerr << alias_facts_report(module, function, alias_facts);
+        }
+    }
     if (module.types.get(ftr.element).kind == MIRTypeKind::Function) {
         // a function returning a function pointer needs a nested declarator:
         // `ret (*(*name)(params))(retparams)` — the one case that needs the
@@ -998,7 +1063,12 @@ bool emit_function_c(const MIRFunction& function, const MIRModule& module,
             for (uint32_t i = 0; i < ptypes.size(); ++i) {
                 if (i) params += ", ";
                 char nm[24];
-                params += declarator(module, ptypes[i], param_arg_name(nm, i));
+                const bool restrict_ok =
+                    i < alias_facts.params.size() && alias_facts.params[i].noalias;
+                std::string pd;
+                append_c_param_declarator(module, ptypes[i], param_arg_name(nm, i),
+                                          restrict_ok, pd);
+                params += pd;
             }
         }
         if (ftr.flags & TF_VARIADIC) {
@@ -1023,7 +1093,10 @@ bool emit_function_c(const MIRFunction& function, const MIRModule& module,
             for (uint32_t i = 0; i < ptypes.size(); ++i) {
                 if (i) out += ", ";
                 char nm[24];
-                append_c_declarator(module, ptypes[i], param_arg_name(nm, i), out);
+                const bool restrict_ok =
+                    i < alias_facts.params.size() && alias_facts.params[i].noalias;
+                append_c_param_declarator(module, ptypes[i], param_arg_name(nm, i),
+                                          restrict_ok, out);
             }
             if (ftr.flags & TF_VARIADIC) {
                 if (!ptypes.empty()) out += ", ";

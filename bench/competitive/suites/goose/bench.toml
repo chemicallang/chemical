@@ -1,0 +1,97 @@
+schema = "bench-suite-manifest.v1"
+suite = "goose"
+tier = "idiomatic-safe"
+labels = ["exploratory", "not-a-claim", "a1.20", "synthetic-representative-fixtures", "rivals-unavailable-or-not-measured"]
+description = "Goose 16 workloads (safe-tier Chemical ports over deterministic synthetic representative fixtures) vs Goose v2026.6 and safe Rust/C++ rows"
+host_note = "Goose v2026.6 absent on host (probe unavailable with minimum install commands); synthetic deterministic fixtures, shared host; no claim-grade receipt."
+claim_policy = "No claims. targets.json bars are goals, not results. Suite-local exploratory results only; rivals unavailable/not measured; synthetic representative fixtures."
+results_dir = "bench/competitive/results/a1.20-goose/goose"
+runner = "bench/competitive/suites/goose/runner.py"
+fixture_generator = "bench/competitive/suites/goose/scripts/generate_suite.py"
+oracle = "bench/competitive/suites/goose/scripts/oracle.py"
+rival_probe = "bench/competitive/suites/goose/rivals/probe.py"
+target_bars_source = "bench/competitive/targets.json"
+gates = { target_rule = "beat fastest recorded Goose row by >=5% (<=0.95x) and best safe Rust/C++ row by >=5%; memory <=0.95x lowest recorded Goose peak; exact parity; single-threaded unless suite explicitly parallel", geomean = ">=1.00x vs Goose on all 16; >=1.05x geomean speed; <=0.95x Goose lowest memory", whole_process_included = true, record_scope = "record both rival rows when Goose uses different rows for speed and memory; expose per-implementation tables" }
+labels_note = "Every result row is exploratory and not-a-claim; target bars copied from targets.json are never quoted as measured results."
+commands = ["python3 bench/competitive/suites/goose/scripts/generate_suite.py", "python3 bench/competitive/suites/goose/runner.py --compiler /var/tmp/chem-bin-a1.20-goose/TCCCompiler --runs 3 --warmup 1 --out-dir bench/competitive/results/a1.20-goose/goose"]
+workload_order = ["sum", "push", "strlist", "records", "tree", "interp", "graph", "words", "particles", "sexp", "lru", "scene", "calc", "bintrees", "respond", "blur"]
+
+[workloads."sum"]
+dir = "bench/competitive/suites/goose/sum"
+target_bar = { chemical_target_ms = 283, recorded = { goose_ms = 298.8, best_rival_ms = 313.7, rival = "Rust" }, memory_target_mb = 471, goose_best_memory_mb = 496.1 }
+status = "exploratory-synthetic-fixture-rivals-unavailable"
+
+[workloads."push"]
+dir = "bench/competitive/suites/goose/push"
+target_bar = { chemical_target_ms = 153, recorded = { goose_ms = 162.0, best_rival_ms = 174.3, rival = "Rust" }, memory_target_mb = 478, goose_best_memory_mb = 503.8 }
+status = "exploratory-synthetic-fixture-rivals-unavailable"
+
+[workloads."strlist"]
+dir = "bench/competitive/suites/goose/strlist"
+target_bar = { chemical_target_ms = 249, recorded = { goose_ms = 262.7, best_rival_ms = 318.5, rival = "C++ flat" }, memory_target_mb = 210, goose_best_memory_mb = 221.4 }
+status = "exploratory-synthetic-fixture-rivals-unavailable"
+
+[workloads."records"]
+dir = "bench/competitive/suites/goose/records"
+target_bar = { chemical_target_ms = 374, recorded = { goose_ms = 394.2, best_rival_ms = 625.5, rival = "C++" }, memory_target_mb = 141, goose_best_memory_mb = 149.0 }
+status = "exploratory-synthetic-fixture-rivals-unavailable"
+
+[workloads."tree"]
+dir = "bench/competitive/suites/goose/tree"
+target_bar = { chemical_target_ms = 587, recorded = { goose_ms = 618.0, best_rival_ms = 675.8, rival = "Rust" }, memory_target_mb = 372, goose_best_memory_mb = 391.8 }
+status = "exploratory-synthetic-fixture-rivals-unavailable"
+
+[workloads."interp"]
+dir = "bench/competitive/suites/goose/interp"
+target_bar = { chemical_target_ms = 58, recorded = { goose_ms = 62.0, best_rival_ms = 87.5, rival = "Rust" }, memory_target_mb = 26, goose_best_memory_mb = 28.0 }
+status = "exploratory-synthetic-fixture-rivals-unavailable"
+
+[workloads."graph"]
+dir = "bench/competitive/suites/goose/graph"
+target_bar = { chemical_target_ms = 585, recorded = { goose_ms = 616.5, best_rival_ms = 810.9, rival = "Rust" }, memory_target_mb = 210, goose_best_memory_mb = 221.7 }
+status = "exploratory-synthetic-fixture-rivals-unavailable"
+
+[workloads."words"]
+dir = "bench/competitive/suites/goose/words"
+target_bar = { chemical_target_ms = 1139, recorded = { goose_ms = 1199.5, best_rival_ms = 2084, rival = "Rust" }, memory_target_mb = 508, goose_best_memory_mb = 535.6 }
+status = "exploratory-synthetic-fixture-rivals-unavailable"
+
+[workloads."particles"]
+dir = "bench/competitive/suites/goose/particles"
+target_bar = { chemical_target_ms = 789, recorded = { goose_ms = 831.0, best_rival_ms = 857.8, rival = "Rust" }, memory_target_mb = 94, goose_best_memory_mb = 99.1 }
+status = "exploratory-synthetic-fixture-rivals-unavailable"
+
+[workloads."sexp"]
+dir = "bench/competitive/suites/goose/sexp"
+target_bar = { chemical_target_ms = 1285, recorded = { goose_ms = 1352.9, best_rival_ms = 1571.7, rival = "Rust" }, memory_target_mb = 357, goose_best_memory_mb = 376.2 }
+status = "exploratory-synthetic-fixture-rivals-unavailable"
+
+[workloads."lru"]
+dir = "bench/competitive/suites/goose/lru"
+target_bar = { chemical_target_ms = 1964, recorded = { goose_ms = 2067.9, best_rival_ms = 2249.2, rival = "Rust" }, memory_target_mb = 126, goose_best_memory_mb = 132.8 }
+status = "exploratory-synthetic-fixture-rivals-unavailable"
+
+[workloads."scene"]
+dir = "bench/competitive/suites/goose/scene"
+target_bar = { chemical_target_ms = 352, recorded = { goose_ms = 371.3, best_rival_ms = 378.6, rival = "Rust" }, memory_target_mb = 176, goose_best_memory_mb = 185.4 }
+status = "exploratory-synthetic-fixture-rivals-unavailable"
+
+[workloads."calc"]
+dir = "bench/competitive/suites/goose/calc"
+target_bar = { chemical_target_ms = 414, recorded = { goose_ms = 481.4, best_rival_ms = 435.8, rival = "Rust" }, memory_target_mb = 7.4, goose_best_memory_mb = 7.8 }
+status = "exploratory-synthetic-fixture-rivals-unavailable"
+
+[workloads."bintrees"]
+dir = "bench/competitive/suites/goose/bintrees"
+target_bar = { chemical_target_ms = 193, recorded = { goose_ms = 203.8, best_rival_ms = 235.4, rival = "Rust" }, memory_target_mb = 30, goose_best_memory_mb = 31.8 }
+status = "exploratory-synthetic-fixture-rivals-unavailable"
+
+[workloads."respond"]
+dir = "bench/competitive/suites/goose/respond"
+target_bar = { chemical_target_ms = 379, recorded = { goose_ms = 399.9, best_rival_ms = 402.6, rival = "C++ streaming" }, memory_target_mb = 7.4, goose_best_memory_mb = 7.8 }
+status = "exploratory-synthetic-fixture-rivals-unavailable"
+
+[workloads."blur"]
+dir = "bench/competitive/suites/goose/blur"
+target_bar = { chemical_target_ms = 252, recorded = { goose_ms = 266.0, best_rival_ms = 299.2, rival = "Rust" }, memory_target_mb = 129, goose_best_memory_mb = 135.8 }
+status = "exploratory-synthetic-fixture-rivals-unavailable"

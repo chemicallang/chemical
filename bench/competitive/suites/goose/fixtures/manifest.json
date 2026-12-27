@@ -1,0 +1,361 @@
+{
+  "generator": "bench/competitive/suites/goose/scripts/generate_suite.py",
+  "note": "Deterministic synthetic representative fixtures; not upstream Goose benchmark inputs/corpora.",
+  "oracle": "bench/competitive/suites/goose/scripts/oracle.py",
+  "schema": "chemical-a1.20-goose-fixture-manifest.v1",
+  "suite": "goose",
+  "workloads": {
+    "bintrees": {
+      "expected_stdout": "bintrees trees=13 nodes=228851 sum=228690 fnv=8788479742c99e44",
+      "expected_stdout_sha256": "155fce493fe8cb784386fb84cb2e1c1cbb7f9a91255916a5981197eedc9b9545",
+      "fixture": "fixtures/bintrees.bin",
+      "fixture_bytes": 44,
+      "fixture_sha256": "bc9ec04c78c758d1e5ca7a37dc5c2b2a86182cd86c904a52a8616fd0f4345643",
+      "source_files": [
+        "chemical/chemical.mod",
+        "chemical/src/main.ch",
+        "chemical/src/common.ch"
+      ],
+      "target_bar": {
+        "chemical_target_ms": 193,
+        "goose_best_memory_mb": 31.8,
+        "memory_target_mb": 30,
+        "recorded": {
+          "best_rival_ms": 235.4,
+          "goose_ms": 203.8,
+          "rival": "Rust"
+        }
+      }
+    },
+    "blur": {
+      "expected_stdout": "blur width=480 height=360 radius=3 sum=21904314 min=7 max=240 fnv=d32455a50d5ca84d",
+      "expected_stdout_sha256": "59d3d58e8d80578b26ccfe712143f8b8b9bb7d3417bd40ad2cb88f20c3626cac",
+      "fixture": "fixtures/blur.bin",
+      "fixture_bytes": 172808,
+      "fixture_sha256": "38e2c694cb0064af8b9d4df4642006f8923caddd94b96aa105d086955c5c6dd9",
+      "source_files": [
+        "chemical/chemical.mod",
+        "chemical/src/main.ch",
+        "chemical/src/common.ch"
+      ],
+      "target_bar": {
+        "chemical_target_ms": 252,
+        "goose_best_memory_mb": 135.8,
+        "memory_target_mb": 129,
+        "recorded": {
+          "best_rival_ms": 299.2,
+          "goose_ms": 266.0,
+          "rival": "Rust"
+        }
+      }
+    },
+    "calc": {
+      "expected_stdout": "calc exprs=15000 sum=2056535434519 min=-24492520938600 max=18144091953792 fnv=ddd4d0fe13eef0b3",
+      "expected_stdout_sha256": "a432f4eac2c6f332d66cf02ca57fcf9b595da3965f25d2db56c047816963e68a",
+      "fixture": "fixtures/calc.txt",
+      "fixture_bytes": 690998,
+      "fixture_sha256": "660c23f60956537ffd4ce5b5ee0796e8b226c1cd0a71f936303b6cb278e81afb",
+      "source_files": [
+        "chemical/chemical.mod",
+        "chemical/src/main.ch",
+        "chemical/src/common.ch"
+      ],
+      "target_bar": {
+        "chemical_target_ms": 414,
+        "goose_best_memory_mb": 7.8,
+        "memory_target_mb": 7.4,
+        "recorded": {
+          "best_rival_ms": 435.8,
+          "goose_ms": 481.4,
+          "rival": "Rust"
+        }
+      }
+    },
+    "graph": {
+      "expected_stdout": "graph n=6000 m=60000 visited=6000 dist_sum=22840 max_dist=5 edge_sum=3034911 fnv=6f691103e1990453",
+      "expected_stdout_sha256": "716f3adf64acd0e3dca43f9d9c58927b02ba4326c789ffa29f2618f4efb44998",
+      "fixture": "fixtures/graph.bin",
+      "fixture_bytes": 720008,
+      "fixture_sha256": "dc9a14f7ec708b5a2fba3297fb677ef787ff24c010892c88c67ce9d6c783b3d1",
+      "source_files": [
+        "chemical/chemical.mod",
+        "chemical/src/main.ch",
+        "chemical/src/common.ch"
+      ],
+      "target_bar": {
+        "chemical_target_ms": 585,
+        "goose_best_memory_mb": 221.7,
+        "memory_target_mb": 210,
+        "recorded": {
+          "best_rival_ms": 810.9,
+          "goose_ms": 616.5,
+          "rival": "Rust"
+        }
+      }
+    },
+    "interp": {
+      "expected_stdout": "interp ops=120000 max_stack=2 m0=2488 m1=-1506 m2=-2484 m3=2471 m4=2505 m5=-2478 m6=-2512 m7=2488 fnv=fee2015d344ef289",
+      "expected_stdout_sha256": "07344cac16d0a03f02fb813f08ea05efb2244d97e0fd7626f5aee4b7ce800855",
+      "fixture": "fixtures/interp.bin",
+      "fixture_bytes": 600004,
+      "fixture_sha256": "fe28b33e3b124998e657cc14f9453fe26e22937e4352757d4666ce8b895de8b9",
+      "source_files": [
+        "chemical/chemical.mod",
+        "chemical/src/main.ch",
+        "chemical/src/common.ch"
+      ],
+      "target_bar": {
+        "chemical_target_ms": 58,
+        "goose_best_memory_mb": 28.0,
+        "memory_target_mb": 26,
+        "recorded": {
+          "best_rival_ms": 87.5,
+          "goose_ms": 62.0,
+          "rival": "Rust"
+        }
+      }
+    },
+    "lru": {
+      "expected_stdout": "lru capacity=1024 items=200000 hits=114276 misses=85724 evictions=84700 cached=1024 sum_keys=1541283 fnv=af38c728f0a7c6ef",
+      "expected_stdout_sha256": "f9bdfd16106401fa0224afb59c619ba2031a6e24f2e958b01f6f4b0e5be73907",
+      "fixture": "fixtures/lru.bin",
+      "fixture_bytes": 800008,
+      "fixture_sha256": "f81ef3b07fe614e27a88e3307ed92961ff7d8f1312abbbf8d0b2b516a28a0d16",
+      "source_files": [
+        "chemical/chemical.mod",
+        "chemical/src/main.ch",
+        "chemical/src/common.ch"
+      ],
+      "target_bar": {
+        "chemical_target_ms": 1964,
+        "goose_best_memory_mb": 132.8,
+        "memory_target_mb": 126,
+        "recorded": {
+          "best_rival_ms": 2249.2,
+          "goose_ms": 2067.9,
+          "rival": "Rust"
+        }
+      }
+    },
+    "particles": {
+      "expected_stdout": "particles count=16000 steps=40 sum_x=32735359 sum_y=32661304 fnv=eea361fc5376cb68",
+      "expected_stdout_sha256": "616b86b26d5abc8dac0537a7ad600f32aac001e943963771b4cd471fb321b644",
+      "fixture": "fixtures/particles.bin",
+      "fixture_bytes": 256004,
+      "fixture_sha256": "637a961911e94ea2ec35d4a75625e7027db3d325fc6c301ce9b293b3cf152b1b",
+      "source_files": [
+        "chemical/chemical.mod",
+        "chemical/src/main.ch",
+        "chemical/src/common.ch"
+      ],
+      "target_bar": {
+        "chemical_target_ms": 789,
+        "goose_best_memory_mb": 99.1,
+        "memory_target_mb": 94,
+        "recorded": {
+          "best_rival_ms": 857.8,
+          "goose_ms": 831.0,
+          "rival": "Rust"
+        }
+      }
+    },
+    "push": {
+      "expected_stdout": "push count=100000 sum=49973094071 weighted=2497424923205507 fnv=3eee013fe8311109",
+      "expected_stdout_sha256": "b13ae86ecc09dbe260274082f8c81f2dd768eb6e0b0a38bf65e3e9e6eb64940b",
+      "fixture": "fixtures/push.txt",
+      "fixture_bytes": 688911,
+      "fixture_sha256": "82f5569c11e2f38e3a8df3e9e7d5d8b30446bc058ebd7733cd766dc6836ba022",
+      "source_files": [
+        "chemical/chemical.mod",
+        "chemical/src/main.ch",
+        "chemical/src/common.ch"
+      ],
+      "target_bar": {
+        "chemical_target_ms": 153,
+        "goose_best_memory_mb": 503.8,
+        "memory_target_mb": 478,
+        "recorded": {
+          "best_rival_ms": 174.3,
+          "goose_ms": 162.0,
+          "rival": "Rust"
+        }
+      }
+    },
+    "records": {
+      "expected_stdout": "records count=20000 sum_id=199990000 sum_x=-510591 sum_y=1555842 sum_z=-1279234 xor_payload=0000000045800494 fnv=4d9558f82709260c",
+      "expected_stdout_sha256": "e8338d45df39131bbd55ba9ca00bc37cbd7d2ad947c4bee3337a6c9d50503795",
+      "fixture": "fixtures/records.bin",
+      "fixture_bytes": 640004,
+      "fixture_sha256": "f65cfaa39d32e74eeda59033ecf1cac033c308fd641d5371de173d78de5b3804",
+      "source_files": [
+        "chemical/chemical.mod",
+        "chemical/src/main.ch",
+        "chemical/src/common.ch"
+      ],
+      "target_bar": {
+        "chemical_target_ms": 374,
+        "goose_best_memory_mb": 149.0,
+        "memory_target_mb": 141,
+        "recorded": {
+          "best_rival_ms": 625.5,
+          "goose_ms": 394.2,
+          "rival": "C++"
+        }
+      }
+    },
+    "respond": {
+      "expected_stdout": "respond responses=20000 total_bytes=2313436 body_bytes=629872 valid=20000 fnv=ed63e1871ce3c6df",
+      "expected_stdout_sha256": "202a7a29d53ca50b5cb04ebc77c626f0ef57127782814ec3ffe8c3cee2ef92c5",
+      "fixture": "fixtures/respond.bin",
+      "fixture_bytes": 320004,
+      "fixture_sha256": "3524deb5fa9c62754005365e62cd22a31b53872ffa45768de1d659b25f4d4f79",
+      "source_files": [
+        "chemical/chemical.mod",
+        "chemical/src/main.ch",
+        "chemical/src/common.ch"
+      ],
+      "target_bar": {
+        "chemical_target_ms": 379,
+        "goose_best_memory_mb": 7.8,
+        "memory_target_mb": 7.4,
+        "recorded": {
+          "best_rival_ms": 402.6,
+          "goose_ms": 399.9,
+          "rival": "C++ streaming"
+        }
+      }
+    },
+    "scene": {
+      "expected_stdout": "scene nodes=12000 roots=8 sum_tx=234987044 sum_ty=242653909 max_tx=36907 max_ty=37999 fnv=dd810280a85b3409",
+      "expected_stdout_sha256": "5349fff3ccbf53734af68133e1e1044eb42759375f71b5a67a5cc34b21e3dada",
+      "fixture": "fixtures/scene.bin",
+      "fixture_bytes": 384004,
+      "fixture_sha256": "c4154c7963b1b2674640cfe3f024c2ba6bc4d6a7fe8e5f8d3e22478bea8548ee",
+      "source_files": [
+        "chemical/chemical.mod",
+        "chemical/src/main.ch",
+        "chemical/src/common.ch"
+      ],
+      "target_bar": {
+        "chemical_target_ms": 352,
+        "goose_best_memory_mb": 185.4,
+        "memory_target_mb": 176,
+        "recorded": {
+          "best_rival_ms": 378.6,
+          "goose_ms": 371.3,
+          "rival": "Rust"
+        }
+      }
+    },
+    "sexp": {
+      "expected_stdout": "sexp nodes=89844 ints=26453 syms=31799 lists=31592 sum=133016486 fnv=112d8f9a7fdc5303",
+      "expected_stdout_sha256": "01dff14253bcf8918857d95fbb4d8d2b21ed159280589a51fccb97ad97ab6029",
+      "fixture": "fixtures/sexp.txt",
+      "fixture_bytes": 420031,
+      "fixture_sha256": "929523edd49c2298045113c5907dd29d4e2cbe86eba42540edf1b4aa74274928",
+      "source_files": [
+        "chemical/chemical.mod",
+        "chemical/src/main.ch",
+        "chemical/src/common.ch"
+      ],
+      "target_bar": {
+        "chemical_target_ms": 1285,
+        "goose_best_memory_mb": 376.2,
+        "memory_target_mb": 357,
+        "recorded": {
+          "best_rival_ms": 1571.7,
+          "goose_ms": 1352.9,
+          "rival": "Rust"
+        }
+      }
+    },
+    "strlist": {
+      "expected_stdout": "strlist count=60000 chars=705269 longest=16 fnv=63d9bee25de5f5d7",
+      "expected_stdout_sha256": "5ab991ec82d1764f7a71ede907a2e4418982a5012f121f8dba4d9e589066bfd0",
+      "fixture": "fixtures/strlist.txt",
+      "fixture_bytes": 765269,
+      "fixture_sha256": "264a9ca5bd8feeeffa47a73a8b23f9e6cf6a8a8b9c54db9dd1a6640b47a6c70d",
+      "source_files": [
+        "chemical/chemical.mod",
+        "chemical/src/main.ch",
+        "chemical/src/common.ch"
+      ],
+      "target_bar": {
+        "chemical_target_ms": 249,
+        "goose_best_memory_mb": 221.4,
+        "memory_target_mb": 210,
+        "recorded": {
+          "best_rival_ms": 318.5,
+          "goose_ms": 262.7,
+          "rival": "C++ flat"
+        }
+      }
+    },
+    "sum": {
+      "expected_stdout": "sum count=120000 reported=120000 sum=-1950562 min=-100000 max=99997 xor=ffffffffffffb716 fnv=28e08393a5d14236",
+      "expected_stdout_sha256": "e3b377a97ae769f10ec27eaba9bdb0b8a8c898b25b04d99825cf744d36c7e3e0",
+      "fixture": "fixtures/sum.txt",
+      "fixture_bytes": 766676,
+      "fixture_sha256": "6aba7ab6d1d947c1f65e272b0b98d49a32e6cfd817c625212d46712bd670bb18",
+      "source_files": [
+        "chemical/chemical.mod",
+        "chemical/src/main.ch",
+        "chemical/src/common.ch"
+      ],
+      "target_bar": {
+        "chemical_target_ms": 283,
+        "goose_best_memory_mb": 496.1,
+        "memory_target_mb": 471,
+        "recorded": {
+          "best_rival_ms": 313.7,
+          "goose_ms": 298.8,
+          "rival": "Rust"
+        }
+      }
+    },
+    "tree": {
+      "expected_stdout": "tree count=80000 sum=39910729828 max_depth=40 fnv=c44e7f3a8acb449d",
+      "expected_stdout_sha256": "7ad867728fb5b25cf05b7ef3228d812d4eddc7184253b889c02a3880aa7c99ad",
+      "fixture": "fixtures/tree.txt",
+      "fixture_bytes": 551058,
+      "fixture_sha256": "386fcfc7c6602f03694be8a0be6531702bdf6a5abd2a84a0fed04cc37693499a",
+      "source_files": [
+        "chemical/chemical.mod",
+        "chemical/src/main.ch",
+        "chemical/src/common.ch"
+      ],
+      "target_bar": {
+        "chemical_target_ms": 587,
+        "goose_best_memory_mb": 391.8,
+        "memory_target_mb": 372,
+        "recorded": {
+          "best_rival_ms": 675.8,
+          "goose_ms": 618.0,
+          "rival": "Rust"
+        }
+      }
+    },
+    "words": {
+      "expected_stdout": "words total=55933 unique=24 sum_counts=55933 chars=328767 fnv=ce10b4003a35662f",
+      "expected_stdout_sha256": "166ad1ff874e9e6c5b1d8198304f1ab9dc4184565612ebd2ce64fb150d8ea1df",
+      "fixture": "fixtures/words.txt",
+      "fixture_bytes": 420006,
+      "fixture_sha256": "6f73cc776ba03e975203b39d4516e0570a81d0772f40f929871a0b14cef4ba2e",
+      "source_files": [
+        "chemical/chemical.mod",
+        "chemical/src/main.ch",
+        "chemical/src/common.ch"
+      ],
+      "target_bar": {
+        "chemical_target_ms": 1139,
+        "goose_best_memory_mb": 535.6,
+        "memory_target_mb": 508,
+        "recorded": {
+          "best_rival_ms": 2084,
+          "goose_ms": 1199.5,
+          "rival": "Rust"
+        }
+      }
+    }
+  }
+}

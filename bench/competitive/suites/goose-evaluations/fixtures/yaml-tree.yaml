@@ -1,0 +1,3507 @@
+version: 1
+name: goose-yaml-fixture
+services:
+  - name: svc_0000
+    port: 8000
+    enabled: false
+    labels:
+      tier: frontend
+      region: us-east
+      shard: 0
+  - name: svc_0001
+    port: 8001
+    enabled: true
+    labels:
+      tier: backend
+      region: us-east
+      shard: 1
+  - name: svc_0002
+    port: 8002
+    enabled: true
+    labels:
+      tier: worker
+      region: us-east
+      shard: 2
+  - name: svc_0003
+    port: 8003
+    enabled: false
+    labels:
+      tier: frontend
+      region: eu-west
+      shard: 3
+  - name: svc_0004
+    port: 8004
+    enabled: true
+    labels:
+      tier: backend
+      region: eu-west
+      shard: 4
+  - name: svc_0005
+    port: 8005
+    enabled: true
+    labels:
+      tier: worker
+      region: eu-west
+      shard: 5
+  - name: svc_0006
+    port: 8006
+    enabled: false
+    labels:
+      tier: frontend
+      region: ap-south
+      shard: 6
+  - name: svc_0007
+    port: 8007
+    enabled: true
+    labels:
+      tier: backend
+      region: ap-south
+      shard: 7
+  - name: svc_0008
+    port: 8008
+    enabled: true
+    labels:
+      tier: worker
+      region: ap-south
+      shard: 8
+  - name: svc_0009
+    port: 8009
+    enabled: false
+    labels:
+      tier: frontend
+      region: us-east
+      shard: 9
+  - name: svc_0010
+    port: 8010
+    enabled: true
+    labels:
+      tier: backend
+      region: us-east
+      shard: 10
+  - name: svc_0011
+    port: 8011
+    enabled: true
+    labels:
+      tier: worker
+      region: us-east
+      shard: 11
+  - name: svc_0012
+    port: 8012
+    enabled: false
+    labels:
+      tier: frontend
+      region: eu-west
+      shard: 12
+  - name: svc_0013
+    port: 8013
+    enabled: true
+    labels:
+      tier: backend
+      region: eu-west
+      shard: 13
+  - name: svc_0014
+    port: 8014
+    enabled: true
+    labels:
+      tier: worker
+      region: eu-west
+      shard: 14
+  - name: svc_0015
+    port: 8015
+    enabled: false
+    labels:
+      tier: frontend
+      region: ap-south
+      shard: 15
+  - name: svc_0016
+    port: 8016
+    enabled: true
+    labels:
+      tier: backend
+      region: ap-south
+      shard: 0
+  - name: svc_0017
+    port: 8017
+    enabled: true
+    labels:
+      tier: worker
+      region: ap-south
+      shard: 1
+  - name: svc_0018
+    port: 8018
+    enabled: false
+    labels:
+      tier: frontend
+      region: us-east
+      shard: 2
+  - name: svc_0019
+    port: 8019
+    enabled: true
+    labels:
+      tier: backend
+      region: us-east
+      shard: 3
+  - name: svc_0020
+    port: 8020
+    enabled: true
+    labels:
+      tier: worker
+      region: us-east
+      shard: 4
+  - name: svc_0021
+    port: 8021
+    enabled: false
+    labels:
+      tier: frontend
+      region: eu-west
+      shard: 5
+  - name: svc_0022
+    port: 8022
+    enabled: true
+    labels:
+      tier: backend
+      region: eu-west
+      shard: 6
+  - name: svc_0023
+    port: 8023
+    enabled: true
+    labels:
+      tier: worker
+      region: eu-west
+      shard: 7
+  - name: svc_0024
+    port: 8024
+    enabled: false
+    labels:
+      tier: frontend
+      region: ap-south
+      shard: 8
+  - name: svc_0025
+    port: 8025
+    enabled: true
+    labels:
+      tier: backend
+      region: ap-south
+      shard: 9
+  - name: svc_0026
+    port: 8026
+    enabled: true
+    labels:
+      tier: worker
+      region: ap-south
+      shard: 10
+  - name: svc_0027
+    port: 8027
+    enabled: false
+    labels:
+      tier: frontend
+      region: us-east
+      shard: 11
+  - name: svc_0028
+    port: 8028
+    enabled: true
+    labels:
+      tier: backend
+      region: us-east
+      shard: 12
+  - name: svc_0029
+    port: 8029
+    enabled: true
+    labels:
+      tier: worker
+      region: us-east
+      shard: 13
+  - name: svc_0030
+    port: 8030
+    enabled: false
+    labels:
+      tier: frontend
+      region: eu-west
+      shard: 14
+  - name: svc_0031
+    port: 8031
+    enabled: true
+    labels:
+      tier: backend
+      region: eu-west
+      shard: 15
+  - name: svc_0032
+    port: 8032
+    enabled: true
+    labels:
+      tier: worker
+      region: eu-west
+      shard: 0
+  - name: svc_0033
+    port: 8033
+    enabled: false
+    labels:
+      tier: frontend
+      region: ap-south
+      shard: 1
+  - name: svc_0034
+    port: 8034
+    enabled: true
+    labels:
+      tier: backend
+      region: ap-south
+      shard: 2
+  - name: svc_0035
+    port: 8035
+    enabled: true
+    labels:
+      tier: worker
+      region: ap-south
+      shard: 3
+  - name: svc_0036
+    port: 8036
+    enabled: false
+    labels:
+      tier: frontend
+      region: us-east
+      shard: 4
+  - name: svc_0037
+    port: 8037
+    enabled: true
+    labels:
+      tier: backend
+      region: us-east
+      shard: 5
+  - name: svc_0038
+    port: 8038
+    enabled: true
+    labels:
+      tier: worker
+      region: us-east
+      shard: 6
+  - name: svc_0039
+    port: 8039
+    enabled: false
+    labels:
+      tier: frontend
+      region: eu-west
+      shard: 7
+  - name: svc_0040
+    port: 8040
+    enabled: true
+    labels:
+      tier: backend
+      region: eu-west
+      shard: 8
+  - name: svc_0041
+    port: 8041
+    enabled: true
+    labels:
+      tier: worker
+      region: eu-west
+      shard: 9
+  - name: svc_0042
+    port: 8042
+    enabled: false
+    labels:
+      tier: frontend
+      region: ap-south
+      shard: 10
+  - name: svc_0043
+    port: 8043
+    enabled: true
+    labels:
+      tier: backend
+      region: ap-south
+      shard: 11
+  - name: svc_0044
+    port: 8044
+    enabled: true
+    labels:
+      tier: worker
+      region: ap-south
+      shard: 12
+  - name: svc_0045
+    port: 8045
+    enabled: false
+    labels:
+      tier: frontend
+      region: us-east
+      shard: 13
+  - name: svc_0046
+    port: 8046
+    enabled: true
+    labels:
+      tier: backend
+      region: us-east
+      shard: 14
+  - name: svc_0047
+    port: 8047
+    enabled: true
+    labels:
+      tier: worker
+      region: us-east
+      shard: 15
+  - name: svc_0048
+    port: 8048
+    enabled: false
+    labels:
+      tier: frontend
+      region: eu-west
+      shard: 0
+  - name: svc_0049
+    port: 8049
+    enabled: true
+    labels:
+      tier: backend
+      region: eu-west
+      shard: 1
+  - name: svc_0050
+    port: 8050
+    enabled: true
+    labels:
+      tier: worker
+      region: eu-west
+      shard: 2
+  - name: svc_0051
+    port: 8051
+    enabled: false
+    labels:
+      tier: frontend
+      region: ap-south
+      shard: 3
+  - name: svc_0052
+    port: 8052
+    enabled: true
+    labels:
+      tier: backend
+      region: ap-south
+      shard: 4
+  - name: svc_0053
+    port: 8053
+    enabled: true
+    labels:
+      tier: worker
+      region: ap-south
+      shard: 5
+  - name: svc_0054
+    port: 8054
+    enabled: false
+    labels:
+      tier: frontend
+      region: us-east
+      shard: 6
+  - name: svc_0055
+    port: 8055
+    enabled: true
+    labels:
+      tier: backend
+      region: us-east
+      shard: 7
+  - name: svc_0056
+    port: 8056
+    enabled: true
+    labels:
+      tier: worker
+      region: us-east
+      shard: 8
+  - name: svc_0057
+    port: 8057
+    enabled: false
+    labels:
+      tier: frontend
+      region: eu-west
+      shard: 9
+  - name: svc_0058
+    port: 8058
+    enabled: true
+    labels:
+      tier: backend
+      region: eu-west
+      shard: 10
+  - name: svc_0059
+    port: 8059
+    enabled: true
+    labels:
+      tier: worker
+      region: eu-west
+      shard: 11
+  - name: svc_0060
+    port: 8060
+    enabled: false
+    labels:
+      tier: frontend
+      region: ap-south
+      shard: 12
+  - name: svc_0061
+    port: 8061
+    enabled: true
+    labels:
+      tier: backend
+      region: ap-south
+      shard: 13
+  - name: svc_0062
+    port: 8062
+    enabled: true
+    labels:
+      tier: worker
+      region: ap-south
+      shard: 14
+  - name: svc_0063
+    port: 8063
+    enabled: false
+    labels:
+      tier: frontend
+      region: us-east
+      shard: 15
+  - name: svc_0064
+    port: 8064
+    enabled: true
+    labels:
+      tier: backend
+      region: us-east
+      shard: 0
+  - name: svc_0065
+    port: 8065
+    enabled: true
+    labels:
+      tier: worker
+      region: us-east
+      shard: 1
+  - name: svc_0066
+    port: 8066
+    enabled: false
+    labels:
+      tier: frontend
+      region: eu-west
+      shard: 2
+  - name: svc_0067
+    port: 8067
+    enabled: true
+    labels:
+      tier: backend
+      region: eu-west
+      shard: 3
+  - name: svc_0068
+    port: 8068
+    enabled: true
+    labels:
+      tier: worker
+      region: eu-west
+      shard: 4
+  - name: svc_0069
+    port: 8069
+    enabled: false
+    labels:
+      tier: frontend
+      region: ap-south
+      shard: 5
+  - name: svc_0070
+    port: 8070
+    enabled: true
+    labels:
+      tier: backend
+      region: ap-south
+      shard: 6
+  - name: svc_0071
+    port: 8071
+    enabled: true
+    labels:
+      tier: worker
+      region: ap-south
+      shard: 7
+  - name: svc_0072
+    port: 8072
+    enabled: false
+    labels:
+      tier: frontend
+      region: us-east
+      shard: 8
+  - name: svc_0073
+    port: 8073
+    enabled: true
+    labels:
+      tier: backend
+      region: us-east
+      shard: 9
+  - name: svc_0074
+    port: 8074
+    enabled: true
+    labels:
+      tier: worker
+      region: us-east
+      shard: 10
+  - name: svc_0075
+    port: 8075
+    enabled: false
+    labels:
+      tier: frontend
+      region: eu-west
+      shard: 11
+  - name: svc_0076
+    port: 8076
+    enabled: true
+    labels:
+      tier: backend
+      region: eu-west
+      shard: 12
+  - name: svc_0077
+    port: 8077
+    enabled: true
+    labels:
+      tier: worker
+      region: eu-west
+      shard: 13
+  - name: svc_0078
+    port: 8078
+    enabled: false
+    labels:
+      tier: frontend
+      region: ap-south
+      shard: 14
+  - name: svc_0079
+    port: 8079
+    enabled: true
+    labels:
+      tier: backend
+      region: ap-south
+      shard: 15
+  - name: svc_0080
+    port: 8080
+    enabled: true
+    labels:
+      tier: worker
+      region: ap-south
+      shard: 0
+  - name: svc_0081
+    port: 8081
+    enabled: false
+    labels:
+      tier: frontend
+      region: us-east
+      shard: 1
+  - name: svc_0082
+    port: 8082
+    enabled: true
+    labels:
+      tier: backend
+      region: us-east
+      shard: 2
+  - name: svc_0083
+    port: 8083
+    enabled: true
+    labels:
+      tier: worker
+      region: us-east
+      shard: 3
+  - name: svc_0084
+    port: 8084
+    enabled: false
+    labels:
+      tier: frontend
+      region: eu-west
+      shard: 4
+  - name: svc_0085
+    port: 8085
+    enabled: true
+    labels:
+      tier: backend
+      region: eu-west
+      shard: 5
+  - name: svc_0086
+    port: 8086
+    enabled: true
+    labels:
+      tier: worker
+      region: eu-west
+      shard: 6
+  - name: svc_0087
+    port: 8087
+    enabled: false
+    labels:
+      tier: frontend
+      region: ap-south
+      shard: 7
+  - name: svc_0088
+    port: 8088
+    enabled: true
+    labels:
+      tier: backend
+      region: ap-south
+      shard: 8
+  - name: svc_0089
+    port: 8089
+    enabled: true
+    labels:
+      tier: worker
+      region: ap-south
+      shard: 9
+  - name: svc_0090
+    port: 8090
+    enabled: false
+    labels:
+      tier: frontend
+      region: us-east
+      shard: 10
+  - name: svc_0091
+    port: 8091
+    enabled: true
+    labels:
+      tier: backend
+      region: us-east
+      shard: 11
+  - name: svc_0092
+    port: 8092
+    enabled: true
+    labels:
+      tier: worker
+      region: us-east
+      shard: 12
+  - name: svc_0093
+    port: 8093
+    enabled: false
+    labels:
+      tier: frontend
+      region: eu-west
+      shard: 13
+  - name: svc_0094
+    port: 8094
+    enabled: true
+    labels:
+      tier: backend
+      region: eu-west
+      shard: 14
+  - name: svc_0095
+    port: 8095
+    enabled: true
+    labels:
+      tier: worker
+      region: eu-west
+      shard: 15
+  - name: svc_0096
+    port: 8096
+    enabled: false
+    labels:
+      tier: frontend
+      region: ap-south
+      shard: 0
+  - name: svc_0097
+    port: 8097
+    enabled: true
+    labels:
+      tier: backend
+      region: ap-south
+      shard: 1
+  - name: svc_0098
+    port: 8098
+    enabled: true
+    labels:
+      tier: worker
+      region: ap-south
+      shard: 2
+  - name: svc_0099
+    port: 8099
+    enabled: false
+    labels:
+      tier: frontend
+      region: us-east
+      shard: 3
+  - name: svc_0100
+    port: 8100
+    enabled: true
+    labels:
+      tier: backend
+      region: us-east
+      shard: 4
+  - name: svc_0101
+    port: 8101
+    enabled: true
+    labels:
+      tier: worker
+      region: us-east
+      shard: 5
+  - name: svc_0102
+    port: 8102
+    enabled: false
+    labels:
+      tier: frontend
+      region: eu-west
+      shard: 6
+  - name: svc_0103
+    port: 8103
+    enabled: true
+    labels:
+      tier: backend
+      region: eu-west
+      shard: 7
+  - name: svc_0104
+    port: 8104
+    enabled: true
+    labels:
+      tier: worker
+      region: eu-west
+      shard: 8
+  - name: svc_0105
+    port: 8105
+    enabled: false
+    labels:
+      tier: frontend
+      region: ap-south
+      shard: 9
+  - name: svc_0106
+    port: 8106
+    enabled: true
+    labels:
+      tier: backend
+      region: ap-south
+      shard: 10
+  - name: svc_0107
+    port: 8107
+    enabled: true
+    labels:
+      tier: worker
+      region: ap-south
+      shard: 11
+  - name: svc_0108
+    port: 8108
+    enabled: false
+    labels:
+      tier: frontend
+      region: us-east
+      shard: 12
+  - name: svc_0109
+    port: 8109
+    enabled: true
+    labels:
+      tier: backend
+      region: us-east
+      shard: 13
+  - name: svc_0110
+    port: 8110
+    enabled: true
+    labels:
+      tier: worker
+      region: us-east
+      shard: 14
+  - name: svc_0111
+    port: 8111
+    enabled: false
+    labels:
+      tier: frontend
+      region: eu-west
+      shard: 15
+  - name: svc_0112
+    port: 8112
+    enabled: true
+    labels:
+      tier: backend
+      region: eu-west
+      shard: 0
+  - name: svc_0113
+    port: 8113
+    enabled: true
+    labels:
+      tier: worker
+      region: eu-west
+      shard: 1
+  - name: svc_0114
+    port: 8114
+    enabled: false
+    labels:
+      tier: frontend
+      region: ap-south
+      shard: 2
+  - name: svc_0115
+    port: 8115
+    enabled: true
+    labels:
+      tier: backend
+      region: ap-south
+      shard: 3
+  - name: svc_0116
+    port: 8116
+    enabled: true
+    labels:
+      tier: worker
+      region: ap-south
+      shard: 4
+  - name: svc_0117
+    port: 8117
+    enabled: false
+    labels:
+      tier: frontend
+      region: us-east
+      shard: 5
+  - name: svc_0118
+    port: 8118
+    enabled: true
+    labels:
+      tier: backend
+      region: us-east
+      shard: 6
+  - name: svc_0119
+    port: 8119
+    enabled: true
+    labels:
+      tier: worker
+      region: us-east
+      shard: 7
+  - name: svc_0120
+    port: 8120
+    enabled: false
+    labels:
+      tier: frontend
+      region: eu-west
+      shard: 8
+  - name: svc_0121
+    port: 8121
+    enabled: true
+    labels:
+      tier: backend
+      region: eu-west
+      shard: 9
+  - name: svc_0122
+    port: 8122
+    enabled: true
+    labels:
+      tier: worker
+      region: eu-west
+      shard: 10
+  - name: svc_0123
+    port: 8123
+    enabled: false
+    labels:
+      tier: frontend
+      region: ap-south
+      shard: 11
+  - name: svc_0124
+    port: 8124
+    enabled: true
+    labels:
+      tier: backend
+      region: ap-south
+      shard: 12
+  - name: svc_0125
+    port: 8125
+    enabled: true
+    labels:
+      tier: worker
+      region: ap-south
+      shard: 13
+  - name: svc_0126
+    port: 8126
+    enabled: false
+    labels:
+      tier: frontend
+      region: us-east
+      shard: 14
+  - name: svc_0127
+    port: 8127
+    enabled: true
+    labels:
+      tier: backend
+      region: us-east
+      shard: 15
+  - name: svc_0128
+    port: 8128
+    enabled: true
+    labels:
+      tier: worker
+      region: us-east
+      shard: 0
+  - name: svc_0129
+    port: 8129
+    enabled: false
+    labels:
+      tier: frontend
+      region: eu-west
+      shard: 1
+  - name: svc_0130
+    port: 8130
+    enabled: true
+    labels:
+      tier: backend
+      region: eu-west
+      shard: 2
+  - name: svc_0131
+    port: 8131
+    enabled: true
+    labels:
+      tier: worker
+      region: eu-west
+      shard: 3
+  - name: svc_0132
+    port: 8132
+    enabled: false
+    labels:
+      tier: frontend
+      region: ap-south
+      shard: 4
+  - name: svc_0133
+    port: 8133
+    enabled: true
+    labels:
+      tier: backend
+      region: ap-south
+      shard: 5
+  - name: svc_0134
+    port: 8134
+    enabled: true
+    labels:
+      tier: worker
+      region: ap-south
+      shard: 6
+  - name: svc_0135
+    port: 8135
+    enabled: false
+    labels:
+      tier: frontend
+      region: us-east
+      shard: 7
+  - name: svc_0136
+    port: 8136
+    enabled: true
+    labels:
+      tier: backend
+      region: us-east
+      shard: 8
+  - name: svc_0137
+    port: 8137
+    enabled: true
+    labels:
+      tier: worker
+      region: us-east
+      shard: 9
+  - name: svc_0138
+    port: 8138
+    enabled: false
+    labels:
+      tier: frontend
+      region: eu-west
+      shard: 10
+  - name: svc_0139
+    port: 8139
+    enabled: true
+    labels:
+      tier: backend
+      region: eu-west
+      shard: 11
+  - name: svc_0140
+    port: 8140
+    enabled: true
+    labels:
+      tier: worker
+      region: eu-west
+      shard: 12
+  - name: svc_0141
+    port: 8141
+    enabled: false
+    labels:
+      tier: frontend
+      region: ap-south
+      shard: 13
+  - name: svc_0142
+    port: 8142
+    enabled: true
+    labels:
+      tier: backend
+      region: ap-south
+      shard: 14
+  - name: svc_0143
+    port: 8143
+    enabled: true
+    labels:
+      tier: worker
+      region: ap-south
+      shard: 15
+  - name: svc_0144
+    port: 8144
+    enabled: false
+    labels:
+      tier: frontend
+      region: us-east
+      shard: 0
+  - name: svc_0145
+    port: 8145
+    enabled: true
+    labels:
+      tier: backend
+      region: us-east
+      shard: 1
+  - name: svc_0146
+    port: 8146
+    enabled: true
+    labels:
+      tier: worker
+      region: us-east
+      shard: 2
+  - name: svc_0147
+    port: 8147
+    enabled: false
+    labels:
+      tier: frontend
+      region: eu-west
+      shard: 3
+  - name: svc_0148
+    port: 8148
+    enabled: true
+    labels:
+      tier: backend
+      region: eu-west
+      shard: 4
+  - name: svc_0149
+    port: 8149
+    enabled: true
+    labels:
+      tier: worker
+      region: eu-west
+      shard: 5
+  - name: svc_0150
+    port: 8150
+    enabled: false
+    labels:
+      tier: frontend
+      region: ap-south
+      shard: 6
+  - name: svc_0151
+    port: 8151
+    enabled: true
+    labels:
+      tier: backend
+      region: ap-south
+      shard: 7
+  - name: svc_0152
+    port: 8152
+    enabled: true
+    labels:
+      tier: worker
+      region: ap-south
+      shard: 8
+  - name: svc_0153
+    port: 8153
+    enabled: false
+    labels:
+      tier: frontend
+      region: us-east
+      shard: 9
+  - name: svc_0154
+    port: 8154
+    enabled: true
+    labels:
+      tier: backend
+      region: us-east
+      shard: 10
+  - name: svc_0155
+    port: 8155
+    enabled: true
+    labels:
+      tier: worker
+      region: us-east
+      shard: 11
+  - name: svc_0156
+    port: 8156
+    enabled: false
+    labels:
+      tier: frontend
+      region: eu-west
+      shard: 12
+  - name: svc_0157
+    port: 8157
+    enabled: true
+    labels:
+      tier: backend
+      region: eu-west
+      shard: 13
+  - name: svc_0158
+    port: 8158
+    enabled: true
+    labels:
+      tier: worker
+      region: eu-west
+      shard: 14
+  - name: svc_0159
+    port: 8159
+    enabled: false
+    labels:
+      tier: frontend
+      region: ap-south
+      shard: 15
+  - name: svc_0160
+    port: 8160
+    enabled: true
+    labels:
+      tier: backend
+      region: ap-south
+      shard: 0
+  - name: svc_0161
+    port: 8161
+    enabled: true
+    labels:
+      tier: worker
+      region: ap-south
+      shard: 1
+  - name: svc_0162
+    port: 8162
+    enabled: false
+    labels:
+      tier: frontend
+      region: us-east
+      shard: 2
+  - name: svc_0163
+    port: 8163
+    enabled: true
+    labels:
+      tier: backend
+      region: us-east
+      shard: 3
+  - name: svc_0164
+    port: 8164
+    enabled: true
+    labels:
+      tier: worker
+      region: us-east
+      shard: 4
+  - name: svc_0165
+    port: 8165
+    enabled: false
+    labels:
+      tier: frontend
+      region: eu-west
+      shard: 5
+  - name: svc_0166
+    port: 8166
+    enabled: true
+    labels:
+      tier: backend
+      region: eu-west
+      shard: 6
+  - name: svc_0167
+    port: 8167
+    enabled: true
+    labels:
+      tier: worker
+      region: eu-west
+      shard: 7
+  - name: svc_0168
+    port: 8168
+    enabled: false
+    labels:
+      tier: frontend
+      region: ap-south
+      shard: 8
+  - name: svc_0169
+    port: 8169
+    enabled: true
+    labels:
+      tier: backend
+      region: ap-south
+      shard: 9
+  - name: svc_0170
+    port: 8170
+    enabled: true
+    labels:
+      tier: worker
+      region: ap-south
+      shard: 10
+  - name: svc_0171
+    port: 8171
+    enabled: false
+    labels:
+      tier: frontend
+      region: us-east
+      shard: 11
+  - name: svc_0172
+    port: 8172
+    enabled: true
+    labels:
+      tier: backend
+      region: us-east
+      shard: 12
+  - name: svc_0173
+    port: 8173
+    enabled: true
+    labels:
+      tier: worker
+      region: us-east
+      shard: 13
+  - name: svc_0174
+    port: 8174
+    enabled: false
+    labels:
+      tier: frontend
+      region: eu-west
+      shard: 14
+  - name: svc_0175
+    port: 8175
+    enabled: true
+    labels:
+      tier: backend
+      region: eu-west
+      shard: 15
+  - name: svc_0176
+    port: 8176
+    enabled: true
+    labels:
+      tier: worker
+      region: eu-west
+      shard: 0
+  - name: svc_0177
+    port: 8177
+    enabled: false
+    labels:
+      tier: frontend
+      region: ap-south
+      shard: 1
+  - name: svc_0178
+    port: 8178
+    enabled: true
+    labels:
+      tier: backend
+      region: ap-south
+      shard: 2
+  - name: svc_0179
+    port: 8179
+    enabled: true
+    labels:
+      tier: worker
+      region: ap-south
+      shard: 3
+  - name: svc_0180
+    port: 8180
+    enabled: false
+    labels:
+      tier: frontend
+      region: us-east
+      shard: 4
+  - name: svc_0181
+    port: 8181
+    enabled: true
+    labels:
+      tier: backend
+      region: us-east
+      shard: 5
+  - name: svc_0182
+    port: 8182
+    enabled: true
+    labels:
+      tier: worker
+      region: us-east
+      shard: 6
+  - name: svc_0183
+    port: 8183
+    enabled: false
+    labels:
+      tier: frontend
+      region: eu-west
+      shard: 7
+  - name: svc_0184
+    port: 8184
+    enabled: true
+    labels:
+      tier: backend
+      region: eu-west
+      shard: 8
+  - name: svc_0185
+    port: 8185
+    enabled: true
+    labels:
+      tier: worker
+      region: eu-west
+      shard: 9
+  - name: svc_0186
+    port: 8186
+    enabled: false
+    labels:
+      tier: frontend
+      region: ap-south
+      shard: 10
+  - name: svc_0187
+    port: 8187
+    enabled: true
+    labels:
+      tier: backend
+      region: ap-south
+      shard: 11
+  - name: svc_0188
+    port: 8188
+    enabled: true
+    labels:
+      tier: worker
+      region: ap-south
+      shard: 12
+  - name: svc_0189
+    port: 8189
+    enabled: false
+    labels:
+      tier: frontend
+      region: us-east
+      shard: 13
+  - name: svc_0190
+    port: 8190
+    enabled: true
+    labels:
+      tier: backend
+      region: us-east
+      shard: 14
+  - name: svc_0191
+    port: 8191
+    enabled: true
+    labels:
+      tier: worker
+      region: us-east
+      shard: 15
+  - name: svc_0192
+    port: 8192
+    enabled: false
+    labels:
+      tier: frontend
+      region: eu-west
+      shard: 0
+  - name: svc_0193
+    port: 8193
+    enabled: true
+    labels:
+      tier: backend
+      region: eu-west
+      shard: 1
+  - name: svc_0194
+    port: 8194
+    enabled: true
+    labels:
+      tier: worker
+      region: eu-west
+      shard: 2
+  - name: svc_0195
+    port: 8195
+    enabled: false
+    labels:
+      tier: frontend
+      region: ap-south
+      shard: 3
+  - name: svc_0196
+    port: 8196
+    enabled: true
+    labels:
+      tier: backend
+      region: ap-south
+      shard: 4
+  - name: svc_0197
+    port: 8197
+    enabled: true
+    labels:
+      tier: worker
+      region: ap-south
+      shard: 5
+  - name: svc_0198
+    port: 8198
+    enabled: false
+    labels:
+      tier: frontend
+      region: us-east
+      shard: 6
+  - name: svc_0199
+    port: 8199
+    enabled: true
+    labels:
+      tier: backend
+      region: us-east
+      shard: 7
+  - name: svc_0200
+    port: 8200
+    enabled: true
+    labels:
+      tier: worker
+      region: us-east
+      shard: 8
+  - name: svc_0201
+    port: 8201
+    enabled: false
+    labels:
+      tier: frontend
+      region: eu-west
+      shard: 9
+  - name: svc_0202
+    port: 8202
+    enabled: true
+    labels:
+      tier: backend
+      region: eu-west
+      shard: 10
+  - name: svc_0203
+    port: 8203
+    enabled: true
+    labels:
+      tier: worker
+      region: eu-west
+      shard: 11
+  - name: svc_0204
+    port: 8204
+    enabled: false
+    labels:
+      tier: frontend
+      region: ap-south
+      shard: 12
+  - name: svc_0205
+    port: 8205
+    enabled: true
+    labels:
+      tier: backend
+      region: ap-south
+      shard: 13
+  - name: svc_0206
+    port: 8206
+    enabled: true
+    labels:
+      tier: worker
+      region: ap-south
+      shard: 14
+  - name: svc_0207
+    port: 8207
+    enabled: false
+    labels:
+      tier: frontend
+      region: us-east
+      shard: 15
+  - name: svc_0208
+    port: 8208
+    enabled: true
+    labels:
+      tier: backend
+      region: us-east
+      shard: 0
+  - name: svc_0209
+    port: 8209
+    enabled: true
+    labels:
+      tier: worker
+      region: us-east
+      shard: 1
+  - name: svc_0210
+    port: 8210
+    enabled: false
+    labels:
+      tier: frontend
+      region: eu-west
+      shard: 2
+  - name: svc_0211
+    port: 8211
+    enabled: true
+    labels:
+      tier: backend
+      region: eu-west
+      shard: 3
+  - name: svc_0212
+    port: 8212
+    enabled: true
+    labels:
+      tier: worker
+      region: eu-west
+      shard: 4
+  - name: svc_0213
+    port: 8213
+    enabled: false
+    labels:
+      tier: frontend
+      region: ap-south
+      shard: 5
+  - name: svc_0214
+    port: 8214
+    enabled: true
+    labels:
+      tier: backend
+      region: ap-south
+      shard: 6
+  - name: svc_0215
+    port: 8215
+    enabled: true
+    labels:
+      tier: worker
+      region: ap-south
+      shard: 7
+  - name: svc_0216
+    port: 8216
+    enabled: false
+    labels:
+      tier: frontend
+      region: us-east
+      shard: 8
+  - name: svc_0217
+    port: 8217
+    enabled: true
+    labels:
+      tier: backend
+      region: us-east
+      shard: 9
+  - name: svc_0218
+    port: 8218
+    enabled: true
+    labels:
+      tier: worker
+      region: us-east
+      shard: 10
+  - name: svc_0219
+    port: 8219
+    enabled: false
+    labels:
+      tier: frontend
+      region: eu-west
+      shard: 11
+  - name: svc_0220
+    port: 8220
+    enabled: true
+    labels:
+      tier: backend
+      region: eu-west
+      shard: 12
+  - name: svc_0221
+    port: 8221
+    enabled: true
+    labels:
+      tier: worker
+      region: eu-west
+      shard: 13
+  - name: svc_0222
+    port: 8222
+    enabled: false
+    labels:
+      tier: frontend
+      region: ap-south
+      shard: 14
+  - name: svc_0223
+    port: 8223
+    enabled: true
+    labels:
+      tier: backend
+      region: ap-south
+      shard: 15
+  - name: svc_0224
+    port: 8224
+    enabled: true
+    labels:
+      tier: worker
+      region: ap-south
+      shard: 0
+  - name: svc_0225
+    port: 8225
+    enabled: false
+    labels:
+      tier: frontend
+      region: us-east
+      shard: 1
+  - name: svc_0226
+    port: 8226
+    enabled: true
+    labels:
+      tier: backend
+      region: us-east
+      shard: 2
+  - name: svc_0227
+    port: 8227
+    enabled: true
+    labels:
+      tier: worker
+      region: us-east
+      shard: 3
+  - name: svc_0228
+    port: 8228
+    enabled: false
+    labels:
+      tier: frontend
+      region: eu-west
+      shard: 4
+  - name: svc_0229
+    port: 8229
+    enabled: true
+    labels:
+      tier: backend
+      region: eu-west
+      shard: 5
+  - name: svc_0230
+    port: 8230
+    enabled: true
+    labels:
+      tier: worker
+      region: eu-west
+      shard: 6
+  - name: svc_0231
+    port: 8231
+    enabled: false
+    labels:
+      tier: frontend
+      region: ap-south
+      shard: 7
+  - name: svc_0232
+    port: 8232
+    enabled: true
+    labels:
+      tier: backend
+      region: ap-south
+      shard: 8
+  - name: svc_0233
+    port: 8233
+    enabled: true
+    labels:
+      tier: worker
+      region: ap-south
+      shard: 9
+  - name: svc_0234
+    port: 8234
+    enabled: false
+    labels:
+      tier: frontend
+      region: us-east
+      shard: 10
+  - name: svc_0235
+    port: 8235
+    enabled: true
+    labels:
+      tier: backend
+      region: us-east
+      shard: 11
+  - name: svc_0236
+    port: 8236
+    enabled: true
+    labels:
+      tier: worker
+      region: us-east
+      shard: 12
+  - name: svc_0237
+    port: 8237
+    enabled: false
+    labels:
+      tier: frontend
+      region: eu-west
+      shard: 13
+  - name: svc_0238
+    port: 8238
+    enabled: true
+    labels:
+      tier: backend
+      region: eu-west
+      shard: 14
+  - name: svc_0239
+    port: 8239
+    enabled: true
+    labels:
+      tier: worker
+      region: eu-west
+      shard: 15
+  - name: svc_0240
+    port: 8240
+    enabled: false
+    labels:
+      tier: frontend
+      region: ap-south
+      shard: 0
+  - name: svc_0241
+    port: 8241
+    enabled: true
+    labels:
+      tier: backend
+      region: ap-south
+      shard: 1
+  - name: svc_0242
+    port: 8242
+    enabled: true
+    labels:
+      tier: worker
+      region: ap-south
+      shard: 2
+  - name: svc_0243
+    port: 8243
+    enabled: false
+    labels:
+      tier: frontend
+      region: us-east
+      shard: 3
+  - name: svc_0244
+    port: 8244
+    enabled: true
+    labels:
+      tier: backend
+      region: us-east
+      shard: 4
+  - name: svc_0245
+    port: 8245
+    enabled: true
+    labels:
+      tier: worker
+      region: us-east
+      shard: 5
+  - name: svc_0246
+    port: 8246
+    enabled: false
+    labels:
+      tier: frontend
+      region: eu-west
+      shard: 6
+  - name: svc_0247
+    port: 8247
+    enabled: true
+    labels:
+      tier: backend
+      region: eu-west
+      shard: 7
+  - name: svc_0248
+    port: 8248
+    enabled: true
+    labels:
+      tier: worker
+      region: eu-west
+      shard: 8
+  - name: svc_0249
+    port: 8249
+    enabled: false
+    labels:
+      tier: frontend
+      region: ap-south
+      shard: 9
+  - name: svc_0250
+    port: 8250
+    enabled: true
+    labels:
+      tier: backend
+      region: ap-south
+      shard: 10
+  - name: svc_0251
+    port: 8251
+    enabled: true
+    labels:
+      tier: worker
+      region: ap-south
+      shard: 11
+  - name: svc_0252
+    port: 8252
+    enabled: false
+    labels:
+      tier: frontend
+      region: us-east
+      shard: 12
+  - name: svc_0253
+    port: 8253
+    enabled: true
+    labels:
+      tier: backend
+      region: us-east
+      shard: 13
+  - name: svc_0254
+    port: 8254
+    enabled: true
+    labels:
+      tier: worker
+      region: us-east
+      shard: 14
+  - name: svc_0255
+    port: 8255
+    enabled: false
+    labels:
+      tier: frontend
+      region: eu-west
+      shard: 15
+  - name: svc_0256
+    port: 8256
+    enabled: true
+    labels:
+      tier: backend
+      region: eu-west
+      shard: 0
+  - name: svc_0257
+    port: 8257
+    enabled: true
+    labels:
+      tier: worker
+      region: eu-west
+      shard: 1
+  - name: svc_0258
+    port: 8258
+    enabled: false
+    labels:
+      tier: frontend
+      region: ap-south
+      shard: 2
+  - name: svc_0259
+    port: 8259
+    enabled: true
+    labels:
+      tier: backend
+      region: ap-south
+      shard: 3
+  - name: svc_0260
+    port: 8260
+    enabled: true
+    labels:
+      tier: worker
+      region: ap-south
+      shard: 4
+  - name: svc_0261
+    port: 8261
+    enabled: false
+    labels:
+      tier: frontend
+      region: us-east
+      shard: 5
+  - name: svc_0262
+    port: 8262
+    enabled: true
+    labels:
+      tier: backend
+      region: us-east
+      shard: 6
+  - name: svc_0263
+    port: 8263
+    enabled: true
+    labels:
+      tier: worker
+      region: us-east
+      shard: 7
+  - name: svc_0264
+    port: 8264
+    enabled: false
+    labels:
+      tier: frontend
+      region: eu-west
+      shard: 8
+  - name: svc_0265
+    port: 8265
+    enabled: true
+    labels:
+      tier: backend
+      region: eu-west
+      shard: 9
+  - name: svc_0266
+    port: 8266
+    enabled: true
+    labels:
+      tier: worker
+      region: eu-west
+      shard: 10
+  - name: svc_0267
+    port: 8267
+    enabled: false
+    labels:
+      tier: frontend
+      region: ap-south
+      shard: 11
+  - name: svc_0268
+    port: 8268
+    enabled: true
+    labels:
+      tier: backend
+      region: ap-south
+      shard: 12
+  - name: svc_0269
+    port: 8269
+    enabled: true
+    labels:
+      tier: worker
+      region: ap-south
+      shard: 13
+  - name: svc_0270
+    port: 8270
+    enabled: false
+    labels:
+      tier: frontend
+      region: us-east
+      shard: 14
+  - name: svc_0271
+    port: 8271
+    enabled: true
+    labels:
+      tier: backend
+      region: us-east
+      shard: 15
+  - name: svc_0272
+    port: 8272
+    enabled: true
+    labels:
+      tier: worker
+      region: us-east
+      shard: 0
+  - name: svc_0273
+    port: 8273
+    enabled: false
+    labels:
+      tier: frontend
+      region: eu-west
+      shard: 1
+  - name: svc_0274
+    port: 8274
+    enabled: true
+    labels:
+      tier: backend
+      region: eu-west
+      shard: 2
+  - name: svc_0275
+    port: 8275
+    enabled: true
+    labels:
+      tier: worker
+      region: eu-west
+      shard: 3
+  - name: svc_0276
+    port: 8276
+    enabled: false
+    labels:
+      tier: frontend
+      region: ap-south
+      shard: 4
+  - name: svc_0277
+    port: 8277
+    enabled: true
+    labels:
+      tier: backend
+      region: ap-south
+      shard: 5
+  - name: svc_0278
+    port: 8278
+    enabled: true
+    labels:
+      tier: worker
+      region: ap-south
+      shard: 6
+  - name: svc_0279
+    port: 8279
+    enabled: false
+    labels:
+      tier: frontend
+      region: us-east
+      shard: 7
+  - name: svc_0280
+    port: 8280
+    enabled: true
+    labels:
+      tier: backend
+      region: us-east
+      shard: 8
+  - name: svc_0281
+    port: 8281
+    enabled: true
+    labels:
+      tier: worker
+      region: us-east
+      shard: 9
+  - name: svc_0282
+    port: 8282
+    enabled: false
+    labels:
+      tier: frontend
+      region: eu-west
+      shard: 10
+  - name: svc_0283
+    port: 8283
+    enabled: true
+    labels:
+      tier: backend
+      region: eu-west
+      shard: 11
+  - name: svc_0284
+    port: 8284
+    enabled: true
+    labels:
+      tier: worker
+      region: eu-west
+      shard: 12
+  - name: svc_0285
+    port: 8285
+    enabled: false
+    labels:
+      tier: frontend
+      region: ap-south
+      shard: 13
+  - name: svc_0286
+    port: 8286
+    enabled: true
+    labels:
+      tier: backend
+      region: ap-south
+      shard: 14
+  - name: svc_0287
+    port: 8287
+    enabled: true
+    labels:
+      tier: worker
+      region: ap-south
+      shard: 15
+  - name: svc_0288
+    port: 8288
+    enabled: false
+    labels:
+      tier: frontend
+      region: us-east
+      shard: 0
+  - name: svc_0289
+    port: 8289
+    enabled: true
+    labels:
+      tier: backend
+      region: us-east
+      shard: 1
+  - name: svc_0290
+    port: 8290
+    enabled: true
+    labels:
+      tier: worker
+      region: us-east
+      shard: 2
+  - name: svc_0291
+    port: 8291
+    enabled: false
+    labels:
+      tier: frontend
+      region: eu-west
+      shard: 3
+  - name: svc_0292
+    port: 8292
+    enabled: true
+    labels:
+      tier: backend
+      region: eu-west
+      shard: 4
+  - name: svc_0293
+    port: 8293
+    enabled: true
+    labels:
+      tier: worker
+      region: eu-west
+      shard: 5
+  - name: svc_0294
+    port: 8294
+    enabled: false
+    labels:
+      tier: frontend
+      region: ap-south
+      shard: 6
+  - name: svc_0295
+    port: 8295
+    enabled: true
+    labels:
+      tier: backend
+      region: ap-south
+      shard: 7
+  - name: svc_0296
+    port: 8296
+    enabled: true
+    labels:
+      tier: worker
+      region: ap-south
+      shard: 8
+  - name: svc_0297
+    port: 8297
+    enabled: false
+    labels:
+      tier: frontend
+      region: us-east
+      shard: 9
+  - name: svc_0298
+    port: 8298
+    enabled: true
+    labels:
+      tier: backend
+      region: us-east
+      shard: 10
+  - name: svc_0299
+    port: 8299
+    enabled: true
+    labels:
+      tier: worker
+      region: us-east
+      shard: 11
+  - name: svc_0300
+    port: 8300
+    enabled: false
+    labels:
+      tier: frontend
+      region: eu-west
+      shard: 12
+  - name: svc_0301
+    port: 8301
+    enabled: true
+    labels:
+      tier: backend
+      region: eu-west
+      shard: 13
+  - name: svc_0302
+    port: 8302
+    enabled: true
+    labels:
+      tier: worker
+      region: eu-west
+      shard: 14
+  - name: svc_0303
+    port: 8303
+    enabled: false
+    labels:
+      tier: frontend
+      region: ap-south
+      shard: 15
+  - name: svc_0304
+    port: 8304
+    enabled: true
+    labels:
+      tier: backend
+      region: ap-south
+      shard: 0
+  - name: svc_0305
+    port: 8305
+    enabled: true
+    labels:
+      tier: worker
+      region: ap-south
+      shard: 1
+  - name: svc_0306
+    port: 8306
+    enabled: false
+    labels:
+      tier: frontend
+      region: us-east
+      shard: 2
+  - name: svc_0307
+    port: 8307
+    enabled: true
+    labels:
+      tier: backend
+      region: us-east
+      shard: 3
+  - name: svc_0308
+    port: 8308
+    enabled: true
+    labels:
+      tier: worker
+      region: us-east
+      shard: 4
+  - name: svc_0309
+    port: 8309
+    enabled: false
+    labels:
+      tier: frontend
+      region: eu-west
+      shard: 5
+  - name: svc_0310
+    port: 8310
+    enabled: true
+    labels:
+      tier: backend
+      region: eu-west
+      shard: 6
+  - name: svc_0311
+    port: 8311
+    enabled: true
+    labels:
+      tier: worker
+      region: eu-west
+      shard: 7
+  - name: svc_0312
+    port: 8312
+    enabled: false
+    labels:
+      tier: frontend
+      region: ap-south
+      shard: 8
+  - name: svc_0313
+    port: 8313
+    enabled: true
+    labels:
+      tier: backend
+      region: ap-south
+      shard: 9
+  - name: svc_0314
+    port: 8314
+    enabled: true
+    labels:
+      tier: worker
+      region: ap-south
+      shard: 10
+  - name: svc_0315
+    port: 8315
+    enabled: false
+    labels:
+      tier: frontend
+      region: us-east
+      shard: 11
+  - name: svc_0316
+    port: 8316
+    enabled: true
+    labels:
+      tier: backend
+      region: us-east
+      shard: 12
+  - name: svc_0317
+    port: 8317
+    enabled: true
+    labels:
+      tier: worker
+      region: us-east
+      shard: 13
+  - name: svc_0318
+    port: 8318
+    enabled: false
+    labels:
+      tier: frontend
+      region: eu-west
+      shard: 14
+  - name: svc_0319
+    port: 8319
+    enabled: true
+    labels:
+      tier: backend
+      region: eu-west
+      shard: 15
+  - name: svc_0320
+    port: 8320
+    enabled: true
+    labels:
+      tier: worker
+      region: eu-west
+      shard: 0
+  - name: svc_0321
+    port: 8321
+    enabled: false
+    labels:
+      tier: frontend
+      region: ap-south
+      shard: 1
+  - name: svc_0322
+    port: 8322
+    enabled: true
+    labels:
+      tier: backend
+      region: ap-south
+      shard: 2
+  - name: svc_0323
+    port: 8323
+    enabled: true
+    labels:
+      tier: worker
+      region: ap-south
+      shard: 3
+  - name: svc_0324
+    port: 8324
+    enabled: false
+    labels:
+      tier: frontend
+      region: us-east
+      shard: 4
+  - name: svc_0325
+    port: 8325
+    enabled: true
+    labels:
+      tier: backend
+      region: us-east
+      shard: 5
+  - name: svc_0326
+    port: 8326
+    enabled: true
+    labels:
+      tier: worker
+      region: us-east
+      shard: 6
+  - name: svc_0327
+    port: 8327
+    enabled: false
+    labels:
+      tier: frontend
+      region: eu-west
+      shard: 7
+  - name: svc_0328
+    port: 8328
+    enabled: true
+    labels:
+      tier: backend
+      region: eu-west
+      shard: 8
+  - name: svc_0329
+    port: 8329
+    enabled: true
+    labels:
+      tier: worker
+      region: eu-west
+      shard: 9
+  - name: svc_0330
+    port: 8330
+    enabled: false
+    labels:
+      tier: frontend
+      region: ap-south
+      shard: 10
+  - name: svc_0331
+    port: 8331
+    enabled: true
+    labels:
+      tier: backend
+      region: ap-south
+      shard: 11
+  - name: svc_0332
+    port: 8332
+    enabled: true
+    labels:
+      tier: worker
+      region: ap-south
+      shard: 12
+  - name: svc_0333
+    port: 8333
+    enabled: false
+    labels:
+      tier: frontend
+      region: us-east
+      shard: 13
+  - name: svc_0334
+    port: 8334
+    enabled: true
+    labels:
+      tier: backend
+      region: us-east
+      shard: 14
+  - name: svc_0335
+    port: 8335
+    enabled: true
+    labels:
+      tier: worker
+      region: us-east
+      shard: 15
+  - name: svc_0336
+    port: 8336
+    enabled: false
+    labels:
+      tier: frontend
+      region: eu-west
+      shard: 0
+  - name: svc_0337
+    port: 8337
+    enabled: true
+    labels:
+      tier: backend
+      region: eu-west
+      shard: 1
+  - name: svc_0338
+    port: 8338
+    enabled: true
+    labels:
+      tier: worker
+      region: eu-west
+      shard: 2
+  - name: svc_0339
+    port: 8339
+    enabled: false
+    labels:
+      tier: frontend
+      region: ap-south
+      shard: 3
+  - name: svc_0340
+    port: 8340
+    enabled: true
+    labels:
+      tier: backend
+      region: ap-south
+      shard: 4
+  - name: svc_0341
+    port: 8341
+    enabled: true
+    labels:
+      tier: worker
+      region: ap-south
+      shard: 5
+  - name: svc_0342
+    port: 8342
+    enabled: false
+    labels:
+      tier: frontend
+      region: us-east
+      shard: 6
+  - name: svc_0343
+    port: 8343
+    enabled: true
+    labels:
+      tier: backend
+      region: us-east
+      shard: 7
+  - name: svc_0344
+    port: 8344
+    enabled: true
+    labels:
+      tier: worker
+      region: us-east
+      shard: 8
+  - name: svc_0345
+    port: 8345
+    enabled: false
+    labels:
+      tier: frontend
+      region: eu-west
+      shard: 9
+  - name: svc_0346
+    port: 8346
+    enabled: true
+    labels:
+      tier: backend
+      region: eu-west
+      shard: 10
+  - name: svc_0347
+    port: 8347
+    enabled: true
+    labels:
+      tier: worker
+      region: eu-west
+      shard: 11
+  - name: svc_0348
+    port: 8348
+    enabled: false
+    labels:
+      tier: frontend
+      region: ap-south
+      shard: 12
+  - name: svc_0349
+    port: 8349
+    enabled: true
+    labels:
+      tier: backend
+      region: ap-south
+      shard: 13
+  - name: svc_0350
+    port: 8350
+    enabled: true
+    labels:
+      tier: worker
+      region: ap-south
+      shard: 14
+  - name: svc_0351
+    port: 8351
+    enabled: false
+    labels:
+      tier: frontend
+      region: us-east
+      shard: 15
+  - name: svc_0352
+    port: 8352
+    enabled: true
+    labels:
+      tier: backend
+      region: us-east
+      shard: 0
+  - name: svc_0353
+    port: 8353
+    enabled: true
+    labels:
+      tier: worker
+      region: us-east
+      shard: 1
+  - name: svc_0354
+    port: 8354
+    enabled: false
+    labels:
+      tier: frontend
+      region: eu-west
+      shard: 2
+  - name: svc_0355
+    port: 8355
+    enabled: true
+    labels:
+      tier: backend
+      region: eu-west
+      shard: 3
+  - name: svc_0356
+    port: 8356
+    enabled: true
+    labels:
+      tier: worker
+      region: eu-west
+      shard: 4
+  - name: svc_0357
+    port: 8357
+    enabled: false
+    labels:
+      tier: frontend
+      region: ap-south
+      shard: 5
+  - name: svc_0358
+    port: 8358
+    enabled: true
+    labels:
+      tier: backend
+      region: ap-south
+      shard: 6
+  - name: svc_0359
+    port: 8359
+    enabled: true
+    labels:
+      tier: worker
+      region: ap-south
+      shard: 7
+  - name: svc_0360
+    port: 8360
+    enabled: false
+    labels:
+      tier: frontend
+      region: us-east
+      shard: 8
+  - name: svc_0361
+    port: 8361
+    enabled: true
+    labels:
+      tier: backend
+      region: us-east
+      shard: 9
+  - name: svc_0362
+    port: 8362
+    enabled: true
+    labels:
+      tier: worker
+      region: us-east
+      shard: 10
+  - name: svc_0363
+    port: 8363
+    enabled: false
+    labels:
+      tier: frontend
+      region: eu-west
+      shard: 11
+  - name: svc_0364
+    port: 8364
+    enabled: true
+    labels:
+      tier: backend
+      region: eu-west
+      shard: 12
+  - name: svc_0365
+    port: 8365
+    enabled: true
+    labels:
+      tier: worker
+      region: eu-west
+      shard: 13
+  - name: svc_0366
+    port: 8366
+    enabled: false
+    labels:
+      tier: frontend
+      region: ap-south
+      shard: 14
+  - name: svc_0367
+    port: 8367
+    enabled: true
+    labels:
+      tier: backend
+      region: ap-south
+      shard: 15
+  - name: svc_0368
+    port: 8368
+    enabled: true
+    labels:
+      tier: worker
+      region: ap-south
+      shard: 0
+  - name: svc_0369
+    port: 8369
+    enabled: false
+    labels:
+      tier: frontend
+      region: us-east
+      shard: 1
+  - name: svc_0370
+    port: 8370
+    enabled: true
+    labels:
+      tier: backend
+      region: us-east
+      shard: 2
+  - name: svc_0371
+    port: 8371
+    enabled: true
+    labels:
+      tier: worker
+      region: us-east
+      shard: 3
+  - name: svc_0372
+    port: 8372
+    enabled: false
+    labels:
+      tier: frontend
+      region: eu-west
+      shard: 4
+  - name: svc_0373
+    port: 8373
+    enabled: true
+    labels:
+      tier: backend
+      region: eu-west
+      shard: 5
+  - name: svc_0374
+    port: 8374
+    enabled: true
+    labels:
+      tier: worker
+      region: eu-west
+      shard: 6
+  - name: svc_0375
+    port: 8375
+    enabled: false
+    labels:
+      tier: frontend
+      region: ap-south
+      shard: 7
+  - name: svc_0376
+    port: 8376
+    enabled: true
+    labels:
+      tier: backend
+      region: ap-south
+      shard: 8
+  - name: svc_0377
+    port: 8377
+    enabled: true
+    labels:
+      tier: worker
+      region: ap-south
+      shard: 9
+  - name: svc_0378
+    port: 8378
+    enabled: false
+    labels:
+      tier: frontend
+      region: us-east
+      shard: 10
+  - name: svc_0379
+    port: 8379
+    enabled: true
+    labels:
+      tier: backend
+      region: us-east
+      shard: 11
+  - name: svc_0380
+    port: 8380
+    enabled: true
+    labels:
+      tier: worker
+      region: us-east
+      shard: 12
+  - name: svc_0381
+    port: 8381
+    enabled: false
+    labels:
+      tier: frontend
+      region: eu-west
+      shard: 13
+  - name: svc_0382
+    port: 8382
+    enabled: true
+    labels:
+      tier: backend
+      region: eu-west
+      shard: 14
+  - name: svc_0383
+    port: 8383
+    enabled: true
+    labels:
+      tier: worker
+      region: eu-west
+      shard: 15
+  - name: svc_0384
+    port: 8384
+    enabled: false
+    labels:
+      tier: frontend
+      region: ap-south
+      shard: 0
+  - name: svc_0385
+    port: 8385
+    enabled: true
+    labels:
+      tier: backend
+      region: ap-south
+      shard: 1
+  - name: svc_0386
+    port: 8386
+    enabled: true
+    labels:
+      tier: worker
+      region: ap-south
+      shard: 2
+  - name: svc_0387
+    port: 8387
+    enabled: false
+    labels:
+      tier: frontend
+      region: us-east
+      shard: 3
+  - name: svc_0388
+    port: 8388
+    enabled: true
+    labels:
+      tier: backend
+      region: us-east
+      shard: 4
+  - name: svc_0389
+    port: 8389
+    enabled: true
+    labels:
+      tier: worker
+      region: us-east
+      shard: 5
+  - name: svc_0390
+    port: 8390
+    enabled: false
+    labels:
+      tier: frontend
+      region: eu-west
+      shard: 6
+  - name: svc_0391
+    port: 8391
+    enabled: true
+    labels:
+      tier: backend
+      region: eu-west
+      shard: 7
+  - name: svc_0392
+    port: 8392
+    enabled: true
+    labels:
+      tier: worker
+      region: eu-west
+      shard: 8
+  - name: svc_0393
+    port: 8393
+    enabled: false
+    labels:
+      tier: frontend
+      region: ap-south
+      shard: 9
+  - name: svc_0394
+    port: 8394
+    enabled: true
+    labels:
+      tier: backend
+      region: ap-south
+      shard: 10
+  - name: svc_0395
+    port: 8395
+    enabled: true
+    labels:
+      tier: worker
+      region: ap-south
+      shard: 11
+  - name: svc_0396
+    port: 8396
+    enabled: false
+    labels:
+      tier: frontend
+      region: us-east
+      shard: 12
+  - name: svc_0397
+    port: 8397
+    enabled: true
+    labels:
+      tier: backend
+      region: us-east
+      shard: 13
+  - name: svc_0398
+    port: 8398
+    enabled: true
+    labels:
+      tier: worker
+      region: us-east
+      shard: 14
+  - name: svc_0399
+    port: 8399
+    enabled: false
+    labels:
+      tier: frontend
+      region: eu-west
+      shard: 15
+  - name: svc_0400
+    port: 8400
+    enabled: true
+    labels:
+      tier: backend
+      region: eu-west
+      shard: 0
+  - name: svc_0401
+    port: 8401
+    enabled: true
+    labels:
+      tier: worker
+      region: eu-west
+      shard: 1
+  - name: svc_0402
+    port: 8402
+    enabled: false
+    labels:
+      tier: frontend
+      region: ap-south
+      shard: 2
+  - name: svc_0403
+    port: 8403
+    enabled: true
+    labels:
+      tier: backend
+      region: ap-south
+      shard: 3
+  - name: svc_0404
+    port: 8404
+    enabled: true
+    labels:
+      tier: worker
+      region: ap-south
+      shard: 4
+  - name: svc_0405
+    port: 8405
+    enabled: false
+    labels:
+      tier: frontend
+      region: us-east
+      shard: 5
+  - name: svc_0406
+    port: 8406
+    enabled: true
+    labels:
+      tier: backend
+      region: us-east
+      shard: 6
+  - name: svc_0407
+    port: 8407
+    enabled: true
+    labels:
+      tier: worker
+      region: us-east
+      shard: 7
+  - name: svc_0408
+    port: 8408
+    enabled: false
+    labels:
+      tier: frontend
+      region: eu-west
+      shard: 8
+  - name: svc_0409
+    port: 8409
+    enabled: true
+    labels:
+      tier: backend
+      region: eu-west
+      shard: 9
+  - name: svc_0410
+    port: 8410
+    enabled: true
+    labels:
+      tier: worker
+      region: eu-west
+      shard: 10
+  - name: svc_0411
+    port: 8411
+    enabled: false
+    labels:
+      tier: frontend
+      region: ap-south
+      shard: 11
+  - name: svc_0412
+    port: 8412
+    enabled: true
+    labels:
+      tier: backend
+      region: ap-south
+      shard: 12
+  - name: svc_0413
+    port: 8413
+    enabled: true
+    labels:
+      tier: worker
+      region: ap-south
+      shard: 13
+  - name: svc_0414
+    port: 8414
+    enabled: false
+    labels:
+      tier: frontend
+      region: us-east
+      shard: 14
+  - name: svc_0415
+    port: 8415
+    enabled: true
+    labels:
+      tier: backend
+      region: us-east
+      shard: 15
+  - name: svc_0416
+    port: 8416
+    enabled: true
+    labels:
+      tier: worker
+      region: us-east
+      shard: 0
+  - name: svc_0417
+    port: 8417
+    enabled: false
+    labels:
+      tier: frontend
+      region: eu-west
+      shard: 1
+  - name: svc_0418
+    port: 8418
+    enabled: true
+    labels:
+      tier: backend
+      region: eu-west
+      shard: 2
+  - name: svc_0419
+    port: 8419
+    enabled: true
+    labels:
+      tier: worker
+      region: eu-west
+      shard: 3
+  - name: svc_0420
+    port: 8420
+    enabled: false
+    labels:
+      tier: frontend
+      region: ap-south
+      shard: 4
+  - name: svc_0421
+    port: 8421
+    enabled: true
+    labels:
+      tier: backend
+      region: ap-south
+      shard: 5
+  - name: svc_0422
+    port: 8422
+    enabled: true
+    labels:
+      tier: worker
+      region: ap-south
+      shard: 6
+  - name: svc_0423
+    port: 8423
+    enabled: false
+    labels:
+      tier: frontend
+      region: us-east
+      shard: 7
+  - name: svc_0424
+    port: 8424
+    enabled: true
+    labels:
+      tier: backend
+      region: us-east
+      shard: 8
+  - name: svc_0425
+    port: 8425
+    enabled: true
+    labels:
+      tier: worker
+      region: us-east
+      shard: 9
+  - name: svc_0426
+    port: 8426
+    enabled: false
+    labels:
+      tier: frontend
+      region: eu-west
+      shard: 10
+  - name: svc_0427
+    port: 8427
+    enabled: true
+    labels:
+      tier: backend
+      region: eu-west
+      shard: 11
+  - name: svc_0428
+    port: 8428
+    enabled: true
+    labels:
+      tier: worker
+      region: eu-west
+      shard: 12
+  - name: svc_0429
+    port: 8429
+    enabled: false
+    labels:
+      tier: frontend
+      region: ap-south
+      shard: 13
+  - name: svc_0430
+    port: 8430
+    enabled: true
+    labels:
+      tier: backend
+      region: ap-south
+      shard: 14
+  - name: svc_0431
+    port: 8431
+    enabled: true
+    labels:
+      tier: worker
+      region: ap-south
+      shard: 15
+  - name: svc_0432
+    port: 8432
+    enabled: false
+    labels:
+      tier: frontend
+      region: us-east
+      shard: 0
+  - name: svc_0433
+    port: 8433
+    enabled: true
+    labels:
+      tier: backend
+      region: us-east
+      shard: 1
+  - name: svc_0434
+    port: 8434
+    enabled: true
+    labels:
+      tier: worker
+      region: us-east
+      shard: 2
+  - name: svc_0435
+    port: 8435
+    enabled: false
+    labels:
+      tier: frontend
+      region: eu-west
+      shard: 3
+  - name: svc_0436
+    port: 8436
+    enabled: true
+    labels:
+      tier: backend
+      region: eu-west
+      shard: 4
+  - name: svc_0437
+    port: 8437
+    enabled: true
+    labels:
+      tier: worker
+      region: eu-west
+      shard: 5
+  - name: svc_0438
+    port: 8438
+    enabled: false
+    labels:
+      tier: frontend
+      region: ap-south
+      shard: 6
+  - name: svc_0439
+    port: 8439
+    enabled: true
+    labels:
+      tier: backend
+      region: ap-south
+      shard: 7
+  - name: svc_0440
+    port: 8440
+    enabled: true
+    labels:
+      tier: worker
+      region: ap-south
+      shard: 8
+  - name: svc_0441
+    port: 8441
+    enabled: false
+    labels:
+      tier: frontend
+      region: us-east
+      shard: 9
+  - name: svc_0442
+    port: 8442
+    enabled: true
+    labels:
+      tier: backend
+      region: us-east
+      shard: 10
+  - name: svc_0443
+    port: 8443
+    enabled: true
+    labels:
+      tier: worker
+      region: us-east
+      shard: 11
+  - name: svc_0444
+    port: 8444
+    enabled: false
+    labels:
+      tier: frontend
+      region: eu-west
+      shard: 12
+  - name: svc_0445
+    port: 8445
+    enabled: true
+    labels:
+      tier: backend
+      region: eu-west
+      shard: 13
+  - name: svc_0446
+    port: 8446
+    enabled: true
+    labels:
+      tier: worker
+      region: eu-west
+      shard: 14
+  - name: svc_0447
+    port: 8447
+    enabled: false
+    labels:
+      tier: frontend
+      region: ap-south
+      shard: 15
+  - name: svc_0448
+    port: 8448
+    enabled: true
+    labels:
+      tier: backend
+      region: ap-south
+      shard: 0
+  - name: svc_0449
+    port: 8449
+    enabled: true
+    labels:
+      tier: worker
+      region: ap-south
+      shard: 1
+  - name: svc_0450
+    port: 8450
+    enabled: false
+    labels:
+      tier: frontend
+      region: us-east
+      shard: 2
+  - name: svc_0451
+    port: 8451
+    enabled: true
+    labels:
+      tier: backend
+      region: us-east
+      shard: 3
+  - name: svc_0452
+    port: 8452
+    enabled: true
+    labels:
+      tier: worker
+      region: us-east
+      shard: 4
+  - name: svc_0453
+    port: 8453
+    enabled: false
+    labels:
+      tier: frontend
+      region: eu-west
+      shard: 5
+  - name: svc_0454
+    port: 8454
+    enabled: true
+    labels:
+      tier: backend
+      region: eu-west
+      shard: 6
+  - name: svc_0455
+    port: 8455
+    enabled: true
+    labels:
+      tier: worker
+      region: eu-west
+      shard: 7
+  - name: svc_0456
+    port: 8456
+    enabled: false
+    labels:
+      tier: frontend
+      region: ap-south
+      shard: 8
+  - name: svc_0457
+    port: 8457
+    enabled: true
+    labels:
+      tier: backend
+      region: ap-south
+      shard: 9
+  - name: svc_0458
+    port: 8458
+    enabled: true
+    labels:
+      tier: worker
+      region: ap-south
+      shard: 10
+  - name: svc_0459
+    port: 8459
+    enabled: false
+    labels:
+      tier: frontend
+      region: us-east
+      shard: 11
+  - name: svc_0460
+    port: 8460
+    enabled: true
+    labels:
+      tier: backend
+      region: us-east
+      shard: 12
+  - name: svc_0461
+    port: 8461
+    enabled: true
+    labels:
+      tier: worker
+      region: us-east
+      shard: 13
+  - name: svc_0462
+    port: 8462
+    enabled: false
+    labels:
+      tier: frontend
+      region: eu-west
+      shard: 14
+  - name: svc_0463
+    port: 8463
+    enabled: true
+    labels:
+      tier: backend
+      region: eu-west
+      shard: 15
+  - name: svc_0464
+    port: 8464
+    enabled: true
+    labels:
+      tier: worker
+      region: eu-west
+      shard: 0
+  - name: svc_0465
+    port: 8465
+    enabled: false
+    labels:
+      tier: frontend
+      region: ap-south
+      shard: 1
+  - name: svc_0466
+    port: 8466
+    enabled: true
+    labels:
+      tier: backend
+      region: ap-south
+      shard: 2
+  - name: svc_0467
+    port: 8467
+    enabled: true
+    labels:
+      tier: worker
+      region: ap-south
+      shard: 3
+  - name: svc_0468
+    port: 8468
+    enabled: false
+    labels:
+      tier: frontend
+      region: us-east
+      shard: 4
+  - name: svc_0469
+    port: 8469
+    enabled: true
+    labels:
+      tier: backend
+      region: us-east
+      shard: 5
+  - name: svc_0470
+    port: 8470
+    enabled: true
+    labels:
+      tier: worker
+      region: us-east
+      shard: 6
+  - name: svc_0471
+    port: 8471
+    enabled: false
+    labels:
+      tier: frontend
+      region: eu-west
+      shard: 7
+  - name: svc_0472
+    port: 8472
+    enabled: true
+    labels:
+      tier: backend
+      region: eu-west
+      shard: 8
+  - name: svc_0473
+    port: 8473
+    enabled: true
+    labels:
+      tier: worker
+      region: eu-west
+      shard: 9
+  - name: svc_0474
+    port: 8474
+    enabled: false
+    labels:
+      tier: frontend
+      region: ap-south
+      shard: 10
+  - name: svc_0475
+    port: 8475
+    enabled: true
+    labels:
+      tier: backend
+      region: ap-south
+      shard: 11
+  - name: svc_0476
+    port: 8476
+    enabled: true
+    labels:
+      tier: worker
+      region: ap-south
+      shard: 12
+  - name: svc_0477
+    port: 8477
+    enabled: false
+    labels:
+      tier: frontend
+      region: us-east
+      shard: 13
+  - name: svc_0478
+    port: 8478
+    enabled: true
+    labels:
+      tier: backend
+      region: us-east
+      shard: 14
+  - name: svc_0479
+    port: 8479
+    enabled: true
+    labels:
+      tier: worker
+      region: us-east
+      shard: 15
+  - name: svc_0480
+    port: 8480
+    enabled: false
+    labels:
+      tier: frontend
+      region: eu-west
+      shard: 0
+  - name: svc_0481
+    port: 8481
+    enabled: true
+    labels:
+      tier: backend
+      region: eu-west
+      shard: 1
+  - name: svc_0482
+    port: 8482
+    enabled: true
+    labels:
+      tier: worker
+      region: eu-west
+      shard: 2
+  - name: svc_0483
+    port: 8483
+    enabled: false
+    labels:
+      tier: frontend
+      region: ap-south
+      shard: 3
+  - name: svc_0484
+    port: 8484
+    enabled: true
+    labels:
+      tier: backend
+      region: ap-south
+      shard: 4
+  - name: svc_0485
+    port: 8485
+    enabled: true
+    labels:
+      tier: worker
+      region: ap-south
+      shard: 5
+  - name: svc_0486
+    port: 8486
+    enabled: false
+    labels:
+      tier: frontend
+      region: us-east
+      shard: 6
+  - name: svc_0487
+    port: 8487
+    enabled: true
+    labels:
+      tier: backend
+      region: us-east
+      shard: 7
+  - name: svc_0488
+    port: 8488
+    enabled: true
+    labels:
+      tier: worker
+      region: us-east
+      shard: 8
+  - name: svc_0489
+    port: 8489
+    enabled: false
+    labels:
+      tier: frontend
+      region: eu-west
+      shard: 9
+  - name: svc_0490
+    port: 8490
+    enabled: true
+    labels:
+      tier: backend
+      region: eu-west
+      shard: 10
+  - name: svc_0491
+    port: 8491
+    enabled: true
+    labels:
+      tier: worker
+      region: eu-west
+      shard: 11
+  - name: svc_0492
+    port: 8492
+    enabled: false
+    labels:
+      tier: frontend
+      region: ap-south
+      shard: 12
+  - name: svc_0493
+    port: 8493
+    enabled: true
+    labels:
+      tier: backend
+      region: ap-south
+      shard: 13
+  - name: svc_0494
+    port: 8494
+    enabled: true
+    labels:
+      tier: worker
+      region: ap-south
+      shard: 14
+  - name: svc_0495
+    port: 8495
+    enabled: false
+    labels:
+      tier: frontend
+      region: us-east
+      shard: 15
+  - name: svc_0496
+    port: 8496
+    enabled: true
+    labels:
+      tier: backend
+      region: us-east
+      shard: 0
+  - name: svc_0497
+    port: 8497
+    enabled: true
+    labels:
+      tier: worker
+      region: us-east
+      shard: 1
+  - name: svc_0498
+    port: 8498
+    enabled: false
+    labels:
+      tier: frontend
+      region: eu-west
+      shard: 2
+  - name: svc_0499
+    port: 8499
+    enabled: true
+    labels:
+      tier: backend
+      region: eu-west
+      shard: 3
+limits:
+  retries: 3
+  timeout: 30
+  workers: 8

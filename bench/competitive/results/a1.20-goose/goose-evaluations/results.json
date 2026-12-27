@@ -1,0 +1,1379 @@
+{
+  "artifacts": {
+    "raw_runs_json": "/home/wakaztahir/work/Chemical/chemical/bench/competitive/results/a1.20-goose/goose-evaluations/raw_runs.json",
+    "results_json": "/home/wakaztahir/work/Chemical/chemical/bench/competitive/results/a1.20-goose/goose-evaluations/results.json",
+    "rival_probes_json": "/home/wakaztahir/work/Chemical/chemical/bench/competitive/results/a1.20-goose/goose-evaluations/rival_probes.json",
+    "summary_md": "/home/wakaztahir/work/Chemical/chemical/bench/competitive/results/a1.20-goose/goose-evaluations/summary.md"
+  },
+  "claim": false,
+  "commit": {
+    "head": "e337c21f8c699885b6d985a717931b78cc951e08",
+    "head_dirty": true
+  },
+  "compiler": {
+    "flags": [
+      "--mode",
+      "release_fast",
+      "--no-cache"
+    ],
+    "kind": "tcc",
+    "note": "A single copied TCCCompiler (+ required libtcc.so beside it) was used for all runs; worktree was not rebuilt.",
+    "path": "/var/tmp/chem-bin-a1.20-goose/TCCCompiler",
+    "sha256": "2717f4e2fda98ef8445ea5f835152696a57b2a13c015a4b84314dda794370a3a",
+    "version": "Chemical v0.6.10"
+  },
+  "environment": {
+    "arch": "x86_64",
+    "cpu": "AMD Ryzen 5 7430U with Radeon Graphics",
+    "cpu_pin": 11,
+    "kernel": "7.0.0-48-generic",
+    "load_1m_max": 11.63,
+    "load_1m_start": 11.63,
+    "load_ok": false,
+    "os": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
+    "pin_mechanism": "sched_setaffinity in forked child",
+    "pinned": true,
+    "vcpus": 12
+  },
+  "fixture_manifest": {
+    "generator": "bench/competitive/suites/goose-evaluations/scripts/generate_suite.py",
+    "note": "Deterministic synthetic representative fixtures; not upstream Goose inputs/corpora.",
+    "oracle": "bench/competitive/suites/goose-evaluations/scripts/oracle.py",
+    "path": "bench/competitive/suites/goose-evaluations/fixtures/manifest.json",
+    "sha256": "1fdda19d6ee2bb23de2278d52d580ae11165dcf0e1b8fcdb4a623e6555211f55"
+  },
+  "generated_at": "2026-12-27T15:05:38Z",
+  "harness_validation": {
+    "attempted": false,
+    "reason": "Suite-local exploratory results schema used because rivals are unavailable/unmeasured: the harness run would emit an unavailable-only status receipt with no Chemical measurements. This JSON records raw commands, samples, parity, audits and honest unavailable rival rows; no claim is made.",
+    "validator_command": "python3 bench/competitive/harness/run.py validate --receipts <receipts-dir> --host-policy current"
+  },
+  "labels": [
+    "exploratory",
+    "not-a-claim",
+    "a1.20",
+    "synthetic-representative-fixtures",
+    "rivals-unavailable-or-not-measured"
+  ],
+  "limitations": [
+    "Deterministic fixtures are synthetic representative workloads inspired by Goose workload names, not upstream Goose inputs/corpora or exact Goose algorithms at full scale.",
+    "Pinned Goose v2026.6 binary is absent on this host (probe recorded unavailable with minimum install commands); no rival timing/RSS/size is fabricated.",
+    "Python oracle is a correctness reference only, not a rival timing claim.",
+    "Host is shared and not claim-grade; load may exceed the 0.5 gate; exploratory only, no target bar claimed met.",
+    "Source has 0 unsafe/FFI/raw/asm tokens; runtime audit is clean only with explicit --allow-pthread disclosure of unused std/environment pthread symbols."
+  ],
+  "rivals": {
+    "note": "Unavailable rivals carry no zero/fabricated measurements. Targets in targets.json are goals, not results.",
+    "probed_at_utc": "2026-12-27T15:05:26Z",
+    "reference_oracles_not_rivals": [
+      {
+        "claim_eligible": false,
+        "label": "reference-oracle-not-rival",
+        "name": "python-oracle",
+        "note": "The Python oracle is a correctness reference only and is NOT a rival timing/RSS/size claim.",
+        "probe": {
+          "oracle": "bench/competitive/suites/goose-evaluations/scripts/oracle.py"
+        }
+      }
+    ],
+    "rivals": [
+      {
+        "minimum_install": [
+          "Download the Goose v2026.6 Linux x64 archive from https://github.com/aardappel/goose/releases/download/v2026.6/goose-v2026.6-linux-x64.tar.gz, verify SHA-256 76a4b32b72f8af6e2dbe117a7bcb39318a95781c1f0292e27bc946a83702640b.",
+          "Extract into bench/competitive/.cache/toolchains/goose-v2026.6 and set GOOSE_BIN to the goose executable (pinned binary sha256 cd1e768d7ebc2c3ccac7e636a88f3946912de596240028be25c4637275487ade).",
+          "Re-run this probe and a same-host comparison on a pinned host; no rival number is fabricated."
+        ],
+        "name": "goose",
+        "note": "Unavailable rivals carry no timing, RSS or binary-size values (never zero).",
+        "pinned": "v2026.6",
+        "probe": {
+          "checks": [
+            {
+              "probe": "which goose",
+              "result": null
+            },
+            {
+              "probe": "env GOOSE_BIN",
+              "result": null
+            },
+            {
+              "exists": false,
+              "probe": "path /tmp/opencode/goose/goose-v2026.6-linux-x64/goose"
+            },
+            {
+              "exists": false,
+              "probe": "path /tmp/opencode/goose/goose"
+            },
+            {
+              "exists": false,
+              "probe": "path bench/competitive/.cache/toolchains/goose-v2026.6/goose"
+            }
+          ],
+          "pinned_match": false,
+          "pinned_sha256": "cd1e768d7ebc2c3ccac7e636a88f3946912de596240028be25c4637275487ade",
+          "resolved_path": null
+        },
+        "reason": "Goose v2026.6 binary not found: `which goose` returned null, GOOSE_BIN unset/missing, and local exploratory candidate paths are absent on this host.",
+        "status": "unavailable",
+        "tier": "direct-rival-whole-process"
+      },
+      {
+        "minimum_install": [
+          "Install pinned n2 binary from upstream release and verify SHA-256.",
+          "Build a faithful same-scope driver with pinned source SHA-256 and re-run same-host on a pinned host."
+        ],
+        "name": "n2",
+        "note": "Unavailable rivals carry no timing, RSS or binary-size values (never zero).",
+        "pinned": "expert-rival-recorded-in-targets.json",
+        "probe": {
+          "checks": [
+            {
+              "probe": "which n2",
+              "result": null
+            },
+            {
+              "exists": false,
+              "probe": "path n2"
+            },
+            {
+              "probe": "which ninja",
+              "result": null
+            },
+            {
+              "exists": false,
+              "probe": "path ninja"
+            }
+          ],
+          "resolved_path": null
+        },
+        "reason": "n2 tool/library not available for evaluation workload ninja-build-graph on this host.",
+        "status": "unavailable",
+        "tier": "native-library-or-expert-driver"
+      },
+      {
+        "minimum_install": [
+          "Build pinned rapidyaml library/CLI driver from pinned release and record library SHA-256.",
+          "Build a faithful same-scope driver with pinned source SHA-256 and re-run same-host on a pinned host."
+        ],
+        "name": "rapidyaml",
+        "note": "Unavailable rivals carry no timing, RSS or binary-size values (never zero).",
+        "pinned": "expert-rival-recorded-in-targets.json",
+        "probe": {
+          "checks": [
+            {
+              "probe": "which rapidyaml",
+              "result": null
+            },
+            {
+              "exists": false,
+              "probe": "path rapidyaml"
+            }
+          ],
+          "resolved_path": null
+        },
+        "reason": "rapidyaml tool/library not available for evaluation workload yaml-tree on this host.",
+        "status": "unavailable",
+        "tier": "native-library-or-expert-driver"
+      },
+      {
+        "minimum_install": [
+          "Install pinned jaq release binary and verify SHA-256.",
+          "Build a faithful same-scope driver with pinned source SHA-256 and re-run same-host on a pinned host."
+        ],
+        "name": "jaq",
+        "note": "Unavailable rivals carry no timing, RSS or binary-size values (never zero).",
+        "pinned": "expert-rival-recorded-in-targets.json",
+        "probe": {
+          "checks": [
+            {
+              "probe": "which jaq",
+              "result": null
+            },
+            {
+              "exists": false,
+              "probe": "path jaq"
+            }
+          ],
+          "resolved_path": null
+        },
+        "reason": "jaq tool/library not available for evaluation workload jq-core on this host.",
+        "status": "unavailable",
+        "tier": "native-library-or-expert-driver"
+      },
+      {
+        "minimum_install": [
+          "Build pinned yyjson library/CLI driver from pinned release and record library SHA-256.",
+          "Build a faithful same-scope driver with pinned source SHA-256 and re-run same-host on a pinned host."
+        ],
+        "name": "yyjson",
+        "note": "Unavailable rivals carry no timing, RSS or binary-size values (never zero).",
+        "pinned": "expert-rival-recorded-in-targets.json",
+        "probe": {
+          "checks": [
+            {
+              "probe": "which yyjson",
+              "result": null
+            },
+            {
+              "exists": false,
+              "probe": "path yyjson"
+            }
+          ],
+          "resolved_path": null
+        },
+        "reason": "yyjson tool/library not available for evaluation workload json-tree on this host.",
+        "status": "unavailable",
+        "tier": "native-library-or-expert-driver"
+      }
+    ],
+    "schema": "chemical-rival-probe.v1",
+    "suite": "goose-evaluations"
+  },
+  "schema": "chemical-a1.20-goose-evaluations.v1",
+  "status": "exploratory",
+  "suite": "goose-evaluations",
+  "targets_met": false,
+  "targets_source": {
+    "gates": {},
+    "path": "bench/competitive/targets.json",
+    "suite": "goose-evaluations",
+    "workloads": {
+      "jq-core": {
+        "chemical_target_ms": 2260,
+        "recorded": {
+          "expert_rival_ms": 13810,
+          "goose_ms": 2380,
+          "rival": "jaq"
+        }
+      },
+      "json-tree": {
+        "chemical_target_ms": 1330,
+        "note": "beat yyjson; remove Goose loss",
+        "recorded": {
+          "expert_rival_ms": 1407,
+          "goose_ms": 1811,
+          "loss": true,
+          "rival": "yyjson"
+        }
+      },
+      "ninja-build-graph": {
+        "chemical_target_ms": 570,
+        "recorded": {
+          "expert_rival_ms": 753,
+          "goose_ms": 598,
+          "rival": "n2"
+        }
+      },
+      "yaml-tree": {
+        "chemical_target_ms": 940,
+        "recorded": {
+          "expert_rival_ms": 2384,
+          "goose_ms": 990,
+          "rival": "rapidyaml"
+        }
+      }
+    }
+  },
+  "template_safe_tier_audit": {
+    "asm_tokens": 0,
+    "ffi_tokens": 0,
+    "files": [
+      "bench/competitive/suites/goose-evaluations/templates/common.ch",
+      "bench/competitive/suites/goose-evaluations/templates/kernels/jq_core.ch",
+      "bench/competitive/suites/goose-evaluations/templates/kernels/json_tree.ch",
+      "bench/competitive/suites/goose-evaluations/templates/kernels/ninja.ch",
+      "bench/competitive/suites/goose-evaluations/templates/kernels/yaml.ch"
+    ],
+    "raw_text_unsafe_token_count": 0,
+    "raw_tokens": 0,
+    "tokens_by_file": {
+      "bench/competitive/suites/goose-evaluations/templates/common.ch": {
+        "asm_tokens": 0,
+        "ffi_tokens": 0,
+        "path": "bench/competitive/suites/goose-evaluations/templates/common.ch",
+        "raw_tokens": 0,
+        "sha256": "81121876dc99ef8f75a8113ca63d541f4e4c6862b42db2f6e7832a805962bfa5",
+        "unsafe_tokens": 0
+      },
+      "bench/competitive/suites/goose-evaluations/templates/kernels/jq_core.ch": {
+        "asm_tokens": 0,
+        "ffi_tokens": 0,
+        "path": "bench/competitive/suites/goose-evaluations/templates/kernels/jq_core.ch",
+        "raw_tokens": 0,
+        "sha256": "0433c32fd2e99e3c326a18a4c8849f055e3446bf3f390f5a924a039b8df3f6cc",
+        "unsafe_tokens": 0
+      },
+      "bench/competitive/suites/goose-evaluations/templates/kernels/json_tree.ch": {
+        "asm_tokens": 0,
+        "ffi_tokens": 0,
+        "path": "bench/competitive/suites/goose-evaluations/templates/kernels/json_tree.ch",
+        "raw_tokens": 0,
+        "sha256": "f653582741004292ce822704499e7021e37d3095723e6a9a7382353a143bfca7",
+        "unsafe_tokens": 0
+      },
+      "bench/competitive/suites/goose-evaluations/templates/kernels/ninja.ch": {
+        "asm_tokens": 0,
+        "ffi_tokens": 0,
+        "path": "bench/competitive/suites/goose-evaluations/templates/kernels/ninja.ch",
+        "raw_tokens": 0,
+        "sha256": "3e52f0ec11ffff8cba906f31ead9b6fd2980168d1071fd913491155817d2a95d",
+        "unsafe_tokens": 0
+      },
+      "bench/competitive/suites/goose-evaluations/templates/kernels/yaml.ch": {
+        "asm_tokens": 0,
+        "ffi_tokens": 0,
+        "path": "bench/competitive/suites/goose-evaluations/templates/kernels/yaml.ch",
+        "raw_tokens": 0,
+        "sha256": "74f9825f55ec840558f0e01cdfed0111c48c4e9860a9d3ff4128db7e64c4f9cb",
+        "unsafe_tokens": 0
+      }
+    },
+    "unsafe_tokens": 0
+  },
+  "tier": "exploratory",
+  "workload_tier": "idiomatic-safe",
+  "workloads": {
+    "jq-core": {
+      "commands": {
+        "compile": "/var/tmp/chem-bin-a1.20-goose/TCCCompiler /home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/goose-evaluations/jq-core/chemical/chemical.mod -o /var/tmp/chem-work-a1.20-goose/goose-evaluations-run-3_1lyl3m/goose-evaluations-jq-core.bin --mode release_fast --no-cache --build-dir /var/tmp/chem-work-a1.20-goose/goose-evaluations-run-3_1lyl3m/build-jq-core",
+        "parity": "/var/tmp/chem-work-a1.20-goose/goose-evaluations-run-3_1lyl3m/goose-evaluations-jq-core.bin /home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/goose-evaluations/fixtures/jq-core.json",
+        "runtime_audit_allow_pthread": "/usr/bin/python3 /home/wakaztahir/work/Chemical/chemical/bench/competitive/harness/audit_runtime.py --json --allow-pthread /var/tmp/chem-work-a1.20-goose/goose-evaluations-run-3_1lyl3m/goose-evaluations-jq-core.bin",
+        "runtime_audit_strict": "/usr/bin/python3 /home/wakaztahir/work/Chemical/chemical/bench/competitive/harness/audit_runtime.py --json /var/tmp/chem-work-a1.20-goose/goose-evaluations-run-3_1lyl3m/goose-evaluations-jq-core.bin",
+        "strip": "/usr/bin/strip --strip-all /var/tmp/chem-work-a1.20-goose/goose-evaluations-run-3_1lyl3m/goose-evaluations-jq-core.stripped",
+        "timing": "/var/tmp/chem-work-a1.20-goose/goose-evaluations-run-3_1lyl3m/goose-evaluations-jq-core.bin /home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/goose-evaluations/fixtures/jq-core.json"
+      },
+      "compile": {
+        "binaries_retained": false,
+        "binary_bytes": 1095180,
+        "command": "/var/tmp/chem-bin-a1.20-goose/TCCCompiler /home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/goose-evaluations/jq-core/chemical/chemical.mod -o /var/tmp/chem-work-a1.20-goose/goose-evaluations-run-3_1lyl3m/goose-evaluations-jq-core.bin --mode release_fast --no-cache --build-dir /var/tmp/chem-work-a1.20-goose/goose-evaluations-run-3_1lyl3m/build-jq-core",
+        "compile_ms": 2130.602083998383,
+        "strip_command": "/usr/bin/strip --strip-all /var/tmp/chem-work-a1.20-goose/goose-evaluations-run-3_1lyl3m/goose-evaluations-jq-core.stripped",
+        "stripped_bytes": 1096824,
+        "stripped_kib": 1071.1171875
+      },
+      "fixture": {
+        "bytes": 192312,
+        "path": "bench/competitive/suites/goose-evaluations/fixtures/jq-core.json",
+        "sha256": "4b10af19d9b964f408aff03af8cdbb52b42865c414b48106f603a7b461d0fbcb"
+      },
+      "measurements": {
+        "binary_bytes": 1095180,
+        "ci95_ms": [
+          67.562538,
+          75.277634
+        ],
+        "compile_ms": 2130.602083998383,
+        "mad_ms": 3.2569729955866933,
+        "max_ms": 75.27763400867116,
+        "mean_ms": 71.2198943316859,
+        "median_ms": 70.8195109909866,
+        "median_rss_mib": 4.81640625,
+        "min_ms": 67.56253799539991,
+        "peak_rss_mib": 4.81640625,
+        "rss_kb_samples": [
+          4932,
+          4932,
+          4932
+        ],
+        "rss_method": "/usr/bin/time -f %M child ru_maxrss (wrapper floor ~1.5 MiB)",
+        "runs": 3,
+        "samples_ms": [
+          75.27763400867116,
+          70.8195109909866,
+          67.56253799539991
+        ],
+        "scope": "whole process spawn-to-exit wall time including fixture read and stdout write; peak RSS reported by /usr/bin/time -f %M child ru_maxrss (wrapper floor ~1.5 MiB) when available, else wait4 ru_maxrss",
+        "stripped_bytes": 1096824,
+        "stripped_kib": 1071.1171875,
+        "warmup": 1
+      },
+      "name": "jq-core",
+      "parity": {
+        "expected_stdout": "jq_core items=1400 selected=528 sum_id=891038 sum_score=45311 fnv=9aceeb54838068ce",
+        "expected_stdout_sha256": "435c9aa9365614973e1911af592cdc6df0252a43981d4196177d6118ae773e70",
+        "mode": "stdout_sha256",
+        "observed_stdout": "jq_core items=1400 selected=528 sum_id=891038 sum_score=45311 fnv=9aceeb54838068ce",
+        "ok": true,
+        "oracle_verified": true,
+        "preflight": {
+          "command": "/var/tmp/chem-work-a1.20-goose/goose-evaluations-run-3_1lyl3m/goose-evaluations-jq-core.bin /home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/goose-evaluations/fixtures/jq-core.json",
+          "maxrss_kb": 4932,
+          "rc": 0,
+          "wall_ms": 71.50261400965974
+        },
+        "stdout_bytes": 83,
+        "stdout_sha256": "435c9aa9365614973e1911af592cdc6df0252a43981d4196177d6118ae773e70"
+      },
+      "rival_status": "unavailable",
+      "rivals": {
+        "entries": [
+          {
+            "name": "goose",
+            "pinned": "v2026.6",
+            "status": "unavailable"
+          },
+          {
+            "name": "n2",
+            "pinned": "expert-rival-recorded-in-targets.json",
+            "status": "unavailable"
+          },
+          {
+            "name": "rapidyaml",
+            "pinned": "expert-rival-recorded-in-targets.json",
+            "status": "unavailable"
+          },
+          {
+            "name": "jaq",
+            "pinned": "expert-rival-recorded-in-targets.json",
+            "status": "unavailable"
+          },
+          {
+            "name": "yyjson",
+            "pinned": "expert-rival-recorded-in-targets.json",
+            "status": "unavailable"
+          }
+        ],
+        "measurements": null,
+        "status": "unavailable"
+      },
+      "runtime_audit": {
+        "allow_pthread": {
+          "command": "/usr/bin/python3 /home/wakaztahir/work/Chemical/chemical/bench/competitive/harness/audit_runtime.py --json --allow-pthread /var/tmp/chem-work-a1.20-goose/goose-evaluations-run-3_1lyl3m/goose-evaluations-jq-core.bin",
+          "rc": 0,
+          "result": {
+            "allow_pthread": true,
+            "audited_allowed_libs": [
+              "^libc\\.so(\\.[0-9]+)*$",
+              "^libm\\.so(\\.[0-9]+)*$",
+              "^ld-linux.*\\.so(\\.[0-9]+)*$",
+              "^linux-vdso\\.so(\\.[0-9]+)*$",
+              "^libpthread\\.so(\\.[0-9]+)*$"
+            ],
+            "audited_forbidden_patterns": [
+              "gc",
+              "scheduler",
+              "bendrt",
+              "refcount",
+              "unwind",
+              "runtime_vm"
+            ],
+            "binary_bytes": 1095180,
+            "binary_sha256": "9e2dbdb0a259e0a76c80e241ac786e69bafae7b780a8e8b2e3bb487046af0f1d",
+            "forbidden_count": 0,
+            "forbidden_runtime_symbols": [],
+            "forbidden_strings": [],
+            "linked_libs": [
+              "ld-linux-x86-64.so.2",
+              "libc.so.6",
+              "linux-vdso.so.1"
+            ],
+            "ok": true,
+            "pthread_symbols": [
+              "pthread_create",
+              "pthread_join"
+            ],
+            "reasons": [],
+            "symbols_checked": 103,
+            "unexpected_libs": []
+          }
+        },
+        "pthread_note": "import std/fs/path/environment links unused pthread_create/pthread_join symbols; workloads are single-threaded (explicit_threads=false); --allow-pthread used for the clean audit.",
+        "strict": {
+          "command": "/usr/bin/python3 /home/wakaztahir/work/Chemical/chemical/bench/competitive/harness/audit_runtime.py --json /var/tmp/chem-work-a1.20-goose/goose-evaluations-run-3_1lyl3m/goose-evaluations-jq-core.bin",
+          "rc": 1,
+          "result": {
+            "allow_pthread": false,
+            "audited_allowed_libs": [
+              "^libc\\.so(\\.[0-9]+)*$",
+              "^libm\\.so(\\.[0-9]+)*$",
+              "^ld-linux.*\\.so(\\.[0-9]+)*$",
+              "^linux-vdso\\.so(\\.[0-9]+)*$"
+            ],
+            "audited_forbidden_patterns": [
+              "gc",
+              "scheduler",
+              "bendrt",
+              "refcount",
+              "unwind",
+              "runtime_vm"
+            ],
+            "binary_bytes": 1095180,
+            "binary_sha256": "9e2dbdb0a259e0a76c80e241ac786e69bafae7b780a8e8b2e3bb487046af0f1d",
+            "forbidden_count": 0,
+            "forbidden_runtime_symbols": [],
+            "forbidden_strings": [],
+            "linked_libs": [
+              "ld-linux-x86-64.so.2",
+              "libc.so.6",
+              "linux-vdso.so.1"
+            ],
+            "ok": false,
+            "pthread_symbols": [
+              "pthread_create",
+              "pthread_join"
+            ],
+            "reasons": [
+              "pthread symbols without explicit allow_pthread/threading flag: pthread_create, pthread_join"
+            ],
+            "symbols_checked": 103,
+            "unexpected_libs": []
+          }
+        }
+      },
+      "source_audit": {
+        "asm_tokens": 0,
+        "ffi_tokens": 0,
+        "files": [
+          "/home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/goose-evaluations/jq-core/chemical/chemical.mod",
+          "/home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/goose-evaluations/jq-core/chemical/src/common.ch",
+          "/home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/goose-evaluations/jq-core/chemical/src/main.ch"
+        ],
+        "raw_text_unsafe_token_count": 0,
+        "raw_tokens": 0,
+        "safe_tier_zero_unsafe": true,
+        "tokens_by_file": {
+          "bench/competitive/suites/goose-evaluations/jq-core/chemical/chemical.mod": {
+            "asm_tokens": 0,
+            "bytes": 120,
+            "ffi_tokens": 0,
+            "lines": 8,
+            "path": "bench/competitive/suites/goose-evaluations/jq-core/chemical/chemical.mod",
+            "raw_tokens": 0,
+            "sha256": "f22c293f9af1f61b6cdf460cde9c30322f06ea73e2b36bbc2149f214be70fbfa",
+            "unsafe_tokens": 0
+          },
+          "bench/competitive/suites/goose-evaluations/jq-core/chemical/src/common.ch": {
+            "asm_tokens": 0,
+            "bytes": 3510,
+            "ffi_tokens": 0,
+            "lines": 150,
+            "path": "bench/competitive/suites/goose-evaluations/jq-core/chemical/src/common.ch",
+            "raw_tokens": 0,
+            "sha256": "81121876dc99ef8f75a8113ca63d541f4e4c6862b42db2f6e7832a805962bfa5",
+            "unsafe_tokens": 0
+          },
+          "bench/competitive/suites/goose-evaluations/jq-core/chemical/src/main.ch": {
+            "asm_tokens": 0,
+            "bytes": 4544,
+            "ffi_tokens": 0,
+            "lines": 144,
+            "path": "bench/competitive/suites/goose-evaluations/jq-core/chemical/src/main.ch",
+            "raw_tokens": 0,
+            "sha256": "0433c32fd2e99e3c326a18a4c8849f055e3446bf3f390f5a924a039b8df3f6cc",
+            "unsafe_tokens": 0
+          }
+        },
+        "unsafe_tokens": 0
+      },
+      "status": "measured_exploratory",
+      "targets": {
+        "bars": {
+          "chemical_target_ms": 2260,
+          "recorded": {
+            "expert_rival_ms": 13810,
+            "goose_ms": 2380,
+            "rival": "jaq"
+          }
+        },
+        "claim_eligible": false,
+        "numeric_checks": [
+          {
+            "bar": 2260,
+            "comparable": false,
+            "measured": 70.8195109909866,
+            "name": "median_wall_ms_vs_target_ms",
+            "note": "target bar is for Goose large/upstream workload; this run uses a deterministic synthetic representative fixture (not directly comparable)",
+            "numeric_pass": true
+          }
+        ],
+        "reason": "Exploratory local smoke: deterministic synthetic representative fixture (not upstream Goose workload/corpus), rivals unavailable/not-measured, shared-host load recorded; bars are goals, not claimed results.",
+        "recorded_targets_from": "bench/competitive/targets.json",
+        "targets_met": false
+      },
+      "tier": "exploratory",
+      "workload_tier": "idiomatic-safe"
+    },
+    "json-tree": {
+      "commands": {
+        "compile": "/var/tmp/chem-bin-a1.20-goose/TCCCompiler /home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/goose-evaluations/json-tree/chemical/chemical.mod -o /var/tmp/chem-work-a1.20-goose/goose-evaluations-run-3_1lyl3m/goose-evaluations-json-tree.bin --mode release_fast --no-cache --build-dir /var/tmp/chem-work-a1.20-goose/goose-evaluations-run-3_1lyl3m/build-json-tree",
+        "parity": "/var/tmp/chem-work-a1.20-goose/goose-evaluations-run-3_1lyl3m/goose-evaluations-json-tree.bin /home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/goose-evaluations/fixtures/json-tree.json",
+        "runtime_audit_allow_pthread": "/usr/bin/python3 /home/wakaztahir/work/Chemical/chemical/bench/competitive/harness/audit_runtime.py --json --allow-pthread /var/tmp/chem-work-a1.20-goose/goose-evaluations-run-3_1lyl3m/goose-evaluations-json-tree.bin",
+        "runtime_audit_strict": "/usr/bin/python3 /home/wakaztahir/work/Chemical/chemical/bench/competitive/harness/audit_runtime.py --json /var/tmp/chem-work-a1.20-goose/goose-evaluations-run-3_1lyl3m/goose-evaluations-json-tree.bin",
+        "strip": "/usr/bin/strip --strip-all /var/tmp/chem-work-a1.20-goose/goose-evaluations-run-3_1lyl3m/goose-evaluations-json-tree.stripped",
+        "timing": "/var/tmp/chem-work-a1.20-goose/goose-evaluations-run-3_1lyl3m/goose-evaluations-json-tree.bin /home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/goose-evaluations/fixtures/json-tree.json"
+      },
+      "compile": {
+        "binaries_retained": false,
+        "binary_bytes": 1095100,
+        "command": "/var/tmp/chem-bin-a1.20-goose/TCCCompiler /home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/goose-evaluations/json-tree/chemical/chemical.mod -o /var/tmp/chem-work-a1.20-goose/goose-evaluations-run-3_1lyl3m/goose-evaluations-json-tree.bin --mode release_fast --no-cache --build-dir /var/tmp/chem-work-a1.20-goose/goose-evaluations-run-3_1lyl3m/build-json-tree",
+        "compile_ms": 2027.8207549999934,
+        "strip_command": "/usr/bin/strip --strip-all /var/tmp/chem-work-a1.20-goose/goose-evaluations-run-3_1lyl3m/goose-evaluations-json-tree.stripped",
+        "stripped_bytes": 1096736,
+        "stripped_kib": 1071.03125
+      },
+      "fixture": {
+        "bytes": 197103,
+        "path": "bench/competitive/suites/goose-evaluations/fixtures/json-tree.json",
+        "sha256": "ce716eeb71f65defabcc0a4e76eb675320f838f92e9e741ec6e2d6531d2a9d62"
+      },
+      "measurements": {
+        "binary_bytes": 1095100,
+        "ci95_ms": [
+          75.068567,
+          77.25497
+        ],
+        "compile_ms": 2027.8207549999934,
+        "mad_ms": 0.24564401246607304,
+        "max_ms": 77.25497000501491,
+        "mean_ms": 75.87924933371444,
+        "median_ms": 75.31421100429725,
+        "median_rss_mib": 5.5625,
+        "min_ms": 75.06856699183118,
+        "peak_rss_mib": 5.56640625,
+        "rss_kb_samples": [
+          5700,
+          5696,
+          5696
+        ],
+        "rss_method": "/usr/bin/time -f %M child ru_maxrss (wrapper floor ~1.5 MiB)",
+        "runs": 3,
+        "samples_ms": [
+          77.25497000501491,
+          75.31421100429725,
+          75.06856699183118
+        ],
+        "scope": "whole process spawn-to-exit wall time including fixture read and stdout write; peak RSS reported by /usr/bin/time -f %M child ru_maxrss (wrapper floor ~1.5 MiB) when available, else wait4 ru_maxrss",
+        "stripped_bytes": 1096736,
+        "stripped_kib": 1071.03125,
+        "warmup": 1
+      },
+      "name": "json-tree",
+      "parity": {
+        "expected_stdout": "json_tree nodes=22064 objects=5403 arrays=2702 strings=3925 numbers=6303 bools=2701 nulls=1030 max_depth=8 sum_int=2699217 str_bytes=32352 fnv=d6ec7de97d6ab79f",
+        "expected_stdout_sha256": "6cefa8c66d7284c6302720a4810c24f81d01f885a22438965076562800e8efee",
+        "mode": "stdout_sha256",
+        "observed_stdout": "json_tree nodes=22064 objects=5403 arrays=2702 strings=3925 numbers=6303 bools=2701 nulls=1030 max_depth=8 sum_int=2699217 str_bytes=32352 fnv=d6ec7de97d6ab79f",
+        "ok": true,
+        "oracle_verified": true,
+        "preflight": {
+          "command": "/var/tmp/chem-work-a1.20-goose/goose-evaluations-run-3_1lyl3m/goose-evaluations-json-tree.bin /home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/goose-evaluations/fixtures/json-tree.json",
+          "maxrss_kb": 5696,
+          "rc": 0,
+          "wall_ms": 75.95281300018542
+        },
+        "stdout_bytes": 160,
+        "stdout_sha256": "6cefa8c66d7284c6302720a4810c24f81d01f885a22438965076562800e8efee"
+      },
+      "rival_status": "unavailable",
+      "rivals": {
+        "entries": [
+          {
+            "name": "goose",
+            "pinned": "v2026.6",
+            "status": "unavailable"
+          },
+          {
+            "name": "n2",
+            "pinned": "expert-rival-recorded-in-targets.json",
+            "status": "unavailable"
+          },
+          {
+            "name": "rapidyaml",
+            "pinned": "expert-rival-recorded-in-targets.json",
+            "status": "unavailable"
+          },
+          {
+            "name": "jaq",
+            "pinned": "expert-rival-recorded-in-targets.json",
+            "status": "unavailable"
+          },
+          {
+            "name": "yyjson",
+            "pinned": "expert-rival-recorded-in-targets.json",
+            "status": "unavailable"
+          }
+        ],
+        "measurements": null,
+        "status": "unavailable"
+      },
+      "runtime_audit": {
+        "allow_pthread": {
+          "command": "/usr/bin/python3 /home/wakaztahir/work/Chemical/chemical/bench/competitive/harness/audit_runtime.py --json --allow-pthread /var/tmp/chem-work-a1.20-goose/goose-evaluations-run-3_1lyl3m/goose-evaluations-json-tree.bin",
+          "rc": 0,
+          "result": {
+            "allow_pthread": true,
+            "audited_allowed_libs": [
+              "^libc\\.so(\\.[0-9]+)*$",
+              "^libm\\.so(\\.[0-9]+)*$",
+              "^ld-linux.*\\.so(\\.[0-9]+)*$",
+              "^linux-vdso\\.so(\\.[0-9]+)*$",
+              "^libpthread\\.so(\\.[0-9]+)*$"
+            ],
+            "audited_forbidden_patterns": [
+              "gc",
+              "scheduler",
+              "bendrt",
+              "refcount",
+              "unwind",
+              "runtime_vm"
+            ],
+            "binary_bytes": 1095100,
+            "binary_sha256": "0d59657b49e3d5c4017988477e44e2b68d3c51d6830f7c2a448012507775c1a5",
+            "forbidden_count": 0,
+            "forbidden_runtime_symbols": [],
+            "forbidden_strings": [],
+            "linked_libs": [
+              "ld-linux-x86-64.so.2",
+              "libc.so.6",
+              "linux-vdso.so.1"
+            ],
+            "ok": true,
+            "pthread_symbols": [
+              "pthread_create",
+              "pthread_join"
+            ],
+            "reasons": [],
+            "symbols_checked": 103,
+            "unexpected_libs": []
+          }
+        },
+        "pthread_note": "import std/fs/path/environment links unused pthread_create/pthread_join symbols; workloads are single-threaded (explicit_threads=false); --allow-pthread used for the clean audit.",
+        "strict": {
+          "command": "/usr/bin/python3 /home/wakaztahir/work/Chemical/chemical/bench/competitive/harness/audit_runtime.py --json /var/tmp/chem-work-a1.20-goose/goose-evaluations-run-3_1lyl3m/goose-evaluations-json-tree.bin",
+          "rc": 1,
+          "result": {
+            "allow_pthread": false,
+            "audited_allowed_libs": [
+              "^libc\\.so(\\.[0-9]+)*$",
+              "^libm\\.so(\\.[0-9]+)*$",
+              "^ld-linux.*\\.so(\\.[0-9]+)*$",
+              "^linux-vdso\\.so(\\.[0-9]+)*$"
+            ],
+            "audited_forbidden_patterns": [
+              "gc",
+              "scheduler",
+              "bendrt",
+              "refcount",
+              "unwind",
+              "runtime_vm"
+            ],
+            "binary_bytes": 1095100,
+            "binary_sha256": "0d59657b49e3d5c4017988477e44e2b68d3c51d6830f7c2a448012507775c1a5",
+            "forbidden_count": 0,
+            "forbidden_runtime_symbols": [],
+            "forbidden_strings": [],
+            "linked_libs": [
+              "ld-linux-x86-64.so.2",
+              "libc.so.6",
+              "linux-vdso.so.1"
+            ],
+            "ok": false,
+            "pthread_symbols": [
+              "pthread_create",
+              "pthread_join"
+            ],
+            "reasons": [
+              "pthread symbols without explicit allow_pthread/threading flag: pthread_create, pthread_join"
+            ],
+            "symbols_checked": 103,
+            "unexpected_libs": []
+          }
+        }
+      },
+      "source_audit": {
+        "asm_tokens": 0,
+        "ffi_tokens": 0,
+        "files": [
+          "/home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/goose-evaluations/json-tree/chemical/chemical.mod",
+          "/home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/goose-evaluations/json-tree/chemical/src/common.ch",
+          "/home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/goose-evaluations/json-tree/chemical/src/main.ch"
+        ],
+        "raw_text_unsafe_token_count": 0,
+        "raw_tokens": 0,
+        "safe_tier_zero_unsafe": true,
+        "tokens_by_file": {
+          "bench/competitive/suites/goose-evaluations/json-tree/chemical/chemical.mod": {
+            "asm_tokens": 0,
+            "bytes": 122,
+            "ffi_tokens": 0,
+            "lines": 8,
+            "path": "bench/competitive/suites/goose-evaluations/json-tree/chemical/chemical.mod",
+            "raw_tokens": 0,
+            "sha256": "01d7661952fdb2565bc0bbd3242c3c35e60a6aceb20c0c94b1132b5b7b44e3f4",
+            "unsafe_tokens": 0
+          },
+          "bench/competitive/suites/goose-evaluations/json-tree/chemical/src/common.ch": {
+            "asm_tokens": 0,
+            "bytes": 3510,
+            "ffi_tokens": 0,
+            "lines": 150,
+            "path": "bench/competitive/suites/goose-evaluations/json-tree/chemical/src/common.ch",
+            "raw_tokens": 0,
+            "sha256": "81121876dc99ef8f75a8113ca63d541f4e4c6862b42db2f6e7832a805962bfa5",
+            "unsafe_tokens": 0
+          },
+          "bench/competitive/suites/goose-evaluations/json-tree/chemical/src/main.ch": {
+            "asm_tokens": 0,
+            "bytes": 5167,
+            "ffi_tokens": 0,
+            "lines": 164,
+            "path": "bench/competitive/suites/goose-evaluations/json-tree/chemical/src/main.ch",
+            "raw_tokens": 0,
+            "sha256": "f653582741004292ce822704499e7021e37d3095723e6a9a7382353a143bfca7",
+            "unsafe_tokens": 0
+          }
+        },
+        "unsafe_tokens": 0
+      },
+      "status": "measured_exploratory",
+      "targets": {
+        "bars": {
+          "chemical_target_ms": 1330,
+          "note": "beat yyjson; remove Goose loss",
+          "recorded": {
+            "expert_rival_ms": 1407,
+            "goose_ms": 1811,
+            "loss": true,
+            "rival": "yyjson"
+          }
+        },
+        "claim_eligible": false,
+        "numeric_checks": [
+          {
+            "bar": 1330,
+            "comparable": false,
+            "measured": 75.31421100429725,
+            "name": "median_wall_ms_vs_target_ms",
+            "note": "target bar is for Goose large/upstream workload; this run uses a deterministic synthetic representative fixture (not directly comparable)",
+            "numeric_pass": true
+          }
+        ],
+        "reason": "Exploratory local smoke: deterministic synthetic representative fixture (not upstream Goose workload/corpus), rivals unavailable/not-measured, shared-host load recorded; bars are goals, not claimed results.",
+        "recorded_targets_from": "bench/competitive/targets.json",
+        "targets_met": false
+      },
+      "tier": "exploratory",
+      "workload_tier": "idiomatic-safe"
+    },
+    "ninja-build-graph": {
+      "commands": {
+        "compile": "/var/tmp/chem-bin-a1.20-goose/TCCCompiler /home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/goose-evaluations/ninja-build-graph/chemical/chemical.mod -o /var/tmp/chem-work-a1.20-goose/goose-evaluations-run-3_1lyl3m/goose-evaluations-ninja-build-graph.bin --mode release_fast --no-cache --build-dir /var/tmp/chem-work-a1.20-goose/goose-evaluations-run-3_1lyl3m/build-ninja-build-graph",
+        "parity": "/var/tmp/chem-work-a1.20-goose/goose-evaluations-run-3_1lyl3m/goose-evaluations-ninja-build-graph.bin /home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/goose-evaluations/fixtures/ninja-build-graph.ninja",
+        "runtime_audit_allow_pthread": "/usr/bin/python3 /home/wakaztahir/work/Chemical/chemical/bench/competitive/harness/audit_runtime.py --json --allow-pthread /var/tmp/chem-work-a1.20-goose/goose-evaluations-run-3_1lyl3m/goose-evaluations-ninja-build-graph.bin",
+        "runtime_audit_strict": "/usr/bin/python3 /home/wakaztahir/work/Chemical/chemical/bench/competitive/harness/audit_runtime.py --json /var/tmp/chem-work-a1.20-goose/goose-evaluations-run-3_1lyl3m/goose-evaluations-ninja-build-graph.bin",
+        "strip": "/usr/bin/strip --strip-all /var/tmp/chem-work-a1.20-goose/goose-evaluations-run-3_1lyl3m/goose-evaluations-ninja-build-graph.stripped",
+        "timing": "/var/tmp/chem-work-a1.20-goose/goose-evaluations-run-3_1lyl3m/goose-evaluations-ninja-build-graph.bin /home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/goose-evaluations/fixtures/ninja-build-graph.ninja"
+      },
+      "compile": {
+        "binaries_retained": false,
+        "binary_bytes": 1029500,
+        "command": "/var/tmp/chem-bin-a1.20-goose/TCCCompiler /home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/goose-evaluations/ninja-build-graph/chemical/chemical.mod -o /var/tmp/chem-work-a1.20-goose/goose-evaluations-run-3_1lyl3m/goose-evaluations-ninja-build-graph.bin --mode release_fast --no-cache --build-dir /var/tmp/chem-work-a1.20-goose/goose-evaluations-run-3_1lyl3m/build-ninja-build-graph",
+        "compile_ms": 2763.2308030006243,
+        "strip_command": "/usr/bin/strip --strip-all /var/tmp/chem-work-a1.20-goose/goose-evaluations-run-3_1lyl3m/goose-evaluations-ninja-build-graph.stripped",
+        "stripped_bytes": 1031136,
+        "stripped_kib": 1006.96875
+      },
+      "fixture": {
+        "bytes": 258504,
+        "path": "bench/competitive/suites/goose-evaluations/fixtures/ninja-build-graph.ninja",
+        "sha256": "0ed70950caa1b802e82286a0c9078296cbbabb6f2dab838cfd0242d17d561cc0"
+      },
+      "measurements": {
+        "binary_bytes": 1029500,
+        "ci95_ms": [
+          63.209359,
+          72.720395
+        ],
+        "compile_ms": 2763.2308030006243,
+        "mad_ms": 3.8103760016383603,
+        "max_ms": 72.72039500821847,
+        "mean_ms": 67.64982966706157,
+        "median_ms": 67.0197349973023,
+        "median_rss_mib": 3.25,
+        "min_ms": 63.20935899566393,
+        "peak_rss_mib": 3.25,
+        "rss_kb_samples": [
+          3328,
+          3328,
+          3324
+        ],
+        "rss_method": "/usr/bin/time -f %M child ru_maxrss (wrapper floor ~1.5 MiB)",
+        "runs": 3,
+        "samples_ms": [
+          72.72039500821847,
+          67.0197349973023,
+          63.20935899566393
+        ],
+        "scope": "whole process spawn-to-exit wall time including fixture read and stdout write; peak RSS reported by /usr/bin/time -f %M child ru_maxrss (wrapper floor ~1.5 MiB) when available, else wait4 ru_maxrss",
+        "stripped_bytes": 1031136,
+        "stripped_kib": 1006.96875,
+        "warmup": 1
+      },
+      "name": "ninja-build-graph",
+      "parity": {
+        "expected_stdout": "ninja nodes=4000 edges=8794 src_inputs=4000 default=3999 order=4000 fnv=a3cdffcf24a97593",
+        "expected_stdout_sha256": "728b29758df6e5478c6319591ee7d56bd81d5edff0e0a770b763845518a96f98",
+        "mode": "stdout_sha256",
+        "observed_stdout": "ninja nodes=4000 edges=8794 src_inputs=4000 default=3999 order=4000 fnv=a3cdffcf24a97593",
+        "ok": true,
+        "oracle_verified": true,
+        "preflight": {
+          "command": "/var/tmp/chem-work-a1.20-goose/goose-evaluations-run-3_1lyl3m/goose-evaluations-ninja-build-graph.bin /home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/goose-evaluations/fixtures/ninja-build-graph.ninja",
+          "maxrss_kb": 3328,
+          "rc": 0,
+          "wall_ms": 78.89496299321763
+        },
+        "stdout_bytes": 89,
+        "stdout_sha256": "728b29758df6e5478c6319591ee7d56bd81d5edff0e0a770b763845518a96f98"
+      },
+      "rival_status": "unavailable",
+      "rivals": {
+        "entries": [
+          {
+            "name": "goose",
+            "pinned": "v2026.6",
+            "status": "unavailable"
+          },
+          {
+            "name": "n2",
+            "pinned": "expert-rival-recorded-in-targets.json",
+            "status": "unavailable"
+          },
+          {
+            "name": "rapidyaml",
+            "pinned": "expert-rival-recorded-in-targets.json",
+            "status": "unavailable"
+          },
+          {
+            "name": "jaq",
+            "pinned": "expert-rival-recorded-in-targets.json",
+            "status": "unavailable"
+          },
+          {
+            "name": "yyjson",
+            "pinned": "expert-rival-recorded-in-targets.json",
+            "status": "unavailable"
+          }
+        ],
+        "measurements": null,
+        "status": "unavailable"
+      },
+      "runtime_audit": {
+        "allow_pthread": {
+          "command": "/usr/bin/python3 /home/wakaztahir/work/Chemical/chemical/bench/competitive/harness/audit_runtime.py --json --allow-pthread /var/tmp/chem-work-a1.20-goose/goose-evaluations-run-3_1lyl3m/goose-evaluations-ninja-build-graph.bin",
+          "rc": 0,
+          "result": {
+            "allow_pthread": true,
+            "audited_allowed_libs": [
+              "^libc\\.so(\\.[0-9]+)*$",
+              "^libm\\.so(\\.[0-9]+)*$",
+              "^ld-linux.*\\.so(\\.[0-9]+)*$",
+              "^linux-vdso\\.so(\\.[0-9]+)*$",
+              "^libpthread\\.so(\\.[0-9]+)*$"
+            ],
+            "audited_forbidden_patterns": [
+              "gc",
+              "scheduler",
+              "bendrt",
+              "refcount",
+              "unwind",
+              "runtime_vm"
+            ],
+            "binary_bytes": 1029500,
+            "binary_sha256": "8a51597142056034e6e41758065c643404e363b90094cf2df932db75ac4c1397",
+            "forbidden_count": 0,
+            "forbidden_runtime_symbols": [],
+            "forbidden_strings": [],
+            "linked_libs": [
+              "ld-linux-x86-64.so.2",
+              "libc.so.6",
+              "linux-vdso.so.1"
+            ],
+            "ok": true,
+            "pthread_symbols": [
+              "pthread_create",
+              "pthread_join"
+            ],
+            "reasons": [],
+            "symbols_checked": 102,
+            "unexpected_libs": []
+          }
+        },
+        "pthread_note": "import std/fs/path/environment links unused pthread_create/pthread_join symbols; workloads are single-threaded (explicit_threads=false); --allow-pthread used for the clean audit.",
+        "strict": {
+          "command": "/usr/bin/python3 /home/wakaztahir/work/Chemical/chemical/bench/competitive/harness/audit_runtime.py --json /var/tmp/chem-work-a1.20-goose/goose-evaluations-run-3_1lyl3m/goose-evaluations-ninja-build-graph.bin",
+          "rc": 1,
+          "result": {
+            "allow_pthread": false,
+            "audited_allowed_libs": [
+              "^libc\\.so(\\.[0-9]+)*$",
+              "^libm\\.so(\\.[0-9]+)*$",
+              "^ld-linux.*\\.so(\\.[0-9]+)*$",
+              "^linux-vdso\\.so(\\.[0-9]+)*$"
+            ],
+            "audited_forbidden_patterns": [
+              "gc",
+              "scheduler",
+              "bendrt",
+              "refcount",
+              "unwind",
+              "runtime_vm"
+            ],
+            "binary_bytes": 1029500,
+            "binary_sha256": "8a51597142056034e6e41758065c643404e363b90094cf2df932db75ac4c1397",
+            "forbidden_count": 0,
+            "forbidden_runtime_symbols": [],
+            "forbidden_strings": [],
+            "linked_libs": [
+              "ld-linux-x86-64.so.2",
+              "libc.so.6",
+              "linux-vdso.so.1"
+            ],
+            "ok": false,
+            "pthread_symbols": [
+              "pthread_create",
+              "pthread_join"
+            ],
+            "reasons": [
+              "pthread symbols without explicit allow_pthread/threading flag: pthread_create, pthread_join"
+            ],
+            "symbols_checked": 102,
+            "unexpected_libs": []
+          }
+        }
+      },
+      "source_audit": {
+        "asm_tokens": 0,
+        "ffi_tokens": 0,
+        "files": [
+          "/home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/goose-evaluations/ninja-build-graph/chemical/chemical.mod",
+          "/home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/goose-evaluations/ninja-build-graph/chemical/src/common.ch",
+          "/home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/goose-evaluations/ninja-build-graph/chemical/src/main.ch"
+        ],
+        "raw_text_unsafe_token_count": 0,
+        "raw_tokens": 0,
+        "safe_tier_zero_unsafe": true,
+        "tokens_by_file": {
+          "bench/competitive/suites/goose-evaluations/ninja-build-graph/chemical/chemical.mod": {
+            "asm_tokens": 0,
+            "bytes": 118,
+            "ffi_tokens": 0,
+            "lines": 7,
+            "path": "bench/competitive/suites/goose-evaluations/ninja-build-graph/chemical/chemical.mod",
+            "raw_tokens": 0,
+            "sha256": "c31a5bda682617df48c254f19e1f182ca13ae2610173c770e839d2e229ca1029",
+            "unsafe_tokens": 0
+          },
+          "bench/competitive/suites/goose-evaluations/ninja-build-graph/chemical/src/common.ch": {
+            "asm_tokens": 0,
+            "bytes": 3510,
+            "ffi_tokens": 0,
+            "lines": 150,
+            "path": "bench/competitive/suites/goose-evaluations/ninja-build-graph/chemical/src/common.ch",
+            "raw_tokens": 0,
+            "sha256": "81121876dc99ef8f75a8113ca63d541f4e4c6862b42db2f6e7832a805962bfa5",
+            "unsafe_tokens": 0
+          },
+          "bench/competitive/suites/goose-evaluations/ninja-build-graph/chemical/src/main.ch": {
+            "asm_tokens": 0,
+            "bytes": 7663,
+            "ffi_tokens": 0,
+            "lines": 216,
+            "path": "bench/competitive/suites/goose-evaluations/ninja-build-graph/chemical/src/main.ch",
+            "raw_tokens": 0,
+            "sha256": "3e52f0ec11ffff8cba906f31ead9b6fd2980168d1071fd913491155817d2a95d",
+            "unsafe_tokens": 0
+          }
+        },
+        "unsafe_tokens": 0
+      },
+      "status": "measured_exploratory",
+      "targets": {
+        "bars": {
+          "chemical_target_ms": 570,
+          "recorded": {
+            "expert_rival_ms": 753,
+            "goose_ms": 598,
+            "rival": "n2"
+          }
+        },
+        "claim_eligible": false,
+        "numeric_checks": [
+          {
+            "bar": 570,
+            "comparable": false,
+            "measured": 67.0197349973023,
+            "name": "median_wall_ms_vs_target_ms",
+            "note": "target bar is for Goose large/upstream workload; this run uses a deterministic synthetic representative fixture (not directly comparable)",
+            "numeric_pass": true
+          }
+        ],
+        "reason": "Exploratory local smoke: deterministic synthetic representative fixture (not upstream Goose workload/corpus), rivals unavailable/not-measured, shared-host load recorded; bars are goals, not claimed results.",
+        "recorded_targets_from": "bench/competitive/targets.json",
+        "targets_met": false
+      },
+      "tier": "exploratory",
+      "workload_tier": "idiomatic-safe"
+    },
+    "yaml-tree": {
+      "commands": {
+        "compile": "/var/tmp/chem-bin-a1.20-goose/TCCCompiler /home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/goose-evaluations/yaml-tree/chemical/chemical.mod -o /var/tmp/chem-work-a1.20-goose/goose-evaluations-run-3_1lyl3m/goose-evaluations-yaml-tree.bin --mode release_fast --no-cache --build-dir /var/tmp/chem-work-a1.20-goose/goose-evaluations-run-3_1lyl3m/build-yaml-tree",
+        "parity": "/var/tmp/chem-work-a1.20-goose/goose-evaluations-run-3_1lyl3m/goose-evaluations-yaml-tree.bin /home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/goose-evaluations/fixtures/yaml-tree.yaml",
+        "runtime_audit_allow_pthread": "/usr/bin/python3 /home/wakaztahir/work/Chemical/chemical/bench/competitive/harness/audit_runtime.py --json --allow-pthread /var/tmp/chem-work-a1.20-goose/goose-evaluations-run-3_1lyl3m/goose-evaluations-yaml-tree.bin",
+        "runtime_audit_strict": "/usr/bin/python3 /home/wakaztahir/work/Chemical/chemical/bench/competitive/harness/audit_runtime.py --json /var/tmp/chem-work-a1.20-goose/goose-evaluations-run-3_1lyl3m/goose-evaluations-yaml-tree.bin",
+        "strip": "/usr/bin/strip --strip-all /var/tmp/chem-work-a1.20-goose/goose-evaluations-run-3_1lyl3m/goose-evaluations-yaml-tree.stripped",
+        "timing": "/var/tmp/chem-work-a1.20-goose/goose-evaluations-run-3_1lyl3m/goose-evaluations-yaml-tree.bin /home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/goose-evaluations/fixtures/yaml-tree.yaml"
+      },
+      "compile": {
+        "binaries_retained": false,
+        "binary_bytes": 1013820,
+        "command": "/var/tmp/chem-bin-a1.20-goose/TCCCompiler /home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/goose-evaluations/yaml-tree/chemical/chemical.mod -o /var/tmp/chem-work-a1.20-goose/goose-evaluations-run-3_1lyl3m/goose-evaluations-yaml-tree.bin --mode release_fast --no-cache --build-dir /var/tmp/chem-work-a1.20-goose/goose-evaluations-run-3_1lyl3m/build-yaml-tree",
+        "compile_ms": 2039.5984520000638,
+        "strip_command": "/usr/bin/strip --strip-all /var/tmp/chem-work-a1.20-goose/goose-evaluations-run-3_1lyl3m/goose-evaluations-yaml-tree.stripped",
+        "stripped_bytes": 1015456,
+        "stripped_kib": 991.65625
+      },
+      "fixture": {
+        "bytes": 61113,
+        "path": "bench/competitive/suites/goose-evaluations/fixtures/yaml-tree.yaml",
+        "sha256": "d9061a17553a11126f086389f57194c5fb8154e62dd4c6d54bd08d5be802bf6a"
+      },
+      "measurements": {
+        "binary_bytes": 1013820,
+        "ci95_ms": [
+          21.535491,
+          24.604305
+        ],
+        "compile_ms": 2039.5984520000638,
+        "mad_ms": 0.45314799353946,
+        "max_ms": 24.604305013781413,
+        "mean_ms": 22.70947833797739,
+        "median_ms": 21.98863899684511,
+        "median_rss_mib": 2.61328125,
+        "min_ms": 21.53549100330565,
+        "peak_rss_mib": 2.61328125,
+        "rss_kb_samples": [
+          2672,
+          2676,
+          2676
+        ],
+        "rss_method": "/usr/bin/time -f %M child ru_maxrss (wrapper floor ~1.5 MiB)",
+        "runs": 3,
+        "samples_ms": [
+          24.604305013781413,
+          21.98863899684511,
+          21.53549100330565
+        ],
+        "scope": "whole process spawn-to-exit wall time including fixture read and stdout write; peak RSS reported by /usr/bin/time -f %M child ru_maxrss (wrapper floor ~1.5 MiB) when available, else wait4 ru_maxrss",
+        "stripped_bytes": 1015456,
+        "stripped_kib": 991.65625,
+        "warmup": 1
+      },
+      "name": "yaml-tree",
+      "parity": {
+        "expected_stdout": "yaml nodes=4008 maps=1002 seqs=1 scalars=3005 ints=1004 sum_ints=4128518 max_depth=4 fnv=5916e4965294b766",
+        "expected_stdout_sha256": "8ce1aa706b22abf92ccf00f8f24c9a1489c137aef74702bf0ad2d67a9466fd78",
+        "mode": "stdout_sha256",
+        "observed_stdout": "yaml nodes=4008 maps=1002 seqs=1 scalars=3005 ints=1004 sum_ints=4128518 max_depth=4 fnv=5916e4965294b766",
+        "ok": true,
+        "oracle_verified": true,
+        "preflight": {
+          "command": "/var/tmp/chem-work-a1.20-goose/goose-evaluations-run-3_1lyl3m/goose-evaluations-yaml-tree.bin /home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/goose-evaluations/fixtures/yaml-tree.yaml",
+          "maxrss_kb": 2676,
+          "rc": 0,
+          "wall_ms": 22.80612000322435
+        },
+        "stdout_bytes": 106,
+        "stdout_sha256": "8ce1aa706b22abf92ccf00f8f24c9a1489c137aef74702bf0ad2d67a9466fd78"
+      },
+      "rival_status": "unavailable",
+      "rivals": {
+        "entries": [
+          {
+            "name": "goose",
+            "pinned": "v2026.6",
+            "status": "unavailable"
+          },
+          {
+            "name": "n2",
+            "pinned": "expert-rival-recorded-in-targets.json",
+            "status": "unavailable"
+          },
+          {
+            "name": "rapidyaml",
+            "pinned": "expert-rival-recorded-in-targets.json",
+            "status": "unavailable"
+          },
+          {
+            "name": "jaq",
+            "pinned": "expert-rival-recorded-in-targets.json",
+            "status": "unavailable"
+          },
+          {
+            "name": "yyjson",
+            "pinned": "expert-rival-recorded-in-targets.json",
+            "status": "unavailable"
+          }
+        ],
+        "measurements": null,
+        "status": "unavailable"
+      },
+      "runtime_audit": {
+        "allow_pthread": {
+          "command": "/usr/bin/python3 /home/wakaztahir/work/Chemical/chemical/bench/competitive/harness/audit_runtime.py --json --allow-pthread /var/tmp/chem-work-a1.20-goose/goose-evaluations-run-3_1lyl3m/goose-evaluations-yaml-tree.bin",
+          "rc": 0,
+          "result": {
+            "allow_pthread": true,
+            "audited_allowed_libs": [
+              "^libc\\.so(\\.[0-9]+)*$",
+              "^libm\\.so(\\.[0-9]+)*$",
+              "^ld-linux.*\\.so(\\.[0-9]+)*$",
+              "^linux-vdso\\.so(\\.[0-9]+)*$",
+              "^libpthread\\.so(\\.[0-9]+)*$"
+            ],
+            "audited_forbidden_patterns": [
+              "gc",
+              "scheduler",
+              "bendrt",
+              "refcount",
+              "unwind",
+              "runtime_vm"
+            ],
+            "binary_bytes": 1013820,
+            "binary_sha256": "f82239d08348598d38f10f1f6dafe154dbefc59a2a9ec6f7bbfbe54fc2036038",
+            "forbidden_count": 0,
+            "forbidden_runtime_symbols": [],
+            "forbidden_strings": [],
+            "linked_libs": [
+              "ld-linux-x86-64.so.2",
+              "libc.so.6",
+              "linux-vdso.so.1"
+            ],
+            "ok": true,
+            "pthread_symbols": [
+              "pthread_create",
+              "pthread_join"
+            ],
+            "reasons": [],
+            "symbols_checked": 102,
+            "unexpected_libs": []
+          }
+        },
+        "pthread_note": "import std/fs/path/environment links unused pthread_create/pthread_join symbols; workloads are single-threaded (explicit_threads=false); --allow-pthread used for the clean audit.",
+        "strict": {
+          "command": "/usr/bin/python3 /home/wakaztahir/work/Chemical/chemical/bench/competitive/harness/audit_runtime.py --json /var/tmp/chem-work-a1.20-goose/goose-evaluations-run-3_1lyl3m/goose-evaluations-yaml-tree.bin",
+          "rc": 1,
+          "result": {
+            "allow_pthread": false,
+            "audited_allowed_libs": [
+              "^libc\\.so(\\.[0-9]+)*$",
+              "^libm\\.so(\\.[0-9]+)*$",
+              "^ld-linux.*\\.so(\\.[0-9]+)*$",
+              "^linux-vdso\\.so(\\.[0-9]+)*$"
+            ],
+            "audited_forbidden_patterns": [
+              "gc",
+              "scheduler",
+              "bendrt",
+              "refcount",
+              "unwind",
+              "runtime_vm"
+            ],
+            "binary_bytes": 1013820,
+            "binary_sha256": "f82239d08348598d38f10f1f6dafe154dbefc59a2a9ec6f7bbfbe54fc2036038",
+            "forbidden_count": 0,
+            "forbidden_runtime_symbols": [],
+            "forbidden_strings": [],
+            "linked_libs": [
+              "ld-linux-x86-64.so.2",
+              "libc.so.6",
+              "linux-vdso.so.1"
+            ],
+            "ok": false,
+            "pthread_symbols": [
+              "pthread_create",
+              "pthread_join"
+            ],
+            "reasons": [
+              "pthread symbols without explicit allow_pthread/threading flag: pthread_create, pthread_join"
+            ],
+            "symbols_checked": 102,
+            "unexpected_libs": []
+          }
+        }
+      },
+      "source_audit": {
+        "asm_tokens": 0,
+        "ffi_tokens": 0,
+        "files": [
+          "/home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/goose-evaluations/yaml-tree/chemical/chemical.mod",
+          "/home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/goose-evaluations/yaml-tree/chemical/src/common.ch",
+          "/home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/goose-evaluations/yaml-tree/chemical/src/main.ch"
+        ],
+        "raw_text_unsafe_token_count": 0,
+        "raw_tokens": 0,
+        "safe_tier_zero_unsafe": true,
+        "tokens_by_file": {
+          "bench/competitive/suites/goose-evaluations/yaml-tree/chemical/chemical.mod": {
+            "asm_tokens": 0,
+            "bytes": 110,
+            "ffi_tokens": 0,
+            "lines": 7,
+            "path": "bench/competitive/suites/goose-evaluations/yaml-tree/chemical/chemical.mod",
+            "raw_tokens": 0,
+            "sha256": "861ff1cd0c3054583e6d52638df6d18316605bde8d4399af709283c5de4e0594",
+            "unsafe_tokens": 0
+          },
+          "bench/competitive/suites/goose-evaluations/yaml-tree/chemical/src/common.ch": {
+            "asm_tokens": 0,
+            "bytes": 3510,
+            "ffi_tokens": 0,
+            "lines": 150,
+            "path": "bench/competitive/suites/goose-evaluations/yaml-tree/chemical/src/common.ch",
+            "raw_tokens": 0,
+            "sha256": "81121876dc99ef8f75a8113ca63d541f4e4c6862b42db2f6e7832a805962bfa5",
+            "unsafe_tokens": 0
+          },
+          "bench/competitive/suites/goose-evaluations/yaml-tree/chemical/src/main.ch": {
+            "asm_tokens": 0,
+            "bytes": 9807,
+            "ffi_tokens": 0,
+            "lines": 255,
+            "path": "bench/competitive/suites/goose-evaluations/yaml-tree/chemical/src/main.ch",
+            "raw_tokens": 0,
+            "sha256": "74f9825f55ec840558f0e01cdfed0111c48c4e9860a9d3ff4128db7e64c4f9cb",
+            "unsafe_tokens": 0
+          }
+        },
+        "unsafe_tokens": 0
+      },
+      "status": "measured_exploratory",
+      "targets": {
+        "bars": {
+          "chemical_target_ms": 940,
+          "recorded": {
+            "expert_rival_ms": 2384,
+            "goose_ms": 990,
+            "rival": "rapidyaml"
+          }
+        },
+        "claim_eligible": false,
+        "numeric_checks": [
+          {
+            "bar": 940,
+            "comparable": false,
+            "measured": 21.98863899684511,
+            "name": "median_wall_ms_vs_target_ms",
+            "note": "target bar is for Goose large/upstream workload; this run uses a deterministic synthetic representative fixture (not directly comparable)",
+            "numeric_pass": true
+          }
+        ],
+        "reason": "Exploratory local smoke: deterministic synthetic representative fixture (not upstream Goose workload/corpus), rivals unavailable/not-measured, shared-host load recorded; bars are goals, not claimed results.",
+        "recorded_targets_from": "bench/competitive/targets.json",
+        "targets_met": false
+      },
+      "tier": "exploratory",
+      "workload_tier": "idiomatic-safe"
+    }
+  }
+}

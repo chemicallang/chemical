@@ -1,0 +1,51 @@
+schema = "bench-suite.v1"
+suite = "goose"
+workload = "particles"
+tier = "exploratory"
+workload_tier = "idiomatic-safe"
+claim_kind = "perf"
+title = "A1.20 Goose workload particles (safe Chemical, exploratory)"
+runs = 3
+warmup = 1
+order = "ABBA"
+max_load_1m = 0.5
+explicit_threads = false
+fixture = "fixtures/particles.bin"
+fixture_sha256 = "637a961911e94ea2ec35d4a75625e7027db3d325fc6c301ce9b293b3cf152b1b"
+fixture_bytes = 256004
+fixture_note = "deterministic synthetic representative fixture (not upstream Goose input/corpus)"
+expected_stdout_sha256 = "616b86b26d5abc8dac0537a7ad600f32aac001e943963771b4cd471fb321b644"
+expected_stdout = "particles count=16000 steps=40 sum_x=32735359 sum_y=32661304 fnv=eea361fc5376cb68"
+
+[scope]
+process_included = true
+single_threaded = true
+allocator = "glibc via Chemical std vector/string/fs; TCC release_fast"
+linker = "system"
+fma = "not applicable (integer kernels; no floating point)"
+notes = "Safe-tier Chemical benchmark source has 0 unsafe/FFI/raw/asm tokens; deterministic fixture loaded from argv[1]; exploratory only."
+
+[parity]
+mode = "stdout_sha256"
+expected = "exact stdout byte equality with independent Python oracle over the deterministic fixture"
+scrub_env = []
+
+[chemical]
+language = "chemical"
+source_dir = "chemical"
+entry = "chemical/chemical.mod"
+source_files = ["chemical/chemical.mod", "chemical/src/main.ch", "chemical/src/common.ch"]
+compiler = "TCCCompiler"
+mode = "release_fast"
+flags = ["--no-cache"]
+overflow_policy = "release_fast legacy wrapping (opt-in checked profile not wired); indices checked by safe vector access"
+safety_requirement = "0 unsafe/FFI/raw/asm tokens in benchmark sources; clean runtime audit with explicit --allow-pthread disclosure of std/environment pthread symbols"
+
+[target_bar]
+chemical_target_ms = 789
+memory_target_mb = 94
+goose_best_memory_mb = 99.1
+recorded_goose_ms = 831.0
+recorded_best_rival_ms = 857.8
+recorded_rival = "Rust"
+note = "bars copied from bench/competitive/targets.json as goals only; synthetic fixture and unavailable rivals mean no target is claimed met"

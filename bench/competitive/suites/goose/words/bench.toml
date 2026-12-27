@@ -1,0 +1,51 @@
+schema = "bench-suite.v1"
+suite = "goose"
+workload = "words"
+tier = "exploratory"
+workload_tier = "idiomatic-safe"
+claim_kind = "perf"
+title = "A1.20 Goose workload words (safe Chemical, exploratory)"
+runs = 3
+warmup = 1
+order = "ABBA"
+max_load_1m = 0.5
+explicit_threads = false
+fixture = "fixtures/words.txt"
+fixture_sha256 = "6f73cc776ba03e975203b39d4516e0570a81d0772f40f929871a0b14cef4ba2e"
+fixture_bytes = 420006
+fixture_note = "deterministic synthetic representative fixture (not upstream Goose input/corpus)"
+expected_stdout_sha256 = "166ad1ff874e9e6c5b1d8198304f1ab9dc4184565612ebd2ce64fb150d8ea1df"
+expected_stdout = "words total=55933 unique=24 sum_counts=55933 chars=328767 fnv=ce10b4003a35662f"
+
+[scope]
+process_included = true
+single_threaded = true
+allocator = "glibc via Chemical std vector/string/fs; TCC release_fast"
+linker = "system"
+fma = "not applicable (integer kernels; no floating point)"
+notes = "Safe-tier Chemical benchmark source has 0 unsafe/FFI/raw/asm tokens; deterministic fixture loaded from argv[1]; exploratory only."
+
+[parity]
+mode = "stdout_sha256"
+expected = "exact stdout byte equality with independent Python oracle over the deterministic fixture"
+scrub_env = []
+
+[chemical]
+language = "chemical"
+source_dir = "chemical"
+entry = "chemical/chemical.mod"
+source_files = ["chemical/chemical.mod", "chemical/src/main.ch", "chemical/src/common.ch"]
+compiler = "TCCCompiler"
+mode = "release_fast"
+flags = ["--no-cache"]
+overflow_policy = "release_fast legacy wrapping (opt-in checked profile not wired); indices checked by safe vector access"
+safety_requirement = "0 unsafe/FFI/raw/asm tokens in benchmark sources; clean runtime audit with explicit --allow-pthread disclosure of std/environment pthread symbols"
+
+[target_bar]
+chemical_target_ms = 1139
+memory_target_mb = 508
+goose_best_memory_mb = 535.6
+recorded_goose_ms = 1199.5
+recorded_best_rival_ms = 2084
+recorded_rival = "Rust"
+note = "bars copied from bench/competitive/targets.json as goals only; synthetic fixture and unavailable rivals mean no target is claimed met"

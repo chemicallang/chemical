@@ -1,0 +1,61 @@
+{
+  "note": "Unavailable rivals carry no zero/fabricated measurements. Targets in targets.json are goals, not results.",
+  "probed_at_utc": "2026-12-27T15:04:30Z",
+  "reference_oracles_not_rivals": [
+    {
+      "claim_eligible": false,
+      "label": "reference-oracle-not-rival",
+      "name": "python-oracle-and-host-toolchains",
+      "note": "The Python oracle is a correctness reference only and is NOT a rival timing/RSS/size claim. No Rust/C++ Goose port drivers are built in this exploratory suite; recorded host rustc/g++ availability is informational only.",
+      "probe": {
+        "gpp_path": "/usr/bin/g++",
+        "oracle": "bench/competitive/suites/goose/scripts/oracle.py",
+        "rustc_path": "/home/wakaztahir/.cargo/bin/rustc"
+      }
+    }
+  ],
+  "rivals": [
+    {
+      "minimum_install": [
+        "Download the Goose v2026.6 Linux x64 archive from the pinned release URL https://github.com/aardappel/goose/releases/download/v2026.6/goose-v2026.6-linux-x64.tar.gz, verify SHA-256 76a4b32b72f8af6e2dbe117a7bcb39318a95781c1f0292e27bc946a83702640b.",
+        "Extract into bench/competitive/.cache/toolchains/goose-v2026.6 and set GOOSE_BIN to the goose executable (pinned binary sha256 cd1e768d7ebc2c3ccac7e636a88f3946912de596240028be25c4637275487ade, 11628064 bytes).",
+        "Re-run this probe and a same-host comparison on a pinned host; no rival timing/RSS/size is fabricated."
+      ],
+      "name": "goose",
+      "note": "Unavailable rivals carry no timing, RSS or binary-size values (never zero).",
+      "pinned": "v2026.6",
+      "probe": {
+        "checks": [
+          {
+            "probe": "which goose",
+            "result": null
+          },
+          {
+            "probe": "env GOOSE_BIN",
+            "result": null
+          },
+          {
+            "exists": false,
+            "probe": "path /tmp/opencode/goose/goose-v2026.6-linux-x64/goose"
+          },
+          {
+            "exists": false,
+            "probe": "path /tmp/opencode/goose/goose"
+          },
+          {
+            "exists": false,
+            "probe": "path bench/competitive/.cache/toolchains/goose-v2026.6/goose"
+          }
+        ],
+        "pinned_match": false,
+        "pinned_sha256": "cd1e768d7ebc2c3ccac7e636a88f3946912de596240028be25c4637275487ade",
+        "resolved_path": null
+      },
+      "reason": "Goose v2026.6 binary not found: `which goose` returned null, GOOSE_BIN unset/missing, and local exploratory candidate paths are absent on this host.",
+      "status": "unavailable",
+      "tier": "direct-rival-whole-process"
+    }
+  ],
+  "schema": "chemical-rival-probe.v1",
+  "suite": "goose"
+}

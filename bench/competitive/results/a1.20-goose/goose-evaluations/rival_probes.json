@@ -1,0 +1,167 @@
+{
+  "note": "Unavailable rivals carry no zero/fabricated measurements. Targets in targets.json are goals, not results.",
+  "probed_at_utc": "2026-12-27T15:05:26Z",
+  "reference_oracles_not_rivals": [
+    {
+      "claim_eligible": false,
+      "label": "reference-oracle-not-rival",
+      "name": "python-oracle",
+      "note": "The Python oracle is a correctness reference only and is NOT a rival timing/RSS/size claim.",
+      "probe": {
+        "oracle": "bench/competitive/suites/goose-evaluations/scripts/oracle.py"
+      }
+    }
+  ],
+  "rivals": [
+    {
+      "minimum_install": [
+        "Download the Goose v2026.6 Linux x64 archive from https://github.com/aardappel/goose/releases/download/v2026.6/goose-v2026.6-linux-x64.tar.gz, verify SHA-256 76a4b32b72f8af6e2dbe117a7bcb39318a95781c1f0292e27bc946a83702640b.",
+        "Extract into bench/competitive/.cache/toolchains/goose-v2026.6 and set GOOSE_BIN to the goose executable (pinned binary sha256 cd1e768d7ebc2c3ccac7e636a88f3946912de596240028be25c4637275487ade).",
+        "Re-run this probe and a same-host comparison on a pinned host; no rival number is fabricated."
+      ],
+      "name": "goose",
+      "note": "Unavailable rivals carry no timing, RSS or binary-size values (never zero).",
+      "pinned": "v2026.6",
+      "probe": {
+        "checks": [
+          {
+            "probe": "which goose",
+            "result": null
+          },
+          {
+            "probe": "env GOOSE_BIN",
+            "result": null
+          },
+          {
+            "exists": false,
+            "probe": "path /tmp/opencode/goose/goose-v2026.6-linux-x64/goose"
+          },
+          {
+            "exists": false,
+            "probe": "path /tmp/opencode/goose/goose"
+          },
+          {
+            "exists": false,
+            "probe": "path bench/competitive/.cache/toolchains/goose-v2026.6/goose"
+          }
+        ],
+        "pinned_match": false,
+        "pinned_sha256": "cd1e768d7ebc2c3ccac7e636a88f3946912de596240028be25c4637275487ade",
+        "resolved_path": null
+      },
+      "reason": "Goose v2026.6 binary not found: `which goose` returned null, GOOSE_BIN unset/missing, and local exploratory candidate paths are absent on this host.",
+      "status": "unavailable",
+      "tier": "direct-rival-whole-process"
+    },
+    {
+      "minimum_install": [
+        "Install pinned n2 binary from upstream release and verify SHA-256.",
+        "Build a faithful same-scope driver with pinned source SHA-256 and re-run same-host on a pinned host."
+      ],
+      "name": "n2",
+      "note": "Unavailable rivals carry no timing, RSS or binary-size values (never zero).",
+      "pinned": "expert-rival-recorded-in-targets.json",
+      "probe": {
+        "checks": [
+          {
+            "probe": "which n2",
+            "result": null
+          },
+          {
+            "exists": false,
+            "probe": "path n2"
+          },
+          {
+            "probe": "which ninja",
+            "result": null
+          },
+          {
+            "exists": false,
+            "probe": "path ninja"
+          }
+        ],
+        "resolved_path": null
+      },
+      "reason": "n2 tool/library not available for evaluation workload ninja-build-graph on this host.",
+      "status": "unavailable",
+      "tier": "native-library-or-expert-driver"
+    },
+    {
+      "minimum_install": [
+        "Build pinned rapidyaml library/CLI driver from pinned release and record library SHA-256.",
+        "Build a faithful same-scope driver with pinned source SHA-256 and re-run same-host on a pinned host."
+      ],
+      "name": "rapidyaml",
+      "note": "Unavailable rivals carry no timing, RSS or binary-size values (never zero).",
+      "pinned": "expert-rival-recorded-in-targets.json",
+      "probe": {
+        "checks": [
+          {
+            "probe": "which rapidyaml",
+            "result": null
+          },
+          {
+            "exists": false,
+            "probe": "path rapidyaml"
+          }
+        ],
+        "resolved_path": null
+      },
+      "reason": "rapidyaml tool/library not available for evaluation workload yaml-tree on this host.",
+      "status": "unavailable",
+      "tier": "native-library-or-expert-driver"
+    },
+    {
+      "minimum_install": [
+        "Install pinned jaq release binary and verify SHA-256.",
+        "Build a faithful same-scope driver with pinned source SHA-256 and re-run same-host on a pinned host."
+      ],
+      "name": "jaq",
+      "note": "Unavailable rivals carry no timing, RSS or binary-size values (never zero).",
+      "pinned": "expert-rival-recorded-in-targets.json",
+      "probe": {
+        "checks": [
+          {
+            "probe": "which jaq",
+            "result": null
+          },
+          {
+            "exists": false,
+            "probe": "path jaq"
+          }
+        ],
+        "resolved_path": null
+      },
+      "reason": "jaq tool/library not available for evaluation workload jq-core on this host.",
+      "status": "unavailable",
+      "tier": "native-library-or-expert-driver"
+    },
+    {
+      "minimum_install": [
+        "Build pinned yyjson library/CLI driver from pinned release and record library SHA-256.",
+        "Build a faithful same-scope driver with pinned source SHA-256 and re-run same-host on a pinned host."
+      ],
+      "name": "yyjson",
+      "note": "Unavailable rivals carry no timing, RSS or binary-size values (never zero).",
+      "pinned": "expert-rival-recorded-in-targets.json",
+      "probe": {
+        "checks": [
+          {
+            "probe": "which yyjson",
+            "result": null
+          },
+          {
+            "exists": false,
+            "probe": "path yyjson"
+          }
+        ],
+        "resolved_path": null
+      },
+      "reason": "yyjson tool/library not available for evaluation workload json-tree on this host.",
+      "status": "unavailable",
+      "tier": "native-library-or-expert-driver"
+    }
+  ],
+  "schema": "chemical-rival-probe.v1",
+  "suite": "goose-evaluations"
+}

@@ -1,0 +1,91 @@
+{
+  "generator": "bench/competitive/suites/goose-evaluations/scripts/generate_suite.py",
+  "note": "Deterministic synthetic representative fixtures; not upstream Goose/real-world corpora.",
+  "oracle": "bench/competitive/suites/goose-evaluations/scripts/oracle.py",
+  "schema": "chemical-a1.20-goose-evaluations-fixture-manifest.v1",
+  "suite": "goose-evaluations",
+  "workloads": {
+    "jq-core": {
+      "expected_stdout": "jq_core items=1400 selected=528 sum_id=891038 sum_score=45311 fnv=9aceeb54838068ce",
+      "expected_stdout_sha256": "435c9aa9365614973e1911af592cdc6df0252a43981d4196177d6118ae773e70",
+      "fixture": "fixtures/jq-core.json",
+      "fixture_bytes": 192312,
+      "fixture_sha256": "4b10af19d9b964f408aff03af8cdbb52b42865c414b48106f603a7b461d0fbcb",
+      "source_files": [
+        "chemical/chemical.mod",
+        "chemical/src/main.ch",
+        "chemical/src/common.ch"
+      ],
+      "target_bar": {
+        "chemical_target_ms": 2260,
+        "recorded": {
+          "expert_rival_ms": 13810,
+          "goose_ms": 2380,
+          "rival": "jaq"
+        }
+      }
+    },
+    "json-tree": {
+      "expected_stdout": "json_tree nodes=22064 objects=5403 arrays=2702 strings=3925 numbers=6303 bools=2701 nulls=1030 max_depth=8 sum_int=2699217 str_bytes=32352 fnv=d6ec7de97d6ab79f",
+      "expected_stdout_sha256": "6cefa8c66d7284c6302720a4810c24f81d01f885a22438965076562800e8efee",
+      "fixture": "fixtures/json-tree.json",
+      "fixture_bytes": 197103,
+      "fixture_sha256": "ce716eeb71f65defabcc0a4e76eb675320f838f92e9e741ec6e2d6531d2a9d62",
+      "source_files": [
+        "chemical/chemical.mod",
+        "chemical/src/main.ch",
+        "chemical/src/common.ch"
+      ],
+      "target_bar": {
+        "chemical_target_ms": 1330,
+        "note": "beat yyjson; remove Goose loss",
+        "recorded": {
+          "expert_rival_ms": 1407,
+          "goose_ms": 1811,
+          "loss": true,
+          "rival": "yyjson"
+        }
+      }
+    },
+    "ninja-build-graph": {
+      "expected_stdout": "ninja nodes=4000 edges=8794 src_inputs=4000 default=3999 order=4000 fnv=a3cdffcf24a97593",
+      "expected_stdout_sha256": "728b29758df6e5478c6319591ee7d56bd81d5edff0e0a770b763845518a96f98",
+      "fixture": "fixtures/ninja-build-graph.ninja",
+      "fixture_bytes": 258504,
+      "fixture_sha256": "0ed70950caa1b802e82286a0c9078296cbbabb6f2dab838cfd0242d17d561cc0",
+      "source_files": [
+        "chemical/chemical.mod",
+        "chemical/src/main.ch",
+        "chemical/src/common.ch"
+      ],
+      "target_bar": {
+        "chemical_target_ms": 570,
+        "recorded": {
+          "expert_rival_ms": 753,
+          "goose_ms": 598,
+          "rival": "n2"
+        }
+      }
+    },
+    "yaml-tree": {
+      "expected_stdout": "yaml nodes=4008 maps=1002 seqs=1 scalars=3005 ints=1004 sum_ints=4128518 max_depth=4 fnv=5916e4965294b766",
+      "expected_stdout_sha256": "8ce1aa706b22abf92ccf00f8f24c9a1489c137aef74702bf0ad2d67a9466fd78",
+      "fixture": "fixtures/yaml-tree.yaml",
+      "fixture_bytes": 61113,
+      "fixture_sha256": "d9061a17553a11126f086389f57194c5fb8154e62dd4c6d54bd08d5be802bf6a",
+      "source_files": [
+        "chemical/chemical.mod",
+        "chemical/src/main.ch",
+        "chemical/src/common.ch"
+      ],
+      "target_bar": {
+        "chemical_target_ms": 940,
+        "recorded": {
+          "expert_rival_ms": 2384,
+          "goose_ms": 990,
+          "rival": "rapidyaml"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,497 @@
+{
+  "schema": "chemical-a1.20-goose.raw-runs.v1",
+  "suites": {
+    "goose": {
+      "schema": "chemical-a1.20-goose.raw-runs.v1",
+      "suite": "goose",
+      "workloads": {
+        "bintrees": {
+          "commands": [
+            "/var/tmp/chem-bin-a1.20-goose/TCCCompiler /home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/goose/bintrees/chemical/chemical.mod -o /var/tmp/chem-work-a1.20-goose/goose-run-exqsxcfx/goose-bintrees.bin --mode release_fast --no-cache --build-dir /var/tmp/chem-work-a1.20-goose/goose-run-exqsxcfx/build-bintrees",
+            "/var/tmp/chem-work-a1.20-goose/goose-run-exqsxcfx/goose-bintrees.bin /home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/goose/fixtures/bintrees.bin"
+          ],
+          "expected_stdout": "bintrees trees=13 nodes=228851 sum=228690 fnv=8788479742c99e44\n",
+          "observed_stdout": "bintrees trees=13 nodes=228851 sum=228690 fnv=8788479742c99e44\n",
+          "rss_kb_samples": [
+            3404,
+            3404,
+            3404
+          ],
+          "rss_method": "/usr/bin/time -f %M child ru_maxrss (wrapper floor ~1.5 MiB)",
+          "samples_ms": [
+            47.767304989974946,
+            50.43780400592368,
+            47.743632007041015
+          ],
+          "stdout_sha256_samples": [
+            "155fce493fe8cb784386fb84cb2e1c1cbb7f9a91255916a5981197eedc9b9545",
+            "155fce493fe8cb784386fb84cb2e1c1cbb7f9a91255916a5981197eedc9b9545",
+            "155fce493fe8cb784386fb84cb2e1c1cbb7f9a91255916a5981197eedc9b9545"
+          ]
+        },
+        "blur": {
+          "commands": [
+            "/var/tmp/chem-bin-a1.20-goose/TCCCompiler /home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/goose/blur/chemical/chemical.mod -o /var/tmp/chem-work-a1.20-goose/goose-run-exqsxcfx/goose-blur.bin --mode release_fast --no-cache --build-dir /var/tmp/chem-work-a1.20-goose/goose-run-exqsxcfx/build-blur",
+            "/var/tmp/chem-work-a1.20-goose/goose-run-exqsxcfx/goose-blur.bin /home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/goose/fixtures/blur.bin"
+          ],
+          "expected_stdout": "blur width=480 height=360 radius=3 sum=21904314 min=7 max=240 fnv=d32455a50d5ca84d\n",
+          "observed_stdout": "blur width=480 height=360 radius=3 sum=21904314 min=7 max=240 fnv=d32455a50d5ca84d\n",
+          "rss_kb_samples": [
+            2732,
+            2732,
+            2732
+          ],
+          "rss_method": "/usr/bin/time -f %M child ru_maxrss (wrapper floor ~1.5 MiB)",
+          "samples_ms": [
+            114.426342988736,
+            115.56132198893465,
+            114.87109601148404
+          ],
+          "stdout_sha256_samples": [
+            "59d3d58e8d80578b26ccfe712143f8b8b9bb7d3417bd40ad2cb88f20c3626cac",
+            "59d3d58e8d80578b26ccfe712143f8b8b9bb7d3417bd40ad2cb88f20c3626cac",
+            "59d3d58e8d80578b26ccfe712143f8b8b9bb7d3417bd40ad2cb88f20c3626cac"
+          ]
+        },
+        "calc": {
+          "commands": [
+            "/var/tmp/chem-bin-a1.20-goose/TCCCompiler /home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/goose/calc/chemical/chemical.mod -o /var/tmp/chem-work-a1.20-goose/goose-run-exqsxcfx/goose-calc.bin --mode release_fast --no-cache --build-dir /var/tmp/chem-work-a1.20-goose/goose-run-exqsxcfx/build-calc",
+            "/var/tmp/chem-work-a1.20-goose/goose-run-exqsxcfx/goose-calc.bin /home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/goose/fixtures/calc.txt"
+          ],
+          "expected_stdout": "calc exprs=15000 sum=2056535434519 min=-24492520938600 max=18144091953792 fnv=ddd4d0fe13eef0b3\n",
+          "observed_stdout": "calc exprs=15000 sum=2056535434519 min=-24492520938600 max=18144091953792 fnv=ddd4d0fe13eef0b3\n",
+          "rss_kb_samples": [
+            3116,
+            3116,
+            3116
+          ],
+          "rss_method": "/usr/bin/time -f %M child ru_maxrss (wrapper floor ~1.5 MiB)",
+          "samples_ms": [
+            147.09672299795784,
+            163.12841699982528,
+            158.35601200524252
+          ],
+          "stdout_sha256_samples": [
+            "a432f4eac2c6f332d66cf02ca57fcf9b595da3965f25d2db56c047816963e68a",
+            "a432f4eac2c6f332d66cf02ca57fcf9b595da3965f25d2db56c047816963e68a",
+            "a432f4eac2c6f332d66cf02ca57fcf9b595da3965f25d2db56c047816963e68a"
+          ]
+        },
+        "graph": {
+          "commands": [
+            "/var/tmp/chem-bin-a1.20-goose/TCCCompiler /home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/goose/graph/chemical/chemical.mod -o /var/tmp/chem-work-a1.20-goose/goose-run-exqsxcfx/goose-graph.bin --mode release_fast --no-cache --build-dir /var/tmp/chem-work-a1.20-goose/goose-run-exqsxcfx/build-graph",
+            "/var/tmp/chem-work-a1.20-goose/goose-run-exqsxcfx/goose-graph.bin /home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/goose/fixtures/graph.bin"
+          ],
+          "expected_stdout": "graph n=6000 m=60000 visited=6000 dist_sum=22840 max_dist=5 edge_sum=3034911 fnv=6f691103e1990453\n",
+          "observed_stdout": "graph n=6000 m=60000 visited=6000 dist_sum=22840 max_dist=5 edge_sum=3034911 fnv=6f691103e1990453\n",
+          "rss_kb_samples": [
+            3436,
+            3436,
+            3436
+          ],
+          "rss_method": "/usr/bin/time -f %M child ru_maxrss (wrapper floor ~1.5 MiB)",
+          "samples_ms": [
+            60.45865199121181,
+            61.253883002791554,
+            62.18328200338874
+          ],
+          "stdout_sha256_samples": [
+            "716f3adf64acd0e3dca43f9d9c58927b02ba4326c789ffa29f2618f4efb44998",
+            "716f3adf64acd0e3dca43f9d9c58927b02ba4326c789ffa29f2618f4efb44998",
+            "716f3adf64acd0e3dca43f9d9c58927b02ba4326c789ffa29f2618f4efb44998"
+          ]
+        },
+        "interp": {
+          "commands": [
+            "/var/tmp/chem-bin-a1.20-goose/TCCCompiler /home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/goose/interp/chemical/chemical.mod -o /var/tmp/chem-work-a1.20-goose/goose-run-exqsxcfx/goose-interp.bin --mode release_fast --no-cache --build-dir /var/tmp/chem-work-a1.20-goose/goose-run-exqsxcfx/build-interp",
+            "/var/tmp/chem-work-a1.20-goose/goose-run-exqsxcfx/goose-interp.bin /home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/goose/fixtures/interp.bin"
+          ],
+          "expected_stdout": "interp ops=120000 max_stack=2 m0=2488 m1=-1506 m2=-2484 m3=2471 m4=2505 m5=-2478 m6=-2512 m7=2488 fnv=fee2015d344ef289\n",
+          "observed_stdout": "interp ops=120000 max_stack=2 m0=2488 m1=-1506 m2=-2484 m3=2471 m4=2505 m5=-2478 m6=-2512 m7=2488 fnv=fee2015d344ef289\n",
+          "rss_kb_samples": [
+            3024,
+            3024,
+            3024
+          ],
+          "rss_method": "/usr/bin/time -f %M child ru_maxrss (wrapper floor ~1.5 MiB)",
+          "samples_ms": [
+            45.314770002732985,
+            43.45319799904246,
+            46.15974299667869
+          ],
+          "stdout_sha256_samples": [
+            "07344cac16d0a03f02fb813f08ea05efb2244d97e0fd7626f5aee4b7ce800855",
+            "07344cac16d0a03f02fb813f08ea05efb2244d97e0fd7626f5aee4b7ce800855",
+            "07344cac16d0a03f02fb813f08ea05efb2244d97e0fd7626f5aee4b7ce800855"
+          ]
+        },
+        "lru": {
+          "commands": [
+            "/var/tmp/chem-bin-a1.20-goose/TCCCompiler /home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/goose/lru/chemical/chemical.mod -o /var/tmp/chem-work-a1.20-goose/goose-run-exqsxcfx/goose-lru.bin --mode release_fast --no-cache --build-dir /var/tmp/chem-work-a1.20-goose/goose-run-exqsxcfx/build-lru",
+            "/var/tmp/chem-work-a1.20-goose/goose-run-exqsxcfx/goose-lru.bin /home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/goose/fixtures/lru.bin"
+          ],
+          "expected_stdout": "lru capacity=1024 items=200000 hits=114276 misses=85724 evictions=84700 cached=1024 sum_keys=1541283 fnv=af38c728f0a7c6ef\n",
+          "observed_stdout": "lru capacity=1024 items=200000 hits=114276 misses=85724 evictions=84700 cached=1024 sum_keys=1541283 fnv=af38c728f0a7c6ef\n",
+          "rss_kb_samples": [
+            3180,
+            3180,
+            3176
+          ],
+          "rss_method": "/usr/bin/time -f %M child ru_maxrss (wrapper floor ~1.5 MiB)",
+          "samples_ms": [
+            128.2459159992868,
+            121.24347800272517,
+            145.2331780019449
+          ],
+          "stdout_sha256_samples": [
+            "f9bdfd16106401fa0224afb59c619ba2031a6e24f2e958b01f6f4b0e5be73907",
+            "f9bdfd16106401fa0224afb59c619ba2031a6e24f2e958b01f6f4b0e5be73907",
+            "f9bdfd16106401fa0224afb59c619ba2031a6e24f2e958b01f6f4b0e5be73907"
+          ]
+        },
+        "particles": {
+          "commands": [
+            "/var/tmp/chem-bin-a1.20-goose/TCCCompiler /home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/goose/particles/chemical/chemical.mod -o /var/tmp/chem-work-a1.20-goose/goose-run-exqsxcfx/goose-particles.bin --mode release_fast --no-cache --build-dir /var/tmp/chem-work-a1.20-goose/goose-run-exqsxcfx/build-particles",
+            "/var/tmp/chem-work-a1.20-goose/goose-run-exqsxcfx/goose-particles.bin /home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/goose/fixtures/particles.bin"
+          ],
+          "expected_stdout": "particles count=16000 steps=40 sum_x=32735359 sum_y=32661304 fnv=eea361fc5376cb68\n",
+          "observed_stdout": "particles count=16000 steps=40 sum_x=32735359 sum_y=32661304 fnv=eea361fc5376cb68\n",
+          "rss_kb_samples": [
+            2892,
+            2892,
+            2892
+          ],
+          "rss_method": "/usr/bin/time -f %M child ru_maxrss (wrapper floor ~1.5 MiB)",
+          "samples_ms": [
+            96.50294099992607,
+            94.91976400022395,
+            94.18536600423977
+          ],
+          "stdout_sha256_samples": [
+            "616b86b26d5abc8dac0537a7ad600f32aac001e943963771b4cd471fb321b644",
+            "616b86b26d5abc8dac0537a7ad600f32aac001e943963771b4cd471fb321b644",
+            "616b86b26d5abc8dac0537a7ad600f32aac001e943963771b4cd471fb321b644"
+          ]
+        },
+        "push": {
+          "commands": [
+            "/var/tmp/chem-bin-a1.20-goose/TCCCompiler /home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/goose/push/chemical/chemical.mod -o /var/tmp/chem-work-a1.20-goose/goose-run-exqsxcfx/goose-push.bin --mode release_fast --no-cache --build-dir /var/tmp/chem-work-a1.20-goose/goose-run-exqsxcfx/build-push",
+            "/var/tmp/chem-work-a1.20-goose/goose-run-exqsxcfx/goose-push.bin /home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/goose/fixtures/push.txt"
+          ],
+          "expected_stdout": "push count=100000 sum=49973094071 weighted=2497424923205507 fnv=3eee013fe8311109\n",
+          "observed_stdout": "push count=100000 sum=49973094071 weighted=2497424923205507 fnv=3eee013fe8311109\n",
+          "rss_kb_samples": [
+            3912,
+            3912,
+            3912
+          ],
+          "rss_method": "/usr/bin/time -f %M child ru_maxrss (wrapper floor ~1.5 MiB)",
+          "samples_ms": [
+            52.086342009715736,
+            52.54871700890362,
+            52.854792011203244
+          ],
+          "stdout_sha256_samples": [
+            "b13ae86ecc09dbe260274082f8c81f2dd768eb6e0b0a38bf65e3e9e6eb64940b",
+            "b13ae86ecc09dbe260274082f8c81f2dd768eb6e0b0a38bf65e3e9e6eb64940b",
+            "b13ae86ecc09dbe260274082f8c81f2dd768eb6e0b0a38bf65e3e9e6eb64940b"
+          ]
+        },
+        "records": {
+          "commands": [
+            "/var/tmp/chem-bin-a1.20-goose/TCCCompiler /home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/goose/records/chemical/chemical.mod -o /var/tmp/chem-work-a1.20-goose/goose-run-exqsxcfx/goose-records.bin --mode release_fast --no-cache --build-dir /var/tmp/chem-work-a1.20-goose/goose-run-exqsxcfx/build-records",
+            "/var/tmp/chem-work-a1.20-goose/goose-run-exqsxcfx/goose-records.bin /home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/goose/fixtures/records.bin"
+          ],
+          "expected_stdout": "records count=20000 sum_id=199990000 sum_x=-510591 sum_y=1555842 sum_z=-1279234 xor_payload=0000000045800494 fnv=4d9558f82709260c\n",
+          "observed_stdout": "records count=20000 sum_id=199990000 sum_x=-510591 sum_y=1555842 sum_z=-1279234 xor_payload=0000000045800494 fnv=4d9558f82709260c\n",
+          "rss_kb_samples": [
+            3660,
+            3660,
+            3660
+          ],
+          "rss_method": "/usr/bin/time -f %M child ru_maxrss (wrapper floor ~1.5 MiB)",
+          "samples_ms": [
+            59.572003010543995,
+            72.30216200696304,
+            79.04027200129349
+          ],
+          "stdout_sha256_samples": [
+            "e8338d45df39131bbd55ba9ca00bc37cbd7d2ad947c4bee3337a6c9d50503795",
+            "e8338d45df39131bbd55ba9ca00bc37cbd7d2ad947c4bee3337a6c9d50503795",
+            "e8338d45df39131bbd55ba9ca00bc37cbd7d2ad947c4bee3337a6c9d50503795"
+          ]
+        },
+        "respond": {
+          "commands": [
+            "/var/tmp/chem-bin-a1.20-goose/TCCCompiler /home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/goose/respond/chemical/chemical.mod -o /var/tmp/chem-work-a1.20-goose/goose-run-exqsxcfx/goose-respond.bin --mode release_fast --no-cache --build-dir /var/tmp/chem-work-a1.20-goose/goose-run-exqsxcfx/build-respond",
+            "/var/tmp/chem-work-a1.20-goose/goose-run-exqsxcfx/goose-respond.bin /home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/goose/fixtures/respond.bin"
+          ],
+          "expected_stdout": "respond responses=20000 total_bytes=2313436 body_bytes=629872 valid=20000 fnv=ed63e1871ce3c6df\n",
+          "observed_stdout": "respond responses=20000 total_bytes=2313436 body_bytes=629872 valid=20000 fnv=ed63e1871ce3c6df\n",
+          "rss_kb_samples": [
+            2728,
+            2732,
+            2732
+          ],
+          "rss_method": "/usr/bin/time -f %M child ru_maxrss (wrapper floor ~1.5 MiB)",
+          "samples_ms": [
+            265.6206929968903,
+            240.81193000893109,
+            253.63181400462054
+          ],
+          "stdout_sha256_samples": [
+            "202a7a29d53ca50b5cb04ebc77c626f0ef57127782814ec3ffe8c3cee2ef92c5",
+            "202a7a29d53ca50b5cb04ebc77c626f0ef57127782814ec3ffe8c3cee2ef92c5",
+            "202a7a29d53ca50b5cb04ebc77c626f0ef57127782814ec3ffe8c3cee2ef92c5"
+          ]
+        },
+        "scene": {
+          "commands": [
+            "/var/tmp/chem-bin-a1.20-goose/TCCCompiler /home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/goose/scene/chemical/chemical.mod -o /var/tmp/chem-work-a1.20-goose/goose-run-exqsxcfx/goose-scene.bin --mode release_fast --no-cache --build-dir /var/tmp/chem-work-a1.20-goose/goose-run-exqsxcfx/build-scene",
+            "/var/tmp/chem-work-a1.20-goose/goose-run-exqsxcfx/goose-scene.bin /home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/goose/fixtures/scene.bin"
+          ],
+          "expected_stdout": "scene nodes=12000 roots=8 sum_tx=234987044 sum_ty=242653909 max_tx=36907 max_ty=37999 fnv=dd810280a85b3409\n",
+          "observed_stdout": "scene nodes=12000 roots=8 sum_tx=234987044 sum_ty=242653909 max_tx=36907 max_ty=37999 fnv=dd810280a85b3409\n",
+          "rss_kb_samples": [
+            3404,
+            3400,
+            3404
+          ],
+          "rss_method": "/usr/bin/time -f %M child ru_maxrss (wrapper floor ~1.5 MiB)",
+          "samples_ms": [
+            44.243109005037695,
+            43.25312799483072,
+            55.30839900893625
+          ],
+          "stdout_sha256_samples": [
+            "5349fff3ccbf53734af68133e1e1044eb42759375f71b5a67a5cc34b21e3dada",
+            "5349fff3ccbf53734af68133e1e1044eb42759375f71b5a67a5cc34b21e3dada",
+            "5349fff3ccbf53734af68133e1e1044eb42759375f71b5a67a5cc34b21e3dada"
+          ]
+        },
+        "sexp": {
+          "commands": [
+            "/var/tmp/chem-bin-a1.20-goose/TCCCompiler /home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/goose/sexp/chemical/chemical.mod -o /var/tmp/chem-work-a1.20-goose/goose-run-exqsxcfx/goose-sexp.bin --mode release_fast --no-cache --build-dir /var/tmp/chem-work-a1.20-goose/goose-run-exqsxcfx/build-sexp",
+            "/var/tmp/chem-work-a1.20-goose/goose-run-exqsxcfx/goose-sexp.bin /home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/goose/fixtures/sexp.txt"
+          ],
+          "expected_stdout": "sexp nodes=89844 ints=26453 syms=31799 lists=31592 sum=133016486 fnv=112d8f9a7fdc5303\n",
+          "observed_stdout": "sexp nodes=89844 ints=26453 syms=31799 lists=31592 sum=133016486 fnv=112d8f9a7fdc5303\n",
+          "rss_kb_samples": [
+            5580,
+            5580,
+            5580
+          ],
+          "rss_method": "/usr/bin/time -f %M child ru_maxrss (wrapper floor ~1.5 MiB)",
+          "samples_ms": [
+            125.24889399355743,
+            126.22910700156353,
+            122.26460699457675
+          ],
+          "stdout_sha256_samples": [
+            "01dff14253bcf8918857d95fbb4d8d2b21ed159280589a51fccb97ad97ab6029",
+            "01dff14253bcf8918857d95fbb4d8d2b21ed159280589a51fccb97ad97ab6029",
+            "01dff14253bcf8918857d95fbb4d8d2b21ed159280589a51fccb97ad97ab6029"
+          ]
+        },
+        "strlist": {
+          "commands": [
+            "/var/tmp/chem-bin-a1.20-goose/TCCCompiler /home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/goose/strlist/chemical/chemical.mod -o /var/tmp/chem-work-a1.20-goose/goose-run-exqsxcfx/goose-strlist.bin --mode release_fast --no-cache --build-dir /var/tmp/chem-work-a1.20-goose/goose-run-exqsxcfx/build-strlist",
+            "/var/tmp/chem-work-a1.20-goose/goose-run-exqsxcfx/goose-strlist.bin /home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/goose/fixtures/strlist.txt"
+          ],
+          "expected_stdout": "strlist count=60000 chars=705269 longest=16 fnv=63d9bee25de5f5d7\n",
+          "observed_stdout": "strlist count=60000 chars=705269 longest=16 fnv=63d9bee25de5f5d7\n",
+          "rss_kb_samples": [
+            5036,
+            5036,
+            5036
+          ],
+          "rss_method": "/usr/bin/time -f %M child ru_maxrss (wrapper floor ~1.5 MiB)",
+          "samples_ms": [
+            58.89924900839105,
+            59.943119995296,
+            59.73575600364711
+          ],
+          "stdout_sha256_samples": [
+            "5ab991ec82d1764f7a71ede907a2e4418982a5012f121f8dba4d9e589066bfd0",
+            "5ab991ec82d1764f7a71ede907a2e4418982a5012f121f8dba4d9e589066bfd0",
+            "5ab991ec82d1764f7a71ede907a2e4418982a5012f121f8dba4d9e589066bfd0"
+          ]
+        },
+        "sum": {
+          "commands": [
+            "/var/tmp/chem-bin-a1.20-goose/TCCCompiler /home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/goose/sum/chemical/chemical.mod -o /var/tmp/chem-work-a1.20-goose/goose-run-exqsxcfx/goose-sum.bin --mode release_fast --no-cache --build-dir /var/tmp/chem-work-a1.20-goose/goose-run-exqsxcfx/build-sum",
+            "/var/tmp/chem-work-a1.20-goose/goose-run-exqsxcfx/goose-sum.bin /home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/goose/fixtures/sum.txt"
+          ],
+          "expected_stdout": "sum count=120000 reported=120000 sum=-1950562 min=-100000 max=99997 xor=ffffffffffffb716 fnv=28e08393a5d14236\n",
+          "observed_stdout": "sum count=120000 reported=120000 sum=-1950562 min=-100000 max=99997 xor=ffffffffffffb716 fnv=28e08393a5d14236\n",
+          "rss_kb_samples": [
+            3116,
+            3116,
+            3116
+          ],
+          "rss_method": "/usr/bin/time -f %M child ru_maxrss (wrapper floor ~1.5 MiB)",
+          "samples_ms": [
+            77.94833200750872,
+            51.22375700739212,
+            52.43949500436429
+          ],
+          "stdout_sha256_samples": [
+            "e3b377a97ae769f10ec27eaba9bdb0b8a8c898b25b04d99825cf744d36c7e3e0",
+            "e3b377a97ae769f10ec27eaba9bdb0b8a8c898b25b04d99825cf744d36c7e3e0",
+            "e3b377a97ae769f10ec27eaba9bdb0b8a8c898b25b04d99825cf744d36c7e3e0"
+          ]
+        },
+        "tree": {
+          "commands": [
+            "/var/tmp/chem-bin-a1.20-goose/TCCCompiler /home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/goose/tree/chemical/chemical.mod -o /var/tmp/chem-work-a1.20-goose/goose-run-exqsxcfx/goose-tree.bin --mode release_fast --no-cache --build-dir /var/tmp/chem-work-a1.20-goose/goose-run-exqsxcfx/build-tree",
+            "/var/tmp/chem-work-a1.20-goose/goose-run-exqsxcfx/goose-tree.bin /home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/goose/fixtures/tree.txt"
+          ],
+          "expected_stdout": "tree count=80000 sum=39910729828 max_depth=40 fnv=c44e7f3a8acb449d\n",
+          "observed_stdout": "tree count=80000 sum=39910729828 max_depth=40 fnv=c44e7f3a8acb449d\n",
+          "rss_kb_samples": [
+            4844,
+            4844,
+            4844
+          ],
+          "rss_method": "/usr/bin/time -f %M child ru_maxrss (wrapper floor ~1.5 MiB)",
+          "samples_ms": [
+            189.54234800185077,
+            191.09672300692182,
+            192.35454899899196
+          ],
+          "stdout_sha256_samples": [
+            "7ad867728fb5b25cf05b7ef3228d812d4eddc7184253b889c02a3880aa7c99ad",
+            "7ad867728fb5b25cf05b7ef3228d812d4eddc7184253b889c02a3880aa7c99ad",
+            "7ad867728fb5b25cf05b7ef3228d812d4eddc7184253b889c02a3880aa7c99ad"
+          ]
+        },
+        "words": {
+          "commands": [
+            "/var/tmp/chem-bin-a1.20-goose/TCCCompiler /home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/goose/words/chemical/chemical.mod -o /var/tmp/chem-work-a1.20-goose/goose-run-exqsxcfx/goose-words.bin --mode release_fast --no-cache --build-dir /var/tmp/chem-work-a1.20-goose/goose-run-exqsxcfx/build-words",
+            "/var/tmp/chem-work-a1.20-goose/goose-run-exqsxcfx/goose-words.bin /home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/goose/fixtures/words.txt"
+          ],
+          "expected_stdout": "words total=55933 unique=24 sum_counts=55933 chars=328767 fnv=ce10b4003a35662f\n",
+          "observed_stdout": "words total=55933 unique=24 sum_counts=55933 chars=328767 fnv=ce10b4003a35662f\n",
+          "rss_kb_samples": [
+            2872,
+            2872,
+            2872
+          ],
+          "rss_method": "/usr/bin/time -f %M child ru_maxrss (wrapper floor ~1.5 MiB)",
+          "samples_ms": [
+            91.27998400072102,
+            90.87300099781714,
+            91.566322997096
+          ],
+          "stdout_sha256_samples": [
+            "166ad1ff874e9e6c5b1d8198304f1ab9dc4184565612ebd2ce64fb150d8ea1df",
+            "166ad1ff874e9e6c5b1d8198304f1ab9dc4184565612ebd2ce64fb150d8ea1df",
+            "166ad1ff874e9e6c5b1d8198304f1ab9dc4184565612ebd2ce64fb150d8ea1df"
+          ]
+        }
+      }
+    },
+    "goose-evaluations": {
+      "schema": "chemical-a1.20-goose-evaluations.raw-runs.v1",
+      "suite": "goose-evaluations",
+      "workloads": {
+        "jq-core": {
+          "commands": [
+            "/var/tmp/chem-bin-a1.20-goose/TCCCompiler /home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/goose-evaluations/jq-core/chemical/chemical.mod -o /var/tmp/chem-work-a1.20-goose/goose-evaluations-run-3_1lyl3m/goose-evaluations-jq-core.bin --mode release_fast --no-cache --build-dir /var/tmp/chem-work-a1.20-goose/goose-evaluations-run-3_1lyl3m/build-jq-core",
+            "/var/tmp/chem-work-a1.20-goose/goose-evaluations-run-3_1lyl3m/goose-evaluations-jq-core.bin /home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/goose-evaluations/fixtures/jq-core.json"
+          ],
+          "expected_stdout": "jq_core items=1400 selected=528 sum_id=891038 sum_score=45311 fnv=9aceeb54838068ce\n",
+          "observed_stdout": "jq_core items=1400 selected=528 sum_id=891038 sum_score=45311 fnv=9aceeb54838068ce\n",
+          "rss_kb_samples": [
+            4932,
+            4932,
+            4932
+          ],
+          "rss_method": "/usr/bin/time -f %M child ru_maxrss (wrapper floor ~1.5 MiB)",
+          "samples_ms": [
+            75.27763400867116,
+            70.8195109909866,
+            67.56253799539991
+          ],
+          "stdout_sha256_samples": [
+            "435c9aa9365614973e1911af592cdc6df0252a43981d4196177d6118ae773e70",
+            "435c9aa9365614973e1911af592cdc6df0252a43981d4196177d6118ae773e70",
+            "435c9aa9365614973e1911af592cdc6df0252a43981d4196177d6118ae773e70"
+          ]
+        },
+        "json-tree": {
+          "commands": [
+            "/var/tmp/chem-bin-a1.20-goose/TCCCompiler /home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/goose-evaluations/json-tree/chemical/chemical.mod -o /var/tmp/chem-work-a1.20-goose/goose-evaluations-run-3_1lyl3m/goose-evaluations-json-tree.bin --mode release_fast --no-cache --build-dir /var/tmp/chem-work-a1.20-goose/goose-evaluations-run-3_1lyl3m/build-json-tree",
+            "/var/tmp/chem-work-a1.20-goose/goose-evaluations-run-3_1lyl3m/goose-evaluations-json-tree.bin /home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/goose-evaluations/fixtures/json-tree.json"
+          ],
+          "expected_stdout": "json_tree nodes=22064 objects=5403 arrays=2702 strings=3925 numbers=6303 bools=2701 nulls=1030 max_depth=8 sum_int=2699217 str_bytes=32352 fnv=d6ec7de97d6ab79f\n",
+          "observed_stdout": "json_tree nodes=22064 objects=5403 arrays=2702 strings=3925 numbers=6303 bools=2701 nulls=1030 max_depth=8 sum_int=2699217 str_bytes=32352 fnv=d6ec7de97d6ab79f\n",
+          "rss_kb_samples": [
+            5700,
+            5696,
+            5696
+          ],
+          "rss_method": "/usr/bin/time -f %M child ru_maxrss (wrapper floor ~1.5 MiB)",
+          "samples_ms": [
+            77.25497000501491,
+            75.31421100429725,
+            75.06856699183118
+          ],
+          "stdout_sha256_samples": [
+            "6cefa8c66d7284c6302720a4810c24f81d01f885a22438965076562800e8efee",
+            "6cefa8c66d7284c6302720a4810c24f81d01f885a22438965076562800e8efee",
+            "6cefa8c66d7284c6302720a4810c24f81d01f885a22438965076562800e8efee"
+          ]
+        },
+        "ninja-build-graph": {
+          "commands": [
+            "/var/tmp/chem-bin-a1.20-goose/TCCCompiler /home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/goose-evaluations/ninja-build-graph/chemical/chemical.mod -o /var/tmp/chem-work-a1.20-goose/goose-evaluations-run-3_1lyl3m/goose-evaluations-ninja-build-graph.bin --mode release_fast --no-cache --build-dir /var/tmp/chem-work-a1.20-goose/goose-evaluations-run-3_1lyl3m/build-ninja-build-graph",
+            "/var/tmp/chem-work-a1.20-goose/goose-evaluations-run-3_1lyl3m/goose-evaluations-ninja-build-graph.bin /home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/goose-evaluations/fixtures/ninja-build-graph.ninja"
+          ],
+          "expected_stdout": "ninja nodes=4000 edges=8794 src_inputs=4000 default=3999 order=4000 fnv=a3cdffcf24a97593\n",
+          "observed_stdout": "ninja nodes=4000 edges=8794 src_inputs=4000 default=3999 order=4000 fnv=a3cdffcf24a97593\n",
+          "rss_kb_samples": [
+            3328,
+            3328,
+            3324
+          ],
+          "rss_method": "/usr/bin/time -f %M child ru_maxrss (wrapper floor ~1.5 MiB)",
+          "samples_ms": [
+            72.72039500821847,
+            67.0197349973023,
+            63.20935899566393
+          ],
+          "stdout_sha256_samples": [
+            "728b29758df6e5478c6319591ee7d56bd81d5edff0e0a770b763845518a96f98",
+            "728b29758df6e5478c6319591ee7d56bd81d5edff0e0a770b763845518a96f98",
+            "728b29758df6e5478c6319591ee7d56bd81d5edff0e0a770b763845518a96f98"
+          ]
+        },
+        "yaml-tree": {
+          "commands": [
+            "/var/tmp/chem-bin-a1.20-goose/TCCCompiler /home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/goose-evaluations/yaml-tree/chemical/chemical.mod -o /var/tmp/chem-work-a1.20-goose/goose-evaluations-run-3_1lyl3m/goose-evaluations-yaml-tree.bin --mode release_fast --no-cache --build-dir /var/tmp/chem-work-a1.20-goose/goose-evaluations-run-3_1lyl3m/build-yaml-tree",
+            "/var/tmp/chem-work-a1.20-goose/goose-evaluations-run-3_1lyl3m/goose-evaluations-yaml-tree.bin /home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/goose-evaluations/fixtures/yaml-tree.yaml"
+          ],
+          "expected_stdout": "yaml nodes=4008 maps=1002 seqs=1 scalars=3005 ints=1004 sum_ints=4128518 max_depth=4 fnv=5916e4965294b766\n",
+          "observed_stdout": "yaml nodes=4008 maps=1002 seqs=1 scalars=3005 ints=1004 sum_ints=4128518 max_depth=4 fnv=5916e4965294b766\n",
+          "rss_kb_samples": [
+            2672,
+            2676,
+            2676
+          ],
+          "rss_method": "/usr/bin/time -f %M child ru_maxrss (wrapper floor ~1.5 MiB)",
+          "samples_ms": [
+            24.604305013781413,
+            21.98863899684511,
+            21.53549100330565
+          ],
+          "stdout_sha256_samples": [
+            "8ce1aa706b22abf92ccf00f8f24c9a1489c137aef74702bf0ad2d67a9466fd78",
+            "8ce1aa706b22abf92ccf00f8f24c9a1489c137aef74702bf0ad2d67a9466fd78",
+            "8ce1aa706b22abf92ccf00f8f24c9a1489c137aef74702bf0ad2d67a9466fd78"
+          ]
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,2651 @@
+{
+  "schema": "chemical-a1.20-goose.safe-audit.v1",
+  "suites": {
+    "goose": {
+      "template_safe_tier_audit": {
+        "asm_tokens": 0,
+        "ffi_tokens": 0,
+        "files": [
+          "bench/competitive/suites/goose/templates/common.ch",
+          "bench/competitive/suites/goose/templates/kernels/bintrees.ch",
+          "bench/competitive/suites/goose/templates/kernels/blur.ch",
+          "bench/competitive/suites/goose/templates/kernels/calc.ch",
+          "bench/competitive/suites/goose/templates/kernels/graph.ch",
+          "bench/competitive/suites/goose/templates/kernels/interp.ch",
+          "bench/competitive/suites/goose/templates/kernels/lru.ch",
+          "bench/competitive/suites/goose/templates/kernels/particles.ch",
+          "bench/competitive/suites/goose/templates/kernels/push.ch",
+          "bench/competitive/suites/goose/templates/kernels/records.ch",
+          "bench/competitive/suites/goose/templates/kernels/respond.ch",
+          "bench/competitive/suites/goose/templates/kernels/scene.ch",
+          "bench/competitive/suites/goose/templates/kernels/sexp.ch",
+          "bench/competitive/suites/goose/templates/kernels/strlist.ch",
+          "bench/competitive/suites/goose/templates/kernels/sum.ch",
+          "bench/competitive/suites/goose/templates/kernels/tree.ch",
+          "bench/competitive/suites/goose/templates/kernels/words.ch"
+        ],
+        "raw_text_unsafe_token_count": 0,
+        "raw_tokens": 0,
+        "tokens_by_file": {
+          "bench/competitive/suites/goose/templates/common.ch": {
+            "asm_tokens": 0,
+            "ffi_tokens": 0,
+            "path": "bench/competitive/suites/goose/templates/common.ch",
+            "raw_tokens": 0,
+            "sha256": "81121876dc99ef8f75a8113ca63d541f4e4c6862b42db2f6e7832a805962bfa5",
+            "unsafe_tokens": 0
+          },
+          "bench/competitive/suites/goose/templates/kernels/bintrees.ch": {
+            "asm_tokens": 0,
+            "ffi_tokens": 0,
+            "path": "bench/competitive/suites/goose/templates/kernels/bintrees.ch",
+            "raw_tokens": 0,
+            "sha256": "77c3b1c47e69b731325cb695347f30b68196d9489613998e72a3923df07b0494",
+            "unsafe_tokens": 0
+          },
+          "bench/competitive/suites/goose/templates/kernels/blur.ch": {
+            "asm_tokens": 0,
+            "ffi_tokens": 0,
+            "path": "bench/competitive/suites/goose/templates/kernels/blur.ch",
+            "raw_tokens": 0,
+            "sha256": "4410ba9d055aae66b0df88d0aa12fb4c18df9774e4f54054ec141c33d66c76af",
+            "unsafe_tokens": 0
+          },
+          "bench/competitive/suites/goose/templates/kernels/calc.ch": {
+            "asm_tokens": 0,
+            "ffi_tokens": 0,
+            "path": "bench/competitive/suites/goose/templates/kernels/calc.ch",
+            "raw_tokens": 0,
+            "sha256": "a82a566772e5325c3685040fcadf9b5a2cef3141057a6606a23401e48702e57c",
+            "unsafe_tokens": 0
+          },
+          "bench/competitive/suites/goose/templates/kernels/graph.ch": {
+            "asm_tokens": 0,
+            "ffi_tokens": 0,
+            "path": "bench/competitive/suites/goose/templates/kernels/graph.ch",
+            "raw_tokens": 0,
+            "sha256": "7f31fb13176a51d90bc4c2cfcc1d85ee6332fb40d2db57ebb322b7e3a6848219",
+            "unsafe_tokens": 0
+          },
+          "bench/competitive/suites/goose/templates/kernels/interp.ch": {
+            "asm_tokens": 0,
+            "ffi_tokens": 0,
+            "path": "bench/competitive/suites/goose/templates/kernels/interp.ch",
+            "raw_tokens": 0,
+            "sha256": "9b0ede28ac4b2379c3361c042e7791164c646d1fc56634cc0ecad5ff4e9c4ff2",
+            "unsafe_tokens": 0
+          },
+          "bench/competitive/suites/goose/templates/kernels/lru.ch": {
+            "asm_tokens": 0,
+            "ffi_tokens": 0,
+            "path": "bench/competitive/suites/goose/templates/kernels/lru.ch",
+            "raw_tokens": 0,
+            "sha256": "7d7473765f78e45201c1a5c00a0bacaefdcc76634a70c8946ef941d57f6c6df8",
+            "unsafe_tokens": 0
+          },
+          "bench/competitive/suites/goose/templates/kernels/particles.ch": {
+            "asm_tokens": 0,
+            "ffi_tokens": 0,
+            "path": "bench/competitive/suites/goose/templates/kernels/particles.ch",
+            "raw_tokens": 0,
+            "sha256": "c2a1b9d1ba6ea08e9653b5e762c8ec2c199bbf2b8c1b44db6260f44e380daffa",
+            "unsafe_tokens": 0
+          },
+          "bench/competitive/suites/goose/templates/kernels/push.ch": {
+            "asm_tokens": 0,
+            "ffi_tokens": 0,
+            "path": "bench/competitive/suites/goose/templates/kernels/push.ch",
+            "raw_tokens": 0,
+            "sha256": "2c98578176a907d6bdaae056dedd7dc3b93ad5043d7737062b5f688cfcf5b632",
+            "unsafe_tokens": 0
+          },
+          "bench/competitive/suites/goose/templates/kernels/records.ch": {
+            "asm_tokens": 0,
+            "ffi_tokens": 0,
+            "path": "bench/competitive/suites/goose/templates/kernels/records.ch",
+            "raw_tokens": 0,
+            "sha256": "389fc4c6efa64dbac57aa2d573a6e96f5b2a4f423e17f0f4d8f2eb36a0fb8ad2",
+            "unsafe_tokens": 0
+          },
+          "bench/competitive/suites/goose/templates/kernels/respond.ch": {
+            "asm_tokens": 0,
+            "ffi_tokens": 0,
+            "path": "bench/competitive/suites/goose/templates/kernels/respond.ch",
+            "raw_tokens": 0,
+            "sha256": "f54b9dbecc746935849a47fc2cf7fd50e5530cb496ff66e73bea10dd24c86085",
+            "unsafe_tokens": 0
+          },
+          "bench/competitive/suites/goose/templates/kernels/scene.ch": {
+            "asm_tokens": 0,
+            "ffi_tokens": 0,
+            "path": "bench/competitive/suites/goose/templates/kernels/scene.ch",
+            "raw_tokens": 0,
+            "sha256": "9a39e638208735b87cd0597a7d4df2afa984a1521437bfea6ef8a63e16a9f997",
+            "unsafe_tokens": 0
+          },
+          "bench/competitive/suites/goose/templates/kernels/sexp.ch": {
+            "asm_tokens": 0,
+            "ffi_tokens": 0,
+            "path": "bench/competitive/suites/goose/templates/kernels/sexp.ch",
+            "raw_tokens": 0,
+            "sha256": "e24ef2de7347ae1c3654d097d0862b0f70c48a8b608e42d6536e6dffe19d6ef5",
+            "unsafe_tokens": 0
+          },
+          "bench/competitive/suites/goose/templates/kernels/strlist.ch": {
+            "asm_tokens": 0,
+            "ffi_tokens": 0,
+            "path": "bench/competitive/suites/goose/templates/kernels/strlist.ch",
+            "raw_tokens": 0,
+            "sha256": "97e70a79b2583ba321d3507782a9add2f38666d516c4408ece73a7d48c94a2c0",
+            "unsafe_tokens": 0
+          },
+          "bench/competitive/suites/goose/templates/kernels/sum.ch": {
+            "asm_tokens": 0,
+            "ffi_tokens": 0,
+            "path": "bench/competitive/suites/goose/templates/kernels/sum.ch",
+            "raw_tokens": 0,
+            "sha256": "3e5ab53f223a440565892e65ad03b4e413a4001c3240938425e58e2ff309e378",
+            "unsafe_tokens": 0
+          },
+          "bench/competitive/suites/goose/templates/kernels/tree.ch": {
+            "asm_tokens": 0,
+            "ffi_tokens": 0,
+            "path": "bench/competitive/suites/goose/templates/kernels/tree.ch",
+            "raw_tokens": 0,
+            "sha256": "4ded71d8c345002e741fd81b6a8e8522b6f8a45fa7a0f350e7bc5de3acd859ac",
+            "unsafe_tokens": 0
+          },
+          "bench/competitive/suites/goose/templates/kernels/words.ch": {
+            "asm_tokens": 0,
+            "ffi_tokens": 0,
+            "path": "bench/competitive/suites/goose/templates/kernels/words.ch",
+            "raw_tokens": 0,
+            "sha256": "e2a9b052320cf43429c69b4d798e3aed8e5b645ddb87f7e528906b2a034bb6d3",
+            "unsafe_tokens": 0
+          }
+        },
+        "unsafe_tokens": 0
+      },
+      "totals": {
+        "asm_tokens": 0,
+        "ffi_tokens": 0,
+        "raw_text_unsafe_token_count": 0,
+        "raw_tokens": 0,
+        "runtime_clean_with_allow_pthread": 16,
+        "unsafe_tokens": 0,
+        "workloads": 16
+      },
+      "workloads": {
+        "bintrees": {
+          "runtime_audit_allow_pthread": {
+            "allow_pthread": true,
+            "audited_allowed_libs": [
+              "^libc\\.so(\\.[0-9]+)*$",
+              "^libm\\.so(\\.[0-9]+)*$",
+              "^ld-linux.*\\.so(\\.[0-9]+)*$",
+              "^linux-vdso\\.so(\\.[0-9]+)*$",
+              "^libpthread\\.so(\\.[0-9]+)*$"
+            ],
+            "audited_forbidden_patterns": [
+              "gc",
+              "scheduler",
+              "bendrt",
+              "refcount",
+              "unwind",
+              "runtime_vm"
+            ],
+            "binary_bytes": 972380,
+            "binary_sha256": "56952e4d3af5e09ddcdfce08806a329648ea02a7946ee325521ca371f7ce3239",
+            "forbidden_count": 0,
+            "forbidden_runtime_symbols": [],
+            "forbidden_strings": [],
+            "linked_libs": [
+              "ld-linux-x86-64.so.2",
+              "libc.so.6",
+              "linux-vdso.so.1"
+            ],
+            "ok": true,
+            "pthread_symbols": [
+              "pthread_create",
+              "pthread_join"
+            ],
+            "reasons": [],
+            "symbols_checked": 102,
+            "unexpected_libs": []
+          },
+          "runtime_audit_strict": {
+            "allow_pthread": false,
+            "audited_allowed_libs": [
+              "^libc\\.so(\\.[0-9]+)*$",
+              "^libm\\.so(\\.[0-9]+)*$",
+              "^ld-linux.*\\.so(\\.[0-9]+)*$",
+              "^linux-vdso\\.so(\\.[0-9]+)*$"
+            ],
+            "audited_forbidden_patterns": [
+              "gc",
+              "scheduler",
+              "bendrt",
+              "refcount",
+              "unwind",
+              "runtime_vm"
+            ],
+            "binary_bytes": 972380,
+            "binary_sha256": "56952e4d3af5e09ddcdfce08806a329648ea02a7946ee325521ca371f7ce3239",
+            "forbidden_count": 0,
+            "forbidden_runtime_symbols": [],
+            "forbidden_strings": [],
+            "linked_libs": [
+              "ld-linux-x86-64.so.2",
+              "libc.so.6",
+              "linux-vdso.so.1"
+            ],
+            "ok": false,
+            "pthread_symbols": [
+              "pthread_create",
+              "pthread_join"
+            ],
+            "reasons": [
+              "pthread symbols without explicit allow_pthread/threading flag: pthread_create, pthread_join"
+            ],
+            "symbols_checked": 102,
+            "unexpected_libs": []
+          },
+          "source_audit": {
+            "asm_tokens": 0,
+            "ffi_tokens": 0,
+            "files": [
+              "/home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/goose/bintrees/chemical/chemical.mod",
+              "/home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/goose/bintrees/chemical/src/common.ch",
+              "/home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/goose/bintrees/chemical/src/main.ch"
+            ],
+            "raw_text_unsafe_token_count": 0,
+            "raw_tokens": 0,
+            "safe_tier_zero_unsafe": true,
+            "tokens_by_file": {
+              "bench/competitive/suites/goose/bintrees/chemical/chemical.mod": {
+                "asm_tokens": 0,
+                "bytes": 104,
+                "ffi_tokens": 0,
+                "lines": 7,
+                "path": "bench/competitive/suites/goose/bintrees/chemical/chemical.mod",
+                "raw_tokens": 0,
+                "sha256": "e001101d02bda9e005de621774b6ea1fff6b8e0dbb035f6e776f62120c1e19d9",
+                "unsafe_tokens": 0
+              },
+              "bench/competitive/suites/goose/bintrees/chemical/src/common.ch": {
+                "asm_tokens": 0,
+                "bytes": 3510,
+                "ffi_tokens": 0,
+                "lines": 150,
+                "path": "bench/competitive/suites/goose/bintrees/chemical/src/common.ch",
+                "raw_tokens": 0,
+                "sha256": "81121876dc99ef8f75a8113ca63d541f4e4c6862b42db2f6e7832a805962bfa5",
+                "unsafe_tokens": 0
+              },
+              "bench/competitive/suites/goose/bintrees/chemical/src/main.ch": {
+                "asm_tokens": 0,
+                "bytes": 2609,
+                "ffi_tokens": 0,
+                "lines": 82,
+                "path": "bench/competitive/suites/goose/bintrees/chemical/src/main.ch",
+                "raw_tokens": 0,
+                "sha256": "77c3b1c47e69b731325cb695347f30b68196d9489613998e72a3923df07b0494",
+                "unsafe_tokens": 0
+              }
+            },
+            "unsafe_tokens": 0
+          }
+        },
+        "blur": {
+          "runtime_audit_allow_pthread": {
+            "allow_pthread": true,
+            "audited_allowed_libs": [
+              "^libc\\.so(\\.[0-9]+)*$",
+              "^libm\\.so(\\.[0-9]+)*$",
+              "^ld-linux.*\\.so(\\.[0-9]+)*$",
+              "^linux-vdso\\.so(\\.[0-9]+)*$",
+              "^libpthread\\.so(\\.[0-9]+)*$"
+            ],
+            "audited_forbidden_patterns": [
+              "gc",
+              "scheduler",
+              "bendrt",
+              "refcount",
+              "unwind",
+              "runtime_vm"
+            ],
+            "binary_bytes": 943020,
+            "binary_sha256": "0a76483056163a3ed60b45bd81457574d2abcb1273c7ced3931e8cdec5a47853",
+            "forbidden_count": 0,
+            "forbidden_runtime_symbols": [],
+            "forbidden_strings": [],
+            "linked_libs": [
+              "ld-linux-x86-64.so.2",
+              "libc.so.6",
+              "linux-vdso.so.1"
+            ],
+            "ok": true,
+            "pthread_symbols": [
+              "pthread_create",
+              "pthread_join"
+            ],
+            "reasons": [],
+            "symbols_checked": 102,
+            "unexpected_libs": []
+          },
+          "runtime_audit_strict": {
+            "allow_pthread": false,
+            "audited_allowed_libs": [
+              "^libc\\.so(\\.[0-9]+)*$",
+              "^libm\\.so(\\.[0-9]+)*$",
+              "^ld-linux.*\\.so(\\.[0-9]+)*$",
+              "^linux-vdso\\.so(\\.[0-9]+)*$"
+            ],
+            "audited_forbidden_patterns": [
+              "gc",
+              "scheduler",
+              "bendrt",
+              "refcount",
+              "unwind",
+              "runtime_vm"
+            ],
+            "binary_bytes": 943020,
+            "binary_sha256": "0a76483056163a3ed60b45bd81457574d2abcb1273c7ced3931e8cdec5a47853",
+            "forbidden_count": 0,
+            "forbidden_runtime_symbols": [],
+            "forbidden_strings": [],
+            "linked_libs": [
+              "ld-linux-x86-64.so.2",
+              "libc.so.6",
+              "linux-vdso.so.1"
+            ],
+            "ok": false,
+            "pthread_symbols": [
+              "pthread_create",
+              "pthread_join"
+            ],
+            "reasons": [
+              "pthread symbols without explicit allow_pthread/threading flag: pthread_create, pthread_join"
+            ],
+            "symbols_checked": 102,
+            "unexpected_libs": []
+          },
+          "source_audit": {
+            "asm_tokens": 0,
+            "ffi_tokens": 0,
+            "files": [
+              "/home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/goose/blur/chemical/chemical.mod",
+              "/home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/goose/blur/chemical/src/common.ch",
+              "/home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/goose/blur/chemical/src/main.ch"
+            ],
+            "raw_text_unsafe_token_count": 0,
+            "raw_tokens": 0,
+            "safe_tier_zero_unsafe": true,
+            "tokens_by_file": {
+              "bench/competitive/suites/goose/blur/chemical/chemical.mod": {
+                "asm_tokens": 0,
+                "bytes": 100,
+                "ffi_tokens": 0,
+                "lines": 7,
+                "path": "bench/competitive/suites/goose/blur/chemical/chemical.mod",
+                "raw_tokens": 0,
+                "sha256": "76423039243d5981a2f307b73e68d3cd6783ca45bd7a3b20af78ca1024987b7f",
+                "unsafe_tokens": 0
+              },
+              "bench/competitive/suites/goose/blur/chemical/src/common.ch": {
+                "asm_tokens": 0,
+                "bytes": 3510,
+                "ffi_tokens": 0,
+                "lines": 150,
+                "path": "bench/competitive/suites/goose/blur/chemical/src/common.ch",
+                "raw_tokens": 0,
+                "sha256": "81121876dc99ef8f75a8113ca63d541f4e4c6862b42db2f6e7832a805962bfa5",
+                "unsafe_tokens": 0
+              },
+              "bench/competitive/suites/goose/blur/chemical/src/main.ch": {
+                "asm_tokens": 0,
+                "bytes": 2829,
+                "ffi_tokens": 0,
+                "lines": 90,
+                "path": "bench/competitive/suites/goose/blur/chemical/src/main.ch",
+                "raw_tokens": 0,
+                "sha256": "4410ba9d055aae66b0df88d0aa12fb4c18df9774e4f54054ec141c33d66c76af",
+                "unsafe_tokens": 0
+              }
+            },
+            "unsafe_tokens": 0
+          }
+        },
+        "calc": {
+          "runtime_audit_allow_pthread": {
+            "allow_pthread": true,
+            "audited_allowed_libs": [
+              "^libc\\.so(\\.[0-9]+)*$",
+              "^libm\\.so(\\.[0-9]+)*$",
+              "^ld-linux.*\\.so(\\.[0-9]+)*$",
+              "^linux-vdso\\.so(\\.[0-9]+)*$",
+              "^libpthread\\.so(\\.[0-9]+)*$"
+            ],
+            "audited_forbidden_patterns": [
+              "gc",
+              "scheduler",
+              "bendrt",
+              "refcount",
+              "unwind",
+              "runtime_vm"
+            ],
+            "binary_bytes": 942524,
+            "binary_sha256": "0e5201c99d941c7042f08bd554d8ac55736eac0b448a0395363bb927fd19b7dd",
+            "forbidden_count": 0,
+            "forbidden_runtime_symbols": [],
+            "forbidden_strings": [],
+            "linked_libs": [
+              "ld-linux-x86-64.so.2",
+              "libc.so.6",
+              "linux-vdso.so.1"
+            ],
+            "ok": true,
+            "pthread_symbols": [
+              "pthread_create",
+              "pthread_join"
+            ],
+            "reasons": [],
+            "symbols_checked": 102,
+            "unexpected_libs": []
+          },
+          "runtime_audit_strict": {
+            "allow_pthread": false,
+            "audited_allowed_libs": [
+              "^libc\\.so(\\.[0-9]+)*$",
+              "^libm\\.so(\\.[0-9]+)*$",
+              "^ld-linux.*\\.so(\\.[0-9]+)*$",
+              "^linux-vdso\\.so(\\.[0-9]+)*$"
+            ],
+            "audited_forbidden_patterns": [
+              "gc",
+              "scheduler",
+              "bendrt",
+              "refcount",
+              "unwind",
+              "runtime_vm"
+            ],
+            "binary_bytes": 942524,
+            "binary_sha256": "0e5201c99d941c7042f08bd554d8ac55736eac0b448a0395363bb927fd19b7dd",
+            "forbidden_count": 0,
+            "forbidden_runtime_symbols": [],
+            "forbidden_strings": [],
+            "linked_libs": [
+              "ld-linux-x86-64.so.2",
+              "libc.so.6",
+              "linux-vdso.so.1"
+            ],
+            "ok": false,
+            "pthread_symbols": [
+              "pthread_create",
+              "pthread_join"
+            ],
+            "reasons": [
+              "pthread symbols without explicit allow_pthread/threading flag: pthread_create, pthread_join"
+            ],
+            "symbols_checked": 102,
+            "unexpected_libs": []
+          },
+          "source_audit": {
+            "asm_tokens": 0,
+            "ffi_tokens": 0,
+            "files": [
+              "/home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/goose/calc/chemical/chemical.mod",
+              "/home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/goose/calc/chemical/src/common.ch",
+              "/home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/goose/calc/chemical/src/main.ch"
+            ],
+            "raw_text_unsafe_token_count": 0,
+            "raw_tokens": 0,
+            "safe_tier_zero_unsafe": true,
+            "tokens_by_file": {
+              "bench/competitive/suites/goose/calc/chemical/chemical.mod": {
+                "asm_tokens": 0,
+                "bytes": 100,
+                "ffi_tokens": 0,
+                "lines": 7,
+                "path": "bench/competitive/suites/goose/calc/chemical/chemical.mod",
+                "raw_tokens": 0,
+                "sha256": "da44d7aebb5daf3e4b46ec306c5beb7528740ecc96c0785d7670ecc94be0c0b6",
+                "unsafe_tokens": 0
+              },
+              "bench/competitive/suites/goose/calc/chemical/src/common.ch": {
+                "asm_tokens": 0,
+                "bytes": 3510,
+                "ffi_tokens": 0,
+                "lines": 150,
+                "path": "bench/competitive/suites/goose/calc/chemical/src/common.ch",
+                "raw_tokens": 0,
+                "sha256": "81121876dc99ef8f75a8113ca63d541f4e4c6862b42db2f6e7832a805962bfa5",
+                "unsafe_tokens": 0
+              },
+              "bench/competitive/suites/goose/calc/chemical/src/main.ch": {
+                "asm_tokens": 0,
+                "bytes": 3696,
+                "ffi_tokens": 0,
+                "lines": 126,
+                "path": "bench/competitive/suites/goose/calc/chemical/src/main.ch",
+                "raw_tokens": 0,
+                "sha256": "a82a566772e5325c3685040fcadf9b5a2cef3141057a6606a23401e48702e57c",
+                "unsafe_tokens": 0
+              }
+            },
+            "unsafe_tokens": 0
+          }
+        },
+        "graph": {
+          "runtime_audit_allow_pthread": {
+            "allow_pthread": true,
+            "audited_allowed_libs": [
+              "^libc\\.so(\\.[0-9]+)*$",
+              "^libm\\.so(\\.[0-9]+)*$",
+              "^ld-linux.*\\.so(\\.[0-9]+)*$",
+              "^linux-vdso\\.so(\\.[0-9]+)*$",
+              "^libpthread\\.so(\\.[0-9]+)*$"
+            ],
+            "audited_forbidden_patterns": [
+              "gc",
+              "scheduler",
+              "bendrt",
+              "refcount",
+              "unwind",
+              "runtime_vm"
+            ],
+            "binary_bytes": 1006700,
+            "binary_sha256": "d8365c90c91be788088c0949915330ddfa2194858b954481e1cc16500beecef9",
+            "forbidden_count": 0,
+            "forbidden_runtime_symbols": [],
+            "forbidden_strings": [],
+            "linked_libs": [
+              "ld-linux-x86-64.so.2",
+              "libc.so.6",
+              "linux-vdso.so.1"
+            ],
+            "ok": true,
+            "pthread_symbols": [
+              "pthread_create",
+              "pthread_join"
+            ],
+            "reasons": [],
+            "symbols_checked": 102,
+            "unexpected_libs": []
+          },
+          "runtime_audit_strict": {
+            "allow_pthread": false,
+            "audited_allowed_libs": [
+              "^libc\\.so(\\.[0-9]+)*$",
+              "^libm\\.so(\\.[0-9]+)*$",
+              "^ld-linux.*\\.so(\\.[0-9]+)*$",
+              "^linux-vdso\\.so(\\.[0-9]+)*$"
+            ],
+            "audited_forbidden_patterns": [
+              "gc",
+              "scheduler",
+              "bendrt",
+              "refcount",
+              "unwind",
+              "runtime_vm"
+            ],
+            "binary_bytes": 1006700,
+            "binary_sha256": "d8365c90c91be788088c0949915330ddfa2194858b954481e1cc16500beecef9",
+            "forbidden_count": 0,
+            "forbidden_runtime_symbols": [],
+            "forbidden_strings": [],
+            "linked_libs": [
+              "ld-linux-x86-64.so.2",
+              "libc.so.6",
+              "linux-vdso.so.1"
+            ],
+            "ok": false,
+            "pthread_symbols": [
+              "pthread_create",
+              "pthread_join"
+            ],
+            "reasons": [
+              "pthread symbols without explicit allow_pthread/threading flag: pthread_create, pthread_join"
+            ],
+            "symbols_checked": 102,
+            "unexpected_libs": []
+          },
+          "source_audit": {
+            "asm_tokens": 0,
+            "ffi_tokens": 0,
+            "files": [
+              "/home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/goose/graph/chemical/chemical.mod",
+              "/home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/goose/graph/chemical/src/common.ch",
+              "/home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/goose/graph/chemical/src/main.ch"
+            ],
+            "raw_text_unsafe_token_count": 0,
+            "raw_tokens": 0,
+            "safe_tier_zero_unsafe": true,
+            "tokens_by_file": {
+              "bench/competitive/suites/goose/graph/chemical/chemical.mod": {
+                "asm_tokens": 0,
+                "bytes": 101,
+                "ffi_tokens": 0,
+                "lines": 7,
+                "path": "bench/competitive/suites/goose/graph/chemical/chemical.mod",
+                "raw_tokens": 0,
+                "sha256": "755118a7afc544bad1519ce5b9555b037b49f47000537fff31e3edcd26036c28",
+                "unsafe_tokens": 0
+              },
+              "bench/competitive/suites/goose/graph/chemical/src/common.ch": {
+                "asm_tokens": 0,
+                "bytes": 3510,
+                "ffi_tokens": 0,
+                "lines": 150,
+                "path": "bench/competitive/suites/goose/graph/chemical/src/common.ch",
+                "raw_tokens": 0,
+                "sha256": "81121876dc99ef8f75a8113ca63d541f4e4c6862b42db2f6e7832a805962bfa5",
+                "unsafe_tokens": 0
+              },
+              "bench/competitive/suites/goose/graph/chemical/src/main.ch": {
+                "asm_tokens": 0,
+                "bytes": 3634,
+                "ffi_tokens": 0,
+                "lines": 124,
+                "path": "bench/competitive/suites/goose/graph/chemical/src/main.ch",
+                "raw_tokens": 0,
+                "sha256": "7f31fb13176a51d90bc4c2cfcc1d85ee6332fb40d2db57ebb322b7e3a6848219",
+                "unsafe_tokens": 0
+              }
+            },
+            "unsafe_tokens": 0
+          }
+        },
+        "interp": {
+          "runtime_audit_allow_pthread": {
+            "allow_pthread": true,
+            "audited_allowed_libs": [
+              "^libc\\.so(\\.[0-9]+)*$",
+              "^libm\\.so(\\.[0-9]+)*$",
+              "^ld-linux.*\\.so(\\.[0-9]+)*$",
+              "^linux-vdso\\.so(\\.[0-9]+)*$",
+              "^libpthread\\.so(\\.[0-9]+)*$"
+            ],
+            "audited_forbidden_patterns": [
+              "gc",
+              "scheduler",
+              "bendrt",
+              "refcount",
+              "unwind",
+              "runtime_vm"
+            ],
+            "binary_bytes": 979804,
+            "binary_sha256": "56cb43be12eed465be2ad762a93d706c9d0cb558e083ee383bf7f7242607cc68",
+            "forbidden_count": 0,
+            "forbidden_runtime_symbols": [],
+            "forbidden_strings": [],
+            "linked_libs": [
+              "ld-linux-x86-64.so.2",
+              "libc.so.6",
+              "linux-vdso.so.1"
+            ],
+            "ok": true,
+            "pthread_symbols": [
+              "pthread_create",
+              "pthread_join"
+            ],
+            "reasons": [],
+            "symbols_checked": 102,
+            "unexpected_libs": []
+          },
+          "runtime_audit_strict": {
+            "allow_pthread": false,
+            "audited_allowed_libs": [
+              "^libc\\.so(\\.[0-9]+)*$",
+              "^libm\\.so(\\.[0-9]+)*$",
+              "^ld-linux.*\\.so(\\.[0-9]+)*$",
+              "^linux-vdso\\.so(\\.[0-9]+)*$"
+            ],
+            "audited_forbidden_patterns": [
+              "gc",
+              "scheduler",
+              "bendrt",
+              "refcount",
+              "unwind",
+              "runtime_vm"
+            ],
+            "binary_bytes": 979804,
+            "binary_sha256": "56cb43be12eed465be2ad762a93d706c9d0cb558e083ee383bf7f7242607cc68",
+            "forbidden_count": 0,
+            "forbidden_runtime_symbols": [],
+            "forbidden_strings": [],
+            "linked_libs": [
+              "ld-linux-x86-64.so.2",
+              "libc.so.6",
+              "linux-vdso.so.1"
+            ],
+            "ok": false,
+            "pthread_symbols": [
+              "pthread_create",
+              "pthread_join"
+            ],
+            "reasons": [
+              "pthread symbols without explicit allow_pthread/threading flag: pthread_create, pthread_join"
+            ],
+            "symbols_checked": 102,
+            "unexpected_libs": []
+          },
+          "source_audit": {
+            "asm_tokens": 0,
+            "ffi_tokens": 0,
+            "files": [
+              "/home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/goose/interp/chemical/chemical.mod",
+              "/home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/goose/interp/chemical/src/common.ch",
+              "/home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/goose/interp/chemical/src/main.ch"
+            ],
+            "raw_text_unsafe_token_count": 0,
+            "raw_tokens": 0,
+            "safe_tier_zero_unsafe": true,
+            "tokens_by_file": {
+              "bench/competitive/suites/goose/interp/chemical/chemical.mod": {
+                "asm_tokens": 0,
+                "bytes": 102,
+                "ffi_tokens": 0,
+                "lines": 7,
+                "path": "bench/competitive/suites/goose/interp/chemical/chemical.mod",
+                "raw_tokens": 0,
+                "sha256": "ee5569f8906e7f91e4a7b08f8db816ac18a958566eda15713484baf935dd85d9",
+                "unsafe_tokens": 0
+              },
+              "bench/competitive/suites/goose/interp/chemical/src/common.ch": {
+                "asm_tokens": 0,
+                "bytes": 3510,
+                "ffi_tokens": 0,
+                "lines": 150,
+                "path": "bench/competitive/suites/goose/interp/chemical/src/common.ch",
+                "raw_tokens": 0,
+                "sha256": "81121876dc99ef8f75a8113ca63d541f4e4c6862b42db2f6e7832a805962bfa5",
+                "unsafe_tokens": 0
+              },
+              "bench/competitive/suites/goose/interp/chemical/src/main.ch": {
+                "asm_tokens": 0,
+                "bytes": 2898,
+                "ffi_tokens": 0,
+                "lines": 85,
+                "path": "bench/competitive/suites/goose/interp/chemical/src/main.ch",
+                "raw_tokens": 0,
+                "sha256": "9b0ede28ac4b2379c3361c042e7791164c646d1fc56634cc0ecad5ff4e9c4ff2",
+                "unsafe_tokens": 0
+              }
+            },
+            "unsafe_tokens": 0
+          }
+        },
+        "lru": {
+          "runtime_audit_allow_pthread": {
+            "allow_pthread": true,
+            "audited_allowed_libs": [
+              "^libc\\.so(\\.[0-9]+)*$",
+              "^libm\\.so(\\.[0-9]+)*$",
+              "^ld-linux.*\\.so(\\.[0-9]+)*$",
+              "^linux-vdso\\.so(\\.[0-9]+)*$",
+              "^libpthread\\.so(\\.[0-9]+)*$"
+            ],
+            "audited_forbidden_patterns": [
+              "gc",
+              "scheduler",
+              "bendrt",
+              "refcount",
+              "unwind",
+              "runtime_vm"
+            ],
+            "binary_bytes": 1008012,
+            "binary_sha256": "ae42901b09b9183f48149fe624546ef9bef0d8207743bd8a9626c5075e1e7ed1",
+            "forbidden_count": 0,
+            "forbidden_runtime_symbols": [],
+            "forbidden_strings": [],
+            "linked_libs": [
+              "ld-linux-x86-64.so.2",
+              "libc.so.6",
+              "linux-vdso.so.1"
+            ],
+            "ok": true,
+            "pthread_symbols": [
+              "pthread_create",
+              "pthread_join"
+            ],
+            "reasons": [],
+            "symbols_checked": 102,
+            "unexpected_libs": []
+          },
+          "runtime_audit_strict": {
+            "allow_pthread": false,
+            "audited_allowed_libs": [
+              "^libc\\.so(\\.[0-9]+)*$",
+              "^libm\\.so(\\.[0-9]+)*$",
+              "^ld-linux.*\\.so(\\.[0-9]+)*$",
+              "^linux-vdso\\.so(\\.[0-9]+)*$"
+            ],
+            "audited_forbidden_patterns": [
+              "gc",
+              "scheduler",
+              "bendrt",
+              "refcount",
+              "unwind",
+              "runtime_vm"
+            ],
+            "binary_bytes": 1008012,
+            "binary_sha256": "ae42901b09b9183f48149fe624546ef9bef0d8207743bd8a9626c5075e1e7ed1",
+            "forbidden_count": 0,
+            "forbidden_runtime_symbols": [],
+            "forbidden_strings": [],
+            "linked_libs": [
+              "ld-linux-x86-64.so.2",
+              "libc.so.6",
+              "linux-vdso.so.1"
+            ],
+            "ok": false,
+            "pthread_symbols": [
+              "pthread_create",
+              "pthread_join"
+            ],
+            "reasons": [
+              "pthread symbols without explicit allow_pthread/threading flag: pthread_create, pthread_join"
+            ],
+            "symbols_checked": 102,
+            "unexpected_libs": []
+          },
+          "source_audit": {
+            "asm_tokens": 0,
+            "ffi_tokens": 0,
+            "files": [
+              "/home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/goose/lru/chemical/chemical.mod",
+              "/home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/goose/lru/chemical/src/common.ch",
+              "/home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/goose/lru/chemical/src/main.ch"
+            ],
+            "raw_text_unsafe_token_count": 0,
+            "raw_tokens": 0,
+            "safe_tier_zero_unsafe": true,
+            "tokens_by_file": {
+              "bench/competitive/suites/goose/lru/chemical/chemical.mod": {
+                "asm_tokens": 0,
+                "bytes": 99,
+                "ffi_tokens": 0,
+                "lines": 7,
+                "path": "bench/competitive/suites/goose/lru/chemical/chemical.mod",
+                "raw_tokens": 0,
+                "sha256": "3433e790606643392ec494fc66338136c33ab08b537fa91154f49640e9f8bb44",
+                "unsafe_tokens": 0
+              },
+              "bench/competitive/suites/goose/lru/chemical/src/common.ch": {
+                "asm_tokens": 0,
+                "bytes": 3510,
+                "ffi_tokens": 0,
+                "lines": 150,
+                "path": "bench/competitive/suites/goose/lru/chemical/src/common.ch",
+                "raw_tokens": 0,
+                "sha256": "81121876dc99ef8f75a8113ca63d541f4e4c6862b42db2f6e7832a805962bfa5",
+                "unsafe_tokens": 0
+              },
+              "bench/competitive/suites/goose/lru/chemical/src/main.ch": {
+                "asm_tokens": 0,
+                "bytes": 5638,
+                "ffi_tokens": 0,
+                "lines": 166,
+                "path": "bench/competitive/suites/goose/lru/chemical/src/main.ch",
+                "raw_tokens": 0,
+                "sha256": "7d7473765f78e45201c1a5c00a0bacaefdcc76634a70c8946ef941d57f6c6df8",
+                "unsafe_tokens": 0
+              }
+            },
+            "unsafe_tokens": 0
+          }
+        },
+        "particles": {
+          "runtime_audit_allow_pthread": {
+            "allow_pthread": true,
+            "audited_allowed_libs": [
+              "^libc\\.so(\\.[0-9]+)*$",
+              "^libm\\.so(\\.[0-9]+)*$",
+              "^ld-linux.*\\.so(\\.[0-9]+)*$",
+              "^linux-vdso\\.so(\\.[0-9]+)*$",
+              "^libpthread\\.so(\\.[0-9]+)*$"
+            ],
+            "audited_forbidden_patterns": [
+              "gc",
+              "scheduler",
+              "bendrt",
+              "refcount",
+              "unwind",
+              "runtime_vm"
+            ],
+            "binary_bytes": 973196,
+            "binary_sha256": "e97841e767cedb918be6176a424f16b72bbf6bf131f8ff133ac15f4db418d3a1",
+            "forbidden_count": 0,
+            "forbidden_runtime_symbols": [],
+            "forbidden_strings": [],
+            "linked_libs": [
+              "ld-linux-x86-64.so.2",
+              "libc.so.6",
+              "linux-vdso.so.1"
+            ],
+            "ok": true,
+            "pthread_symbols": [
+              "pthread_create",
+              "pthread_join"
+            ],
+            "reasons": [],
+            "symbols_checked": 102,
+            "unexpected_libs": []
+          },
+          "runtime_audit_strict": {
+            "allow_pthread": false,
+            "audited_allowed_libs": [
+              "^libc\\.so(\\.[0-9]+)*$",
+              "^libm\\.so(\\.[0-9]+)*$",
+              "^ld-linux.*\\.so(\\.[0-9]+)*$",
+              "^linux-vdso\\.so(\\.[0-9]+)*$"
+            ],
+            "audited_forbidden_patterns": [
+              "gc",
+              "scheduler",
+              "bendrt",
+              "refcount",
+              "unwind",
+              "runtime_vm"
+            ],
+            "binary_bytes": 973196,
+            "binary_sha256": "e97841e767cedb918be6176a424f16b72bbf6bf131f8ff133ac15f4db418d3a1",
+            "forbidden_count": 0,
+            "forbidden_runtime_symbols": [],
+            "forbidden_strings": [],
+            "linked_libs": [
+              "ld-linux-x86-64.so.2",
+              "libc.so.6",
+              "linux-vdso.so.1"
+            ],
+            "ok": false,
+            "pthread_symbols": [
+              "pthread_create",
+              "pthread_join"
+            ],
+            "reasons": [
+              "pthread symbols without explicit allow_pthread/threading flag: pthread_create, pthread_join"
+            ],
+            "symbols_checked": 102,
+            "unexpected_libs": []
+          },
+          "source_audit": {
+            "asm_tokens": 0,
+            "ffi_tokens": 0,
+            "files": [
+              "/home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/goose/particles/chemical/chemical.mod",
+              "/home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/goose/particles/chemical/src/common.ch",
+              "/home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/goose/particles/chemical/src/main.ch"
+            ],
+            "raw_text_unsafe_token_count": 0,
+            "raw_tokens": 0,
+            "safe_tier_zero_unsafe": true,
+            "tokens_by_file": {
+              "bench/competitive/suites/goose/particles/chemical/chemical.mod": {
+                "asm_tokens": 0,
+                "bytes": 105,
+                "ffi_tokens": 0,
+                "lines": 7,
+                "path": "bench/competitive/suites/goose/particles/chemical/chemical.mod",
+                "raw_tokens": 0,
+                "sha256": "b085721544d91e3f7afc7f549b6005e3c55017ce5b649d2c9e80371b04970471",
+                "unsafe_tokens": 0
+              },
+              "bench/competitive/suites/goose/particles/chemical/src/common.ch": {
+                "asm_tokens": 0,
+                "bytes": 3510,
+                "ffi_tokens": 0,
+                "lines": 150,
+                "path": "bench/competitive/suites/goose/particles/chemical/src/common.ch",
+                "raw_tokens": 0,
+                "sha256": "81121876dc99ef8f75a8113ca63d541f4e4c6862b42db2f6e7832a805962bfa5",
+                "unsafe_tokens": 0
+              },
+              "bench/competitive/suites/goose/particles/chemical/src/main.ch": {
+                "asm_tokens": 0,
+                "bytes": 2713,
+                "ffi_tokens": 0,
+                "lines": 86,
+                "path": "bench/competitive/suites/goose/particles/chemical/src/main.ch",
+                "raw_tokens": 0,
+                "sha256": "c2a1b9d1ba6ea08e9653b5e762c8ec2c199bbf2b8c1b44db6260f44e380daffa",
+                "unsafe_tokens": 0
+              }
+            },
+            "unsafe_tokens": 0
+          }
+        },
+        "push": {
+          "runtime_audit_allow_pthread": {
+            "allow_pthread": true,
+            "audited_allowed_libs": [
+              "^libc\\.so(\\.[0-9]+)*$",
+              "^libm\\.so(\\.[0-9]+)*$",
+              "^ld-linux.*\\.so(\\.[0-9]+)*$",
+              "^linux-vdso\\.so(\\.[0-9]+)*$",
+              "^libpthread\\.so(\\.[0-9]+)*$"
+            ],
+            "audited_forbidden_patterns": [
+              "gc",
+              "scheduler",
+              "bendrt",
+              "refcount",
+              "unwind",
+              "runtime_vm"
+            ],
+            "binary_bytes": 971932,
+            "binary_sha256": "932a1630a37ed9e34cbb68d0f0ccede9d71759b6d211eef485f4693a56f26340",
+            "forbidden_count": 0,
+            "forbidden_runtime_symbols": [],
+            "forbidden_strings": [],
+            "linked_libs": [
+              "ld-linux-x86-64.so.2",
+              "libc.so.6",
+              "linux-vdso.so.1"
+            ],
+            "ok": true,
+            "pthread_symbols": [
+              "pthread_create",
+              "pthread_join"
+            ],
+            "reasons": [],
+            "symbols_checked": 102,
+            "unexpected_libs": []
+          },
+          "runtime_audit_strict": {
+            "allow_pthread": false,
+            "audited_allowed_libs": [
+              "^libc\\.so(\\.[0-9]+)*$",
+              "^libm\\.so(\\.[0-9]+)*$",
+              "^ld-linux.*\\.so(\\.[0-9]+)*$",
+              "^linux-vdso\\.so(\\.[0-9]+)*$"
+            ],
+            "audited_forbidden_patterns": [
+              "gc",
+              "scheduler",
+              "bendrt",
+              "refcount",
+              "unwind",
+              "runtime_vm"
+            ],
+            "binary_bytes": 971932,
+            "binary_sha256": "932a1630a37ed9e34cbb68d0f0ccede9d71759b6d211eef485f4693a56f26340",
+            "forbidden_count": 0,
+            "forbidden_runtime_symbols": [],
+            "forbidden_strings": [],
+            "linked_libs": [
+              "ld-linux-x86-64.so.2",
+              "libc.so.6",
+              "linux-vdso.so.1"
+            ],
+            "ok": false,
+            "pthread_symbols": [
+              "pthread_create",
+              "pthread_join"
+            ],
+            "reasons": [
+              "pthread symbols without explicit allow_pthread/threading flag: pthread_create, pthread_join"
+            ],
+            "symbols_checked": 102,
+            "unexpected_libs": []
+          },
+          "source_audit": {
+            "asm_tokens": 0,
+            "ffi_tokens": 0,
+            "files": [
+              "/home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/goose/push/chemical/chemical.mod",
+              "/home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/goose/push/chemical/src/common.ch",
+              "/home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/goose/push/chemical/src/main.ch"
+            ],
+            "raw_text_unsafe_token_count": 0,
+            "raw_tokens": 0,
+            "safe_tier_zero_unsafe": true,
+            "tokens_by_file": {
+              "bench/competitive/suites/goose/push/chemical/chemical.mod": {
+                "asm_tokens": 0,
+                "bytes": 100,
+                "ffi_tokens": 0,
+                "lines": 7,
+                "path": "bench/competitive/suites/goose/push/chemical/chemical.mod",
+                "raw_tokens": 0,
+                "sha256": "efab7a6957c76352f8fb3ff32ce8936b6a85fb5f378340a5340692e3ae9b6f5e",
+                "unsafe_tokens": 0
+              },
+              "bench/competitive/suites/goose/push/chemical/src/common.ch": {
+                "asm_tokens": 0,
+                "bytes": 3510,
+                "ffi_tokens": 0,
+                "lines": 150,
+                "path": "bench/competitive/suites/goose/push/chemical/src/common.ch",
+                "raw_tokens": 0,
+                "sha256": "81121876dc99ef8f75a8113ca63d541f4e4c6862b42db2f6e7832a805962bfa5",
+                "unsafe_tokens": 0
+              },
+              "bench/competitive/suites/goose/push/chemical/src/main.ch": {
+                "asm_tokens": 0,
+                "bytes": 1718,
+                "ffi_tokens": 0,
+                "lines": 54,
+                "path": "bench/competitive/suites/goose/push/chemical/src/main.ch",
+                "raw_tokens": 0,
+                "sha256": "2c98578176a907d6bdaae056dedd7dc3b93ad5043d7737062b5f688cfcf5b632",
+                "unsafe_tokens": 0
+              }
+            },
+            "unsafe_tokens": 0
+          }
+        },
+        "records": {
+          "runtime_audit_allow_pthread": {
+            "allow_pthread": true,
+            "audited_allowed_libs": [
+              "^libc\\.so(\\.[0-9]+)*$",
+              "^libm\\.so(\\.[0-9]+)*$",
+              "^ld-linux.*\\.so(\\.[0-9]+)*$",
+              "^linux-vdso\\.so(\\.[0-9]+)*$",
+              "^libpthread\\.so(\\.[0-9]+)*$"
+            ],
+            "audited_forbidden_patterns": [
+              "gc",
+              "scheduler",
+              "bendrt",
+              "refcount",
+              "unwind",
+              "runtime_vm"
+            ],
+            "binary_bytes": 973276,
+            "binary_sha256": "e57d4d5f57e1fb451f0ddaa49fad1df8acaa31cf710f4a5cbb6459b739109eb7",
+            "forbidden_count": 0,
+            "forbidden_runtime_symbols": [],
+            "forbidden_strings": [],
+            "linked_libs": [
+              "ld-linux-x86-64.so.2",
+              "libc.so.6",
+              "linux-vdso.so.1"
+            ],
+            "ok": true,
+            "pthread_symbols": [
+              "pthread_create",
+              "pthread_join"
+            ],
+            "reasons": [],
+            "symbols_checked": 102,
+            "unexpected_libs": []
+          },
+          "runtime_audit_strict": {
+            "allow_pthread": false,
+            "audited_allowed_libs": [
+              "^libc\\.so(\\.[0-9]+)*$",
+              "^libm\\.so(\\.[0-9]+)*$",
+              "^ld-linux.*\\.so(\\.[0-9]+)*$",
+              "^linux-vdso\\.so(\\.[0-9]+)*$"
+            ],
+            "audited_forbidden_patterns": [
+              "gc",
+              "scheduler",
+              "bendrt",
+              "refcount",
+              "unwind",
+              "runtime_vm"
+            ],
+            "binary_bytes": 973276,
+            "binary_sha256": "e57d4d5f57e1fb451f0ddaa49fad1df8acaa31cf710f4a5cbb6459b739109eb7",
+            "forbidden_count": 0,
+            "forbidden_runtime_symbols": [],
+            "forbidden_strings": [],
+            "linked_libs": [
+              "ld-linux-x86-64.so.2",
+              "libc.so.6",
+              "linux-vdso.so.1"
+            ],
+            "ok": false,
+            "pthread_symbols": [
+              "pthread_create",
+              "pthread_join"
+            ],
+            "reasons": [
+              "pthread symbols without explicit allow_pthread/threading flag: pthread_create, pthread_join"
+            ],
+            "symbols_checked": 102,
+            "unexpected_libs": []
+          },
+          "source_audit": {
+            "asm_tokens": 0,
+            "ffi_tokens": 0,
+            "files": [
+              "/home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/goose/records/chemical/chemical.mod",
+              "/home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/goose/records/chemical/src/common.ch",
+              "/home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/goose/records/chemical/src/main.ch"
+            ],
+            "raw_text_unsafe_token_count": 0,
+            "raw_tokens": 0,
+            "safe_tier_zero_unsafe": true,
+            "tokens_by_file": {
+              "bench/competitive/suites/goose/records/chemical/chemical.mod": {
+                "asm_tokens": 0,
+                "bytes": 103,
+                "ffi_tokens": 0,
+                "lines": 7,
+                "path": "bench/competitive/suites/goose/records/chemical/chemical.mod",
+                "raw_tokens": 0,
+                "sha256": "f48fde697790abbc986d3b91fb7a65ce9661126eeddbc7db3956cc656f94337c",
+                "unsafe_tokens": 0
+              },
+              "bench/competitive/suites/goose/records/chemical/src/common.ch": {
+                "asm_tokens": 0,
+                "bytes": 3510,
+                "ffi_tokens": 0,
+                "lines": 150,
+                "path": "bench/competitive/suites/goose/records/chemical/src/common.ch",
+                "raw_tokens": 0,
+                "sha256": "81121876dc99ef8f75a8113ca63d541f4e4c6862b42db2f6e7832a805962bfa5",
+                "unsafe_tokens": 0
+              },
+              "bench/competitive/suites/goose/records/chemical/src/main.ch": {
+                "asm_tokens": 0,
+                "bytes": 2738,
+                "ffi_tokens": 0,
+                "lines": 90,
+                "path": "bench/competitive/suites/goose/records/chemical/src/main.ch",
+                "raw_tokens": 0,
+                "sha256": "389fc4c6efa64dbac57aa2d573a6e96f5b2a4f423e17f0f4d8f2eb36a0fb8ad2",
+                "unsafe_tokens": 0
+              }
+            },
+            "unsafe_tokens": 0
+          }
+        },
+        "respond": {
+          "runtime_audit_allow_pthread": {
+            "allow_pthread": true,
+            "audited_allowed_libs": [
+              "^libc\\.so(\\.[0-9]+)*$",
+              "^libm\\.so(\\.[0-9]+)*$",
+              "^ld-linux.*\\.so(\\.[0-9]+)*$",
+              "^linux-vdso\\.so(\\.[0-9]+)*$",
+              "^libpthread\\.so(\\.[0-9]+)*$"
+            ],
+            "audited_forbidden_patterns": [
+              "gc",
+              "scheduler",
+              "bendrt",
+              "refcount",
+              "unwind",
+              "runtime_vm"
+            ],
+            "binary_bytes": 942332,
+            "binary_sha256": "cd5a4e7262fbc8076edb90262009b592d9440d1a1fa47920666212ded7f27bfd",
+            "forbidden_count": 0,
+            "forbidden_runtime_symbols": [],
+            "forbidden_strings": [],
+            "linked_libs": [
+              "ld-linux-x86-64.so.2",
+              "libc.so.6",
+              "linux-vdso.so.1"
+            ],
+            "ok": true,
+            "pthread_symbols": [
+              "pthread_create",
+              "pthread_join"
+            ],
+            "reasons": [],
+            "symbols_checked": 102,
+            "unexpected_libs": []
+          },
+          "runtime_audit_strict": {
+            "allow_pthread": false,
+            "audited_allowed_libs": [
+              "^libc\\.so(\\.[0-9]+)*$",
+              "^libm\\.so(\\.[0-9]+)*$",
+              "^ld-linux.*\\.so(\\.[0-9]+)*$",
+              "^linux-vdso\\.so(\\.[0-9]+)*$"
+            ],
+            "audited_forbidden_patterns": [
+              "gc",
+              "scheduler",
+              "bendrt",
+              "refcount",
+              "unwind",
+              "runtime_vm"
+            ],
+            "binary_bytes": 942332,
+            "binary_sha256": "cd5a4e7262fbc8076edb90262009b592d9440d1a1fa47920666212ded7f27bfd",
+            "forbidden_count": 0,
+            "forbidden_runtime_symbols": [],
+            "forbidden_strings": [],
+            "linked_libs": [
+              "ld-linux-x86-64.so.2",
+              "libc.so.6",
+              "linux-vdso.so.1"
+            ],
+            "ok": false,
+            "pthread_symbols": [
+              "pthread_create",
+              "pthread_join"
+            ],
+            "reasons": [
+              "pthread symbols without explicit allow_pthread/threading flag: pthread_create, pthread_join"
+            ],
+            "symbols_checked": 102,
+            "unexpected_libs": []
+          },
+          "source_audit": {
+            "asm_tokens": 0,
+            "ffi_tokens": 0,
+            "files": [
+              "/home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/goose/respond/chemical/chemical.mod",
+              "/home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/goose/respond/chemical/src/common.ch",
+              "/home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/goose/respond/chemical/src/main.ch"
+            ],
+            "raw_text_unsafe_token_count": 0,
+            "raw_tokens": 0,
+            "safe_tier_zero_unsafe": true,
+            "tokens_by_file": {
+              "bench/competitive/suites/goose/respond/chemical/chemical.mod": {
+                "asm_tokens": 0,
+                "bytes": 103,
+                "ffi_tokens": 0,
+                "lines": 7,
+                "path": "bench/competitive/suites/goose/respond/chemical/chemical.mod",
+                "raw_tokens": 0,
+                "sha256": "a7ceeb6316c3710e566929e903d3098b129376d3ef45f27cde647ef56ca37517",
+                "unsafe_tokens": 0
+              },
+              "bench/competitive/suites/goose/respond/chemical/src/common.ch": {
+                "asm_tokens": 0,
+                "bytes": 3510,
+                "ffi_tokens": 0,
+                "lines": 150,
+                "path": "bench/competitive/suites/goose/respond/chemical/src/common.ch",
+                "raw_tokens": 0,
+                "sha256": "81121876dc99ef8f75a8113ca63d541f4e4c6862b42db2f6e7832a805962bfa5",
+                "unsafe_tokens": 0
+              },
+              "bench/competitive/suites/goose/respond/chemical/src/main.ch": {
+                "asm_tokens": 0,
+                "bytes": 2964,
+                "ffi_tokens": 0,
+                "lines": 84,
+                "path": "bench/competitive/suites/goose/respond/chemical/src/main.ch",
+                "raw_tokens": 0,
+                "sha256": "f54b9dbecc746935849a47fc2cf7fd50e5530cb496ff66e73bea10dd24c86085",
+                "unsafe_tokens": 0
+              }
+            },
+            "unsafe_tokens": 0
+          }
+        },
+        "scene": {
+          "runtime_audit_allow_pthread": {
+            "allow_pthread": true,
+            "audited_allowed_libs": [
+              "^libc\\.so(\\.[0-9]+)*$",
+              "^libm\\.so(\\.[0-9]+)*$",
+              "^ld-linux.*\\.so(\\.[0-9]+)*$",
+              "^linux-vdso\\.so(\\.[0-9]+)*$",
+              "^libpthread\\.so(\\.[0-9]+)*$"
+            ],
+            "audited_forbidden_patterns": [
+              "gc",
+              "scheduler",
+              "bendrt",
+              "refcount",
+              "unwind",
+              "runtime_vm"
+            ],
+            "binary_bytes": 974844,
+            "binary_sha256": "f767b374f4fce5a3da65968e9065a35d1bb7158e74430026557bf4f94d3c7856",
+            "forbidden_count": 0,
+            "forbidden_runtime_symbols": [],
+            "forbidden_strings": [],
+            "linked_libs": [
+              "ld-linux-x86-64.so.2",
+              "libc.so.6",
+              "linux-vdso.so.1"
+            ],
+            "ok": true,
+            "pthread_symbols": [
+              "pthread_create",
+              "pthread_join"
+            ],
+            "reasons": [],
+            "symbols_checked": 102,
+            "unexpected_libs": []
+          },
+          "runtime_audit_strict": {
+            "allow_pthread": false,
+            "audited_allowed_libs": [
+              "^libc\\.so(\\.[0-9]+)*$",
+              "^libm\\.so(\\.[0-9]+)*$",
+              "^ld-linux.*\\.so(\\.[0-9]+)*$",
+              "^linux-vdso\\.so(\\.[0-9]+)*$"
+            ],
+            "audited_forbidden_patterns": [
+              "gc",
+              "scheduler",
+              "bendrt",
+              "refcount",
+              "unwind",
+              "runtime_vm"
+            ],
+            "binary_bytes": 974844,
+            "binary_sha256": "f767b374f4fce5a3da65968e9065a35d1bb7158e74430026557bf4f94d3c7856",
+            "forbidden_count": 0,
+            "forbidden_runtime_symbols": [],
+            "forbidden_strings": [],
+            "linked_libs": [
+              "ld-linux-x86-64.so.2",
+              "libc.so.6",
+              "linux-vdso.so.1"
+            ],
+            "ok": false,
+            "pthread_symbols": [
+              "pthread_create",
+              "pthread_join"
+            ],
+            "reasons": [
+              "pthread symbols without explicit allow_pthread/threading flag: pthread_create, pthread_join"
+            ],
+            "symbols_checked": 102,
+            "unexpected_libs": []
+          },
+          "source_audit": {
+            "asm_tokens": 0,
+            "ffi_tokens": 0,
+            "files": [
+              "/home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/goose/scene/chemical/chemical.mod",
+              "/home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/goose/scene/chemical/src/common.ch",
+              "/home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/goose/scene/chemical/src/main.ch"
+            ],
+            "raw_text_unsafe_token_count": 0,
+            "raw_tokens": 0,
+            "safe_tier_zero_unsafe": true,
+            "tokens_by_file": {
+              "bench/competitive/suites/goose/scene/chemical/chemical.mod": {
+                "asm_tokens": 0,
+                "bytes": 101,
+                "ffi_tokens": 0,
+                "lines": 7,
+                "path": "bench/competitive/suites/goose/scene/chemical/chemical.mod",
+                "raw_tokens": 0,
+                "sha256": "93790b8db6ef496d5d6afb8b290ed412dc6a54636b225ceae1a2bde48140a964",
+                "unsafe_tokens": 0
+              },
+              "bench/competitive/suites/goose/scene/chemical/src/common.ch": {
+                "asm_tokens": 0,
+                "bytes": 3510,
+                "ffi_tokens": 0,
+                "lines": 150,
+                "path": "bench/competitive/suites/goose/scene/chemical/src/common.ch",
+                "raw_tokens": 0,
+                "sha256": "81121876dc99ef8f75a8113ca63d541f4e4c6862b42db2f6e7832a805962bfa5",
+                "unsafe_tokens": 0
+              },
+              "bench/competitive/suites/goose/scene/chemical/src/main.ch": {
+                "asm_tokens": 0,
+                "bytes": 3160,
+                "ffi_tokens": 0,
+                "lines": 104,
+                "path": "bench/competitive/suites/goose/scene/chemical/src/main.ch",
+                "raw_tokens": 0,
+                "sha256": "9a39e638208735b87cd0597a7d4df2afa984a1521437bfea6ef8a63e16a9f997",
+                "unsafe_tokens": 0
+              }
+            },
+            "unsafe_tokens": 0
+          }
+        },
+        "sexp": {
+          "runtime_audit_allow_pthread": {
+            "allow_pthread": true,
+            "audited_allowed_libs": [
+              "^libc\\.so(\\.[0-9]+)*$",
+              "^libm\\.so(\\.[0-9]+)*$",
+              "^ld-linux.*\\.so(\\.[0-9]+)*$",
+              "^linux-vdso\\.so(\\.[0-9]+)*$",
+              "^libpthread\\.so(\\.[0-9]+)*$"
+            ],
+            "audited_forbidden_patterns": [
+              "gc",
+              "scheduler",
+              "bendrt",
+              "refcount",
+              "unwind",
+              "runtime_vm"
+            ],
+            "binary_bytes": 974348,
+            "binary_sha256": "8f95ecc134545214080a905648a5411eb7c90ce7c7d57cbb528f45b7773b9dda",
+            "forbidden_count": 0,
+            "forbidden_runtime_symbols": [],
+            "forbidden_strings": [],
+            "linked_libs": [
+              "ld-linux-x86-64.so.2",
+              "libc.so.6",
+              "linux-vdso.so.1"
+            ],
+            "ok": true,
+            "pthread_symbols": [
+              "pthread_create",
+              "pthread_join"
+            ],
+            "reasons": [],
+            "symbols_checked": 102,
+            "unexpected_libs": []
+          },
+          "runtime_audit_strict": {
+            "allow_pthread": false,
+            "audited_allowed_libs": [
+              "^libc\\.so(\\.[0-9]+)*$",
+              "^libm\\.so(\\.[0-9]+)*$",
+              "^ld-linux.*\\.so(\\.[0-9]+)*$",
+              "^linux-vdso\\.so(\\.[0-9]+)*$"
+            ],
+            "audited_forbidden_patterns": [
+              "gc",
+              "scheduler",
+              "bendrt",
+              "refcount",
+              "unwind",
+              "runtime_vm"
+            ],
+            "binary_bytes": 974348,
+            "binary_sha256": "8f95ecc134545214080a905648a5411eb7c90ce7c7d57cbb528f45b7773b9dda",
+            "forbidden_count": 0,
+            "forbidden_runtime_symbols": [],
+            "forbidden_strings": [],
+            "linked_libs": [
+              "ld-linux-x86-64.so.2",
+              "libc.so.6",
+              "linux-vdso.so.1"
+            ],
+            "ok": false,
+            "pthread_symbols": [
+              "pthread_create",
+              "pthread_join"
+            ],
+            "reasons": [
+              "pthread symbols without explicit allow_pthread/threading flag: pthread_create, pthread_join"
+            ],
+            "symbols_checked": 102,
+            "unexpected_libs": []
+          },
+          "source_audit": {
+            "asm_tokens": 0,
+            "ffi_tokens": 0,
+            "files": [
+              "/home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/goose/sexp/chemical/chemical.mod",
+              "/home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/goose/sexp/chemical/src/common.ch",
+              "/home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/goose/sexp/chemical/src/main.ch"
+            ],
+            "raw_text_unsafe_token_count": 0,
+            "raw_tokens": 0,
+            "safe_tier_zero_unsafe": true,
+            "tokens_by_file": {
+              "bench/competitive/suites/goose/sexp/chemical/chemical.mod": {
+                "asm_tokens": 0,
+                "bytes": 100,
+                "ffi_tokens": 0,
+                "lines": 7,
+                "path": "bench/competitive/suites/goose/sexp/chemical/chemical.mod",
+                "raw_tokens": 0,
+                "sha256": "83f56a715fcb06f3d30b74380871a567b89d77399d168ef37232e2761595970c",
+                "unsafe_tokens": 0
+              },
+              "bench/competitive/suites/goose/sexp/chemical/src/common.ch": {
+                "asm_tokens": 0,
+                "bytes": 3510,
+                "ffi_tokens": 0,
+                "lines": 150,
+                "path": "bench/competitive/suites/goose/sexp/chemical/src/common.ch",
+                "raw_tokens": 0,
+                "sha256": "81121876dc99ef8f75a8113ca63d541f4e4c6862b42db2f6e7832a805962bfa5",
+                "unsafe_tokens": 0
+              },
+              "bench/competitive/suites/goose/sexp/chemical/src/main.ch": {
+                "asm_tokens": 0,
+                "bytes": 4299,
+                "ffi_tokens": 0,
+                "lines": 139,
+                "path": "bench/competitive/suites/goose/sexp/chemical/src/main.ch",
+                "raw_tokens": 0,
+                "sha256": "e24ef2de7347ae1c3654d097d0862b0f70c48a8b608e42d6536e6dffe19d6ef5",
+                "unsafe_tokens": 0
+              }
+            },
+            "unsafe_tokens": 0
+          }
+        },
+        "strlist": {
+          "runtime_audit_allow_pthread": {
+            "allow_pthread": true,
+            "audited_allowed_libs": [
+              "^libc\\.so(\\.[0-9]+)*$",
+              "^libm\\.so(\\.[0-9]+)*$",
+              "^ld-linux.*\\.so(\\.[0-9]+)*$",
+              "^linux-vdso\\.so(\\.[0-9]+)*$",
+              "^libpthread\\.so(\\.[0-9]+)*$"
+            ],
+            "audited_forbidden_patterns": [
+              "gc",
+              "scheduler",
+              "bendrt",
+              "refcount",
+              "unwind",
+              "runtime_vm"
+            ],
+            "binary_bytes": 941132,
+            "binary_sha256": "c743352d5f8e7620bf8baa6eaccf3eafa2ee681dc004bf56b343e7f947e9a5d1",
+            "forbidden_count": 0,
+            "forbidden_runtime_symbols": [],
+            "forbidden_strings": [],
+            "linked_libs": [
+              "ld-linux-x86-64.so.2",
+              "libc.so.6",
+              "linux-vdso.so.1"
+            ],
+            "ok": true,
+            "pthread_symbols": [
+              "pthread_create",
+              "pthread_join"
+            ],
+            "reasons": [],
+            "symbols_checked": 102,
+            "unexpected_libs": []
+          },
+          "runtime_audit_strict": {
+            "allow_pthread": false,
+            "audited_allowed_libs": [
+              "^libc\\.so(\\.[0-9]+)*$",
+              "^libm\\.so(\\.[0-9]+)*$",
+              "^ld-linux.*\\.so(\\.[0-9]+)*$",
+              "^linux-vdso\\.so(\\.[0-9]+)*$"
+            ],
+            "audited_forbidden_patterns": [
+              "gc",
+              "scheduler",
+              "bendrt",
+              "refcount",
+              "unwind",
+              "runtime_vm"
+            ],
+            "binary_bytes": 941132,
+            "binary_sha256": "c743352d5f8e7620bf8baa6eaccf3eafa2ee681dc004bf56b343e7f947e9a5d1",
+            "forbidden_count": 0,
+            "forbidden_runtime_symbols": [],
+            "forbidden_strings": [],
+            "linked_libs": [
+              "ld-linux-x86-64.so.2",
+              "libc.so.6",
+              "linux-vdso.so.1"
+            ],
+            "ok": false,
+            "pthread_symbols": [
+              "pthread_create",
+              "pthread_join"
+            ],
+            "reasons": [
+              "pthread symbols without explicit allow_pthread/threading flag: pthread_create, pthread_join"
+            ],
+            "symbols_checked": 102,
+            "unexpected_libs": []
+          },
+          "source_audit": {
+            "asm_tokens": 0,
+            "ffi_tokens": 0,
+            "files": [
+              "/home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/goose/strlist/chemical/chemical.mod",
+              "/home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/goose/strlist/chemical/src/common.ch",
+              "/home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/goose/strlist/chemical/src/main.ch"
+            ],
+            "raw_text_unsafe_token_count": 0,
+            "raw_tokens": 0,
+            "safe_tier_zero_unsafe": true,
+            "tokens_by_file": {
+              "bench/competitive/suites/goose/strlist/chemical/chemical.mod": {
+                "asm_tokens": 0,
+                "bytes": 103,
+                "ffi_tokens": 0,
+                "lines": 7,
+                "path": "bench/competitive/suites/goose/strlist/chemical/chemical.mod",
+                "raw_tokens": 0,
+                "sha256": "607734413c231dc2b57d6457bcfc19b600c1294a18caff7ca7d1456581d09352",
+                "unsafe_tokens": 0
+              },
+              "bench/competitive/suites/goose/strlist/chemical/src/common.ch": {
+                "asm_tokens": 0,
+                "bytes": 3510,
+                "ffi_tokens": 0,
+                "lines": 150,
+                "path": "bench/competitive/suites/goose/strlist/chemical/src/common.ch",
+                "raw_tokens": 0,
+                "sha256": "81121876dc99ef8f75a8113ca63d541f4e4c6862b42db2f6e7832a805962bfa5",
+                "unsafe_tokens": 0
+              },
+              "bench/competitive/suites/goose/strlist/chemical/src/main.ch": {
+                "asm_tokens": 0,
+                "bytes": 2054,
+                "ffi_tokens": 0,
+                "lines": 65,
+                "path": "bench/competitive/suites/goose/strlist/chemical/src/main.ch",
+                "raw_tokens": 0,
+                "sha256": "97e70a79b2583ba321d3507782a9add2f38666d516c4408ece73a7d48c94a2c0",
+                "unsafe_tokens": 0
+              }
+            },
+            "unsafe_tokens": 0
+          }
+        },
+        "sum": {
+          "runtime_audit_allow_pthread": {
+            "allow_pthread": true,
+            "audited_allowed_libs": [
+              "^libc\\.so(\\.[0-9]+)*$",
+              "^libm\\.so(\\.[0-9]+)*$",
+              "^ld-linux.*\\.so(\\.[0-9]+)*$",
+              "^linux-vdso\\.so(\\.[0-9]+)*$",
+              "^libpthread\\.so(\\.[0-9]+)*$"
+            ],
+            "audited_forbidden_patterns": [
+              "gc",
+              "scheduler",
+              "bendrt",
+              "refcount",
+              "unwind",
+              "runtime_vm"
+            ],
+            "binary_bytes": 940956,
+            "binary_sha256": "fe39bf0d986ffa7f0a938f3eae6fc28ec46d5eacdaeb8ba98753107fdc4ea6f2",
+            "forbidden_count": 0,
+            "forbidden_runtime_symbols": [],
+            "forbidden_strings": [],
+            "linked_libs": [
+              "ld-linux-x86-64.so.2",
+              "libc.so.6",
+              "linux-vdso.so.1"
+            ],
+            "ok": true,
+            "pthread_symbols": [
+              "pthread_create",
+              "pthread_join"
+            ],
+            "reasons": [],
+            "symbols_checked": 102,
+            "unexpected_libs": []
+          },
+          "runtime_audit_strict": {
+            "allow_pthread": false,
+            "audited_allowed_libs": [
+              "^libc\\.so(\\.[0-9]+)*$",
+              "^libm\\.so(\\.[0-9]+)*$",
+              "^ld-linux.*\\.so(\\.[0-9]+)*$",
+              "^linux-vdso\\.so(\\.[0-9]+)*$"
+            ],
+            "audited_forbidden_patterns": [
+              "gc",
+              "scheduler",
+              "bendrt",
+              "refcount",
+              "unwind",
+              "runtime_vm"
+            ],
+            "binary_bytes": 940956,
+            "binary_sha256": "fe39bf0d986ffa7f0a938f3eae6fc28ec46d5eacdaeb8ba98753107fdc4ea6f2",
+            "forbidden_count": 0,
+            "forbidden_runtime_symbols": [],
+            "forbidden_strings": [],
+            "linked_libs": [
+              "ld-linux-x86-64.so.2",
+              "libc.so.6",
+              "linux-vdso.so.1"
+            ],
+            "ok": false,
+            "pthread_symbols": [
+              "pthread_create",
+              "pthread_join"
+            ],
+            "reasons": [
+              "pthread symbols without explicit allow_pthread/threading flag: pthread_create, pthread_join"
+            ],
+            "symbols_checked": 102,
+            "unexpected_libs": []
+          },
+          "source_audit": {
+            "asm_tokens": 0,
+            "ffi_tokens": 0,
+            "files": [
+              "/home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/goose/sum/chemical/chemical.mod",
+              "/home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/goose/sum/chemical/src/common.ch",
+              "/home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/goose/sum/chemical/src/main.ch"
+            ],
+            "raw_text_unsafe_token_count": 0,
+            "raw_tokens": 0,
+            "safe_tier_zero_unsafe": true,
+            "tokens_by_file": {
+              "bench/competitive/suites/goose/sum/chemical/chemical.mod": {
+                "asm_tokens": 0,
+                "bytes": 99,
+                "ffi_tokens": 0,
+                "lines": 7,
+                "path": "bench/competitive/suites/goose/sum/chemical/chemical.mod",
+                "raw_tokens": 0,
+                "sha256": "13d28e2d3698255f071e2d9526f5aa9ac4657b2dd8b16453a00f42a8c10739b4",
+                "unsafe_tokens": 0
+              },
+              "bench/competitive/suites/goose/sum/chemical/src/common.ch": {
+                "asm_tokens": 0,
+                "bytes": 3510,
+                "ffi_tokens": 0,
+                "lines": 150,
+                "path": "bench/competitive/suites/goose/sum/chemical/src/common.ch",
+                "raw_tokens": 0,
+                "sha256": "81121876dc99ef8f75a8113ca63d541f4e4c6862b42db2f6e7832a805962bfa5",
+                "unsafe_tokens": 0
+              },
+              "bench/competitive/suites/goose/sum/chemical/src/main.ch": {
+                "asm_tokens": 0,
+                "bytes": 2232,
+                "ffi_tokens": 0,
+                "lines": 73,
+                "path": "bench/competitive/suites/goose/sum/chemical/src/main.ch",
+                "raw_tokens": 0,
+                "sha256": "3e5ab53f223a440565892e65ad03b4e413a4001c3240938425e58e2ff309e378",
+                "unsafe_tokens": 0
+              }
+            },
+            "unsafe_tokens": 0
+          }
+        },
+        "tree": {
+          "runtime_audit_allow_pthread": {
+            "allow_pthread": true,
+            "audited_allowed_libs": [
+              "^libc\\.so(\\.[0-9]+)*$",
+              "^libm\\.so(\\.[0-9]+)*$",
+              "^ld-linux.*\\.so(\\.[0-9]+)*$",
+              "^linux-vdso\\.so(\\.[0-9]+)*$",
+              "^libpthread\\.so(\\.[0-9]+)*$"
+            ],
+            "audited_forbidden_patterns": [
+              "gc",
+              "scheduler",
+              "bendrt",
+              "refcount",
+              "unwind",
+              "runtime_vm"
+            ],
+            "binary_bytes": 1005436,
+            "binary_sha256": "82df879b60fbdaa28ccdd92b0294861025ee016e553b0cadc05435079b3530d8",
+            "forbidden_count": 0,
+            "forbidden_runtime_symbols": [],
+            "forbidden_strings": [],
+            "linked_libs": [
+              "ld-linux-x86-64.so.2",
+              "libc.so.6",
+              "linux-vdso.so.1"
+            ],
+            "ok": true,
+            "pthread_symbols": [
+              "pthread_create",
+              "pthread_join"
+            ],
+            "reasons": [],
+            "symbols_checked": 102,
+            "unexpected_libs": []
+          },
+          "runtime_audit_strict": {
+            "allow_pthread": false,
+            "audited_allowed_libs": [
+              "^libc\\.so(\\.[0-9]+)*$",
+              "^libm\\.so(\\.[0-9]+)*$",
+              "^ld-linux.*\\.so(\\.[0-9]+)*$",
+              "^linux-vdso\\.so(\\.[0-9]+)*$"
+            ],
+            "audited_forbidden_patterns": [
+              "gc",
+              "scheduler",
+              "bendrt",
+              "refcount",
+              "unwind",
+              "runtime_vm"
+            ],
+            "binary_bytes": 1005436,
+            "binary_sha256": "82df879b60fbdaa28ccdd92b0294861025ee016e553b0cadc05435079b3530d8",
+            "forbidden_count": 0,
+            "forbidden_runtime_symbols": [],
+            "forbidden_strings": [],
+            "linked_libs": [
+              "ld-linux-x86-64.so.2",
+              "libc.so.6",
+              "linux-vdso.so.1"
+            ],
+            "ok": false,
+            "pthread_symbols": [
+              "pthread_create",
+              "pthread_join"
+            ],
+            "reasons": [
+              "pthread symbols without explicit allow_pthread/threading flag: pthread_create, pthread_join"
+            ],
+            "symbols_checked": 102,
+            "unexpected_libs": []
+          },
+          "source_audit": {
+            "asm_tokens": 0,
+            "ffi_tokens": 0,
+            "files": [
+              "/home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/goose/tree/chemical/chemical.mod",
+              "/home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/goose/tree/chemical/src/common.ch",
+              "/home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/goose/tree/chemical/src/main.ch"
+            ],
+            "raw_text_unsafe_token_count": 0,
+            "raw_tokens": 0,
+            "safe_tier_zero_unsafe": true,
+            "tokens_by_file": {
+              "bench/competitive/suites/goose/tree/chemical/chemical.mod": {
+                "asm_tokens": 0,
+                "bytes": 100,
+                "ffi_tokens": 0,
+                "lines": 7,
+                "path": "bench/competitive/suites/goose/tree/chemical/chemical.mod",
+                "raw_tokens": 0,
+                "sha256": "9537de1f8f2ca56b8cbd102eb537ec989178567a91f601146acd96bcd976308a",
+                "unsafe_tokens": 0
+              },
+              "bench/competitive/suites/goose/tree/chemical/src/common.ch": {
+                "asm_tokens": 0,
+                "bytes": 3510,
+                "ffi_tokens": 0,
+                "lines": 150,
+                "path": "bench/competitive/suites/goose/tree/chemical/src/common.ch",
+                "raw_tokens": 0,
+                "sha256": "81121876dc99ef8f75a8113ca63d541f4e4c6862b42db2f6e7832a805962bfa5",
+                "unsafe_tokens": 0
+              },
+              "bench/competitive/suites/goose/tree/chemical/src/main.ch": {
+                "asm_tokens": 0,
+                "bytes": 3800,
+                "ffi_tokens": 0,
+                "lines": 106,
+                "path": "bench/competitive/suites/goose/tree/chemical/src/main.ch",
+                "raw_tokens": 0,
+                "sha256": "4ded71d8c345002e741fd81b6a8e8522b6f8a45fa7a0f350e7bc5de3acd859ac",
+                "unsafe_tokens": 0
+              }
+            },
+            "unsafe_tokens": 0
+          }
+        },
+        "words": {
+          "runtime_audit_allow_pthread": {
+            "allow_pthread": true,
+            "audited_allowed_libs": [
+              "^libc\\.so(\\.[0-9]+)*$",
+              "^libm\\.so(\\.[0-9]+)*$",
+              "^ld-linux.*\\.so(\\.[0-9]+)*$",
+              "^linux-vdso\\.so(\\.[0-9]+)*$",
+              "^libpthread\\.so(\\.[0-9]+)*$"
+            ],
+            "audited_forbidden_patterns": [
+              "gc",
+              "scheduler",
+              "bendrt",
+              "refcount",
+              "unwind",
+              "runtime_vm"
+            ],
+            "binary_bytes": 955788,
+            "binary_sha256": "2a76822395babf46ce5e49f688a221d37aeced5689710a36572edc1053a09f63",
+            "forbidden_count": 0,
+            "forbidden_runtime_symbols": [],
+            "forbidden_strings": [],
+            "linked_libs": [
+              "ld-linux-x86-64.so.2",
+              "libc.so.6",
+              "linux-vdso.so.1"
+            ],
+            "ok": true,
+            "pthread_symbols": [
+              "pthread_create",
+              "pthread_join"
+            ],
+            "reasons": [],
+            "symbols_checked": 102,
+            "unexpected_libs": []
+          },
+          "runtime_audit_strict": {
+            "allow_pthread": false,
+            "audited_allowed_libs": [
+              "^libc\\.so(\\.[0-9]+)*$",
+              "^libm\\.so(\\.[0-9]+)*$",
+              "^ld-linux.*\\.so(\\.[0-9]+)*$",
+              "^linux-vdso\\.so(\\.[0-9]+)*$"
+            ],
+            "audited_forbidden_patterns": [
+              "gc",
+              "scheduler",
+              "bendrt",
+              "refcount",
+              "unwind",
+              "runtime_vm"
+            ],
+            "binary_bytes": 955788,
+            "binary_sha256": "2a76822395babf46ce5e49f688a221d37aeced5689710a36572edc1053a09f63",
+            "forbidden_count": 0,
+            "forbidden_runtime_symbols": [],
+            "forbidden_strings": [],
+            "linked_libs": [
+              "ld-linux-x86-64.so.2",
+              "libc.so.6",
+              "linux-vdso.so.1"
+            ],
+            "ok": false,
+            "pthread_symbols": [
+              "pthread_create",
+              "pthread_join"
+            ],
+            "reasons": [
+              "pthread symbols without explicit allow_pthread/threading flag: pthread_create, pthread_join"
+            ],
+            "symbols_checked": 102,
+            "unexpected_libs": []
+          },
+          "source_audit": {
+            "asm_tokens": 0,
+            "ffi_tokens": 0,
+            "files": [
+              "/home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/goose/words/chemical/chemical.mod",
+              "/home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/goose/words/chemical/src/common.ch",
+              "/home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/goose/words/chemical/src/main.ch"
+            ],
+            "raw_text_unsafe_token_count": 0,
+            "raw_tokens": 0,
+            "safe_tier_zero_unsafe": true,
+            "tokens_by_file": {
+              "bench/competitive/suites/goose/words/chemical/chemical.mod": {
+                "asm_tokens": 0,
+                "bytes": 101,
+                "ffi_tokens": 0,
+                "lines": 7,
+                "path": "bench/competitive/suites/goose/words/chemical/chemical.mod",
+                "raw_tokens": 0,
+                "sha256": "e543d2ced0ff7d42cc82940c2d61bfcb286427a464ab7186088d1d96576afde4",
+                "unsafe_tokens": 0
+              },
+              "bench/competitive/suites/goose/words/chemical/src/common.ch": {
+                "asm_tokens": 0,
+                "bytes": 3510,
+                "ffi_tokens": 0,
+                "lines": 150,
+                "path": "bench/competitive/suites/goose/words/chemical/src/common.ch",
+                "raw_tokens": 0,
+                "sha256": "81121876dc99ef8f75a8113ca63d541f4e4c6862b42db2f6e7832a805962bfa5",
+                "unsafe_tokens": 0
+              },
+              "bench/competitive/suites/goose/words/chemical/src/main.ch": {
+                "asm_tokens": 0,
+                "bytes": 2491,
+                "ffi_tokens": 0,
+                "lines": 84,
+                "path": "bench/competitive/suites/goose/words/chemical/src/main.ch",
+                "raw_tokens": 0,
+                "sha256": "e2a9b052320cf43429c69b4d798e3aed8e5b645ddb87f7e528906b2a034bb6d3",
+                "unsafe_tokens": 0
+              }
+            },
+            "unsafe_tokens": 0
+          }
+        }
+      }
+    },
+    "goose-evaluations": {
+      "template_safe_tier_audit": {
+        "asm_tokens": 0,
+        "ffi_tokens": 0,
+        "files": [
+          "bench/competitive/suites/goose-evaluations/templates/common.ch",
+          "bench/competitive/suites/goose-evaluations/templates/kernels/jq_core.ch",
+          "bench/competitive/suites/goose-evaluations/templates/kernels/json_tree.ch",
+          "bench/competitive/suites/goose-evaluations/templates/kernels/ninja.ch",
+          "bench/competitive/suites/goose-evaluations/templates/kernels/yaml.ch"
+        ],
+        "raw_text_unsafe_token_count": 0,
+        "raw_tokens": 0,
+        "tokens_by_file": {
+          "bench/competitive/suites/goose-evaluations/templates/common.ch": {
+            "asm_tokens": 0,
+            "ffi_tokens": 0,
+            "path": "bench/competitive/suites/goose-evaluations/templates/common.ch",
+            "raw_tokens": 0,
+            "sha256": "81121876dc99ef8f75a8113ca63d541f4e4c6862b42db2f6e7832a805962bfa5",
+            "unsafe_tokens": 0
+          },
+          "bench/competitive/suites/goose-evaluations/templates/kernels/jq_core.ch": {
+            "asm_tokens": 0,
+            "ffi_tokens": 0,
+            "path": "bench/competitive/suites/goose-evaluations/templates/kernels/jq_core.ch",
+            "raw_tokens": 0,
+            "sha256": "0433c32fd2e99e3c326a18a4c8849f055e3446bf3f390f5a924a039b8df3f6cc",
+            "unsafe_tokens": 0
+          },
+          "bench/competitive/suites/goose-evaluations/templates/kernels/json_tree.ch": {
+            "asm_tokens": 0,
+            "ffi_tokens": 0,
+            "path": "bench/competitive/suites/goose-evaluations/templates/kernels/json_tree.ch",
+            "raw_tokens": 0,
+            "sha256": "f653582741004292ce822704499e7021e37d3095723e6a9a7382353a143bfca7",
+            "unsafe_tokens": 0
+          },
+          "bench/competitive/suites/goose-evaluations/templates/kernels/ninja.ch": {
+            "asm_tokens": 0,
+            "ffi_tokens": 0,
+            "path": "bench/competitive/suites/goose-evaluations/templates/kernels/ninja.ch",
+            "raw_tokens": 0,
+            "sha256": "3e52f0ec11ffff8cba906f31ead9b6fd2980168d1071fd913491155817d2a95d",
+            "unsafe_tokens": 0
+          },
+          "bench/competitive/suites/goose-evaluations/templates/kernels/yaml.ch": {
+            "asm_tokens": 0,
+            "ffi_tokens": 0,
+            "path": "bench/competitive/suites/goose-evaluations/templates/kernels/yaml.ch",
+            "raw_tokens": 0,
+            "sha256": "74f9825f55ec840558f0e01cdfed0111c48c4e9860a9d3ff4128db7e64c4f9cb",
+            "unsafe_tokens": 0
+          }
+        },
+        "unsafe_tokens": 0
+      },
+      "totals": {
+        "asm_tokens": 0,
+        "ffi_tokens": 0,
+        "raw_text_unsafe_token_count": 0,
+        "raw_tokens": 0,
+        "runtime_clean_with_allow_pthread": 4,
+        "unsafe_tokens": 0,
+        "workloads": 4
+      },
+      "workloads": {
+        "jq-core": {
+          "runtime_audit_allow_pthread": {
+            "allow_pthread": true,
+            "audited_allowed_libs": [
+              "^libc\\.so(\\.[0-9]+)*$",
+              "^libm\\.so(\\.[0-9]+)*$",
+              "^ld-linux.*\\.so(\\.[0-9]+)*$",
+              "^linux-vdso\\.so(\\.[0-9]+)*$",
+              "^libpthread\\.so(\\.[0-9]+)*$"
+            ],
+            "audited_forbidden_patterns": [
+              "gc",
+              "scheduler",
+              "bendrt",
+              "refcount",
+              "unwind",
+              "runtime_vm"
+            ],
+            "binary_bytes": 1095180,
+            "binary_sha256": "9e2dbdb0a259e0a76c80e241ac786e69bafae7b780a8e8b2e3bb487046af0f1d",
+            "forbidden_count": 0,
+            "forbidden_runtime_symbols": [],
+            "forbidden_strings": [],
+            "linked_libs": [
+              "ld-linux-x86-64.so.2",
+              "libc.so.6",
+              "linux-vdso.so.1"
+            ],
+            "ok": true,
+            "pthread_symbols": [
+              "pthread_create",
+              "pthread_join"
+            ],
+            "reasons": [],
+            "symbols_checked": 103,
+            "unexpected_libs": []
+          },
+          "runtime_audit_strict": {
+            "allow_pthread": false,
+            "audited_allowed_libs": [
+              "^libc\\.so(\\.[0-9]+)*$",
+              "^libm\\.so(\\.[0-9]+)*$",
+              "^ld-linux.*\\.so(\\.[0-9]+)*$",
+              "^linux-vdso\\.so(\\.[0-9]+)*$"
+            ],
+            "audited_forbidden_patterns": [
+              "gc",
+              "scheduler",
+              "bendrt",
+              "refcount",
+              "unwind",
+              "runtime_vm"
+            ],
+            "binary_bytes": 1095180,
+            "binary_sha256": "9e2dbdb0a259e0a76c80e241ac786e69bafae7b780a8e8b2e3bb487046af0f1d",
+            "forbidden_count": 0,
+            "forbidden_runtime_symbols": [],
+            "forbidden_strings": [],
+            "linked_libs": [
+              "ld-linux-x86-64.so.2",
+              "libc.so.6",
+              "linux-vdso.so.1"
+            ],
+            "ok": false,
+            "pthread_symbols": [
+              "pthread_create",
+              "pthread_join"
+            ],
+            "reasons": [
+              "pthread symbols without explicit allow_pthread/threading flag: pthread_create, pthread_join"
+            ],
+            "symbols_checked": 103,
+            "unexpected_libs": []
+          },
+          "source_audit": {
+            "asm_tokens": 0,
+            "ffi_tokens": 0,
+            "files": [
+              "/home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/goose-evaluations/jq-core/chemical/chemical.mod",
+              "/home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/goose-evaluations/jq-core/chemical/src/common.ch",
+              "/home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/goose-evaluations/jq-core/chemical/src/main.ch"
+            ],
+            "raw_text_unsafe_token_count": 0,
+            "raw_tokens": 0,
+            "safe_tier_zero_unsafe": true,
+            "tokens_by_file": {
+              "bench/competitive/suites/goose-evaluations/jq-core/chemical/chemical.mod": {
+                "asm_tokens": 0,
+                "bytes": 120,
+                "ffi_tokens": 0,
+                "lines": 8,
+                "path": "bench/competitive/suites/goose-evaluations/jq-core/chemical/chemical.mod",
+                "raw_tokens": 0,
+                "sha256": "f22c293f9af1f61b6cdf460cde9c30322f06ea73e2b36bbc2149f214be70fbfa",
+                "unsafe_tokens": 0
+              },
+              "bench/competitive/suites/goose-evaluations/jq-core/chemical/src/common.ch": {
+                "asm_tokens": 0,
+                "bytes": 3510,
+                "ffi_tokens": 0,
+                "lines": 150,
+                "path": "bench/competitive/suites/goose-evaluations/jq-core/chemical/src/common.ch",
+                "raw_tokens": 0,
+                "sha256": "81121876dc99ef8f75a8113ca63d541f4e4c6862b42db2f6e7832a805962bfa5",
+                "unsafe_tokens": 0
+              },
+              "bench/competitive/suites/goose-evaluations/jq-core/chemical/src/main.ch": {
+                "asm_tokens": 0,
+                "bytes": 4544,
+                "ffi_tokens": 0,
+                "lines": 144,
+                "path": "bench/competitive/suites/goose-evaluations/jq-core/chemical/src/main.ch",
+                "raw_tokens": 0,
+                "sha256": "0433c32fd2e99e3c326a18a4c8849f055e3446bf3f390f5a924a039b8df3f6cc",
+                "unsafe_tokens": 0
+              }
+            },
+            "unsafe_tokens": 0
+          }
+        },
+        "json-tree": {
+          "runtime_audit_allow_pthread": {
+            "allow_pthread": true,
+            "audited_allowed_libs": [
+              "^libc\\.so(\\.[0-9]+)*$",
+              "^libm\\.so(\\.[0-9]+)*$",
+              "^ld-linux.*\\.so(\\.[0-9]+)*$",
+              "^linux-vdso\\.so(\\.[0-9]+)*$",
+              "^libpthread\\.so(\\.[0-9]+)*$"
+            ],
+            "audited_forbidden_patterns": [
+              "gc",
+              "scheduler",
+              "bendrt",
+              "refcount",
+              "unwind",
+              "runtime_vm"
+            ],
+            "binary_bytes": 1095100,
+            "binary_sha256": "0d59657b49e3d5c4017988477e44e2b68d3c51d6830f7c2a448012507775c1a5",
+            "forbidden_count": 0,
+            "forbidden_runtime_symbols": [],
+            "forbidden_strings": [],
+            "linked_libs": [
+              "ld-linux-x86-64.so.2",
+              "libc.so.6",
+              "linux-vdso.so.1"
+            ],
+            "ok": true,
+            "pthread_symbols": [
+              "pthread_create",
+              "pthread_join"
+            ],
+            "reasons": [],
+            "symbols_checked": 103,
+            "unexpected_libs": []
+          },
+          "runtime_audit_strict": {
+            "allow_pthread": false,
+            "audited_allowed_libs": [
+              "^libc\\.so(\\.[0-9]+)*$",
+              "^libm\\.so(\\.[0-9]+)*$",
+              "^ld-linux.*\\.so(\\.[0-9]+)*$",
+              "^linux-vdso\\.so(\\.[0-9]+)*$"
+            ],
+            "audited_forbidden_patterns": [
+              "gc",
+              "scheduler",
+              "bendrt",
+              "refcount",
+              "unwind",
+              "runtime_vm"
+            ],
+            "binary_bytes": 1095100,
+            "binary_sha256": "0d59657b49e3d5c4017988477e44e2b68d3c51d6830f7c2a448012507775c1a5",
+            "forbidden_count": 0,
+            "forbidden_runtime_symbols": [],
+            "forbidden_strings": [],
+            "linked_libs": [
+              "ld-linux-x86-64.so.2",
+              "libc.so.6",
+              "linux-vdso.so.1"
+            ],
+            "ok": false,
+            "pthread_symbols": [
+              "pthread_create",
+              "pthread_join"
+            ],
+            "reasons": [
+              "pthread symbols without explicit allow_pthread/threading flag: pthread_create, pthread_join"
+            ],
+            "symbols_checked": 103,
+            "unexpected_libs": []
+          },
+          "source_audit": {
+            "asm_tokens": 0,
+            "ffi_tokens": 0,
+            "files": [
+              "/home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/goose-evaluations/json-tree/chemical/chemical.mod",
+              "/home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/goose-evaluations/json-tree/chemical/src/common.ch",
+              "/home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/goose-evaluations/json-tree/chemical/src/main.ch"
+            ],
+            "raw_text_unsafe_token_count": 0,
+            "raw_tokens": 0,
+            "safe_tier_zero_unsafe": true,
+            "tokens_by_file": {
+              "bench/competitive/suites/goose-evaluations/json-tree/chemical/chemical.mod": {
+                "asm_tokens": 0,
+                "bytes": 122,
+                "ffi_tokens": 0,
+                "lines": 8,
+                "path": "bench/competitive/suites/goose-evaluations/json-tree/chemical/chemical.mod",
+                "raw_tokens": 0,
+                "sha256": "01d7661952fdb2565bc0bbd3242c3c35e60a6aceb20c0c94b1132b5b7b44e3f4",
+                "unsafe_tokens": 0
+              },
+              "bench/competitive/suites/goose-evaluations/json-tree/chemical/src/common.ch": {
+                "asm_tokens": 0,
+                "bytes": 3510,
+                "ffi_tokens": 0,
+                "lines": 150,
+                "path": "bench/competitive/suites/goose-evaluations/json-tree/chemical/src/common.ch",
+                "raw_tokens": 0,
+                "sha256": "81121876dc99ef8f75a8113ca63d541f4e4c6862b42db2f6e7832a805962bfa5",
+                "unsafe_tokens": 0
+              },
+              "bench/competitive/suites/goose-evaluations/json-tree/chemical/src/main.ch": {
+                "asm_tokens": 0,
+                "bytes": 5167,
+                "ffi_tokens": 0,
+                "lines": 164,
+                "path": "bench/competitive/suites/goose-evaluations/json-tree/chemical/src/main.ch",
+                "raw_tokens": 0,
+                "sha256": "f653582741004292ce822704499e7021e37d3095723e6a9a7382353a143bfca7",
+                "unsafe_tokens": 0
+              }
+            },
+            "unsafe_tokens": 0
+          }
+        },
+        "ninja-build-graph": {
+          "runtime_audit_allow_pthread": {
+            "allow_pthread": true,
+            "audited_allowed_libs": [
+              "^libc\\.so(\\.[0-9]+)*$",
+              "^libm\\.so(\\.[0-9]+)*$",
+              "^ld-linux.*\\.so(\\.[0-9]+)*$",
+              "^linux-vdso\\.so(\\.[0-9]+)*$",
+              "^libpthread\\.so(\\.[0-9]+)*$"
+            ],
+            "audited_forbidden_patterns": [
+              "gc",
+              "scheduler",
+              "bendrt",
+              "refcount",
+              "unwind",
+              "runtime_vm"
+            ],
+            "binary_bytes": 1029500,
+            "binary_sha256": "8a51597142056034e6e41758065c643404e363b90094cf2df932db75ac4c1397",
+            "forbidden_count": 0,
+            "forbidden_runtime_symbols": [],
+            "forbidden_strings": [],
+            "linked_libs": [
+              "ld-linux-x86-64.so.2",
+              "libc.so.6",
+              "linux-vdso.so.1"
+            ],
+            "ok": true,
+            "pthread_symbols": [
+              "pthread_create",
+              "pthread_join"
+            ],
+            "reasons": [],
+            "symbols_checked": 102,
+            "unexpected_libs": []
+          },
+          "runtime_audit_strict": {
+            "allow_pthread": false,
+            "audited_allowed_libs": [
+              "^libc\\.so(\\.[0-9]+)*$",
+              "^libm\\.so(\\.[0-9]+)*$",
+              "^ld-linux.*\\.so(\\.[0-9]+)*$",
+              "^linux-vdso\\.so(\\.[0-9]+)*$"
+            ],
+            "audited_forbidden_patterns": [
+              "gc",
+              "scheduler",
+              "bendrt",
+              "refcount",
+              "unwind",
+              "runtime_vm"
+            ],
+            "binary_bytes": 1029500,
+            "binary_sha256": "8a51597142056034e6e41758065c643404e363b90094cf2df932db75ac4c1397",
+            "forbidden_count": 0,
+            "forbidden_runtime_symbols": [],
+            "forbidden_strings": [],
+            "linked_libs": [
+              "ld-linux-x86-64.so.2",
+              "libc.so.6",
+              "linux-vdso.so.1"
+            ],
+            "ok": false,
+            "pthread_symbols": [
+              "pthread_create",
+              "pthread_join"
+            ],
+            "reasons": [
+              "pthread symbols without explicit allow_pthread/threading flag: pthread_create, pthread_join"
+            ],
+            "symbols_checked": 102,
+            "unexpected_libs": []
+          },
+          "source_audit": {
+            "asm_tokens": 0,
+            "ffi_tokens": 0,
+            "files": [
+              "/home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/goose-evaluations/ninja-build-graph/chemical/chemical.mod",
+              "/home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/goose-evaluations/ninja-build-graph/chemical/src/common.ch",
+              "/home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/goose-evaluations/ninja-build-graph/chemical/src/main.ch"
+            ],
+            "raw_text_unsafe_token_count": 0,
+            "raw_tokens": 0,
+            "safe_tier_zero_unsafe": true,
+            "tokens_by_file": {
+              "bench/competitive/suites/goose-evaluations/ninja-build-graph/chemical/chemical.mod": {
+                "asm_tokens": 0,
+                "bytes": 118,
+                "ffi_tokens": 0,
+                "lines": 7,
+                "path": "bench/competitive/suites/goose-evaluations/ninja-build-graph/chemical/chemical.mod",
+                "raw_tokens": 0,
+                "sha256": "c31a5bda682617df48c254f19e1f182ca13ae2610173c770e839d2e229ca1029",
+                "unsafe_tokens": 0
+              },
+              "bench/competitive/suites/goose-evaluations/ninja-build-graph/chemical/src/common.ch": {
+                "asm_tokens": 0,
+                "bytes": 3510,
+                "ffi_tokens": 0,
+                "lines": 150,
+                "path": "bench/competitive/suites/goose-evaluations/ninja-build-graph/chemical/src/common.ch",
+                "raw_tokens": 0,
+                "sha256": "81121876dc99ef8f75a8113ca63d541f4e4c6862b42db2f6e7832a805962bfa5",
+                "unsafe_tokens": 0
+              },
+              "bench/competitive/suites/goose-evaluations/ninja-build-graph/chemical/src/main.ch": {
+                "asm_tokens": 0,
+                "bytes": 7663,
+                "ffi_tokens": 0,
+                "lines": 216,
+                "path": "bench/competitive/suites/goose-evaluations/ninja-build-graph/chemical/src/main.ch",
+                "raw_tokens": 0,
+                "sha256": "3e52f0ec11ffff8cba906f31ead9b6fd2980168d1071fd913491155817d2a95d",
+                "unsafe_tokens": 0
+              }
+            },
+            "unsafe_tokens": 0
+          }
+        },
+        "yaml-tree": {
+          "runtime_audit_allow_pthread": {
+            "allow_pthread": true,
+            "audited_allowed_libs": [
+              "^libc\\.so(\\.[0-9]+)*$",
+              "^libm\\.so(\\.[0-9]+)*$",
+              "^ld-linux.*\\.so(\\.[0-9]+)*$",
+              "^linux-vdso\\.so(\\.[0-9]+)*$",
+              "^libpthread\\.so(\\.[0-9]+)*$"
+            ],
+            "audited_forbidden_patterns": [
+              "gc",
+              "scheduler",
+              "bendrt",
+              "refcount",
+              "unwind",
+              "runtime_vm"
+            ],
+            "binary_bytes": 1013820,
+            "binary_sha256": "f82239d08348598d38f10f1f6dafe154dbefc59a2a9ec6f7bbfbe54fc2036038",
+            "forbidden_count": 0,
+            "forbidden_runtime_symbols": [],
+            "forbidden_strings": [],
+            "linked_libs": [
+              "ld-linux-x86-64.so.2",
+              "libc.so.6",
+              "linux-vdso.so.1"
+            ],
+            "ok": true,
+            "pthread_symbols": [
+              "pthread_create",
+              "pthread_join"
+            ],
+            "reasons": [],
+            "symbols_checked": 102,
+            "unexpected_libs": []
+          },
+          "runtime_audit_strict": {
+            "allow_pthread": false,
+            "audited_allowed_libs": [
+              "^libc\\.so(\\.[0-9]+)*$",
+              "^libm\\.so(\\.[0-9]+)*$",
+              "^ld-linux.*\\.so(\\.[0-9]+)*$",
+              "^linux-vdso\\.so(\\.[0-9]+)*$"
+            ],
+            "audited_forbidden_patterns": [
+              "gc",
+              "scheduler",
+              "bendrt",
+              "refcount",
+              "unwind",
+              "runtime_vm"
+            ],
+            "binary_bytes": 1013820,
+            "binary_sha256": "f82239d08348598d38f10f1f6dafe154dbefc59a2a9ec6f7bbfbe54fc2036038",
+            "forbidden_count": 0,
+            "forbidden_runtime_symbols": [],
+            "forbidden_strings": [],
+            "linked_libs": [
+              "ld-linux-x86-64.so.2",
+              "libc.so.6",
+              "linux-vdso.so.1"
+            ],
+            "ok": false,
+            "pthread_symbols": [
+              "pthread_create",
+              "pthread_join"
+            ],
+            "reasons": [
+              "pthread symbols without explicit allow_pthread/threading flag: pthread_create, pthread_join"
+            ],
+            "symbols_checked": 102,
+            "unexpected_libs": []
+          },
+          "source_audit": {
+            "asm_tokens": 0,
+            "ffi_tokens": 0,
+            "files": [
+              "/home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/goose-evaluations/yaml-tree/chemical/chemical.mod",
+              "/home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/goose-evaluations/yaml-tree/chemical/src/common.ch",
+              "/home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/goose-evaluations/yaml-tree/chemical/src/main.ch"
+            ],
+            "raw_text_unsafe_token_count": 0,
+            "raw_tokens": 0,
+            "safe_tier_zero_unsafe": true,
+            "tokens_by_file": {
+              "bench/competitive/suites/goose-evaluations/yaml-tree/chemical/chemical.mod": {
+                "asm_tokens": 0,
+                "bytes": 110,
+                "ffi_tokens": 0,
+                "lines": 7,
+                "path": "bench/competitive/suites/goose-evaluations/yaml-tree/chemical/chemical.mod",
+                "raw_tokens": 0,
+                "sha256": "861ff1cd0c3054583e6d52638df6d18316605bde8d4399af709283c5de4e0594",
+                "unsafe_tokens": 0
+              },
+              "bench/competitive/suites/goose-evaluations/yaml-tree/chemical/src/common.ch": {
+                "asm_tokens": 0,
+                "bytes": 3510,
+                "ffi_tokens": 0,
+                "lines": 150,
+                "path": "bench/competitive/suites/goose-evaluations/yaml-tree/chemical/src/common.ch",
+                "raw_tokens": 0,
+                "sha256": "81121876dc99ef8f75a8113ca63d541f4e4c6862b42db2f6e7832a805962bfa5",
+                "unsafe_tokens": 0
+              },
+              "bench/competitive/suites/goose-evaluations/yaml-tree/chemical/src/main.ch": {
+                "asm_tokens": 0,
+                "bytes": 9807,
+                "ffi_tokens": 0,
+                "lines": 255,
+                "path": "bench/competitive/suites/goose-evaluations/yaml-tree/chemical/src/main.ch",
+                "raw_tokens": 0,
+                "sha256": "74f9825f55ec840558f0e01cdfed0111c48c4e9860a9d3ff4128db7e64c4f9cb",
+                "unsafe_tokens": 0
+              }
+            },
+            "unsafe_tokens": 0
+          }
+        }
+      }
+    }
+  }
+}

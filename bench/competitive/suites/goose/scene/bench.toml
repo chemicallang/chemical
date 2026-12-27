@@ -1,0 +1,51 @@
+schema = "bench-suite.v1"
+suite = "goose"
+workload = "scene"
+tier = "exploratory"
+workload_tier = "idiomatic-safe"
+claim_kind = "perf"
+title = "A1.20 Goose workload scene (safe Chemical, exploratory)"
+runs = 3
+warmup = 1
+order = "ABBA"
+max_load_1m = 0.5
+explicit_threads = false
+fixture = "fixtures/scene.bin"
+fixture_sha256 = "c4154c7963b1b2674640cfe3f024c2ba6bc4d6a7fe8e5f8d3e22478bea8548ee"
+fixture_bytes = 384004
+fixture_note = "deterministic synthetic representative fixture (not upstream Goose input/corpus)"
+expected_stdout_sha256 = "5349fff3ccbf53734af68133e1e1044eb42759375f71b5a67a5cc34b21e3dada"
+expected_stdout = "scene nodes=12000 roots=8 sum_tx=234987044 sum_ty=242653909 max_tx=36907 max_ty=37999 fnv=dd810280a85b3409"
+
+[scope]
+process_included = true
+single_threaded = true
+allocator = "glibc via Chemical std vector/string/fs; TCC release_fast"
+linker = "system"
+fma = "not applicable (integer kernels; no floating point)"
+notes = "Safe-tier Chemical benchmark source has 0 unsafe/FFI/raw/asm tokens; deterministic fixture loaded from argv[1]; exploratory only."
+
+[parity]
+mode = "stdout_sha256"
+expected = "exact stdout byte equality with independent Python oracle over the deterministic fixture"
+scrub_env = []
+
+[chemical]
+language = "chemical"
+source_dir = "chemical"
+entry = "chemical/chemical.mod"
+source_files = ["chemical/chemical.mod", "chemical/src/main.ch", "chemical/src/common.ch"]
+compiler = "TCCCompiler"
+mode = "release_fast"
+flags = ["--no-cache"]
+overflow_policy = "release_fast legacy wrapping (opt-in checked profile not wired); indices checked by safe vector access"
+safety_requirement = "0 unsafe/FFI/raw/asm tokens in benchmark sources; clean runtime audit with explicit --allow-pthread disclosure of std/environment pthread symbols"
+
+[target_bar]
+chemical_target_ms = 352
+memory_target_mb = 176
+goose_best_memory_mb = 185.4
+recorded_goose_ms = 371.3
+recorded_best_rival_ms = 378.6
+recorded_rival = "Rust"
+note = "bars copied from bench/competitive/targets.json as goals only; synthetic fixture and unavailable rivals mean no target is claimed met"

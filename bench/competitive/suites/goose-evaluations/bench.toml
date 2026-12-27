@@ -1,0 +1,37 @@
+schema = "bench-suite-manifest.v1"
+suite = "goose-evaluations"
+tier = "idiomatic-safe"
+labels = ["exploratory", "not-a-claim", "a1.20", "synthetic-representative-fixtures", "rivals-unavailable-or-not-measured"]
+description = "Goose 4 real-world evaluations (ninja build graph, YAML tree, jq core, JSON tree) safe-tier Chemical ports over deterministic synthetic representative fixtures"
+host_note = "Goose v2026.6 absent on host (probe unavailable with minimum install commands); synthetic deterministic fixtures, shared host; no claim-grade receipt."
+claim_policy = "No claims. targets.json bars are goals, not results. Suite-local exploratory results only; rivals unavailable/not measured; synthetic representative fixtures."
+results_dir = "bench/competitive/results/a1.20-goose/goose-evaluations"
+runner = "bench/competitive/suites/goose-evaluations/runner.py"
+fixture_generator = "bench/competitive/suites/goose-evaluations/scripts/generate_suite.py"
+oracle = "bench/competitive/suites/goose-evaluations/scripts/oracle.py"
+rival_probe = "bench/competitive/suites/goose-evaluations/rivals/probe.py"
+target_bars_source = "bench/competitive/targets.json"
+gates = {  }
+labels_note = "Every result row is exploratory and not-a-claim; target bars copied from targets.json are never quoted as measured results."
+commands = ["python3 bench/competitive/suites/goose-evaluations/scripts/generate_suite.py", "python3 bench/competitive/suites/goose-evaluations/runner.py --compiler /var/tmp/chem-bin-a1.20-goose/TCCCompiler --runs 3 --warmup 1 --out-dir bench/competitive/results/a1.20-goose/goose-evaluations"]
+workload_order = ["ninja-build-graph", "yaml-tree", "jq-core", "json-tree"]
+
+[workloads."ninja-build-graph"]
+dir = "bench/competitive/suites/goose-evaluations/ninja-build-graph"
+target_bar = { chemical_target_ms = 570, recorded = { goose_ms = 598, expert_rival_ms = 753, rival = "n2" } }
+status = "exploratory-synthetic-fixture-rivals-unavailable"
+
+[workloads."yaml-tree"]
+dir = "bench/competitive/suites/goose-evaluations/yaml-tree"
+target_bar = { chemical_target_ms = 940, recorded = { goose_ms = 990, expert_rival_ms = 2384, rival = "rapidyaml" } }
+status = "exploratory-synthetic-fixture-rivals-unavailable"
+
+[workloads."jq-core"]
+dir = "bench/competitive/suites/goose-evaluations/jq-core"
+target_bar = { chemical_target_ms = 2260, recorded = { goose_ms = 2380, expert_rival_ms = 13810, rival = "jaq" } }
+status = "exploratory-synthetic-fixture-rivals-unavailable"
+
+[workloads."json-tree"]
+dir = "bench/competitive/suites/goose-evaluations/json-tree"
+target_bar = { chemical_target_ms = 1330, recorded = { goose_ms = 1811, loss = true, expert_rival_ms = 1407, rival = "yyjson" }, note = "beat yyjson; remove Goose loss" }
+status = "exploratory-synthetic-fixture-rivals-unavailable"

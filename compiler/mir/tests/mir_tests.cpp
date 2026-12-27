@@ -32,6 +32,8 @@ int run_mir_range_tests(int& checks);
 int run_mir_check_tests(int& checks);
 // Alias/access facts tests live in mir_alias_tests.cpp (A1.10).
 int run_mir_alias_tests(int& checks);
+// Layout facts / opt-in solver tests live in mir_layout_facts_tests.cpp (A1.26).
+int run_mir_layout_facts_tests(int& checks);
 
 static int g_checks = 0;
 #define CHECK(x)                                                              \
@@ -3535,6 +3537,7 @@ int main() {
     if (run_mir_range_tests(g_checks) != 0) ok = false;
     if (run_mir_check_tests(g_checks) != 0) ok = false;
     if (run_mir_alias_tests(g_checks) != 0) ok = false;
+    if (run_mir_layout_facts_tests(g_checks) != 0) ok = false;
     if (!ok) {
         std::cerr << "mir_tests: FAILED\n";
         return 1;

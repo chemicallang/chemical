@@ -18,8 +18,22 @@ A1.15 M1a whole-job incremental check cache, A1.17 M1+M2 parallel/SIMD loops +
 preparation, A1.20 benchmark suites and preliminary A1.21b audit notes; it is
 **not** an announcement, version bump,
 tag, claim-grade benchmark report or release sign-off. **A1.21b final audit
-artifact is being written / in progress** (final
-`docs/memory-safety-release-a-audit.md` not finalized/signed off; the final
+artifact is committed** as `docs/memory-safety-release-a-audit.md` (setup
+`c1ce8d7`) with verdict **Release A NOT certified, NOT signed off, NOT READY
+TO TAG / blocked**: no confirmed committed breaking source/runtime/ABI/layout/
+API leak was found in inspected OD-23-approved Release A changes (public API
+removed/changed 0 after additive fixes `c315a1406`), but the release gate is
+blocked by 19 open items (owner decisions OD-01/13/17/19/20/21/22/08/15 and
+all B; stale/red safety-audit 96 modules/64 growth entries, raw-surface 276,
+API audit 276 raw + 2 `*_safe` with partial/omitted `universal_cbi`; deletion
+gate NOT READY 35,630 uses/64 files and A1.23 absent; release LLVM
+unbuilt/unmeasured, release TCC 4,817,216 B PASS under 5 MB hard ceiling but
+817,216 B over 4 MB goal with committed `metrics.json` stale 3,989,304 B; full
+LLVM negative/ASAN/UBSAN/TSAN/exhaustive TCC+LLVM pre-A corpus missing;
+A1.15 M1b deferred/A1.17 M3 OD-08-gated; 0 claim-grade receipts; C6
+unpublished with stale playground scripts and PageHead OG/Twitter gap;
+pre-existing moved-payload lambda issue; plugins 1324/1328; stale web
+baseline); the final
 TCC-only verification matrix is recorded in
 `docs/memory-safety-release-a-final-audit-tcc.md`, setup `945fc08`, on
 chemical `728aa1529`/docs `f7cb6d600`: controlled `--jobs 2` TCC safety
@@ -57,21 +71,27 @@ bcrypt isolated, identical array probe; read-only size gate PASS 4,817,216 B
 (report sample 911 ms / 58,428 KiB). Remaining full LLVM negative (~48 min;
 prior targeted runs not rerun post-fix), post-fix API/other LLVM suites, full
 ASAN/UBSAN/TSAN matrices, LLVM API/layout/ABI recheck, benchmark runtime
-re-audit, exhaustive pre-A corpus and final audit artifact/sign-off remain
-pending; all
-Phase A owner-approved implementation is in place except A1.15
+re-audit, exhaustive pre-A corpus and release sign-off remain pending/blocked;
+all Phase A owner-approved implementation is in place except A1.15
 M1b deferred and A1.17 M3 OD-08-gated; A1.23/B remain owner-gated; the
 committed `docs/memory-safety-release-a-audit-preliminary.md` is preliminary
 only, not sign-off, and flagged two non-std public signature changes whose
-additive fix is now **implemented and committed** in `c315a1406` (report
+additive fix is **implemented and committed** in `c315a1406` (report
 `docs/memory-safety-release-a-api-compat.md`, plan
-`docs/memory-safety-release-a-api-compat-plan.md`), pending final audit recheck;
-legacy void gzip callers still cannot observe OOM (pre-A contract). The
+`docs/memory-safety-release-a-api-compat-plan.md`) and verified by the frozen
+TCC audit and final audit (public API removed/changed 0); legacy void gzip
+callers still cannot observe OOM (pre-A contract). The committed
+`docs/memory-safety-release-a-audit.md` (setup `c1ce8d7`) is the final A1.21b
+audit artifact: **NOT READY TO TAG / NOT SIGNED OFF / blocked** (no confirmed
+committed breaking source/runtime leak in inspected OD-23-approved changes; 19
+open blockers). The
 committed `docs/memory-safety-release-a-evidence-map.md` is an inventory only
 (not audit/sign-off), `docs/memory-safety-release-checklist.md` remains
-DRAFT/not signed off with only 4 evidence boxes checked (Release B
-unchecked), `docs/memory-safety-c6-blog-prep.md` is preparation only (not
-published; wait for fresh claim-grade receipts, final audit and owner review),
+DRAFT/not signed off with only 4 Release A evidence boxes checked and 13
+unchecked (Release B unchecked; final audit gate NOT PASSED),
+`docs/memory-safety-c6-blog-prep.md` is preparation only with a 2026-12-28
+status addendum (not published; wait for fresh claim-grade receipts, release
+sign-off and owner review),
 A1.27 wrapper escape summaries/trusted annotations are **implemented and
 committed** in chemical `6d344d80f` (report
 `docs/memory-safety-a1.27-wrapper-summaries.md`; targeted TCC at task time,
@@ -112,7 +132,9 @@ recorded in `docs/memory-safety-release-a-compat-layout-api.md` (setup
 + 1 expected additive mismatch, deterministic 0 compared-field mismatches,
 layout/ABI parity, API snapshots 30/30 in sync/additive-only with 0 public
 removed/changed, restored gzip/body_check source+emitted C; TCC-only, not final
-sign-off; LLVM/exhaustive pre-A corpus/final artifact still pending). Latest recorded release gate is release TCC **4,817,216 B /
+sign-off; LLVM/exhaustive pre-A corpus remain pending/blocked; final audit
+artifact committed `docs/memory-safety-release-a-audit.md` setup `c1ce8d7`
+verdict **NOT READY TO TAG / NOT SIGNED OFF**). Latest recorded release gate is release TCC **4,817,216 B /
 5,000,000 B PASS** (final TCC matrix 2026-12-28; sample compile **917 ms /
 58,812 KiB**; prior A1.17 gate sample 465 ms / 58,236 KiB; **817,216 B over
 the 4 MB goal**; +53,248 B vs prior A1.15 4,763,968 B); release LLVM remains
@@ -170,17 +192,27 @@ corpus result (report `docs/memory-safety-pre-a-baseline-results.md`, setup
 final frozen TCC+LLVM rerun still pending); A1.17 M1+M2 is implemented and
 committed (`9b7c2f5e1`, targeted TCC evidence only; M3 real-thread `par for`
 deferred/OD-08-gated — deterministic sequential fallback, no speedup claim)).
-Independent final no-breaking-leak audit and release gate (A1.21b) **artifact
-is being written / in progress** (final artifact not finalized/signed off);
-Phase A owner-approved implementation is
-in place except A1.15 M1b deferred/A1.17 M3 deferred/OD-08-gated; OD-13/
-OD-22/OD-17, A1.23/B and final audit rechecks remain pending;
+Independent final no-breaking-leak audit and release gate (A1.21b) **final
+artifact is committed** as `docs/memory-safety-release-a-audit.md` (setup
+`c1ce8d7`) with verdict **Release A NOT certified, NOT signed off, NOT READY
+TO TAG / blocked**: no confirmed committed breaking source/runtime/ABI/layout/
+API leak in inspected OD-23-approved changes (both public API breaks fixed
+additively in `c315a1406`; public removed/changed 0), but 19 open blockers
+remain (owner decisions OD-01/13/17/19/20/21/22/08/15 and all B; red/stale
+safety-audit 96 modules/64 growth entries, raw-surface 276, API audit 276 raw
++ 2 `*_safe` partial/omitted `universal_cbi`; deletion gate NOT READY
+35,630/64 with A1.23 absent; release LLVM unbuilt/unmeasured; release TCC
+4,817,216 B PASS under 5 MB ceiling but 817,216 B over 4 MB goal; stale
+`metrics.json` 3,989,304 B; full LLVM negative/ASAN/UBSAN/TSAN/exhaustive
+corpus missing; 0 claim-grade receipts; C6/pre-existing issues). Phase A
+owner-approved implementation is in place except A1.15 M1b deferred/A1.17 M3
+deferred/OD-08-gated; OD-13/OD-22/OD-17 and A1.23/B remain pending/owner-gated;
 the initial API compatibility signature exceptions were fixed additively in
 `c315a1406` (report `docs/memory-safety-release-a-api-compat.md`).
-Only a **preliminary** audit exists
-(`docs/memory-safety-release-a-audit-preliminary.md`), explicitly not sign-off.
-`v0.7.0` is a proposed label only (OD-01 pending); no tag or release claim is
-made. Feature guide:
+The committed preliminary audit
+(`docs/memory-safety-release-a-audit-preliminary.md`) is historical/preliminary
+only, not sign-off. `v0.7.0` is a proposed label only (OD-01 pending); no tag
+or release claim is made. Feature guide:
 `docs/memory-safety-release-a-features.md`; reports under `docs/memory-safety-*.md`;
 receipts under `chemical/bench/competitive/results/`.
 
@@ -490,22 +522,29 @@ default, caps default-deny, call-mode enforcement, closure default rejection).
   `fc53b58b6`; baseline `6d2e95dd6` Release/TCC binary 13/14 with 1 known
   `07_origin_inference_default` compile-failure exception vs current 14/14,
   13 matched/1 mismatch/`claim=false`; current arm predates A1.17/live main
-  stdlib); **final frozen baseline-vs-current TCC+LLVM parity still pending
-  final audit**; report "no
-  commit" header stale); A1.15 cache design spec
+  stdlib); **final frozen baseline-vs-current TCC+LLVM parity still
+  pending/blocked**; report "no
+  commit" header stale); **final A1.21b audit artifact committed**
+  `docs/memory-safety-release-a-audit.md` setup `c1ce8d7` — verdict **NOT
+  READY TO TAG / NOT SIGNED OFF / blocked** (no confirmed breaking leak in
+  inspected OD-23-approved work; 19 open items); A1.15 cache design spec
   (`docs/memory-safety-a1.15-cache-design.md`) is historical while **A1.15 M1a
   is implemented/committed in `56a32aabf`** (report
   `docs/memory-safety-a1.15-cache.md`, setup `ae08d92`; targeted tests + small
   exploratory receipts only; **M1b deferred**; see Added bullet above); A1.17
-  parallel/SIMD design spec (`docs/memory-safety-a1.17-parallel-design.md`)
-  has M1/M2 implementation **in progress/uncommitted** (not complete; no
-  committed syntax/runtime/feature claim); A1.27
+  parallel/SIMD design spec (`docs/memory-safety-a1.17-parallel-design.md`
+  `fb7601b` historical) has **M1+M2 implemented/committed in chemical
+  `9b7c2f5e1`** (report `docs/memory-safety-a1.17-parallel.md`, setup
+  `5b9f137`; **M3 real-thread `par for` deferred/OD-08-gated**, deterministic
+  sequential fallback, no speedup claim; report header "no commit created"
+  stale); A1.27
   wrapper summaries (`6d344d80f`) and A1.13 optional caps (`ee35a18c9`;
   design `docs/memory-safety-a1.13-caps-design.md` now historical/implemented)
-  were subsequently implemented/committed (see Added bullets above, targeted
-  TCC evidence only; no B7 default-deny/transitive summaries).
+  were subsequently implemented/committed (see Added bullets above; full TCC
+  matrix verified 2026-12-28 and post-fix debug LLVM libs/safety verified; no
+  B7 default-deny/transitive summaries).
 
-**Dated status addendum (2026-12-27, image VP8 decoder 8/8 + A1.15 WIP):**
+**Historical dated status addendum (2026-12-27, image VP8 decoder 8/8 + A1.15 WIP):**
 The A1.20 image suite is now **8/8 measured** exploratory safe-tier workloads
 (no unavailable workloads; report `docs/memory-safety-a1.20-image.md` updated
 setup `d66fd1d`; chemical implementation `1709fb4cc`). New
@@ -520,11 +559,12 @@ misses the 1024 KiB gate at **1060.0 KiB**; all 8 rows miss their ms bars
 (`targets_met=false`, `claim=false`, hosts load/comparable=false), rivals
 unavailable (Pillow oracle only). A1.15 implementation is **in progress/
 uncommitted** (not complete/shipped), A1.17 stays design-only, A1.13 remains
-implemented/committed `ee35a18c9`, A1.21b final audit pending, C6 not
-published, owner-gated items unchanged. Historical notes above remain as
-history.
+implemented/committed `ee35a18c9`, A1.21b final audit was then pending (later
+committed `c1ce8d7`, verdict NOT READY TO TAG / NOT SIGNED OFF), C6
+preparation only, owner-gated items unchanged. Historical notes above remain
+as history.
 
-**Dated status addendum (2026-12-27, A1.15 M1a committed + M1b deferred; A1.17 in progress):**
+**Historical dated status addendum (2026-12-27, A1.15 M1a committed + M1b deferred; A1.17 in progress):**
 A1.15 **M1a** (whole-job `--check` content-addressed incremental cache,
 `build.lab.o` content-key/sidecar validation, diagnostic capture/counters,
 corruption quarantine/GC and rollback) is **implemented and committed** in
@@ -551,13 +591,13 @@ ordering relies on `FILE_ORDER_SEED` when set. Main integration release gate:
 release TCC **4,763,968 B / 5,000,000 B PASS** (**763,968 B over the 4 MB
 goal**; **+233,920 B vs prior A1.13 4,530,048 B**; sample compile **575 ms /
 57,976 KiB** max RSS; release LLVM **0/stale**; committed `metrics.json` stale
-at 3,989,304 B). **A1.17 M1/M2 implementation is in progress/uncommitted**
+at 3,989,304 B). **A1.17 M1/M2 implementation was then in progress/uncommitted (later committed `9b7c2f5e1`; M3 deferred/OD-08-gated)**
 (not complete; design `fb7601b`; no committed syntax/runtime/feature claim;
 OD-08 M3 owner-gated). A1.13/A1.27/API-compat/compat-corpus statuses,
 DRAFT/NOT RELEASED status and all owner gates remain in force; historical
 notes/addenda above remain as history.
 
-**Dated status addendum (2026-12-27, preliminary pre-A baseline build + compatibility corpus):**
+**Historical dated status addendum (2026-12-27, preliminary pre-A baseline build + compatibility corpus):**
 Pre-A baseline compiler build and preliminary baseline-vs-current
 compatibility-corpus results are recorded in
 `docs/memory-safety-pre-a-baseline-results.md` (setup `35f1a52`; JSON chemical
@@ -594,7 +634,7 @@ required after A1.17/owner release. A1.15 M1a/M1b, A1.17
 in-progress/uncommitted, A1.13/A1.27/API-compat statuses, all owner gates and
 DRAFT/NOT RELEASED remain unchanged; historical notes remain preserved.
 
-**Dated status addendum (2026-12-27, A1.17 M1+M2 implemented/committed; M3 deferred/OD-08-gated; A1.21b final audit in progress):**
+**Historical dated status addendum (2026-12-27, A1.17 M1+M2 implemented/committed; M3 deferred/OD-08-gated; A1.21b final audit in progress):**
 A1.17 **M1+M2** is implemented and committed in chemical `9b7c2f5e1` (report
 `docs/memory-safety-a1.17-parallel.md`, setup `5b9f137`; design `fb7601b`
 historical; see Added bullet above): contextual `par for`/`simd for`/`par simd
@@ -628,7 +668,7 @@ except A1.15 M1b deferred/A1.17 M3 OD-08-gated; A1.21b final audit in progress;
 A1.23/B owner-gated; C6 not published; **0 claim-grade receipts**; all owner
 gates and DRAFT/NOT RELEASED remain. Historical addenda above are preserved.
 
-**Dated status addendum (2026-12-28, final TCC verification matrix + frozen TCC compatibility/API/layout audit recorded; LLVM/sanitizers/benchmark/final artifact pending):**
+**Historical dated status addendum (2026-12-28, final TCC verification matrix + frozen TCC compatibility/API/layout audit recorded; superseded for final-audit status by the committed final audit artifact `docs/memory-safety-release-a-audit.md` setup `c1ce8d7` — verdict NOT READY TO TAG / NOT SIGNED OFF / blocked):**
 The TCC-only final verification matrix report
 `docs/memory-safety-release-a-final-audit-tcc.md` (setup `945fc08`) is
 recorded on chemical `728aa1529`/docs `f7cb6d600` (compiler binary unchanged):
@@ -683,12 +723,13 @@ chemical `deea5764c` (binding discrepancy; release compiler hash `69388f…`
 unchanged); `universal_cbi` remains omitted from API/unsafe-map scripts. **Full
 LLVM final audit, ASAN/UBSAN/TSAN matrices, benchmark runtime re-audit,
 exhaustive pre-A corpus, fresh TCC+LLVM size gate and final
-`docs/memory-safety-release-a-audit.md` (A1.21b) remain pending/not created or
-signed off.** A1.15 M1b/A1.17 M3 OD-08 remain deferred; A1.20
+`docs/memory-safety-release-a-audit.md` (A1.21b) remain blocked; that final
+artifact was later committed (setup `c1ce8d7`) with verdict NOT READY TO TAG /
+NOT SIGNED OFF.** A1.15 M1b/A1.17 M3 OD-08 remain deferred; A1.20
 exploratory/no-claim; A1.23/B owner-gated; C6 not published; DRAFT/NOT RELEASED
 status and all owner gates remain; historical addenda above preserved.
 
-**Dated status addendum (2026-12-28, final LLVM verification matrix recorded; debug-only with known gaps, final audit artifact pending):**
+**Historical dated status addendum (2026-12-28, final LLVM verification matrix recorded; debug-only with known gaps; superseded for bcrypt/final status by later updates):**
 The final LLVM verification matrix report
 `docs/memory-safety-release-a-final-audit-llvm.md` (setup `65c6422`) is
 recorded on clean chemical head `f7cb6d600` (mid-audit docs/bench commits
@@ -722,12 +763,13 @@ builds/runners left in place. **Still pending:** bcrypt LLVM libs
 investigation/fix, full LLVM negative, full ASAN/UBSAN/TSAN matrices, LLVM
 API/layout/ABI recheck, benchmark runtime re-audit, exhaustive pre-A corpus,
 fresh release TCC+LLVM size gate, and final
-`docs/memory-safety-release-a-audit.md` (A1.21b artifact not created/signed
-off). A1.15 M1b/A1.17 M3 OD-08 remain deferred; A1.20 exploratory/no-claim;
+`docs/memory-safety-release-a-audit.md` (later committed as setup `c1ce8d7`,
+verdict NOT READY TO TAG / NOT SIGNED OFF and not signed off). A1.15 M1b/A1.17
+M3 OD-08 remain deferred; A1.20 exploratory/no-claim;
 A1.23/B owner-gated; C6 not published; **0 claim-grade receipts**; DRAFT/NOT
 RELEASED and all owner gates remain; historical addenda above preserved.
 
-**Dated status addendum (2026-12-28, bcrypt LLVM array-row-stride miscompile fixed; post-fix debug LLVM verification recorded libs 1041/1041 and safety 284/284; final A1.21b artifact being written):**
+**Historical dated status addendum (2026-12-28, bcrypt LLVM array-row-stride miscompile fixed; post-fix debug LLVM verification recorded libs 1041/1041 and safety 284/284; superseded for final-audit status by the committed final audit artifact `docs/memory-safety-release-a-audit.md` setup `c1ce8d7` — verdict NOT READY TO TAG / NOT SIGNED OFF / blocked):**
 The pre-fix deterministic LLVM libs failure `test_bcrypt_known_answer_cross_compat`
 is **root-caused and fixed**. It was an **LLVM-only** array-row indexing
 miscompile introduced in `063ca495a`: `CodegenMir::resolve_addr` double-indexed
@@ -754,10 +796,12 @@ other LLVM runners were not rebuilt/rerun post-fix, TCC suites were unchanged/
 not rerun (prior full TCC pass stands), sanitizer matrices remain limited/not
 full, and LLVM verification is **debug-only** (no release LLVM binary; release
 LLVM remains **0/stale/unmeasured**) with no release sign-off. Final A1.21b
-artifact `docs/memory-safety-release-a-audit.md` is **being written / in
-progress** (not finalized/signed off); DRAFT/NOT RELEASED, **0 claim-grade
-receipts**, OD-13/17/22/01/19/20/21 and B gates, A1.15 M1b/A1.17 M3 OD-08
-deferrals, C6 unpublished and stale `metrics.json` (3,989,304 B) remain.
+artifact `docs/memory-safety-release-a-audit.md` was later **committed (setup
+`c1ce8d7`)** with verdict **NOT READY TO TAG / NOT SIGNED OFF / BLOCKED** (no
+confirmed breaking leak in inspected approved work; 19 open items);
+DRAFT/NOT RELEASED, **0 claim-grade receipts**, OD-13/17/22/01/19/20/21 and B
+gates, A1.15 M1b/A1.17 M3 OD-08 deferrals, C6 preparation only (not
+published) and stale `metrics.json` (3,989,304 B) remain.
 Historical addenda above preserved.
 
 ### Changed (internal/non-breaking)
@@ -850,11 +894,13 @@ Historical addenda above preserved.
   LLVM; **full LLVM negative suite not run** (~48 min; prior targeted 151/151
   + smoke 44/44 not rerun post-fix). **Still pending:** full LLVM negative,
   post-fix API/other LLVM suites, LLVM API/layout/ABI recheck, full
-  ASAN/UBSAN/TSAN matrices, benchmark runtime re-audit, exhaustive pre-A corpus,
-  fresh TCC+LLVM release size gate and final `docs/memory-safety-release-a-audit.md`
-  (being written/in progress, not finalized/signed off). Full TCC
+  ASAN/UBSAN/TSAN matrices, benchmark runtime re-audit, exhaustive pre-A corpus
+  and fresh TCC+LLVM release size gate remain pending/blocked. Full TCC
   safety/libs/API/negative and frozen TCC compatibility are recorded; final
-  sign-off remains pending.
+  sign-off remains pending/blocked. Final audit artifact
+  `docs/memory-safety-release-a-audit.md` is **committed (setup `c1ce8d7`)**
+  with verdict **NOT READY TO TAG / NOT SIGNED OFF** (no confirmed breaking
+  leak in inspected OD-23-approved work; 19 open items).
 - **Verification state (full vs targeted):** historical last recorded full-suite totals on
   `main` before the final TCC matrix (A1.11/A1.19-era baseline; **not** rerun after
   A1.12/A1.13/A1.15 M1a/A1.17/A1.22/A1.25/A1.27): TCC/LLVM safety 269/269, TCC negative
@@ -909,8 +955,10 @@ Historical addenda above preserved.
   public removed/changed, restored gzip/body_check source+emitted C, 66-symbol
   undefined set unchanged). Post-fix debug LLVM libs/safety verified; full LLVM
   negative/API/other suites, LLVM API/layout/ABI recheck, sanitizers, benchmark
-  runtime re-audit, exhaustive pre-A corpus and final A1.21b audit artifact
-  (being written/in progress, not finalized/signed off) remain pending. See
+  runtime re-audit and exhaustive pre-A corpus remain pending/blocked; final
+  A1.21b audit artifact is committed `docs/memory-safety-release-a-audit.md`
+  setup `c1ce8d7`, verdict **NOT READY TO TAG / NOT SIGNED OFF** (19 open
+  items), so release sign-off remains pending/blocked. See
   `docs/memory-safety-progress.md` and per-task reports. Latest recorded release
   size gate **4,817,216 B** (final TCC matrix sample 917 ms / 58,812 KiB max
   RSS; prior A1.17 main integration gate sample 465 ms / 58,236 KiB; +53,248 B
@@ -1004,7 +1052,7 @@ Historical addenda above preserved.
 | Parallel/SIMD loops + `distinct` probes (A1.17 M1+M2, tests only) | targeted TCC probes/tests + size + final TCC matrix + post-fix debug LLVM | `docs/memory-safety-a1.17-parallel.md`; `docs/memory-safety-release-a-final-audit-tcc.md`; `docs/memory-safety-bcrypt-postfix-llvm.md`; `chemical/bench/competitive/results/a1.17-parallel/` | **Exploratory/targeted at task time; final TCC matrix verified 2026-12-28, no perf claim:** MIRTests **5817**; extracted positive **5/5** exit 0; negative **31/31** expected `SAFE-PAR-*` codes; emit-C bounds-fail refs **2 plain vs 0 simd**; runtime audits ordinary/simd/par `ok=true`, zero pthread/forbidden symbols/libs only `libc/libm/ld-linux/vdso`; final controlled TCC safety **284/284**, libs **1041/1041**, API **4/4**, negative **1169/1169**; post-fix debug LLVM verification passed full LLVM safety **284/284** and libs **1041/1041** (`memory-safety-bcrypt-postfix-llvm.md`, setup `1082192`; fix `ed609b464`); release TCC **4,817,216 B PASS** (sample **917 ms / 58,812 KiB**; fix-time rebuild sample 902 ms/58,480 KiB; release LLVM 0/stale); **no dedicated LLVM IR optimizer execution, full LLVM negative, or TSAN/ASAN/UBSAN; M3 real-thread `par for` deferred/OD-08-gated (`par` sequential fallback, no speedup claim)**; limitations: reductions/captured mutable/body calls limited, generic/comptime/async/lambda modified loops rejected, span captures not `Sync` for `par`, `mut_span` checks retained, `parallel.ch` API snapshot pending; report header "no commit created" stale |
 | Caps manifests/enforcement (A1.13, tests only) | `caps-test.sh` + negative caps + size + final TCC matrix + post-fix debug LLVM | `docs/memory-safety-a1.13-caps.md`; `docs/memory-safety-release-a-final-audit-tcc.md`; `docs/memory-safety-bcrypt-postfix-llvm.md`; `scripts/caps-test.sh` | Targeted TCC at task time; final TCC matrix 2026-12-28 verified `caps-test.sh` **44/44**, MIRTests **5817**, targeted negative 25/25, full controlled TCC safety **284/284**, libs **1041/1041**, API **4/4**, negative **1169/1169**; post-fix debug LLVM verification passed full LLVM safety **284/284** and libs **1041/1041** (`memory-safety-bcrypt-postfix-llvm.md`, setup `1082192`; fix `ed609b464`); release TCC **4,817,216 B PASS** (sample **917 ms / 58,812 KiB**; fix-time rebuild sample 902 ms/58,480 KiB; release LLVM 0/stale); no full LLVM negative/ASAN/UBSAN; no perf claim |
 | Incremental check cache M1a (A1.15, commit `56a32aabf`; M1b deferred) | small 50 pkgs / 21k LOC, debug TCC, ABBA 4/arm | `chemical/bench/competitive/results/a1.15-cache/`; `docs/memory-safety-a1.15-cache.md` | **Exploratory/no claim** (`claim=false`, shared host not CPU-pinned, not medium/large/LLVM): warm no-op check **850.3 → 46.2 ms (18.4×)**, RSS **35.9 → 13.8 MiB**, raw parity; cold overhead **+4.9% median / +5.1% mean**; comment/leaf/mid edits full-job misses (~1.2–2.9% slower); signature replay byte-identical (`formatted=0`); **M1b per-module/lazy reuse deferred** (no unrelated-module reuse or 60/60/35/20 ms target claim); targeted tests only (`CacheTests` 299, python 87, MIRTests 5811, LLVM `process_job_gen` syntax-only); rollback `CHEM_DISABLE_INCREMENTAL_CACHE=1`/`--no-cache`; compiler identity fingerprint not full binary SHA-256; GC advisory-lock caveat |
-| Pre-A compatibility corpus + frozen TCC audit (A1.21b) | 14 programs, frozen release TCC `69388f…` vs baseline `6d2e95dd6` `2b21c0…` (+ earlier preliminary TCC) | `docs/memory-safety-compat-corpus.md`; `docs/memory-safety-pre-a-baseline-results.md` (`35f1a52`); `docs/memory-safety-release-a-compat-layout-api.md` (`7d0ed39`); `chemical/bench/competitive/compat-corpus/` (`9a4de02d7`; JSON `fc53b58b6` preliminary; `baseline-vs-current-final.json` chemical `deea5764c`, 32,007 B, sha256 `fd1c8f60872fd2283e6b64b0d4e57a6d68e5b0029795c2a08ac63635a0e59405`) | **Frozen TCC audit recorded — TCC-only, not final audit/claim-grade:** release TCC 4,817,216 B vs baseline 4,017,976 B; 14-program corpus **13 matched observables + 1 expected additive mismatch** `07_origin_inference_default` (baseline compile fail rc1; current compiles/runs rc0); deterministic second run/compare **0 compared-field mismatches** (only path-bearing compiler stdout/stderr varied); `09_layout_abi` byte-identical + direct probe layout values identical (Option<&int> 16/8, string 32/8, function 80/16, enum 4/4, variant 12/4, HasVariant 20/4 offsets shape 4/tail 16, `@repr("C")` CRepr 12/4 offsets 0/4/8, `[4]int` 16/4, vector 24/8, Option<string> 40/8); API snapshots 30/30 in sync/additive-only (baseline drift 16/29 + missing `universal_cbi.txt` pre-existing; public removed/changed 0); restored void gzip/7-arg `body_check` confirmed source+emitted C; 66-symbol undefined set unchanged/no new hidden runtime symbols (benchmark runtime audit referenced, not rerun); report header chemical HEAD `f7cb6d600` vs JSON `deea5764c` discrepancy noted; **LLVM arm, exhaustive pre-A corpus, ASAN/UBSAN/TSAN, benchmark runtime re-audit, fresh size gate and final audit pending**; earlier prelim JSON 32,017 B sha256 `f8e272a5…1dde2` baseline 13/14 vs current 14/14 |
+| Pre-A compatibility corpus + frozen TCC audit (A1.21b) | 14 programs, frozen release TCC `69388f…` vs baseline `6d2e95dd6` `2b21c0…` (+ earlier preliminary TCC) | `docs/memory-safety-compat-corpus.md`; `docs/memory-safety-pre-a-baseline-results.md` (`35f1a52`); `docs/memory-safety-release-a-compat-layout-api.md` (`7d0ed39`); `docs/memory-safety-release-a-audit.md` (`c1ce8d7`); `chemical/bench/competitive/compat-corpus/` (`9a4de02d7`; JSON `fc53b58b6` preliminary; `baseline-vs-current-final.json` chemical `deea5764c`, 32,007 B, sha256 `fd1c8f60872fd2283e6b64b0d4e57a6d68e5b0029795c2a08ac63635a0e59405`) | **Frozen TCC audit recorded — TCC-only, not final sign-off:** release TCC 4,817,216 B vs baseline 4,017,976 B; 14-program corpus **13 matched observables + 1 expected additive mismatch** `07_origin_inference_default` (baseline compile fail rc1; current compiles/runs rc0); deterministic second run/compare **0 compared-field mismatches** (only path-bearing compiler stdout/stderr varied); `09_layout_abi` byte-identical + direct probe layout values identical (Option<&int> 16/8, string 32/8, function 80/16, enum 4/4, variant 12/4, HasVariant 20/4 offsets shape 4/tail 16, `@repr("C")` CRepr 12/4 offsets 0/4/8, `[4]int` 16/4, vector 24/8, Option<string> 40/8); API snapshots 30/30 in sync/additive-only (baseline drift 16/29 + missing `universal_cbi.txt` pre-existing; public removed/changed 0); restored void gzip/7-arg `body_check` confirmed source+emitted C; 66-symbol undefined set unchanged/no new hidden runtime symbols (benchmark runtime audit referenced, not rerun); report header chemical HEAD `f7cb6d600` vs JSON `deea5764c` discrepancy noted; **final audit artifact committed `c1ce8d7` records LLVM arm, exhaustive pre-A corpus, ASAN/UBSAN/TSAN, benchmark runtime re-audit, fresh size gate and release sign-off as remaining blockers (verdict NOT READY TO TAG; 19 open items)**; earlier prelim JSON 32,017 B sha256 `f8e272a5…1dde2` baseline 13/14 vs current 14/14 |
 | CLBG local baseline (P0.7) | 5 safe kernels | `chemical/bench/competitive/results/local-baseline-run/`; `docs/memory-safety-progress.md` | Exploratory; Chemical/C geomean 1.4549× slower (checked 1.5009×) vs ≤0.95× target **FAIL**; stripped size bars missed; clang-21 not 23; load gate failed |
 | Compile-scale baseline (P0.8) | 1,045,000 LOC / 50 pkgs | `chemical/bench/competitive/results/compile-baseline/`; `docs/memory-safety-progress.md` | Exploratory; `--check` ~25.7 s vs 60 ms target **FAIL** (no persistent check cache at P0.8; A1.15 M1a committed `56a32aabf` but small exploratory only with M1b deferred — no 60 ms/unrelated-module-reuse claim); cold release 190.5 s LLVM vs 31.6 s Cargo; Blood/Go unavailable |
 | Origin-inference compile latency (A1.5) | 5,000 functions, ABBA | `chemical/bench/competitive/results/origin-inference/`; `docs/memory-safety-a1.5-origin-integration.md` | Exploratory; inferred/explicit **1.2269×** check, **1.2243×** full compile; target ≤0.85× **FAIL**; load gate failed |
@@ -1208,12 +1256,14 @@ Historical addenda above preserved.
   destructor payloads through `Option.map`/`result_or_else` is
   pre-existing/unfixed.
 - **Process/audit gaps:** OD-13, OD-22 and OD-17 pending; **A1.21b final audit
-  artifact is being written / in progress** but only preliminary audit exists
-  (not sign-off) and final `docs/memory-safety-release-a-audit.md` is not
-  finalized/signed off; evidence map is inventory only;
-  checklist is DRAFT/not signed off with only 4 evidence boxes checked (Release
-  B unchecked); its two non-std signature exceptions
-  were restored additively in `c315a1406` pending final audit recheck;
+  artifact is committed** as `docs/memory-safety-release-a-audit.md` setup
+  `c1ce8d7` with verdict **Release A NOT certified, NOT signed off, NOT READY
+  TO TAG / blocked** (no confirmed committed breaking source/runtime leak in
+  inspected OD-23-approved changes; 19 open items); evidence map is inventory
+  only; checklist is DRAFT/not signed off with only 4 Release A evidence boxes
+  checked (13 unchecked; Release B unchecked; final gate NOT PASSED); its two
+  non-std signature exceptions were restored additively in `c315a1406` and
+  verified by the frozen TCC and final audits (public removed/changed 0);
   `safety-audit.sh` baseline stale/red (final TCC matrix: **96 modules / 64
   growth entries**; earlier 63/11; not re-baselined); raw-surface 276
   pre-existing offenders; API sharpen audit 276 raw + 2 `*_safe` names with
@@ -1265,10 +1315,12 @@ Historical addenda above preserved.
   and OD-08-gated** (`par for` deterministic sequential fallback, no speedup
   claim), A1.25 enforcement/B3
   call modes (`--deny-legacy-modes`; parser markers only shipped), A1.23
-  migration (owner-gated), A1.21b final independent audit/release gate (in
-  progress, final artifact pending); OD-01
-  version/tag and all Release B items (B1–B10) remain pending/not started; C6
-  blog preparation committed (not published), final receipts not started.
+  migration (owner-gated), A1.21b final independent audit/release gate
+  (artifact committed `docs/memory-safety-release-a-audit.md` setup `c1ce8d7`,
+  verdict **NOT READY TO TAG / NOT SIGNED OFF / blocked**; 19 open items);
+  OD-01 version/tag and all Release B items (B1–B10) remain
+  pending/not started; C6 blog preparation only with 2026-12-28 addendum (not
+  published; final receipts not started).
   A1.13 optional `caps` is implemented/committed (`ee35a18c9`, targeted TCC
   only) but B7 caps default-deny and transitive capability summaries are not
   shipped. Release A is a **draft** until audit and release gate.

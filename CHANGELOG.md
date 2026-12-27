@@ -13,11 +13,14 @@ The Release A entry below was populated from completed, committed Phase A tasks
 for documentation review (A1.21a) and updated for the committed A1.22 opt-in
 linear types, A1.25 parser-only call-site markers, A1.27 wrapper escape
 summaries/trusted annotations, A1.13 optional capability manifests/enforcement,
-A1.15 M1a whole-job incremental check cache, pre-A compatibility corpus
+A1.15 M1a whole-job incremental check cache, A1.17 M1+M2 parallel/SIMD loops +
+`distinct`, pre-A compatibility corpus
 preparation, A1.20 benchmark suites and preliminary A1.21b audit notes; it is
 **not** an announcement, version bump,
-tag, claim-grade benchmark report or release sign-off. Independent final audit
-and release gate (A1.21b) plus several Phase A tasks are still pending; the
+tag, claim-grade benchmark report or release sign-off. **A1.21b final audit is
+now in progress** (final `docs/memory-safety-release-a-audit.md` still
+pending); all Phase A owner-approved implementation is in place except A1.15
+M1b deferred and A1.17 M3 OD-08-gated; A1.23/B remain owner-gated; the
 committed `docs/memory-safety-release-a-audit-preliminary.md` is preliminary
 only, not sign-off, and flagged two non-std public signature changes whose
 additive fix is now **implemented and committed** in `c315a1406` (report
@@ -42,9 +45,14 @@ sidecar validation, diagnostic capture/counters, rollback) is **implemented and
 committed** in chemical `56a32aabf` (report `docs/memory-safety-a1.15-cache.md`,
 setup `ae08d92`; targeted tests + small exploratory receipts only; **M1b
 per-module cache/lazy declaration materialization deferred**; no complete/
-claim-grade A1.15 claim; design `d06bb4b` historical), and **A1.17 M1/M2
-implementation is in progress/uncommitted** (not complete; design `fb7601b`; do
-not claim A1.17 features). Pre-A compatibility corpus
+claim-grade A1.15 claim; design `d06bb4b` historical), and **A1.17 M1+M2 is
+implemented and committed** in chemical `9b7c2f5e1` (report
+`docs/memory-safety-a1.17-parallel.md`, setup `5b9f137`; contextual `par for`/
+`simd for`/`par simd for`, `distinct`, static `SAFE-PAR-*` checker,
+deterministic sequential lowering, check-free fixed-array simd + LLVM
+vectorize metadata, additive `parallel.ch` chunk facade; targeted TCC evidence
+only; **M3 real-thread `par for` deferred/OD-08-gated**, sequential fallback,
+no speedup claim; report header "no commit created" stale). Pre-A compatibility corpus
 preparation is committed in chemical `9a4de02d7` (report
 `docs/memory-safety-compat-corpus.md`): exploratory 14/14 current-TCC
 compile/run + repeat-match. A **preliminary** pre-A baseline build and
@@ -54,10 +62,10 @@ chemical `fc53b58b6`: baseline `6d2e95dd6` Release/TCC binary 13/14
 compile+run with 1 known `07_origin_inference_default` compile-failure
 exception vs current 14/14, 13 matched/1 mismatch/`claim=false`, current arm
 predates A1.17/used live main stdlib); final frozen baseline-vs-current
-TCC+LLVM parity remains pending final audit. Latest recorded release gate is release TCC **4,763,968 B /
-5,000,000 B PASS** (A1.15 M1a main integration gate; **763,968 B over the 4 MB
-goal**; +233,920 B vs prior A1.13 4,530,048 B; sample compile 575 ms /
-57,976 KiB max RSS); release LLVM remains **0/stale**; committed `metrics.json`
+TCC+LLVM parity remains pending final audit. Latest recorded release gate is release TCC **4,817,216 B /
+5,000,000 B PASS** (A1.17 M1+M2 main integration gate; **817,216 B over the 4 MB
+goal**; +53,248 B vs prior A1.15 4,763,968 B; sample compile 465 ms /
+58,236 KiB max RSS); release LLVM remains **0/stale**; committed `metrics.json`
 remains stale at 3,989,304 B. Release B
 remains a template with explicit placeholders. Nothing below is approved or released unless a checked item
 links a merged change and a validated receipt; per-feature micro receipts are
@@ -107,12 +115,14 @@ capability manifests/enforcement `ee35a18c9`, A1.15 M1a incremental check cache
 corpus result (report `docs/memory-safety-pre-a-baseline-results.md`, setup
 `35f1a52`; JSON chemical `fc53b58b6`, baseline 13/14 with 1 known
 `07_origin_inference_default` compile-failure exception vs current 14/14,
-`claim=false`, current arm predates A1.17/used live main stdlib; final frozen
-TCC+LLVM rerun still pending); A1.17 M1/M2 implementation is
-in progress/uncommitted, not complete).
-Independent final no-breaking-leak audit and release gate (A1.21b), remaining
-Phase A tasks (A1.15 M1b deferred / A1.17 in progress/uncommitted), OD-13/
-OD-22/OD-17, and final audit rechecks remain pending;
+`claim=false`, current arm predates A1.17 `9b7c2f5e1`/used live main stdlib;
+final frozen TCC+LLVM rerun still pending); A1.17 M1+M2 is implemented and
+committed (`9b7c2f5e1`, targeted TCC evidence only; M3 real-thread `par for`
+deferred/OD-08-gated — deterministic sequential fallback, no speedup claim)).
+Independent final no-breaking-leak audit and release gate (A1.21b) is **in
+progress** (final artifact pending); Phase A owner-approved implementation is
+in place except A1.15 M1b deferred/A1.17 M3 deferred/OD-08-gated; OD-13/
+OD-22/OD-17, A1.23/B and final audit rechecks remain pending;
 the initial API compatibility signature exceptions were fixed additively in
 `c315a1406` (report `docs/memory-safety-release-a-api-compat.md`).
 Only a **preliminary** audit exists
@@ -272,6 +282,44 @@ default, caps default-deny, call-mode enforcement, closure default rejection).
   stale 3,989,304 B). Report:
   `docs/memory-safety-a1.15-cache.md` (setup `ae08d92`; design
   `docs/memory-safety-a1.15-cache-design.md`, `d06bb4b` historical).
+- **Contextual `par for` / `simd for` / `par simd for` + `distinct` (A1.17
+  M1+M2, commit `9b7c2f5e1`; M3 deferred/OD-08-gated):** additive contextual
+  loop modifiers (no new lexer keyword/`TokenType`; `par`/`simd`/`distinct`
+  remain identifiers elsewhere; `simd par for` and `reversed` on modified loops
+  rejected `SAFE-PAR-001`); `&mut x`/`& x` for-in bindings on modified loops
+  only (ordinary `for` unchanged); `distinct` parameter modifier with
+  call-site disjointness proofs (inside/outside loops; non-pointer-like/
+  receivers/generic masters rejected `SAFE-PAR-DIST-003`); read-only
+  resolved-AST checker `MIRParallel` with stable `SAFE-PAR-001..006` and
+  `SAFE-PAR-DIST-001..003`; deterministic sequential M1 lowering/parity with
+  `MIRParallelLoop` metadata; M2 TCC check-free fixed-array counted
+  `simd for`/`par simd for` accesses (revalidated, `mut_span` method checks
+  retained) and LLVM `!llvm.loop vectorize.enable` metadata (CodegenMir
+  syntax-checked only; **LLVM IR execution not run**); additive
+  `lang/libs/std/src/parallel.ch` safe `vector<T>`/`mut_span<T>`
+  `chunk`/`chunk_count` facade over `subview`/`size` (no existing std/`std.ch`
+  edited; `api/std.txt` not edited — snapshot bookkeeping handed to final API
+  snapshot/A1.19). **Targeted TCC verification only:** MIRTests **5817**;
+  extracted positive **5/5** compiled+ran exit 0; negative **31/31** expected
+  `SAFE-PAR-*` codes; emit-C probe bounds-fail refs **2 plain vs 0 simd**;
+  ordinary/simd/par runtime audits `ok=true`, zero pthread/forbidden symbols/
+  libs only `libc/libm/ld-linux/vdso`; release TCC **4,817,216 B / 5,000,000 B
+  PASS** (**817,216 B over 4 MB goal**; **+53,248 B** vs A1.15 4,763,968 B;
+  sample compile 465 ms / 58,236 KiB; release LLVM 0/stale; `metrics.json`
+  stale 3,989,304 B). **Limitations:** all modified loops execute
+  deterministically sequentially (identical results/order to plain `for`);
+  **M3 real threads deferred/OD-08-gated** (no pthread/worker/scheduler/
+  thread-pool/runtime/link flags; no speedup claim); reductions/captured mutable
+  rejected; body source calls limited; modified loops in generic masters/
+  `comptime`/`async`/lambdas rejected; custom `Iterable`/`Chunked`, global
+  roots, nested modified loops rejected; elided-lifetime span captures not
+  `Sync` for `par`; `mut_span` method bounds checks retained; no full TCC/LLVM
+  suites/LLVM IR execution/TSAN/ASAN/UBSAN; report header "no commit created"
+  stale. Rollback: revert parser/AST/checker/metadata edits and delete
+  `MIRParallel.{h,cpp}`, `ForExecKind.h`, `parallel.ch` and new tests/receipts;
+  ordinary programs unchanged. Report:
+  `docs/memory-safety-a1.17-parallel.md` (setup `5b9f137`; design
+  `docs/memory-safety-a1.17-parallel-design.md`, `fb7601b` historical).
 - **Wrapper escape summaries + narrow audit-gated annotations (A1.27, commit
   `6d344d80f`):** additive opt-in `@trusted_wrapper` (parameterless marker
   accepted only from committed embedded allowlist
@@ -296,7 +344,7 @@ default, caps default-deny, call-mode enforcement, closure default rejection).
   22/22, raw-surface unchanged 276 pre-existing with no `borrow_bridge.ch`
   entry; release TCC size gate PASS **4,493,184 B** (+143,360 B vs prior
   4,349,824 B cumulative A1.22/A1.25/A1.27; 493,184 B over 4 MB goal; later
-  superseded by A1.13 gate 4,530,048 B and A1.15 M1a gate 4,763,968 B), sample
+  superseded by A1.13 gate 4,530,048 B, A1.15 M1a gate 4,763,968 B and A1.17 gate 4,817,216 B), sample
   compile 924 ms / 58,936 KiB. **Not verified:** no LLVM build/tests, no
   ASAN/UBSAN, no full TCC safety/negative rerun, no pre-change compiler for a
   5% compile-time sample; `audit-baseline.json` untouched/stale (OD-22) and
@@ -483,6 +531,40 @@ required after A1.17/owner release. A1.15 M1a/M1b, A1.17
 in-progress/uncommitted, A1.13/A1.27/API-compat statuses, all owner gates and
 DRAFT/NOT RELEASED remain unchanged; historical notes remain preserved.
 
+**Dated status addendum (2026-12-27, A1.17 M1+M2 implemented/committed; M3 deferred/OD-08-gated; A1.21b final audit in progress):**
+A1.17 **M1+M2** is implemented and committed in chemical `9b7c2f5e1` (report
+`docs/memory-safety-a1.17-parallel.md`, setup `5b9f137`; design `fb7601b`
+historical; see Added bullet above): contextual `par for`/`simd for`/`par simd
+for`, `&mut x`/`& x` modified-loop bindings, `distinct` modifier + call-site
+proofs, read-only `SAFE-PAR-*`/`SAFE-PAR-DIST-*` checker, deterministic
+sequential M1 lowering/parity, M2 check-free fixed-array counted simd loops
+(`mut_span` method checks retained) + LLVM `!llvm.loop vectorize.enable`
+metadata (syntax-checked only), additive `std::parallel`
+`vector`/`mut_span` `chunk`/`chunk_count` facade in `parallel.ch` (no existing
+std file/`std.ch` edited; `api/std.txt` not edited; snapshot bookkeeping handed
+to final API snapshot/A1.19). Targeted TCC evidence only: MIRTests **5817**;
+extracted positive **5/5** compiled+ran exit 0; negative **31/31** expected
+`SAFE-PAR-*` codes; emit-C probe **2 plain vs 0 simd** bounds-fail refs;
+ordinary/simd/par runtime audits `ok=true`, zero pthread/forbidden symbols/libs
+only `libc/libm/ld-linux/vdso`; release size gate PASS **4,817,216 B /
+5,000,000 B** (**817,216 B over 4 MB goal**; **+53,248 B** vs A1.15 4,763,968 B;
+sample compile **465 ms / 58,236 KiB**; release LLVM **0/stale**); committed
+`metrics.json` stale at 3,989,304 B. **No full TCC/LLVM suites, no LLVM IR
+execution, no TSAN/ASAN/UBSAN.** **M3 real-thread `par for` deferred/
+OD-08-gated** (`par for` deterministic sequential fallback; no pthread/worker/
+scheduler/thread-pool/runtime/link flags; no speedup claim). Limitations:
+reductions/captured mutable/body source calls limited; generic/comptime/async/
+lambda modified loops rejected; elided-lifetime span captures not `Sync` for
+`par`; `mut_span` checks retained; `parallel.ch` API snapshot pending; report
+header "no commit created" stale. Updated counts: **33 completed implemented
+(A1.17 bounded M1+M2; M3 deferred/OD-08-gated) / 3 partial (A1.15 M1a committed
++ M1b deferred; A1.20 exploratory/no claim-grade; A1.21 docs done/final audit
+in progress) / 0 in-progress-uncommitted / 1 owner-gated (A1.23) / 0
+design-only = 37**. All Phase A owner-approved implementation is in place
+except A1.15 M1b deferred/A1.17 M3 OD-08-gated; A1.21b final audit in progress;
+A1.23/B owner-gated; C6 not published; **0 claim-grade receipts**; all owner
+gates and DRAFT/NOT RELEASED remain. Historical addenda above are preserved.
+
 ### Changed (internal/non-breaking)
 
 - Range analysis facts and post-CFG check elision are internal, gated and only
@@ -503,21 +585,26 @@ DRAFT/NOT RELEASED remain unchanged; historical notes remain preserved.
   disables it (legacy `build.lab` timestamp reuse; no cache dir under
   `--no-cache`). No public API/ABI/layout/runtime change. M1b per-module/lazy
   declaration reuse is deferred (no unrelated-module-reuse claim).
-- **Linear types, call-site markers, caps and wrapper annotations are
-  opt-in/no-op by default:** A1.22 linear metadata/checking affects only
-  declarations using `linear` and changes no layout/ABI/runtime; A1.25 markers
-  are stripped parser-only acceptance with no enforcement/default change
-  (markers emit no metadata for future B3); A1.13 `caps` is opt-in per module
-  manifest (absent = old unrestricted behavior; declared enforced per defining
-  module; compile-time diagnostics only, no runtime metadata/guards; no B7
-  default-deny); A1.27 `@trusted_wrapper`/`@noescape`/`@returns_scope` and
+- **Linear types, call-site markers, caps, parallel/SIMD modifiers and wrapper
+  annotations are opt-in/no-op by default:** A1.22 linear metadata/checking
+  affects only declarations using `linear` and changes no layout/ABI/runtime;
+  A1.25 markers are stripped parser-only acceptance with no enforcement/default
+  change (markers emit no metadata for future B3); A1.13 `caps` is opt-in per
+  module manifest (absent = old unrestricted behavior; declared enforced per
+  defining module; compile-time diagnostics only, no runtime metadata/guards;
+  no B7 default-deny); A1.17 `par for`/`simd for`/`par simd for` are contextual
+  opt-in modifiers (no new lexer keyword; ordinary `for` unchanged; all
+  modified loops lower deterministically in source order on the calling thread,
+  `par for` sequential fallback with no thread/scheduler/runtime dependency;
+  M3 real threads deferred/OD-08-gated) and `distinct` is opt-in with call-site
+  checks; A1.27 `@trusted_wrapper`/`@noescape`/`@returns_scope` and
   `std::with_borrowed_mut` are additive/opt-in with unannotated signatures on
   exact pre-A1.27 paths and no hidden runtime change.
 - **Verification state (full vs targeted):** last recorded full-suite totals on
   `main` (A1.11/A1.19-era baseline; **not** rerun after
-  A1.12/A1.13/A1.15 M1a/A1.22/A1.25/A1.27): TCC/LLVM safety 269/269, TCC negative
+  A1.12/A1.13/A1.15 M1a/A1.17/A1.22/A1.25/A1.27): TCC/LLVM safety 269/269, TCC negative
   1036/1036, TCC libs 1040/1040, API 4/4, TLS 610/610. Current MIRTests:
-  **5811 checks** (A1.15 M1a unchanged; A1.13 unchanged; A1.27 +24; A1.22 +20
+  **5817 checks** (+6 A1.17 M1+M2; 5811 at A1.15 M1a/A1.13/A1.27; A1.22 +20
   then 5787; A1.25 unchanged at 5787 task time). Targeted-only: A1.12 effect
   negative 82/82, effect safety probes 3/3 (full totals 1072/270 not run);
   A1.13 `caps-test.sh` **44 checks/0 failed**, targeted new negative `caps_*`
@@ -540,18 +627,28 @@ DRAFT/NOT RELEASED remain unchanged; historical notes remain preserved.
   `memory-safety-pre-a-baseline-results.md`; JSON chemical `fc53b58b6`: baseline
   `6d2e95dd6` 13/14 compile+run with 1 known `07_origin_inference_default`
   compile-failure exception vs current 14/14, 13 matched/1 mismatch, `claim=false`,
-  deterministic repeat; current arm predates A1.17/used live main stdlib), and
-  final frozen baseline-vs-current TCC+LLVM parity is still pending final
-  audit; no LLVM arm. A1.17 M1/M2 implementation is in progress/uncommitted
-  (not complete; no committed test/receipt evidence). Full TCC+LLVM suite
-  reruns, sanitizers and fresh final size gate remain pending after remaining
-  tasks/before final audit. See `docs/memory-safety-progress.md` and per-task
-  reports. Latest recorded release size gate **4,763,968 B** (A1.15 M1a main
-  integration gate: +233,920 B vs prior A1.13 4,530,048 B; 763,968 B over 4 MB
-  goal; sample compile 575 ms / 57,976 KiB max RSS; release LLVM **0/stale**;
-  prior A1.13 4,530,048 B was +36,864 B vs A1.27 4,493,184 B, which was
-  +143,360 B vs 4,349,824 B cumulative A1.22/A1.25/A1.27; prior 4,349,824 B
-  was A1.11-A1.22/A1.25 era; A1.25/API compat had no fresh gate). Committed
+  deterministic repeat; current arm predates A1.17 `9b7c2f5e1`/used live main
+  stdlib), and final frozen baseline-vs-current TCC+LLVM parity is still
+  pending final audit; no LLVM arm. **A1.17 M1+M2 targeted TCC only:**
+  MIRTests **5817**; extracted positive **5/5** compiled+ran exit 0; extracted
+  negative **31/31** expected `SAFE-PAR-*` codes; emit-C bounds-fail refs
+  **2 plain vs 0 simd**; ordinary/simd/par runtime audits `ok=true`, zero
+  pthread/forbidden symbols/libs only `libc/libm/ld-linux/vdso`; release TCC
+  **4,817,216 B PASS** (+53,248 B vs A1.15 4,763,968 B; 817,216 B over 4 MB
+  goal; sample compile 465 ms / 58,236 KiB; release LLVM 0/stale); **no full
+  TCC/LLVM suites, no LLVM IR execution** (CodegenMir LLVM metadata
+  syntax-checked only), no TSAN/ASAN/UBSAN; **M3 real-thread `par for`
+  deferred/OD-08-gated** (`par` deterministic sequential fallback, no speedup
+  claim). Full TCC+LLVM suite reruns, sanitizers and fresh final size gate
+  remain pending before final A1.21b audit/sign-off (final audit in progress).
+  See `docs/memory-safety-progress.md` and per-task
+  reports. Latest recorded release size gate **4,817,216 B** (A1.17 M1+M2 main
+  integration gate: +53,248 B vs prior A1.15 4,763,968 B; 817,216 B over 4 MB
+  goal; sample compile 465 ms / 58,236 KiB max RSS; release LLVM **0/stale**;
+  prior A1.15 4,763,968 B was +233,920 B vs A1.13 4,530,048 B, which was
+  +36,864 B vs A1.27 4,493,184 B, which was +143,360 B vs 4,349,824 B
+  cumulative A1.22/A1.25/A1.27; prior 4,349,824 B was A1.11-A1.22/A1.25 era;
+  A1.25/API compat had no fresh gate). Committed
   `metrics.json` remains stale at 3,989,304 B.
 
 ### Safety rules/tests
@@ -559,7 +656,8 @@ DRAFT/NOT RELEASED remain unchanged; historical notes remain preserved.
 - New stable diagnostic families added by completed work: `SAFE-ORIGIN-001..009`
   (A1.2/A1.1/A1.5), `SAFE-CHECKFREE-001..003` (A1.4), `SAFE-CAP-001..007` and
   `SAFE-CAP-010..013` (A1.13), `SAFE-LINEAR-001..003` (A1.22),
-  `SAFE-CALLMODE-001..004` (A1.25), `SAFE-TRUSTED-001..004` (A1.27); existing
+  `SAFE-CALLMODE-001..004` (A1.25), `SAFE-PAR-001..006` and
+  `SAFE-PAR-DIST-001..003` (A1.17), `SAFE-TRUSTED-001..004` (A1.27); existing
   `SAFE-BORROW-*`/`SAFE-LIFE-*`/`SAFE-SEND-*`/`SAFE-VIS-*` and effect codes
   are exercised by new positive/negative tests. No invented codes.
 - Added safety/negative/lib/API tests across A1.1–A1.14/A1.16/A1.18/
@@ -572,7 +670,12 @@ DRAFT/NOT RELEASED remain unchanged; historical notes remain preserved.
   17 negative call-mode tests (targeted TCC pass; full rerun pending); A1.27
   added 3 safety + 29 negative trusted-wrapper tests (targeted TCC pass; full
   rerun pending; reported full expectation ~279 safety / ~1141 negative not
-  run); A1.15 M1a added `CacheTests` (299 checks) and
+  run); A1.17 M1+M2 added 5 safety tests (`parallel_loops.ch` 3,
+  `parallel_loops_chunk.ch` 1, `distinct.ch` 1; extracted positive 5/5 exit 0)
+  and 31 negative cases (`parallel_loops.ch` 22, `distinct.ch` 9; 31/31
+  expected `SAFE-PAR-*` codes) plus probes/receipts in
+  `bench/competitive/results/a1.17-parallel/` (targeted TCC only; no full
+  TCC/LLVM/LLVM-IR/TSAN/ASAN/UBSAN); A1.15 M1a added `CacheTests` (299 checks) and
   `scripts/test-incremental-cache.py` (87 checks) covering hashing/canonical
   source/key sensitivity/entry+diag corruption/GC/rollback/override and cold/
   warm/hit/miss/byte-identical diagnostic replay (targeted only; no full
@@ -613,8 +716,9 @@ DRAFT/NOT RELEASED remain unchanged; historical notes remain preserved.
 
 | Claim / evidence | Suite / workload | Receipt / report | Status |
 |---|---|---|---|
-| Size gate | per-task release TCC build (`safety-sharpen-metrics.sh`) | per-task reports; `docs/memory-safety-progress.md` | PASS vs 5,000,000 B ceiling; latest recorded release gate **4,763,968 B** (A1.15 M1a main integration gate; +233,920 B vs prior A1.13 4,530,048 B; sample compile 575 ms / 57,976 KiB max RSS; release LLVM 0/stale) = **763,968 B over 4 MB goal**; committed `metrics.json` stale at 3,989,304 B, final TCC+LLVM size gate pending |
-| Caps manifests/enforcement (A1.13, tests only) | `caps-test.sh` + negative caps + size | `docs/memory-safety-a1.13-caps.md`; `scripts/caps-test.sh` | Targeted TCC only: 44 checks/0 failed; 25/25 targeted negative; MIRTests 5811 unchanged; release TCC **4,530,048 B PASS** at A1.13 (+36,864 B vs 4,493,184 B A1.27; 530,048 B over 4 MB goal; now superseded by A1.15 M1a 4,763,968 B), sample compile 582 ms/57,040 KiB, release LLVM 0/stale; no LLVM/full suites/ASAN/UBSAN; no perf claim |
+| Size gate | per-task release TCC build (`safety-sharpen-metrics.sh`) | per-task reports; `docs/memory-safety-progress.md` | PASS vs 5,000,000 B ceiling; latest recorded release gate **4,817,216 B** (A1.17 M1+M2 main integration gate; +53,248 B vs prior A1.15 4,763,968 B; sample compile 465 ms / 58,236 KiB max RSS; release LLVM 0/stale) = **817,216 B over 4 MB goal**; committed `metrics.json` stale at 3,989,304 B, final TCC+LLVM size gate pending |
+| Parallel/SIMD loops + `distinct` probes (A1.17 M1+M2, tests only) | targeted TCC probes/tests + size | `docs/memory-safety-a1.17-parallel.md`; `chemical/bench/competitive/results/a1.17-parallel/` | **Exploratory/targeted only, no perf claim:** MIRTests **5817**; extracted positive **5/5** exit 0; negative **31/31** expected `SAFE-PAR-*` codes; emit-C bounds-fail refs **2 plain vs 0 simd**; runtime audits ordinary/simd/par `ok=true`, zero pthread/forbidden symbols/libs only `libc/libm/ld-linux/vdso`; release TCC **4,817,216 B PASS** (+53,248 B vs A1.15 4,763,968 B; 817,216 B over 4 MB goal; sample compile 465 ms / 58,236 KiB; release LLVM 0/stale); **no full TCC/LLVM suites, no LLVM IR execution, no TSAN/ASAN/UBSAN; M3 real-thread `par for` deferred/OD-08-gated (`par` sequential fallback, no speedup claim)**; limitations: reductions/captured mutable/body calls limited, generic/comptime/async/lambda modified loops rejected, span captures not `Sync` for `par`, `mut_span` checks retained, `parallel.ch` API snapshot pending; report header "no commit created" stale |
+| Caps manifests/enforcement (A1.13, tests only) | `caps-test.sh` + negative caps + size | `docs/memory-safety-a1.13-caps.md`; `scripts/caps-test.sh` | Targeted TCC only: 44 checks/0 failed; 25/25 targeted negative; MIRTests 5811 unchanged; release TCC **4,530,048 B PASS** at A1.13 (+36,864 B vs 4,493,184 B A1.27; 530,048 B over 4 MB goal; now superseded by A1.15 M1a 4,763,968 B and A1.17 4,817,216 B), sample compile 582 ms/57,040 KiB, release LLVM 0/stale; no LLVM/full suites/ASAN/UBSAN; no perf claim |
 | Incremental check cache M1a (A1.15, commit `56a32aabf`; M1b deferred) | small 50 pkgs / 21k LOC, debug TCC, ABBA 4/arm | `chemical/bench/competitive/results/a1.15-cache/`; `docs/memory-safety-a1.15-cache.md` | **Exploratory/no claim** (`claim=false`, shared host not CPU-pinned, not medium/large/LLVM): warm no-op check **850.3 → 46.2 ms (18.4×)**, RSS **35.9 → 13.8 MiB**, raw parity; cold overhead **+4.9% median / +5.1% mean**; comment/leaf/mid edits full-job misses (~1.2–2.9% slower); signature replay byte-identical (`formatted=0`); **M1b per-module/lazy reuse deferred** (no unrelated-module reuse or 60/60/35/20 ms target claim); targeted tests only (`CacheTests` 299, python 87, MIRTests 5811, LLVM `process_job_gen` syntax-only); rollback `CHEM_DISABLE_INCREMENTAL_CACHE=1`/`--no-cache`; compiler identity fingerprint not full binary SHA-256; GC advisory-lock caveat |
 | Pre-A compatibility corpus prep + preliminary baseline run (A1.21b) | 14 programs, current TCC + preliminary pre-A TCC baseline | `docs/memory-safety-compat-corpus.md`; `docs/memory-safety-pre-a-baseline-results.md` (setup `35f1a52`); `chemical/bench/competitive/compat-corpus/` (`9a4de02d7`; JSON `fc53b58b6`) | Exploratory/preliminary only (`claim=false`): current TCC 14/14 compile+run, repeat 14/14 matched/0 mismatches/0 exceptions; preliminary baseline `6d2e95dd6` Release/TCC binary 13/14 compile+run with 1 known `07_origin_inference_default` compile-failure exception vs current 14/14, comparison 13 matched/1 mismatch/1 baseline exception, deterministic repeat; baseline binary 4,017,976 B sha256 `2b21c007…c06b2`; JSON 32,017 B sha256 `f8e272a5…1dde2`; current arm predates A1.17/live main stdlib; final frozen baseline-vs-current TCC+LLVM parity still pending final audit; no LLVM arm; not final audit evidence |
 | CLBG local baseline (P0.7) | 5 safe kernels | `chemical/bench/competitive/results/local-baseline-run/`; `docs/memory-safety-progress.md` | Exploratory; Chemical/C geomean 1.4549× slower (checked 1.5009×) vs ≤0.95× target **FAIL**; stripped size bars missed; clang-21 not 23; load gate failed |
@@ -676,7 +780,10 @@ DRAFT/NOT RELEASED remain unchanged; historical notes remain preserved.
   remain accepted and unchanged. A1.22 `linear` and A1.25 `move`/`mut` markers
   are opt-in (no existing source needs changes; no std retagging; no call-mode
   enforcement); A1.13 `caps` manifest syntax is optional/opt-in (absent = old
-  behavior; no first-party manifest uses `caps`), and A1.27 wrapper annotations
+  behavior; no first-party manifest uses `caps`), A1.17 `par for`/`simd for`/
+  `par simd for` are contextual opt-in loop modifiers and `distinct` an opt-in
+  parameter modifier (existing source needs no changes; M3 real threads deferred/
+  OD-08-gated; `parallel.ch` methods are additive), and A1.27 wrapper annotations
   and `std::with_borrowed_mut` are new opt-in/additive names, no existing
   source needs changes. Once first-party manifests use `caps`, older compilers
   cannot parse them (forward syntax) — keep manifest migration separate.
@@ -725,10 +832,29 @@ DRAFT/NOT RELEASED remain unchanged; historical notes remain preserved.
   re-render; debug multi-error shuffle ordering relies on `FILE_ORDER_SEED`
   when set; GC has no advisory lock (safe derived-data prune; concurrent reader
   may miss/rebuild); no claim-grade receipts.
+- **Parallel/SIMD loops + `distinct` (A1.17 M1+M2, committed `9b7c2f5e1`; M3
+  deferred/OD-08-gated):** `par for` is a deterministic sequential fallback in
+  M1/M2 — real multi-thread M3 is **not implemented** and remains OD-08-gated
+  (no pthread/Worker/scheduler/thread-pool/runtime/link flags; no parallel
+  speedup claim or measurement); `simd for`/`par simd for` in TCC are
+  same-thread check-free scalar requests (TinyCC does not auto-vectorize);
+  LLVM vectorize metadata is emitted but **LLVM IR execution/optimizer testing
+  was not run**; targeted TCC evidence only (MIRTests 5817, extracted positive
+  5/5 exit 0, negative 31/31 expected codes, emit-C bounds refs 2→0,
+  ordinary/simd/par runtime audits zero pthread/forbidden symbols only
+  `libc/libm/ld-linux/vdso`; no full TCC/LLVM suites, no TSAN/ASAN/UBSAN);
+  limitations: reductions/captured mutable writes rejected; body source calls
+  limited to chunk pattern/`size`/`len`; modified loops in generic masters/
+  `comptime`/`async`/lambdas rejected; custom `Iterable`/`Chunked`, globals as
+  roots, `reversed`, nested modified loops rejected; elided-lifetime span
+  captures are not `Sync` for `par`; `mut_span` indexing method checks
+  retained; `parallel.ch` `vector`/`mut_span` `chunk`/`chunk_count` symbols
+  not yet in `api/std.txt`; report header "no commit created" stale; no
+  claim-grade receipts.
 - **Compiler size:** 5 MB hard ceiling PASS (latest recorded release gate
-  **4,763,968 B** at A1.15 M1a, +233,920 B vs prior A1.13 4,530,048 B; sample
-  compile **575 ms / 57,976 KiB** max RSS; release LLVM **0/stale**) but
-  **763,968 B over the 4 MB goal**.
+  **4,817,216 B** at A1.17 M1+M2, +53,248 B vs prior A1.15 4,763,968 B which
+  was +233,920 B vs A1.13 4,530,048 B; sample compile **465 ms / 58,236 KiB**
+  max RSS; release LLVM **0/stale**) but **817,216 B over the 4 MB goal**.
 - **A1.4 gating cost:** ordinary builds do not elide checks unless opted in;
   forced report/elision path ~1.67× compile overhead on the sample; range
   analysis lacks cross-function/mixed-width/>64-bit/float precision.
@@ -774,8 +900,9 @@ DRAFT/NOT RELEASED remain unchanged; historical notes remain preserved.
   baseline and source-counted `borrow_bridge` delta); LLVM debug miscompile of
   moved destructor payloads through `Option.map`/`result_or_else` is
   pre-existing/unfixed.
-- **Process/audit gaps:** OD-13, OD-22 and OD-17 pending; only preliminary
-  A1.21b audit exists (not sign-off); evidence map is inventory only;
+- **Process/audit gaps:** OD-13, OD-22 and OD-17 pending; **A1.21b final audit
+  is in progress** but only preliminary audit exists (not sign-off) and final
+  `docs/memory-safety-release-a-audit.md` is not created; evidence map is inventory only;
   checklist is DRAFT/not signed off with only 4 evidence boxes checked (Release
   B unchecked); its two non-std signature exceptions
   were restored additively in `c315a1406` pending final audit recheck;
@@ -785,28 +912,34 @@ DRAFT/NOT RELEASED remain unchanged; historical notes remain preserved.
   web-component-typing baseline; pre-existing parallel symres/typecheck/MIR
   races (370 TSAN reports) and `--jobs >1` emitted C/binary not
   byte-reproducible; committed `metrics.json` stale (3,989,304 B vs latest
-  recorded release gate 4,763,968 B at A1.15 M1a; release LLVM 0/stale); A1.13,
-  A1.15 M1a, A1.22, A1.25 and A1.27 got targeted verification only (LLVM
-  and full TCC safety/negative suites pending; A1.15 M1a LLVM `process_job_gen`
-  syntax-only and no medium/large/LLVM cache benchmark; A1.13/A1.27 also lack
-  ASAN/UBSAN and A1.27 lacks compile-time 5% sample); pre-A compatibility corpus
+  recorded release gate 4,817,216 B at A1.17 M1+M2; release LLVM 0/stale);
+  A1.13, A1.15 M1a, A1.17, A1.22, A1.25 and A1.27 got targeted verification
+  only (LLVM and full TCC safety/negative suites pending; A1.15 M1a LLVM
+  `process_job_gen` syntax-only and no medium/large/LLVM cache benchmark; A1.17
+  no LLVM IR execution and M3 deferred/OD-08-gated, `parallel.ch` API snapshot
+  pending; A1.13/A1.17/A1.27 also lack ASAN/UBSAN and A1.27 lacks compile-time
+  5% sample); pre-A compatibility corpus
   preparation (`9a4de02d7`) is exploratory 14/14 current-TCC compile/run +
   repeat match; preliminary pre-A baseline build/baseline-vs-current TCC run
   (`35f1a52`, `memory-safety-pre-a-baseline-results.md`; JSON chemical
   `fc53b58b6`) records baseline 13/14 with 1 known `07_origin_inference_default`
   compile-failure exception vs current 14/14, 13 matched/1 mismatch/`claim=false`,
-  deterministic repeat (current arm predates A1.17/live main stdlib) —
+  deterministic repeat (current arm predates A1.17 `9b7c2f5e1`/live main
+  stdlib) —
   **final frozen TCC+LLVM baseline-vs-current parity still pending final
-  audit** (no LLVM arm); A1.13/A1.15/A1.27 report headers still show no-commit/
-  unchecked bookkeeping while `ee35a18c9`/`56a32aabf`/`6d344d80f` exist; A1.17
-  M1/M2 implementation is in progress/uncommitted (not complete).
+  audit** (no LLVM arm); A1.13/A1.15/A1.17/A1.27 report headers still show
+  no-commit/unchecked bookkeeping while
+  `ee35a18c9`/`56a32aabf`/`9b7c2f5e1`/`6d344d80f` exist.
 - **Not yet shipped:** A1.15 M1a incremental whole-job cache is committed
   (`56a32aabf`) but **M1b per-module check cache/lazy declaration
   materialization is deferred** (no unrelated-module reuse/60 ms target claim),
-  A1.17 `par`/`simd` loops (M1/M2 in progress/uncommitted, design `fb7601b`;
-  OD-08 for real threads; no committed/shipped feature), A1.25 enforcement/B3
+  A1.17 M1+M2 (`par for`/`simd for`/`par simd for` + `distinct`) is committed
+  (`9b7c2f5e1`, targeted TCC only) but **M3 real-thread `par for` is deferred
+  and OD-08-gated** (`par for` deterministic sequential fallback, no speedup
+  claim), A1.25 enforcement/B3
   call modes (`--deny-legacy-modes`; parser markers only shipped), A1.23
-  migration (owner-gated), A1.21b final independent audit/release gate; OD-01
+  migration (owner-gated), A1.21b final independent audit/release gate (in
+  progress, final artifact pending); OD-01
   version/tag and all Release B items (B1–B10) remain pending/not started; C6
   blog preparation committed (not published), final receipts not started.
   A1.13 optional `caps` is implemented/committed (`ee35a18c9`, targeted TCC

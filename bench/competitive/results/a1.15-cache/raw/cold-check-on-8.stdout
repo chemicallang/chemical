@@ -1,0 +1,736 @@
+File order seed: 1 (set FILE_ORDER_SEED to reproduce)
+[SymRes:after_link_sig] warn: default constructor is created by name 'make', a function by name 'make' already exists, please create a manual constructor to avoid this at /home/wakaztahir/work/Chemical/chemical/lang/libs/std/src/os_string.ch:21:10
+[SymRes:after_link_sig] warn: default constructor is created by name 'make', a function by name 'make' already exists, please create a manual constructor to avoid this at /home/wakaztahir/work/Chemical/chemical/lang/libs/std/src/str.ch:76:10
+<string>:5259: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:5284: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:5714: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:5715: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:5730: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:5731: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:5748: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:5749: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:5751: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:5752: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:5847: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:5848: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:5854: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:5855: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:6194: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:6219: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:6484: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:6509: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:6639: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:6664: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:6817: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:6842: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:6984: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:6985: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:7000: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:7001: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:7018: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:7019: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:7021: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:7022: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:7042: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:7043: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:7047: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:7048: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:7443: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:8089: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:8090: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:8105: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:8106: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:8123: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:8124: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:8126: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:8127: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:8185: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:8186: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:8192: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:8193: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:8413: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:8414: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:8434: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:8435: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:8551: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:8552: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:8941: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:8966: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:9648: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:9649: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:9664: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:9665: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:9682: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:9683: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:9685: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:9686: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:9759: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:9760: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:9766: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:9767: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:10297: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:10322: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:10504: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:10529: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:10883: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:10908: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:11569: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:11594: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:11653: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:11654: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:11960: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:11985: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:12298: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:12323: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:12371: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:12372: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:12387: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:12388: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:12405: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:12406: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:12408: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:12409: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:12429: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:12430: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:12434: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:12435: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:12804: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:12829: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:13006: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:13007: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:13022: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:13023: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:13040: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:13041: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:13043: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:13044: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:13064: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:13065: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:13069: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:13070: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:13474: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:13499: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:13993: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:14018: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:14142: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:14167: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:14505: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:14506: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:14526: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:14527: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:14647: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:14648: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:14924: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:14949: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:15112: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:15137: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:15346: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:15347: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:15367: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:15368: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:15485: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:15486: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:15667: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:15692: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:15846: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:15871: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:15995: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:16020: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:16073: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:16074: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:16289: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:16314: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:16439: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:16464: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:16675: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:16700: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:16854: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:16879: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:16939: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:16940: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:17215: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:17240: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:17523: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:17548: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:17736: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:17761: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:18127: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:18128: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:18143: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:18144: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:18161: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:18162: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:18164: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:18165: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:18223: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:18224: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:18230: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:18231: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:18527: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:18552: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:18724: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:18749: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:18979: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:19004: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:19349: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:19374: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:20189: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:20214: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:20591: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:20616: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:20766: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:20767: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:20782: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:20783: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:20800: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:20801: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:20803: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:20804: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:20824: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:20825: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:20829: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:20830: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:21127: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:21152: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:21309: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:21334: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:21531: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:21556: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:22130: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:22155: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:22513: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:22514: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:22534: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:22535: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:22651: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:22652: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:22925: warning: assignment discards qualifiers from pointer target type in app/build/lab/chemical.lab/build.lab.o
+<string>:22946: warning: assignment discards qualifiers from pointer target type in app/build/lab/chemical.lab/build.lab.o
+<string>:23193: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:23194: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:23729: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:23754: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:27100: warning: function might return no value: 'std_stdstringmutable_data' in app/build/lab/chemical.lab/build.lab.o
+<string>:28047: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:32715: warning: function might return no value: 'std_stdioIoErrorhas_message' in app/build/lab/chemical.lab/build.lab.o
+<string>:34998: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:35005: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:35012: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:35019: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:35027: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:35035: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:35043: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:35051: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:35059: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:35067: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:37101: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:37102: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:37122: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:37123: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:37238: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:37239: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:37299: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:37300: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:37320: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:37321: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:37436: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:37437: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:37827: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:37828: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:37843: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:37844: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:37861: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:37862: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:37864: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:37865: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:37919: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:37920: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:37926: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:37927: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:38482: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:38483: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:38498: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:38499: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:38516: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:38517: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:38519: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:38520: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:38577: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:38578: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:38584: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:38585: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:38940: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:38965: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:39147: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:39172: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:39691: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:39692: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:39707: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:39708: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:39725: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:39726: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:39728: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:39729: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:39749: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:39750: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:39754: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:39755: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:39969: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:39970: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:39985: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:39986: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:40003: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:40004: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:40006: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:40007: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:40027: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:40028: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:40032: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:40033: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:40867: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:40868: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:40935: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:40936: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:41485: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:41486: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:41501: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:41502: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:41519: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:41520: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:41522: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:41523: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:41577: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:41578: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:41584: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:41585: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:41940: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:41965: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:42107: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:42108: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:42128: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:42129: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:42244: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:42245: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:42548: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:42549: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:42564: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:42565: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:42582: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:42583: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:42585: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:42586: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:42606: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:42607: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:42611: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:42612: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:42836: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:42837: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:43109: warning: assignment discards qualifiers from pointer target type in app/build/lab/chemical.lab/build.lab.o
+<string>:43130: warning: assignment discards qualifiers from pointer target type in app/build/lab/chemical.lab/build.lab.o
+<string>:43245: warning: assignment discards qualifiers from pointer target type in app/build/lab/chemical.lab/build.lab.o
+<string>:43280: warning: assignment discards qualifiers from pointer target type in app/build/lab/chemical.lab/build.lab.o
+<string>:44128: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:44153: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:45068: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:45301: warning: assignment discards qualifiers from pointer target type in app/build/lab/chemical.lab/build.lab.o
+<string>:45434: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:45505: warning: assignment discards qualifiers from pointer target type in app/build/lab/chemical.lab/build.lab.o
+<string>:45639: warning: assignment from incompatible pointer type in app/build/lab/chemical.lab/build.lab.o
+<string>:46123: warning: assignment discards qualifiers from pointer target type in app/build/lab/chemical.lab/build.lab.o
+<string>:46265: warning: assignment discards qualifiers from pointer target type in app/build/lab/chemical.lab/build.lab.o
+<string>:46396: warning: assignment discards qualifiers from pointer target type in app/build/lab/chemical.lab/build.lab.o
+<string>:5259: warning: assignment from incompatible pointer type in 
+<string>:5284: warning: assignment from incompatible pointer type in 
+<string>:5714: warning: assignment from incompatible pointer type in 
+<string>:5715: warning: assignment from incompatible pointer type in 
+<string>:5730: warning: assignment from incompatible pointer type in 
+<string>:5731: warning: assignment from incompatible pointer type in 
+<string>:5748: warning: assignment from incompatible pointer type in 
+<string>:5749: warning: assignment from incompatible pointer type in 
+<string>:5751: warning: assignment from incompatible pointer type in 
+<string>:5752: warning: assignment from incompatible pointer type in 
+<string>:5847: warning: assignment from incompatible pointer type in 
+<string>:5848: warning: assignment from incompatible pointer type in 
+<string>:5854: warning: assignment from incompatible pointer type in 
+<string>:5855: warning: assignment from incompatible pointer type in 
+<string>:6194: warning: assignment from incompatible pointer type in 
+<string>:6219: warning: assignment from incompatible pointer type in 
+<string>:6484: warning: assignment from incompatible pointer type in 
+<string>:6509: warning: assignment from incompatible pointer type in 
+<string>:6639: warning: assignment from incompatible pointer type in 
+<string>:6664: warning: assignment from incompatible pointer type in 
+<string>:6817: warning: assignment from incompatible pointer type in 
+<string>:6842: warning: assignment from incompatible pointer type in 
+<string>:6984: warning: assignment from incompatible pointer type in 
+<string>:6985: warning: assignment from incompatible pointer type in 
+<string>:7000: warning: assignment from incompatible pointer type in 
+<string>:7001: warning: assignment from incompatible pointer type in 
+<string>:7018: warning: assignment from incompatible pointer type in 
+<string>:7019: warning: assignment from incompatible pointer type in 
+<string>:7021: warning: assignment from incompatible pointer type in 
+<string>:7022: warning: assignment from incompatible pointer type in 
+<string>:7042: warning: assignment from incompatible pointer type in 
+<string>:7043: warning: assignment from incompatible pointer type in 
+<string>:7047: warning: assignment from incompatible pointer type in 
+<string>:7048: warning: assignment from incompatible pointer type in 
+<string>:7443: warning: assignment from incompatible pointer type in 
+<string>:8089: warning: assignment from incompatible pointer type in 
+<string>:8090: warning: assignment from incompatible pointer type in 
+<string>:8105: warning: assignment from incompatible pointer type in 
+<string>:8106: warning: assignment from incompatible pointer type in 
+<string>:8123: warning: assignment from incompatible pointer type in 
+<string>:8124: warning: assignment from incompatible pointer type in 
+<string>:8126: warning: assignment from incompatible pointer type in 
+<string>:8127: warning: assignment from incompatible pointer type in 
+<string>:8185: warning: assignment from incompatible pointer type in 
+<string>:8186: warning: assignment from incompatible pointer type in 
+<string>:8192: warning: assignment from incompatible pointer type in 
+<string>:8193: warning: assignment from incompatible pointer type in 
+<string>:8413: warning: assignment from incompatible pointer type in 
+<string>:8414: warning: assignment from incompatible pointer type in 
+<string>:8434: warning: assignment from incompatible pointer type in 
+<string>:8435: warning: assignment from incompatible pointer type in 
+<string>:8551: warning: assignment from incompatible pointer type in 
+<string>:8552: warning: assignment from incompatible pointer type in 
+<string>:8941: warning: assignment from incompatible pointer type in 
+<string>:8966: warning: assignment from incompatible pointer type in 
+<string>:9648: warning: assignment from incompatible pointer type in 
+<string>:9649: warning: assignment from incompatible pointer type in 
+<string>:9664: warning: assignment from incompatible pointer type in 
+<string>:9665: warning: assignment from incompatible pointer type in 
+<string>:9682: warning: assignment from incompatible pointer type in 
+<string>:9683: warning: assignment from incompatible pointer type in 
+<string>:9685: warning: assignment from incompatible pointer type in 
+<string>:9686: warning: assignment from incompatible pointer type in 
+<string>:9759: warning: assignment from incompatible pointer type in 
+<string>:9760: warning: assignment from incompatible pointer type in 
+<string>:9766: warning: assignment from incompatible pointer type in 
+<string>:9767: warning: assignment from incompatible pointer type in 
+<string>:10297: warning: assignment from incompatible pointer type in 
+<string>:10322: warning: assignment from incompatible pointer type in 
+<string>:10504: warning: assignment from incompatible pointer type in 
+<string>:10529: warning: assignment from incompatible pointer type in 
+<string>:10883: warning: assignment from incompatible pointer type in 
+<string>:10908: warning: assignment from incompatible pointer type in 
+<string>:11569: warning: assignment from incompatible pointer type in 
+<string>:11594: warning: assignment from incompatible pointer type in 
+<string>:11653: warning: assignment from incompatible pointer type in 
+<string>:11654: warning: assignment from incompatible pointer type in 
+<string>:11960: warning: assignment from incompatible pointer type in 
+<string>:11985: warning: assignment from incompatible pointer type in 
+<string>:12298: warning: assignment from incompatible pointer type in 
+<string>:12323: warning: assignment from incompatible pointer type in 
+<string>:12371: warning: assignment from incompatible pointer type in 
+<string>:12372: warning: assignment from incompatible pointer type in 
+<string>:12387: warning: assignment from incompatible pointer type in 
+<string>:12388: warning: assignment from incompatible pointer type in 
+<string>:12405: warning: assignment from incompatible pointer type in 
+<string>:12406: warning: assignment from incompatible pointer type in 
+<string>:12408: warning: assignment from incompatible pointer type in 
+<string>:12409: warning: assignment from incompatible pointer type in 
+<string>:12429: warning: assignment from incompatible pointer type in 
+<string>:12430: warning: assignment from incompatible pointer type in 
+<string>:12434: warning: assignment from incompatible pointer type in 
+<string>:12435: warning: assignment from incompatible pointer type in 
+<string>:12804: warning: assignment from incompatible pointer type in 
+<string>:12829: warning: assignment from incompatible pointer type in 
+<string>:13006: warning: assignment from incompatible pointer type in 
+<string>:13007: warning: assignment from incompatible pointer type in 
+<string>:13022: warning: assignment from incompatible pointer type in 
+<string>:13023: warning: assignment from incompatible pointer type in 
+<string>:13040: warning: assignment from incompatible pointer type in 
+<string>:13041: warning: assignment from incompatible pointer type in 
+<string>:13043: warning: assignment from incompatible pointer type in 
+<string>:13044: warning: assignment from incompatible pointer type in 
+<string>:13064: warning: assignment from incompatible pointer type in 
+<string>:13065: warning: assignment from incompatible pointer type in 
+<string>:13069: warning: assignment from incompatible pointer type in 
+<string>:13070: warning: assignment from incompatible pointer type in 
+<string>:13474: warning: assignment from incompatible pointer type in 
+<string>:13499: warning: assignment from incompatible pointer type in 
+<string>:13993: warning: assignment from incompatible pointer type in 
+<string>:14018: warning: assignment from incompatible pointer type in 
+<string>:14142: warning: assignment from incompatible pointer type in 
+<string>:14167: warning: assignment from incompatible pointer type in 
+<string>:14505: warning: assignment from incompatible pointer type in 
+<string>:14506: warning: assignment from incompatible pointer type in 
+<string>:14526: warning: assignment from incompatible pointer type in 
+<string>:14527: warning: assignment from incompatible pointer type in 
+<string>:14647: warning: assignment from incompatible pointer type in 
+<string>:14648: warning: assignment from incompatible pointer type in 
+<string>:14924: warning: assignment from incompatible pointer type in 
+<string>:14949: warning: assignment from incompatible pointer type in 
+<string>:15112: warning: assignment from incompatible pointer type in 
+<string>:15137: warning: assignment from incompatible pointer type in 
+<string>:15346: warning: assignment from incompatible pointer type in 
+<string>:15347: warning: assignment from incompatible pointer type in 
+<string>:15367: warning: assignment from incompatible pointer type in 
+<string>:15368: warning: assignment from incompatible pointer type in 
+<string>:15485: warning: assignment from incompatible pointer type in 
+<string>:15486: warning: assignment from incompatible pointer type in 
+<string>:15667: warning: assignment from incompatible pointer type in 
+<string>:15692: warning: assignment from incompatible pointer type in 
+<string>:15846: warning: assignment from incompatible pointer type in 
+<string>:15871: warning: assignment from incompatible pointer type in 
+<string>:15995: warning: assignment from incompatible pointer type in 
+<string>:16020: warning: assignment from incompatible pointer type in 
+<string>:16073: warning: assignment from incompatible pointer type in 
+<string>:16074: warning: assignment from incompatible pointer type in 
+<string>:16289: warning: assignment from incompatible pointer type in 
+<string>:16314: warning: assignment from incompatible pointer type in 
+<string>:16439: warning: assignment from incompatible pointer type in 
+<string>:16464: warning: assignment from incompatible pointer type in 
+<string>:16675: warning: assignment from incompatible pointer type in 
+<string>:16700: warning: assignment from incompatible pointer type in 
+<string>:16854: warning: assignment from incompatible pointer type in 
+<string>:16879: warning: assignment from incompatible pointer type in 
+<string>:16939: warning: assignment from incompatible pointer type in 
+<string>:16940: warning: assignment from incompatible pointer type in 
+<string>:17215: warning: assignment from incompatible pointer type in 
+<string>:17240: warning: assignment from incompatible pointer type in 
+<string>:17523: warning: assignment from incompatible pointer type in 
+<string>:17548: warning: assignment from incompatible pointer type in 
+<string>:17736: warning: assignment from incompatible pointer type in 
+<string>:17761: warning: assignment from incompatible pointer type in 
+<string>:18127: warning: assignment from incompatible pointer type in 
+<string>:18128: warning: assignment from incompatible pointer type in 
+<string>:18143: warning: assignment from incompatible pointer type in 
+<string>:18144: warning: assignment from incompatible pointer type in 
+<string>:18161: warning: assignment from incompatible pointer type in 
+<string>:18162: warning: assignment from incompatible pointer type in 
+<string>:18164: warning: assignment from incompatible pointer type in 
+<string>:18165: warning: assignment from incompatible pointer type in 
+<string>:18223: warning: assignment from incompatible pointer type in 
+<string>:18224: warning: assignment from incompatible pointer type in 
+<string>:18230: warning: assignment from incompatible pointer type in 
+<string>:18231: warning: assignment from incompatible pointer type in 
+<string>:18527: warning: assignment from incompatible pointer type in 
+<string>:18552: warning: assignment from incompatible pointer type in 
+<string>:18724: warning: assignment from incompatible pointer type in 
+<string>:18749: warning: assignment from incompatible pointer type in 
+<string>:18979: warning: assignment from incompatible pointer type in 
+<string>:19004: warning: assignment from incompatible pointer type in 
+<string>:19349: warning: assignment from incompatible pointer type in 
+<string>:19374: warning: assignment from incompatible pointer type in 
+<string>:20189: warning: assignment from incompatible pointer type in 
+<string>:20214: warning: assignment from incompatible pointer type in 
+<string>:20591: warning: assignment from incompatible pointer type in 
+<string>:20616: warning: assignment from incompatible pointer type in 
+<string>:20766: warning: assignment from incompatible pointer type in 
+<string>:20767: warning: assignment from incompatible pointer type in 
+<string>:20782: warning: assignment from incompatible pointer type in 
+<string>:20783: warning: assignment from incompatible pointer type in 
+<string>:20800: warning: assignment from incompatible pointer type in 
+<string>:20801: warning: assignment from incompatible pointer type in 
+<string>:20803: warning: assignment from incompatible pointer type in 
+<string>:20804: warning: assignment from incompatible pointer type in 
+<string>:20824: warning: assignment from incompatible pointer type in 
+<string>:20825: warning: assignment from incompatible pointer type in 
+<string>:20829: warning: assignment from incompatible pointer type in 
+<string>:20830: warning: assignment from incompatible pointer type in 
+<string>:21127: warning: assignment from incompatible pointer type in 
+<string>:21152: warning: assignment from incompatible pointer type in 
+<string>:21309: warning: assignment from incompatible pointer type in 
+<string>:21334: warning: assignment from incompatible pointer type in 
+<string>:21531: warning: assignment from incompatible pointer type in 
+<string>:21556: warning: assignment from incompatible pointer type in 
+<string>:22130: warning: assignment from incompatible pointer type in 
+<string>:22155: warning: assignment from incompatible pointer type in 
+<string>:22513: warning: assignment from incompatible pointer type in 
+<string>:22514: warning: assignment from incompatible pointer type in 
+<string>:22534: warning: assignment from incompatible pointer type in 
+<string>:22535: warning: assignment from incompatible pointer type in 
+<string>:22651: warning: assignment from incompatible pointer type in 
+<string>:22652: warning: assignment from incompatible pointer type in 
+<string>:22925: warning: assignment discards qualifiers from pointer target type in 
+<string>:22946: warning: assignment discards qualifiers from pointer target type in 
+<string>:23193: warning: assignment from incompatible pointer type in 
+<string>:23194: warning: assignment from incompatible pointer type in 
+<string>:23729: warning: assignment from incompatible pointer type in 
+<string>:23754: warning: assignment from incompatible pointer type in 
+<string>:27100: warning: function might return no value: 'std_stdstringmutable_data' in 
+<string>:28047: warning: assignment from incompatible pointer type in 
+<string>:32715: warning: function might return no value: 'std_stdioIoErrorhas_message' in 
+<string>:34998: warning: assignment from incompatible pointer type in 
+<string>:35005: warning: assignment from incompatible pointer type in 
+<string>:35012: warning: assignment from incompatible pointer type in 
+<string>:35019: warning: assignment from incompatible pointer type in 
+<string>:35027: warning: assignment from incompatible pointer type in 
+<string>:35035: warning: assignment from incompatible pointer type in 
+<string>:35043: warning: assignment from incompatible pointer type in 
+<string>:35051: warning: assignment from incompatible pointer type in 
+<string>:35059: warning: assignment from incompatible pointer type in 
+<string>:35067: warning: assignment from incompatible pointer type in 
+<string>:37101: warning: assignment from incompatible pointer type in 
+<string>:37102: warning: assignment from incompatible pointer type in 
+<string>:37122: warning: assignment from incompatible pointer type in 
+<string>:37123: warning: assignment from incompatible pointer type in 
+<string>:37238: warning: assignment from incompatible pointer type in 
+<string>:37239: warning: assignment from incompatible pointer type in 
+<string>:37299: warning: assignment from incompatible pointer type in 
+<string>:37300: warning: assignment from incompatible pointer type in 
+<string>:37320: warning: assignment from incompatible pointer type in 
+<string>:37321: warning: assignment from incompatible pointer type in 
+<string>:37436: warning: assignment from incompatible pointer type in 
+<string>:37437: warning: assignment from incompatible pointer type in 
+<string>:37827: warning: assignment from incompatible pointer type in 
+<string>:37828: warning: assignment from incompatible pointer type in 
+<string>:37843: warning: assignment from incompatible pointer type in 
+<string>:37844: warning: assignment from incompatible pointer type in 
+<string>:37861: warning: assignment from incompatible pointer type in 
+<string>:37862: warning: assignment from incompatible pointer type in 
+<string>:37864: warning: assignment from incompatible pointer type in 
+<string>:37865: warning: assignment from incompatible pointer type in 
+<string>:37919: warning: assignment from incompatible pointer type in 
+<string>:37920: warning: assignment from incompatible pointer type in 
+<string>:37926: warning: assignment from incompatible pointer type in 
+<string>:37927: warning: assignment from incompatible pointer type in 
+<string>:38482: warning: assignment from incompatible pointer type in 
+<string>:38483: warning: assignment from incompatible pointer type in 
+<string>:38498: warning: assignment from incompatible pointer type in 
+<string>:38499: warning: assignment from incompatible pointer type in 
+<string>:38516: warning: assignment from incompatible pointer type in 
+<string>:38517: warning: assignment from incompatible pointer type in 
+<string>:38519: warning: assignment from incompatible pointer type in 
+<string>:38520: warning: assignment from incompatible pointer type in 
+<string>:38577: warning: assignment from incompatible pointer type in 
+<string>:38578: warning: assignment from incompatible pointer type in 
+<string>:38584: warning: assignment from incompatible pointer type in 
+<string>:38585: warning: assignment from incompatible pointer type in 
+<string>:38940: warning: assignment from incompatible pointer type in 
+<string>:38965: warning: assignment from incompatible pointer type in 
+<string>:39147: warning: assignment from incompatible pointer type in 
+<string>:39172: warning: assignment from incompatible pointer type in 
+<string>:39691: warning: assignment from incompatible pointer type in 
+<string>:39692: warning: assignment from incompatible pointer type in 
+<string>:39707: warning: assignment from incompatible pointer type in 
+<string>:39708: warning: assignment from incompatible pointer type in 
+<string>:39725: warning: assignment from incompatible pointer type in 
+<string>:39726: warning: assignment from incompatible pointer type in 
+<string>:39728: warning: assignment from incompatible pointer type in 
+<string>:39729: warning: assignment from incompatible pointer type in 
+<string>:39749: warning: assignment from incompatible pointer type in 
+<string>:39750: warning: assignment from incompatible pointer type in 
+<string>:39754: warning: assignment from incompatible pointer type in 
+<string>:39755: warning: assignment from incompatible pointer type in 
+<string>:39969: warning: assignment from incompatible pointer type in 
+<string>:39970: warning: assignment from incompatible pointer type in 
+<string>:39985: warning: assignment from incompatible pointer type in 
+<string>:39986: warning: assignment from incompatible pointer type in 
+<string>:40003: warning: assignment from incompatible pointer type in 
+<string>:40004: warning: assignment from incompatible pointer type in 
+<string>:40006: warning: assignment from incompatible pointer type in 
+<string>:40007: warning: assignment from incompatible pointer type in 
+<string>:40027: warning: assignment from incompatible pointer type in 
+<string>:40028: warning: assignment from incompatible pointer type in 
+<string>:40032: warning: assignment from incompatible pointer type in 
+<string>:40033: warning: assignment from incompatible pointer type in 
+<string>:40867: warning: assignment from incompatible pointer type in 
+<string>:40868: warning: assignment from incompatible pointer type in 
+<string>:40935: warning: assignment from incompatible pointer type in 
+<string>:40936: warning: assignment from incompatible pointer type in 
+<string>:41485: warning: assignment from incompatible pointer type in 
+<string>:41486: warning: assignment from incompatible pointer type in 
+<string>:41501: warning: assignment from incompatible pointer type in 
+<string>:41502: warning: assignment from incompatible pointer type in 
+<string>:41519: warning: assignment from incompatible pointer type in 
+<string>:41520: warning: assignment from incompatible pointer type in 
+<string>:41522: warning: assignment from incompatible pointer type in 
+<string>:41523: warning: assignment from incompatible pointer type in 
+<string>:41577: warning: assignment from incompatible pointer type in 
+<string>:41578: warning: assignment from incompatible pointer type in 
+<string>:41584: warning: assignment from incompatible pointer type in 
+<string>:41585: warning: assignment from incompatible pointer type in 
+<string>:41940: warning: assignment from incompatible pointer type in 
+<string>:41965: warning: assignment from incompatible pointer type in 
+<string>:42107: warning: assignment from incompatible pointer type in 
+<string>:42108: warning: assignment from incompatible pointer type in 
+<string>:42128: warning: assignment from incompatible pointer type in 
+<string>:42129: warning: assignment from incompatible pointer type in 
+<string>:42244: warning: assignment from incompatible pointer type in 
+<string>:42245: warning: assignment from incompatible pointer type in 
+<string>:42548: warning: assignment from incompatible pointer type in 
+<string>:42549: warning: assignment from incompatible pointer type in 
+<string>:42564: warning: assignment from incompatible pointer type in 
+<string>:42565: warning: assignment from incompatible pointer type in 
+<string>:42582: warning: assignment from incompatible pointer type in 
+<string>:42583: warning: assignment from incompatible pointer type in 
+<string>:42585: warning: assignment from incompatible pointer type in 
+<string>:42586: warning: assignment from incompatible pointer type in 
+<string>:42606: warning: assignment from incompatible pointer type in 
+<string>:42607: warning: assignment from incompatible pointer type in 
+<string>:42611: warning: assignment from incompatible pointer type in 
+<string>:42612: warning: assignment from incompatible pointer type in 
+<string>:42836: warning: assignment from incompatible pointer type in 
+<string>:42837: warning: assignment from incompatible pointer type in 
+<string>:43109: warning: assignment discards qualifiers from pointer target type in 
+<string>:43130: warning: assignment discards qualifiers from pointer target type in 
+<string>:43245: warning: assignment discards qualifiers from pointer target type in 
+<string>:43280: warning: assignment discards qualifiers from pointer target type in 
+<string>:44128: warning: assignment from incompatible pointer type in 
+<string>:44153: warning: assignment from incompatible pointer type in 
+<string>:45068: warning: assignment from incompatible pointer type in 
+<string>:45301: warning: assignment discards qualifiers from pointer target type in 
+<string>:45434: warning: assignment from incompatible pointer type in 
+<string>:45505: warning: assignment discards qualifiers from pointer target type in 
+<string>:45639: warning: assignment from incompatible pointer type in 
+<string>:46123: warning: assignment discards qualifiers from pointer target type in 
+<string>:46265: warning: assignment discards qualifiers from pointer target type in 
+<string>:46396: warning: assignment discards qualifiers from pointer target type in 
+[lab] Building executable 'main' at path 'out/check.bin'
+[lab] Building module cstd (1 / 54)
+[lab] Building module core (2 / 54)
+[lab] Building module std (3 / 54)
+[SymRes:after_link_sig] warn: default constructor is created by name 'make', a function by name 'make' already exists, please create a manual constructor to avoid this at /home/wakaztahir/work/Chemical/chemical/lang/libs/std/src/str.ch:76:10
+[SymRes:after_link_sig] warn: default constructor is created by name 'make', a function by name 'make' already exists, please create a manual constructor to avoid this at /home/wakaztahir/work/Chemical/chemical/lang/libs/std/src/os_string.ch:21:10
+[lab] Building module pkg_00 (4 / 54)
+[lab] Building module pkg_01 (5 / 54)
+[lab] Building module pkg_02 (6 / 54)
+[lab] Building module pkg_03 (7 / 54)
+[lab] Building module pkg_04 (8 / 54)
+[lab] Building module pkg_05 (9 / 54)
+[lab] Building module pkg_06 (10 / 54)
+[lab] Building module pkg_07 (11 / 54)
+[lab] Building module pkg_08 (12 / 54)
+[lab] Building module pkg_09 (13 / 54)
+[lab] Building module pkg_10 (14 / 54)
+[lab] Building module pkg_11 (15 / 54)
+[lab] Building module pkg_12 (16 / 54)
+[lab] Building module pkg_13 (17 / 54)
+[lab] Building module pkg_14 (18 / 54)
+[lab] Building module pkg_15 (19 / 54)
+[lab] Building module pkg_16 (20 / 54)
+[lab] Building module pkg_17 (21 / 54)
+[lab] Building module pkg_18 (22 / 54)
+[lab] Building module pkg_19 (23 / 54)
+[lab] Building module pkg_20 (24 / 54)
+[lab] Building module pkg_21 (25 / 54)
+[lab] Building module pkg_22 (26 / 54)
+[lab] Building module pkg_23 (27 / 54)
+[lab] Building module pkg_24 (28 / 54)
+[lab] Building module pkg_25 (29 / 54)
+[lab] Building module pkg_26 (30 / 54)
+[lab] Building module pkg_27 (31 / 54)
+[lab] Building module pkg_28 (32 / 54)
+[lab] Building module pkg_29 (33 / 54)
+[lab] Building module pkg_30 (34 / 54)
+[lab] Building module pkg_31 (35 / 54)
+[lab] Building module pkg_32 (36 / 54)
+[lab] Building module pkg_33 (37 / 54)
+[lab] Building module pkg_34 (38 / 54)
+[lab] Building module pkg_35 (39 / 54)
+[lab] Building module pkg_36 (40 / 54)
+[lab] Building module pkg_37 (41 / 54)
+[lab] Building module pkg_38 (42 / 54)
+[lab] Building module pkg_39 (43 / 54)
+[lab] Building module pkg_40 (44 / 54)
+[lab] Building module pkg_41 (45 / 54)
+[lab] Building module pkg_42 (46 / 54)
+[lab] Building module pkg_43 (47 / 54)
+[lab] Building module pkg_44 (48 / 54)
+[lab] Building module pkg_45 (49 / 54)
+[lab] Building module pkg_46 (50 / 54)
+[lab] Building module pkg_47 (51 / 54)
+[lab] Building module pkg_48 (52 / 54)
+[lab] Building module pkg_49 (53 / 54)
+[lab] Building module app (54 / 54)

@@ -1,0 +1,5216 @@
+{
+  "compiler": {
+    "bytes": 115722232,
+    "path": "/home/wakaztahir/work/Chemical/chemical/cmake-build-debug/TCCCompiler",
+    "sha256": "81f8ae0c510f5ab45ff2e3277e1b8da204ec8c341b9c756101989fae7d1c45f1",
+    "target": "x86_64-linux-gnu (TCCCompiler)",
+    "version": "0.6.10"
+  },
+  "config": {
+    "arm_sequence": [
+      "on",
+      "off",
+      "off",
+      "on",
+      "on",
+      "off",
+      "off",
+      "on"
+    ],
+    "cache_arm_off": "CHEM_DISABLE_INCREMENTAL_CACHE=1",
+    "cache_arm_on": "default (incremental cache enabled)",
+    "cold_samples": "build dirs removed before each sample",
+    "command": "<TCCCompiler> app/chemical.mod --check -o out/check.bin",
+    "file_order_seed": "1",
+    "fortune": "ABBAABBA (4 runs per arm)",
+    "isolated_env": "fresh HOME/TMPDIR/XDG per sample; build dirs restored from per-workflow backup",
+    "note": "M1a whole-job cache only: any source edit (including comments/whitespace) is a full job miss; no M1b module cache is implemented.",
+    "runs_per_arm": 4,
+    "warm_setup": "one unmeasured cache-on check in fixed workspace before warm/edit/signature samples"
+  },
+  "environment_end": {
+    "load1_end": 1.72216796875
+  },
+  "generated_at": "2026-12-27T18:11:40Z",
+  "generator": {
+    "functions": 400,
+    "non_blank_loc": 21000,
+    "packages": 50,
+    "path": "bench/competitive/suites/compile-scale/generator.py",
+    "salt": "compile-baseline-v1",
+    "scale": "small",
+    "source_tree_sha256": "2e4efca4bcee08ce33e4fd81958038737ecdb2f7d44bcde7637f3c96e2070eb1"
+  },
+  "host": {
+    "cpu_count": 12,
+    "hostname": "wakaztahir",
+    "load1_start": 1.5869140625,
+    "platform": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43"
+  },
+  "labels": [
+    "exploratory",
+    "not-a-claim",
+    "small-scale",
+    "M1a-whole-job-only"
+  ],
+  "schema": "chem-a1.15-cache-bench.v1",
+  "workflows": {
+    "cold-check": {
+      "cache_state_median": {
+        "cache_off": {
+          "bytes": 0.0,
+          "diag_blobs": 0.0,
+          "entries": 0.0,
+          "files": 0.0
+        },
+        "cache_on": {
+          "bytes": 51847.0,
+          "diag_blobs": 1.0,
+          "entries": 1.0,
+          "files": 3.0
+        }
+      },
+      "counters": {
+        "cache_off_enabled": [
+          false,
+          false,
+          false,
+          false
+        ],
+        "cache_on_samples": [
+          {
+            "diagnostics": {
+              "blob_hits": 0,
+              "count": 2,
+              "formatted": 4
+            },
+            "entries": {
+              "corrupt": 0,
+              "diag_blobs_written": 1,
+              "gc_deleted": 0,
+              "hit": 0,
+              "miss": 1,
+              "read_errors": 0,
+              "written": 1
+            },
+            "hashes": {
+              "recomputed": 266,
+              "stat_reused": 0
+            },
+            "keys": {
+              "compiler": "6b872f44356913f5645586de052ecfeb120adc93b3e47b90706e37380eb13d96",
+              "job": "dcc443bf2fc2fbc37f5e83836edcc268492deac7799a74fbe8713a44dad55e04",
+              "target": "65c67595d71d4419fb2efd011653d9ae2867682eef42a1445d3ca3640ca8be57"
+            },
+            "modules": {
+              "cache_hit": 0,
+              "failed": 0,
+              "full_checked": 54,
+              "total": 54
+            }
+          },
+          {
+            "diagnostics": {
+              "blob_hits": 0,
+              "count": 2,
+              "formatted": 4
+            },
+            "entries": {
+              "corrupt": 0,
+              "diag_blobs_written": 1,
+              "gc_deleted": 0,
+              "hit": 0,
+              "miss": 1,
+              "read_errors": 0,
+              "written": 1
+            },
+            "hashes": {
+              "recomputed": 266,
+              "stat_reused": 0
+            },
+            "keys": {
+              "compiler": "6b872f44356913f5645586de052ecfeb120adc93b3e47b90706e37380eb13d96",
+              "job": "dcc443bf2fc2fbc37f5e83836edcc268492deac7799a74fbe8713a44dad55e04",
+              "target": "65c67595d71d4419fb2efd011653d9ae2867682eef42a1445d3ca3640ca8be57"
+            },
+            "modules": {
+              "cache_hit": 0,
+              "failed": 0,
+              "full_checked": 54,
+              "total": 54
+            }
+          },
+          {
+            "diagnostics": {
+              "blob_hits": 0,
+              "count": 2,
+              "formatted": 4
+            },
+            "entries": {
+              "corrupt": 0,
+              "diag_blobs_written": 1,
+              "gc_deleted": 0,
+              "hit": 0,
+              "miss": 1,
+              "read_errors": 0,
+              "written": 1
+            },
+            "hashes": {
+              "recomputed": 266,
+              "stat_reused": 0
+            },
+            "keys": {
+              "compiler": "6b872f44356913f5645586de052ecfeb120adc93b3e47b90706e37380eb13d96",
+              "job": "dcc443bf2fc2fbc37f5e83836edcc268492deac7799a74fbe8713a44dad55e04",
+              "target": "65c67595d71d4419fb2efd011653d9ae2867682eef42a1445d3ca3640ca8be57"
+            },
+            "modules": {
+              "cache_hit": 0,
+              "failed": 0,
+              "full_checked": 54,
+              "total": 54
+            }
+          },
+          {
+            "diagnostics": {
+              "blob_hits": 0,
+              "count": 2,
+              "formatted": 4
+            },
+            "entries": {
+              "corrupt": 0,
+              "diag_blobs_written": 1,
+              "gc_deleted": 0,
+              "hit": 0,
+              "miss": 1,
+              "read_errors": 0,
+              "written": 1
+            },
+            "hashes": {
+              "recomputed": 266,
+              "stat_reused": 0
+            },
+            "keys": {
+              "compiler": "6b872f44356913f5645586de052ecfeb120adc93b3e47b90706e37380eb13d96",
+              "job": "dcc443bf2fc2fbc37f5e83836edcc268492deac7799a74fbe8713a44dad55e04",
+              "target": "65c67595d71d4419fb2efd011653d9ae2867682eef42a1445d3ca3640ca8be57"
+            },
+            "modules": {
+              "cache_hit": 0,
+              "failed": 0,
+              "full_checked": 54,
+              "total": 54
+            }
+          }
+        ]
+      },
+      "parity": {
+        "all_exit_codes_ok": true,
+        "expected_exit_code": 0,
+        "normalized_note": "normalized output drops pre-existing <string>: TCC build.lab JIT compile warnings whose line numbers vary in Debug builds; warm/edit/signature parity holds raw too",
+        "stderr_hashes": [
+          "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        ],
+        "stderr_normalized_sha256_equal_across_runs": true,
+        "stderr_sha256_equal_across_runs": true,
+        "stdout_hashes": [
+          "39561e6c3d9c6941aa691aee5dd53a5ef42a5cdd3f443eaecab4ee567c051793",
+          "619c85942fc3eac4fb426ba5bf67a26ab1de5dbd73b1be088bf597b272adfd19",
+          "9f664270dd1c2d738758d2eaa9c760aadb66b0cdd6cdacae2a936be7f57bd667",
+          "c89c923b91260492d42dc2a4353c93554c26407b025d7e99b034d6a90621d660",
+          "cac9f17522ff925c99e6383d7deca1e3cd16ef9944987844bc596c675ec9f0f3",
+          "e0ca93ad78d3b7bbeb3bdedf3839930ddf2850e060df0d55beb6502e8d5b1f33",
+          "e3183f2d957a23a374e27eedc5f0121b1d7265fcaa309e7209628f4a6e51038d",
+          "e99616c57ad2f7662d97ff2f45e9bb12eceafc2cae2715f24ce78c7de013b6d5"
+        ],
+        "stdout_normalized_sha256_equal_across_runs": true,
+        "stdout_sha256_equal_across_runs": false
+      },
+      "parity_ok": true,
+      "rss_mib_median": {
+        "cache_off": 47.623,
+        "cache_on": 47.453
+      },
+      "samples": [
+        {
+          "arm": "on",
+          "cache": {
+            "bytes": 51847,
+            "diag_blobs": 1,
+            "entries": 1,
+            "files": 3
+          },
+          "exit_code": 0,
+          "load1": 1.5869140625,
+          "peak_rss_mib": 47.07,
+          "report": {
+            "cache_dir": "/var/tmp/chem-tmp/a115-bench/work/app/build/incremental-cache/v1",
+            "cache_used": true,
+            "diagnostics": {
+              "blob_hits": 0,
+              "count": 2,
+              "formatted": 4
+            },
+            "enabled": true,
+            "entries": {
+              "corrupt": 0,
+              "diag_blobs_written": 1,
+              "gc_deleted": 0,
+              "hit": 0,
+              "miss": 1,
+              "read_errors": 0,
+              "written": 1
+            },
+            "hashes": {
+              "recomputed": 266,
+              "stat_reused": 0
+            },
+            "keys": {
+              "compiler": "6b872f44356913f5645586de052ecfeb120adc93b3e47b90706e37380eb13d96",
+              "job": "dcc443bf2fc2fbc37f5e83836edcc268492deac7799a74fbe8713a44dad55e04",
+              "target": "65c67595d71d4419fb2efd011653d9ae2867682eef42a1445d3ca3640ca8be57"
+            },
+            "modules": {
+              "cache_hit": 0,
+              "decl_materialized": 0,
+              "failed": 0,
+              "full_checked": 54,
+              "full_checked_names": [
+                "cstd",
+                "core",
+                "std",
+                "pkg_00",
+                "pkg_01",
+                "pkg_02",
+                "pkg_03",
+                "pkg_04",
+                "pkg_05",
+                "pkg_06",
+                "pkg_07",
+                "pkg_08",
+                "pkg_09",
+                "pkg_10",
+                "pkg_11",
+                "pkg_12",
+                "pkg_13",
+                "pkg_14",
+                "pkg_15",
+                "pkg_16",
+                "pkg_17",
+                "pkg_18",
+                "pkg_19",
+                "pkg_20",
+                "pkg_21",
+                "pkg_22",
+                "pkg_23",
+                "pkg_24",
+                "pkg_25",
+                "pkg_26",
+                "pkg_27",
+                "pkg_28",
+                "pkg_29",
+                "pkg_30",
+                "pkg_31",
+                "pkg_32",
+                "pkg_33",
+                "pkg_34",
+                "pkg_35",
+                "pkg_36",
+                "pkg_37",
+                "pkg_38",
+                "pkg_39",
+                "pkg_40",
+                "pkg_41",
+                "pkg_42",
+                "pkg_43",
+                "pkg_44",
+                "pkg_45",
+                "pkg_46",
+                "pkg_47",
+                "pkg_48",
+                "pkg_49",
+                "app"
+              ],
+              "skipped": 0,
+              "total": 54
+            },
+            "reason": "",
+            "schema": "chem-incremental-cache-report.v1"
+          },
+          "run": 1,
+          "stderr_bytes": 0,
+          "stderr_normalized_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stdout_bytes": 64268,
+          "stdout_normalized_sha256": "25a17fd3f7ba2f327743710513335de13e7875dd5b8e5a0ae2c80ffe4e941210",
+          "stdout_sha256": "39561e6c3d9c6941aa691aee5dd53a5ef42a5cdd3f443eaecab4ee567c051793",
+          "sys_ms": 280.916,
+          "timed_out": false,
+          "user_ms": 3277.702,
+          "wall_ms": 1481.919,
+          "workflow": "cold-check"
+        },
+        {
+          "arm": "off",
+          "cache": {
+            "bytes": 0,
+            "diag_blobs": 0,
+            "entries": 0,
+            "files": 0
+          },
+          "exit_code": 0,
+          "load1": 1.7802734375,
+          "peak_rss_mib": 47.145,
+          "report": {
+            "cache_dir": "",
+            "cache_used": false,
+            "diagnostics": {
+              "blob_hits": 0,
+              "count": 0,
+              "formatted": 4
+            },
+            "enabled": false,
+            "entries": {
+              "corrupt": 0,
+              "diag_blobs_written": 0,
+              "gc_deleted": 0,
+              "hit": 0,
+              "miss": 0,
+              "read_errors": 0,
+              "written": 0
+            },
+            "hashes": {
+              "recomputed": 0,
+              "stat_reused": 0
+            },
+            "keys": {
+              "compiler": "",
+              "job": "",
+              "target": ""
+            },
+            "modules": {
+              "cache_hit": 0,
+              "decl_materialized": 0,
+              "failed": 0,
+              "full_checked": 0,
+              "full_checked_names": [],
+              "skipped": 0,
+              "total": 0
+            },
+            "reason": "disabled-by-env",
+            "schema": "chem-incremental-cache-report.v1"
+          },
+          "run": 2,
+          "stderr_bytes": 0,
+          "stderr_normalized_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stdout_bytes": 64284,
+          "stdout_normalized_sha256": "25a17fd3f7ba2f327743710513335de13e7875dd5b8e5a0ae2c80ffe4e941210",
+          "stdout_sha256": "c89c923b91260492d42dc2a4353c93554c26407b025d7e99b034d6a90621d660",
+          "sys_ms": 292.052,
+          "timed_out": false,
+          "user_ms": 3178.756,
+          "wall_ms": 1391.744,
+          "workflow": "cold-check"
+        },
+        {
+          "arm": "off",
+          "cache": {
+            "bytes": 0,
+            "diag_blobs": 0,
+            "entries": 0,
+            "files": 0
+          },
+          "exit_code": 0,
+          "load1": 1.7802734375,
+          "peak_rss_mib": 47.82,
+          "report": {
+            "cache_dir": "",
+            "cache_used": false,
+            "diagnostics": {
+              "blob_hits": 0,
+              "count": 0,
+              "formatted": 4
+            },
+            "enabled": false,
+            "entries": {
+              "corrupt": 0,
+              "diag_blobs_written": 0,
+              "gc_deleted": 0,
+              "hit": 0,
+              "miss": 0,
+              "read_errors": 0,
+              "written": 0
+            },
+            "hashes": {
+              "recomputed": 0,
+              "stat_reused": 0
+            },
+            "keys": {
+              "compiler": "",
+              "job": "",
+              "target": ""
+            },
+            "modules": {
+              "cache_hit": 0,
+              "decl_materialized": 0,
+              "failed": 0,
+              "full_checked": 0,
+              "full_checked_names": [],
+              "skipped": 0,
+              "total": 0
+            },
+            "reason": "disabled-by-env",
+            "schema": "chem-incremental-cache-report.v1"
+          },
+          "run": 3,
+          "stderr_bytes": 0,
+          "stderr_normalized_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stdout_bytes": 64268,
+          "stdout_normalized_sha256": "25a17fd3f7ba2f327743710513335de13e7875dd5b8e5a0ae2c80ffe4e941210",
+          "stdout_sha256": "619c85942fc3eac4fb426ba5bf67a26ab1de5dbd73b1be088bf597b272adfd19",
+          "sys_ms": 318.496,
+          "timed_out": false,
+          "user_ms": 3249.273,
+          "wall_ms": 1420.022,
+          "workflow": "cold-check"
+        },
+        {
+          "arm": "on",
+          "cache": {
+            "bytes": 51847,
+            "diag_blobs": 1,
+            "entries": 1,
+            "files": 3
+          },
+          "exit_code": 0,
+          "load1": 1.7802734375,
+          "peak_rss_mib": 48.113,
+          "report": {
+            "cache_dir": "/var/tmp/chem-tmp/a115-bench/work/app/build/incremental-cache/v1",
+            "cache_used": true,
+            "diagnostics": {
+              "blob_hits": 0,
+              "count": 2,
+              "formatted": 4
+            },
+            "enabled": true,
+            "entries": {
+              "corrupt": 0,
+              "diag_blobs_written": 1,
+              "gc_deleted": 0,
+              "hit": 0,
+              "miss": 1,
+              "read_errors": 0,
+              "written": 1
+            },
+            "hashes": {
+              "recomputed": 266,
+              "stat_reused": 0
+            },
+            "keys": {
+              "compiler": "6b872f44356913f5645586de052ecfeb120adc93b3e47b90706e37380eb13d96",
+              "job": "dcc443bf2fc2fbc37f5e83836edcc268492deac7799a74fbe8713a44dad55e04",
+              "target": "65c67595d71d4419fb2efd011653d9ae2867682eef42a1445d3ca3640ca8be57"
+            },
+            "modules": {
+              "cache_hit": 0,
+              "decl_materialized": 0,
+              "failed": 0,
+              "full_checked": 54,
+              "full_checked_names": [
+                "cstd",
+                "core",
+                "std",
+                "pkg_00",
+                "pkg_01",
+                "pkg_02",
+                "pkg_03",
+                "pkg_04",
+                "pkg_05",
+                "pkg_06",
+                "pkg_07",
+                "pkg_08",
+                "pkg_09",
+                "pkg_10",
+                "pkg_11",
+                "pkg_12",
+                "pkg_13",
+                "pkg_14",
+                "pkg_15",
+                "pkg_16",
+                "pkg_17",
+                "pkg_18",
+                "pkg_19",
+                "pkg_20",
+                "pkg_21",
+                "pkg_22",
+                "pkg_23",
+                "pkg_24",
+                "pkg_25",
+                "pkg_26",
+                "pkg_27",
+                "pkg_28",
+                "pkg_29",
+                "pkg_30",
+                "pkg_31",
+                "pkg_32",
+                "pkg_33",
+                "pkg_34",
+                "pkg_35",
+                "pkg_36",
+                "pkg_37",
+                "pkg_38",
+                "pkg_39",
+                "pkg_40",
+                "pkg_41",
+                "pkg_42",
+                "pkg_43",
+                "pkg_44",
+                "pkg_45",
+                "pkg_46",
+                "pkg_47",
+                "pkg_48",
+                "pkg_49",
+                "app"
+              ],
+              "skipped": 0,
+              "total": 54
+            },
+            "reason": "",
+            "schema": "chem-incremental-cache-report.v1"
+          },
+          "run": 4,
+          "stderr_bytes": 0,
+          "stderr_normalized_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stdout_bytes": 64288,
+          "stdout_normalized_sha256": "25a17fd3f7ba2f327743710513335de13e7875dd5b8e5a0ae2c80ffe4e941210",
+          "stdout_sha256": "e0ca93ad78d3b7bbeb3bdedf3839930ddf2850e060df0d55beb6502e8d5b1f33",
+          "sys_ms": 315.151,
+          "timed_out": false,
+          "user_ms": 3319.865,
+          "wall_ms": 1511.216,
+          "workflow": "cold-check"
+        },
+        {
+          "arm": "on",
+          "cache": {
+            "bytes": 51847,
+            "diag_blobs": 1,
+            "entries": 1,
+            "files": 3
+          },
+          "exit_code": 0,
+          "load1": 1.7177734375,
+          "peak_rss_mib": 46.441,
+          "report": {
+            "cache_dir": "/var/tmp/chem-tmp/a115-bench/work/app/build/incremental-cache/v1",
+            "cache_used": true,
+            "diagnostics": {
+              "blob_hits": 0,
+              "count": 2,
+              "formatted": 4
+            },
+            "enabled": true,
+            "entries": {
+              "corrupt": 0,
+              "diag_blobs_written": 1,
+              "gc_deleted": 0,
+              "hit": 0,
+              "miss": 1,
+              "read_errors": 0,
+              "written": 1
+            },
+            "hashes": {
+              "recomputed": 266,
+              "stat_reused": 0
+            },
+            "keys": {
+              "compiler": "6b872f44356913f5645586de052ecfeb120adc93b3e47b90706e37380eb13d96",
+              "job": "dcc443bf2fc2fbc37f5e83836edcc268492deac7799a74fbe8713a44dad55e04",
+              "target": "65c67595d71d4419fb2efd011653d9ae2867682eef42a1445d3ca3640ca8be57"
+            },
+            "modules": {
+              "cache_hit": 0,
+              "decl_materialized": 0,
+              "failed": 0,
+              "full_checked": 54,
+              "full_checked_names": [
+                "cstd",
+                "core",
+                "std",
+                "pkg_00",
+                "pkg_01",
+                "pkg_02",
+                "pkg_03",
+                "pkg_04",
+                "pkg_05",
+                "pkg_06",
+                "pkg_07",
+                "pkg_08",
+                "pkg_09",
+                "pkg_10",
+                "pkg_11",
+                "pkg_12",
+                "pkg_13",
+                "pkg_14",
+                "pkg_15",
+                "pkg_16",
+                "pkg_17",
+                "pkg_18",
+                "pkg_19",
+                "pkg_20",
+                "pkg_21",
+                "pkg_22",
+                "pkg_23",
+                "pkg_24",
+                "pkg_25",
+                "pkg_26",
+                "pkg_27",
+                "pkg_28",
+                "pkg_29",
+                "pkg_30",
+                "pkg_31",
+                "pkg_32",
+                "pkg_33",
+                "pkg_34",
+                "pkg_35",
+                "pkg_36",
+                "pkg_37",
+                "pkg_38",
+                "pkg_39",
+                "pkg_40",
+                "pkg_41",
+                "pkg_42",
+                "pkg_43",
+                "pkg_44",
+                "pkg_45",
+                "pkg_46",
+                "pkg_47",
+                "pkg_48",
+                "pkg_49",
+                "app"
+              ],
+              "skipped": 0,
+              "total": 54
+            },
+            "reason": "",
+            "schema": "chem-incremental-cache-report.v1"
+          },
+          "run": 5,
+          "stderr_bytes": 0,
+          "stderr_normalized_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stdout_bytes": 64288,
+          "stdout_normalized_sha256": "25a17fd3f7ba2f327743710513335de13e7875dd5b8e5a0ae2c80ffe4e941210",
+          "stdout_sha256": "cac9f17522ff925c99e6383d7deca1e3cd16ef9944987844bc596c675ec9f0f3",
+          "sys_ms": 295.733,
+          "timed_out": false,
+          "user_ms": 3366.027,
+          "wall_ms": 1531.281,
+          "workflow": "cold-check"
+        },
+        {
+          "arm": "off",
+          "cache": {
+            "bytes": 0,
+            "diag_blobs": 0,
+            "entries": 0,
+            "files": 0
+          },
+          "exit_code": 0,
+          "load1": 1.7177734375,
+          "peak_rss_mib": 48.34,
+          "report": {
+            "cache_dir": "",
+            "cache_used": false,
+            "diagnostics": {
+              "blob_hits": 0,
+              "count": 0,
+              "formatted": 4
+            },
+            "enabled": false,
+            "entries": {
+              "corrupt": 0,
+              "diag_blobs_written": 0,
+              "gc_deleted": 0,
+              "hit": 0,
+              "miss": 0,
+              "read_errors": 0,
+              "written": 0
+            },
+            "hashes": {
+              "recomputed": 0,
+              "stat_reused": 0
+            },
+            "keys": {
+              "compiler": "",
+              "job": "",
+              "target": ""
+            },
+            "modules": {
+              "cache_hit": 0,
+              "decl_materialized": 0,
+              "failed": 0,
+              "full_checked": 0,
+              "full_checked_names": [],
+              "skipped": 0,
+              "total": 0
+            },
+            "reason": "disabled-by-env",
+            "schema": "chem-incremental-cache-report.v1"
+          },
+          "run": 6,
+          "stderr_bytes": 0,
+          "stderr_normalized_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stdout_bytes": 64288,
+          "stdout_normalized_sha256": "25a17fd3f7ba2f327743710513335de13e7875dd5b8e5a0ae2c80ffe4e941210",
+          "stdout_sha256": "e99616c57ad2f7662d97ff2f45e9bb12eceafc2cae2715f24ce78c7de013b6d5",
+          "sys_ms": 332.113,
+          "timed_out": false,
+          "user_ms": 3320.128,
+          "wall_ms": 1462.766,
+          "workflow": "cold-check"
+        },
+        {
+          "arm": "off",
+          "cache": {
+            "bytes": 0,
+            "diag_blobs": 0,
+            "entries": 0,
+            "files": 0
+          },
+          "exit_code": 0,
+          "load1": 1.7177734375,
+          "peak_rss_mib": 47.426,
+          "report": {
+            "cache_dir": "",
+            "cache_used": false,
+            "diagnostics": {
+              "blob_hits": 0,
+              "count": 0,
+              "formatted": 4
+            },
+            "enabled": false,
+            "entries": {
+              "corrupt": 0,
+              "diag_blobs_written": 0,
+              "gc_deleted": 0,
+              "hit": 0,
+              "miss": 0,
+              "read_errors": 0,
+              "written": 0
+            },
+            "hashes": {
+              "recomputed": 0,
+              "stat_reused": 0
+            },
+            "keys": {
+              "compiler": "",
+              "job": "",
+              "target": ""
+            },
+            "modules": {
+              "cache_hit": 0,
+              "decl_materialized": 0,
+              "failed": 0,
+              "full_checked": 0,
+              "full_checked_names": [],
+              "skipped": 0,
+              "total": 0
+            },
+            "reason": "disabled-by-env",
+            "schema": "chem-incremental-cache-report.v1"
+          },
+          "run": 7,
+          "stderr_bytes": 0,
+          "stderr_normalized_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stdout_bytes": 64288,
+          "stdout_normalized_sha256": "25a17fd3f7ba2f327743710513335de13e7875dd5b8e5a0ae2c80ffe4e941210",
+          "stdout_sha256": "e3183f2d957a23a374e27eedc5f0121b1d7265fcaa309e7209628f4a6e51038d",
+          "sys_ms": 322.042,
+          "timed_out": false,
+          "user_ms": 3301.969,
+          "wall_ms": 1470.926,
+          "workflow": "cold-check"
+        },
+        {
+          "arm": "on",
+          "cache": {
+            "bytes": 51847,
+            "diag_blobs": 1,
+            "entries": 1,
+            "files": 3
+          },
+          "exit_code": 0,
+          "load1": 1.74072265625,
+          "peak_rss_mib": 47.836,
+          "report": {
+            "cache_dir": "/var/tmp/chem-tmp/a115-bench/work/app/build/incremental-cache/v1",
+            "cache_used": true,
+            "diagnostics": {
+              "blob_hits": 0,
+              "count": 2,
+              "formatted": 4
+            },
+            "enabled": true,
+            "entries": {
+              "corrupt": 0,
+              "diag_blobs_written": 1,
+              "gc_deleted": 0,
+              "hit": 0,
+              "miss": 1,
+              "read_errors": 0,
+              "written": 1
+            },
+            "hashes": {
+              "recomputed": 266,
+              "stat_reused": 0
+            },
+            "keys": {
+              "compiler": "6b872f44356913f5645586de052ecfeb120adc93b3e47b90706e37380eb13d96",
+              "job": "dcc443bf2fc2fbc37f5e83836edcc268492deac7799a74fbe8713a44dad55e04",
+              "target": "65c67595d71d4419fb2efd011653d9ae2867682eef42a1445d3ca3640ca8be57"
+            },
+            "modules": {
+              "cache_hit": 0,
+              "decl_materialized": 0,
+              "failed": 0,
+              "full_checked": 54,
+              "full_checked_names": [
+                "cstd",
+                "core",
+                "std",
+                "pkg_00",
+                "pkg_01",
+                "pkg_02",
+                "pkg_03",
+                "pkg_04",
+                "pkg_05",
+                "pkg_06",
+                "pkg_07",
+                "pkg_08",
+                "pkg_09",
+                "pkg_10",
+                "pkg_11",
+                "pkg_12",
+                "pkg_13",
+                "pkg_14",
+                "pkg_15",
+                "pkg_16",
+                "pkg_17",
+                "pkg_18",
+                "pkg_19",
+                "pkg_20",
+                "pkg_21",
+                "pkg_22",
+                "pkg_23",
+                "pkg_24",
+                "pkg_25",
+                "pkg_26",
+                "pkg_27",
+                "pkg_28",
+                "pkg_29",
+                "pkg_30",
+                "pkg_31",
+                "pkg_32",
+                "pkg_33",
+                "pkg_34",
+                "pkg_35",
+                "pkg_36",
+                "pkg_37",
+                "pkg_38",
+                "pkg_39",
+                "pkg_40",
+                "pkg_41",
+                "pkg_42",
+                "pkg_43",
+                "pkg_44",
+                "pkg_45",
+                "pkg_46",
+                "pkg_47",
+                "pkg_48",
+                "pkg_49",
+                "app"
+              ],
+              "skipped": 0,
+              "total": 54
+            },
+            "reason": "",
+            "schema": "chem-incremental-cache-report.v1"
+          },
+          "run": 8,
+          "stderr_bytes": 0,
+          "stderr_normalized_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stdout_bytes": 64268,
+          "stdout_normalized_sha256": "25a17fd3f7ba2f327743710513335de13e7875dd5b8e5a0ae2c80ffe4e941210",
+          "stdout_sha256": "9f664270dd1c2d738758d2eaa9c760aadb66b0cdd6cdacae2a936be7f57bd667",
+          "sys_ms": 311.257,
+          "timed_out": false,
+          "user_ms": 3397.39,
+          "wall_ms": 1511.52,
+          "workflow": "cold-check"
+        }
+      ],
+      "summary_ms": {
+        "cache_off": {
+          "max_ms": 1470.926,
+          "mean_ms": 1436.364,
+          "median_ms": 1441.394,
+          "min_ms": 1391.744
+        },
+        "cache_on": {
+          "max_ms": 1531.281,
+          "mean_ms": 1508.984,
+          "median_ms": 1511.368,
+          "min_ms": 1481.919
+        }
+      },
+      "workflow": "cold-check"
+    },
+    "comment-edit-check": {
+      "cache_state_median": {
+        "cache_off": {
+          "bytes": 51847.0,
+          "diag_blobs": 1.0,
+          "entries": 1.0,
+          "files": 3.0
+        },
+        "cache_on": {
+          "bytes": 54676.0,
+          "diag_blobs": 1.0,
+          "entries": 2.0,
+          "files": 4.0
+        }
+      },
+      "counters": {
+        "cache_off_enabled": [
+          false,
+          false,
+          false,
+          false
+        ],
+        "cache_on_samples": [
+          {
+            "diagnostics": {
+              "blob_hits": 0,
+              "count": 2,
+              "formatted": 2
+            },
+            "entries": {
+              "corrupt": 0,
+              "diag_blobs_written": 0,
+              "gc_deleted": 0,
+              "hit": 0,
+              "miss": 1,
+              "read_errors": 0,
+              "written": 1
+            },
+            "hashes": {
+              "recomputed": 1,
+              "stat_reused": 265
+            },
+            "keys": {
+              "compiler": "6b872f44356913f5645586de052ecfeb120adc93b3e47b90706e37380eb13d96",
+              "job": "2d2216247cf1e4b0d31228c69f662fb4d9b94384d4c3db3cb38497642a9663e3",
+              "target": "65c67595d71d4419fb2efd011653d9ae2867682eef42a1445d3ca3640ca8be57"
+            },
+            "modules": {
+              "cache_hit": 0,
+              "failed": 0,
+              "full_checked": 54,
+              "total": 54
+            }
+          },
+          {
+            "diagnostics": {
+              "blob_hits": 0,
+              "count": 2,
+              "formatted": 2
+            },
+            "entries": {
+              "corrupt": 0,
+              "diag_blobs_written": 0,
+              "gc_deleted": 0,
+              "hit": 0,
+              "miss": 1,
+              "read_errors": 0,
+              "written": 1
+            },
+            "hashes": {
+              "recomputed": 1,
+              "stat_reused": 265
+            },
+            "keys": {
+              "compiler": "6b872f44356913f5645586de052ecfeb120adc93b3e47b90706e37380eb13d96",
+              "job": "2d2216247cf1e4b0d31228c69f662fb4d9b94384d4c3db3cb38497642a9663e3",
+              "target": "65c67595d71d4419fb2efd011653d9ae2867682eef42a1445d3ca3640ca8be57"
+            },
+            "modules": {
+              "cache_hit": 0,
+              "failed": 0,
+              "full_checked": 54,
+              "total": 54
+            }
+          },
+          {
+            "diagnostics": {
+              "blob_hits": 0,
+              "count": 2,
+              "formatted": 2
+            },
+            "entries": {
+              "corrupt": 0,
+              "diag_blobs_written": 0,
+              "gc_deleted": 0,
+              "hit": 0,
+              "miss": 1,
+              "read_errors": 0,
+              "written": 1
+            },
+            "hashes": {
+              "recomputed": 1,
+              "stat_reused": 265
+            },
+            "keys": {
+              "compiler": "6b872f44356913f5645586de052ecfeb120adc93b3e47b90706e37380eb13d96",
+              "job": "2d2216247cf1e4b0d31228c69f662fb4d9b94384d4c3db3cb38497642a9663e3",
+              "target": "65c67595d71d4419fb2efd011653d9ae2867682eef42a1445d3ca3640ca8be57"
+            },
+            "modules": {
+              "cache_hit": 0,
+              "failed": 0,
+              "full_checked": 54,
+              "total": 54
+            }
+          },
+          {
+            "diagnostics": {
+              "blob_hits": 0,
+              "count": 2,
+              "formatted": 2
+            },
+            "entries": {
+              "corrupt": 0,
+              "diag_blobs_written": 0,
+              "gc_deleted": 0,
+              "hit": 0,
+              "miss": 1,
+              "read_errors": 0,
+              "written": 1
+            },
+            "hashes": {
+              "recomputed": 1,
+              "stat_reused": 265
+            },
+            "keys": {
+              "compiler": "6b872f44356913f5645586de052ecfeb120adc93b3e47b90706e37380eb13d96",
+              "job": "2d2216247cf1e4b0d31228c69f662fb4d9b94384d4c3db3cb38497642a9663e3",
+              "target": "65c67595d71d4419fb2efd011653d9ae2867682eef42a1445d3ca3640ca8be57"
+            },
+            "modules": {
+              "cache_hit": 0,
+              "failed": 0,
+              "full_checked": 54,
+              "total": 54
+            }
+          }
+        ]
+      },
+      "parity": {
+        "all_exit_codes_ok": true,
+        "expected_exit_code": 0,
+        "normalized_note": "normalized output drops pre-existing <string>: TCC build.lab JIT compile warnings whose line numbers vary in Debug builds; warm/edit/signature parity holds raw too",
+        "stderr_hashes": [
+          "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        ],
+        "stderr_normalized_sha256_equal_across_runs": true,
+        "stderr_sha256_equal_across_runs": true,
+        "stdout_hashes": [
+          "32f0b67b89c2d1955d73b727ea6eb2ef6849a8ee675b99ecfea484577a641af1"
+        ],
+        "stdout_normalized_sha256_equal_across_runs": true,
+        "stdout_sha256_equal_across_runs": true
+      },
+      "parity_ok": true,
+      "rss_mib_median": {
+        "cache_off": 36.109,
+        "cache_on": 36.159
+      },
+      "samples": [
+        {
+          "arm": "on",
+          "cache": {
+            "bytes": 54676,
+            "diag_blobs": 1,
+            "entries": 2,
+            "files": 4
+          },
+          "exit_code": 0,
+          "load1": 1.68115234375,
+          "peak_rss_mib": 36.18,
+          "report": {
+            "cache_dir": "/var/tmp/chem-tmp/a115-bench/work/app/build/incremental-cache/v1",
+            "cache_used": true,
+            "diagnostics": {
+              "blob_hits": 0,
+              "count": 2,
+              "formatted": 2
+            },
+            "enabled": true,
+            "entries": {
+              "corrupt": 0,
+              "diag_blobs_written": 0,
+              "gc_deleted": 0,
+              "hit": 0,
+              "miss": 1,
+              "read_errors": 0,
+              "written": 1
+            },
+            "hashes": {
+              "recomputed": 1,
+              "stat_reused": 265
+            },
+            "keys": {
+              "compiler": "6b872f44356913f5645586de052ecfeb120adc93b3e47b90706e37380eb13d96",
+              "job": "2d2216247cf1e4b0d31228c69f662fb4d9b94384d4c3db3cb38497642a9663e3",
+              "target": "65c67595d71d4419fb2efd011653d9ae2867682eef42a1445d3ca3640ca8be57"
+            },
+            "modules": {
+              "cache_hit": 0,
+              "decl_materialized": 0,
+              "failed": 0,
+              "full_checked": 54,
+              "full_checked_names": [
+                "cstd",
+                "core",
+                "std",
+                "pkg_00",
+                "pkg_01",
+                "pkg_02",
+                "pkg_03",
+                "pkg_04",
+                "pkg_05",
+                "pkg_06",
+                "pkg_07",
+                "pkg_08",
+                "pkg_09",
+                "pkg_10",
+                "pkg_11",
+                "pkg_12",
+                "pkg_13",
+                "pkg_14",
+                "pkg_15",
+                "pkg_16",
+                "pkg_17",
+                "pkg_18",
+                "pkg_19",
+                "pkg_20",
+                "pkg_21",
+                "pkg_22",
+                "pkg_23",
+                "pkg_24",
+                "pkg_25",
+                "pkg_26",
+                "pkg_27",
+                "pkg_28",
+                "pkg_29",
+                "pkg_30",
+                "pkg_31",
+                "pkg_32",
+                "pkg_33",
+                "pkg_34",
+                "pkg_35",
+                "pkg_36",
+                "pkg_37",
+                "pkg_38",
+                "pkg_39",
+                "pkg_40",
+                "pkg_41",
+                "pkg_42",
+                "pkg_43",
+                "pkg_44",
+                "pkg_45",
+                "pkg_46",
+                "pkg_47",
+                "pkg_48",
+                "pkg_49",
+                "app"
+              ],
+              "skipped": 0,
+              "total": 54
+            },
+            "reason": "",
+            "schema": "chem-incremental-cache-report.v1"
+          },
+          "run": 17,
+          "stderr_bytes": 0,
+          "stderr_normalized_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stdout_bytes": 2688,
+          "stdout_normalized_sha256": "32f0b67b89c2d1955d73b727ea6eb2ef6849a8ee675b99ecfea484577a641af1",
+          "stdout_sha256": "32f0b67b89c2d1955d73b727ea6eb2ef6849a8ee675b99ecfea484577a641af1",
+          "sys_ms": 189.254,
+          "timed_out": false,
+          "user_ms": 1614.834,
+          "wall_ms": 867.092,
+          "workflow": "comment-edit-check"
+        },
+        {
+          "arm": "off",
+          "cache": {
+            "bytes": 51847,
+            "diag_blobs": 1,
+            "entries": 1,
+            "files": 3
+          },
+          "exit_code": 0,
+          "load1": 1.68115234375,
+          "peak_rss_mib": 36.195,
+          "report": {
+            "cache_dir": "",
+            "cache_used": false,
+            "diagnostics": {
+              "blob_hits": 0,
+              "count": 0,
+              "formatted": 2
+            },
+            "enabled": false,
+            "entries": {
+              "corrupt": 0,
+              "diag_blobs_written": 0,
+              "gc_deleted": 0,
+              "hit": 0,
+              "miss": 0,
+              "read_errors": 0,
+              "written": 0
+            },
+            "hashes": {
+              "recomputed": 0,
+              "stat_reused": 0
+            },
+            "keys": {
+              "compiler": "",
+              "job": "",
+              "target": ""
+            },
+            "modules": {
+              "cache_hit": 0,
+              "decl_materialized": 0,
+              "failed": 0,
+              "full_checked": 0,
+              "full_checked_names": [],
+              "skipped": 0,
+              "total": 0
+            },
+            "reason": "disabled-by-env",
+            "schema": "chem-incremental-cache-report.v1"
+          },
+          "run": 18,
+          "stderr_bytes": 0,
+          "stderr_normalized_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stdout_bytes": 2688,
+          "stdout_normalized_sha256": "32f0b67b89c2d1955d73b727ea6eb2ef6849a8ee675b99ecfea484577a641af1",
+          "stdout_sha256": "32f0b67b89c2d1955d73b727ea6eb2ef6849a8ee675b99ecfea484577a641af1",
+          "sys_ms": 162.755,
+          "timed_out": false,
+          "user_ms": 1591.268,
+          "wall_ms": 836.312,
+          "workflow": "comment-edit-check"
+        },
+        {
+          "arm": "off",
+          "cache": {
+            "bytes": 51847,
+            "diag_blobs": 1,
+            "entries": 1,
+            "files": 3
+          },
+          "exit_code": 0,
+          "load1": 1.68115234375,
+          "peak_rss_mib": 36.648,
+          "report": {
+            "cache_dir": "",
+            "cache_used": false,
+            "diagnostics": {
+              "blob_hits": 0,
+              "count": 0,
+              "formatted": 2
+            },
+            "enabled": false,
+            "entries": {
+              "corrupt": 0,
+              "diag_blobs_written": 0,
+              "gc_deleted": 0,
+              "hit": 0,
+              "miss": 0,
+              "read_errors": 0,
+              "written": 0
+            },
+            "hashes": {
+              "recomputed": 0,
+              "stat_reused": 0
+            },
+            "keys": {
+              "compiler": "",
+              "job": "",
+              "target": ""
+            },
+            "modules": {
+              "cache_hit": 0,
+              "decl_materialized": 0,
+              "failed": 0,
+              "full_checked": 0,
+              "full_checked_names": [],
+              "skipped": 0,
+              "total": 0
+            },
+            "reason": "disabled-by-env",
+            "schema": "chem-incremental-cache-report.v1"
+          },
+          "run": 19,
+          "stderr_bytes": 0,
+          "stderr_normalized_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stdout_bytes": 2688,
+          "stdout_normalized_sha256": "32f0b67b89c2d1955d73b727ea6eb2ef6849a8ee675b99ecfea484577a641af1",
+          "stdout_sha256": "32f0b67b89c2d1955d73b727ea6eb2ef6849a8ee675b99ecfea484577a641af1",
+          "sys_ms": 161.498,
+          "timed_out": false,
+          "user_ms": 1635.827,
+          "wall_ms": 856.176,
+          "workflow": "comment-edit-check"
+        },
+        {
+          "arm": "on",
+          "cache": {
+            "bytes": 54676,
+            "diag_blobs": 1,
+            "entries": 2,
+            "files": 4
+          },
+          "exit_code": 0,
+          "load1": 1.70703125,
+          "peak_rss_mib": 36.137,
+          "report": {
+            "cache_dir": "/var/tmp/chem-tmp/a115-bench/work/app/build/incremental-cache/v1",
+            "cache_used": true,
+            "diagnostics": {
+              "blob_hits": 0,
+              "count": 2,
+              "formatted": 2
+            },
+            "enabled": true,
+            "entries": {
+              "corrupt": 0,
+              "diag_blobs_written": 0,
+              "gc_deleted": 0,
+              "hit": 0,
+              "miss": 1,
+              "read_errors": 0,
+              "written": 1
+            },
+            "hashes": {
+              "recomputed": 1,
+              "stat_reused": 265
+            },
+            "keys": {
+              "compiler": "6b872f44356913f5645586de052ecfeb120adc93b3e47b90706e37380eb13d96",
+              "job": "2d2216247cf1e4b0d31228c69f662fb4d9b94384d4c3db3cb38497642a9663e3",
+              "target": "65c67595d71d4419fb2efd011653d9ae2867682eef42a1445d3ca3640ca8be57"
+            },
+            "modules": {
+              "cache_hit": 0,
+              "decl_materialized": 0,
+              "failed": 0,
+              "full_checked": 54,
+              "full_checked_names": [
+                "cstd",
+                "core",
+                "std",
+                "pkg_00",
+                "pkg_01",
+                "pkg_02",
+                "pkg_03",
+                "pkg_04",
+                "pkg_05",
+                "pkg_06",
+                "pkg_07",
+                "pkg_08",
+                "pkg_09",
+                "pkg_10",
+                "pkg_11",
+                "pkg_12",
+                "pkg_13",
+                "pkg_14",
+                "pkg_15",
+                "pkg_16",
+                "pkg_17",
+                "pkg_18",
+                "pkg_19",
+                "pkg_20",
+                "pkg_21",
+                "pkg_22",
+                "pkg_23",
+                "pkg_24",
+                "pkg_25",
+                "pkg_26",
+                "pkg_27",
+                "pkg_28",
+                "pkg_29",
+                "pkg_30",
+                "pkg_31",
+                "pkg_32",
+                "pkg_33",
+                "pkg_34",
+                "pkg_35",
+                "pkg_36",
+                "pkg_37",
+                "pkg_38",
+                "pkg_39",
+                "pkg_40",
+                "pkg_41",
+                "pkg_42",
+                "pkg_43",
+                "pkg_44",
+                "pkg_45",
+                "pkg_46",
+                "pkg_47",
+                "pkg_48",
+                "pkg_49",
+                "app"
+              ],
+              "skipped": 0,
+              "total": 54
+            },
+            "reason": "",
+            "schema": "chem-incremental-cache-report.v1"
+          },
+          "run": 20,
+          "stderr_bytes": 0,
+          "stderr_normalized_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stdout_bytes": 2688,
+          "stdout_normalized_sha256": "32f0b67b89c2d1955d73b727ea6eb2ef6849a8ee675b99ecfea484577a641af1",
+          "stdout_sha256": "32f0b67b89c2d1955d73b727ea6eb2ef6849a8ee675b99ecfea484577a641af1",
+          "sys_ms": 177.589,
+          "timed_out": false,
+          "user_ms": 1611.968,
+          "wall_ms": 855.322,
+          "workflow": "comment-edit-check"
+        },
+        {
+          "arm": "on",
+          "cache": {
+            "bytes": 54676,
+            "diag_blobs": 1,
+            "entries": 2,
+            "files": 4
+          },
+          "exit_code": 0,
+          "load1": 1.70703125,
+          "peak_rss_mib": 36.531,
+          "report": {
+            "cache_dir": "/var/tmp/chem-tmp/a115-bench/work/app/build/incremental-cache/v1",
+            "cache_used": true,
+            "diagnostics": {
+              "blob_hits": 0,
+              "count": 2,
+              "formatted": 2
+            },
+            "enabled": true,
+            "entries": {
+              "corrupt": 0,
+              "diag_blobs_written": 0,
+              "gc_deleted": 0,
+              "hit": 0,
+              "miss": 1,
+              "read_errors": 0,
+              "written": 1
+            },
+            "hashes": {
+              "recomputed": 1,
+              "stat_reused": 265
+            },
+            "keys": {
+              "compiler": "6b872f44356913f5645586de052ecfeb120adc93b3e47b90706e37380eb13d96",
+              "job": "2d2216247cf1e4b0d31228c69f662fb4d9b94384d4c3db3cb38497642a9663e3",
+              "target": "65c67595d71d4419fb2efd011653d9ae2867682eef42a1445d3ca3640ca8be57"
+            },
+            "modules": {
+              "cache_hit": 0,
+              "decl_materialized": 0,
+              "failed": 0,
+              "full_checked": 54,
+              "full_checked_names": [
+                "cstd",
+                "core",
+                "std",
+                "pkg_00",
+                "pkg_01",
+                "pkg_02",
+                "pkg_03",
+                "pkg_04",
+                "pkg_05",
+                "pkg_06",
+                "pkg_07",
+                "pkg_08",
+                "pkg_09",
+                "pkg_10",
+                "pkg_11",
+                "pkg_12",
+                "pkg_13",
+                "pkg_14",
+                "pkg_15",
+                "pkg_16",
+                "pkg_17",
+                "pkg_18",
+                "pkg_19",
+                "pkg_20",
+                "pkg_21",
+                "pkg_22",
+                "pkg_23",
+                "pkg_24",
+                "pkg_25",
+                "pkg_26",
+                "pkg_27",
+                "pkg_28",
+                "pkg_29",
+                "pkg_30",
+                "pkg_31",
+                "pkg_32",
+                "pkg_33",
+                "pkg_34",
+                "pkg_35",
+                "pkg_36",
+                "pkg_37",
+                "pkg_38",
+                "pkg_39",
+                "pkg_40",
+                "pkg_41",
+                "pkg_42",
+                "pkg_43",
+                "pkg_44",
+                "pkg_45",
+                "pkg_46",
+                "pkg_47",
+                "pkg_48",
+                "pkg_49",
+                "app"
+              ],
+              "skipped": 0,
+              "total": 54
+            },
+            "reason": "",
+            "schema": "chem-incremental-cache-report.v1"
+          },
+          "run": 21,
+          "stderr_bytes": 0,
+          "stderr_normalized_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stdout_bytes": 2688,
+          "stdout_normalized_sha256": "32f0b67b89c2d1955d73b727ea6eb2ef6849a8ee675b99ecfea484577a641af1",
+          "stdout_sha256": "32f0b67b89c2d1955d73b727ea6eb2ef6849a8ee675b99ecfea484577a641af1",
+          "sys_ms": 162.126,
+          "timed_out": false,
+          "user_ms": 1653.69,
+          "wall_ms": 866.176,
+          "workflow": "comment-edit-check"
+        },
+        {
+          "arm": "off",
+          "cache": {
+            "bytes": 51847,
+            "diag_blobs": 1,
+            "entries": 1,
+            "files": 3
+          },
+          "exit_code": 0,
+          "load1": 1.70703125,
+          "peak_rss_mib": 36.023,
+          "report": {
+            "cache_dir": "",
+            "cache_used": false,
+            "diagnostics": {
+              "blob_hits": 0,
+              "count": 0,
+              "formatted": 2
+            },
+            "enabled": false,
+            "entries": {
+              "corrupt": 0,
+              "diag_blobs_written": 0,
+              "gc_deleted": 0,
+              "hit": 0,
+              "miss": 0,
+              "read_errors": 0,
+              "written": 0
+            },
+            "hashes": {
+              "recomputed": 0,
+              "stat_reused": 0
+            },
+            "keys": {
+              "compiler": "",
+              "job": "",
+              "target": ""
+            },
+            "modules": {
+              "cache_hit": 0,
+              "decl_materialized": 0,
+              "failed": 0,
+              "full_checked": 0,
+              "full_checked_names": [],
+              "skipped": 0,
+              "total": 0
+            },
+            "reason": "disabled-by-env",
+            "schema": "chem-incremental-cache-report.v1"
+          },
+          "run": 22,
+          "stderr_bytes": 0,
+          "stderr_normalized_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stdout_bytes": 2688,
+          "stdout_normalized_sha256": "32f0b67b89c2d1955d73b727ea6eb2ef6849a8ee675b99ecfea484577a641af1",
+          "stdout_sha256": "32f0b67b89c2d1955d73b727ea6eb2ef6849a8ee675b99ecfea484577a641af1",
+          "sys_ms": 162.277,
+          "timed_out": false,
+          "user_ms": 1661.561,
+          "wall_ms": 856.548,
+          "workflow": "comment-edit-check"
+        },
+        {
+          "arm": "off",
+          "cache": {
+            "bytes": 51847,
+            "diag_blobs": 1,
+            "entries": 1,
+            "files": 3
+          },
+          "exit_code": 0,
+          "load1": 1.70703125,
+          "peak_rss_mib": 35.949,
+          "report": {
+            "cache_dir": "",
+            "cache_used": false,
+            "diagnostics": {
+              "blob_hits": 0,
+              "count": 0,
+              "formatted": 2
+            },
+            "enabled": false,
+            "entries": {
+              "corrupt": 0,
+              "diag_blobs_written": 0,
+              "gc_deleted": 0,
+              "hit": 0,
+              "miss": 0,
+              "read_errors": 0,
+              "written": 0
+            },
+            "hashes": {
+              "recomputed": 0,
+              "stat_reused": 0
+            },
+            "keys": {
+              "compiler": "",
+              "job": "",
+              "target": ""
+            },
+            "modules": {
+              "cache_hit": 0,
+              "decl_materialized": 0,
+              "failed": 0,
+              "full_checked": 0,
+              "full_checked_names": [],
+              "skipped": 0,
+              "total": 0
+            },
+            "reason": "disabled-by-env",
+            "schema": "chem-incremental-cache-report.v1"
+          },
+          "run": 23,
+          "stderr_bytes": 0,
+          "stderr_normalized_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stdout_bytes": 2688,
+          "stdout_normalized_sha256": "32f0b67b89c2d1955d73b727ea6eb2ef6849a8ee675b99ecfea484577a641af1",
+          "stdout_sha256": "32f0b67b89c2d1955d73b727ea6eb2ef6849a8ee675b99ecfea484577a641af1",
+          "sys_ms": 175.761,
+          "timed_out": false,
+          "user_ms": 1619.66,
+          "wall_ms": 856.526,
+          "workflow": "comment-edit-check"
+        },
+        {
+          "arm": "on",
+          "cache": {
+            "bytes": 54676,
+            "diag_blobs": 1,
+            "entries": 2,
+            "files": 4
+          },
+          "exit_code": 0,
+          "load1": 1.70703125,
+          "peak_rss_mib": 36.051,
+          "report": {
+            "cache_dir": "/var/tmp/chem-tmp/a115-bench/work/app/build/incremental-cache/v1",
+            "cache_used": true,
+            "diagnostics": {
+              "blob_hits": 0,
+              "count": 2,
+              "formatted": 2
+            },
+            "enabled": true,
+            "entries": {
+              "corrupt": 0,
+              "diag_blobs_written": 0,
+              "gc_deleted": 0,
+              "hit": 0,
+              "miss": 1,
+              "read_errors": 0,
+              "written": 1
+            },
+            "hashes": {
+              "recomputed": 1,
+              "stat_reused": 265
+            },
+            "keys": {
+              "compiler": "6b872f44356913f5645586de052ecfeb120adc93b3e47b90706e37380eb13d96",
+              "job": "2d2216247cf1e4b0d31228c69f662fb4d9b94384d4c3db3cb38497642a9663e3",
+              "target": "65c67595d71d4419fb2efd011653d9ae2867682eef42a1445d3ca3640ca8be57"
+            },
+            "modules": {
+              "cache_hit": 0,
+              "decl_materialized": 0,
+              "failed": 0,
+              "full_checked": 54,
+              "full_checked_names": [
+                "cstd",
+                "core",
+                "std",
+                "pkg_00",
+                "pkg_01",
+                "pkg_02",
+                "pkg_03",
+                "pkg_04",
+                "pkg_05",
+                "pkg_06",
+                "pkg_07",
+                "pkg_08",
+                "pkg_09",
+                "pkg_10",
+                "pkg_11",
+                "pkg_12",
+                "pkg_13",
+                "pkg_14",
+                "pkg_15",
+                "pkg_16",
+                "pkg_17",
+                "pkg_18",
+                "pkg_19",
+                "pkg_20",
+                "pkg_21",
+                "pkg_22",
+                "pkg_23",
+                "pkg_24",
+                "pkg_25",
+                "pkg_26",
+                "pkg_27",
+                "pkg_28",
+                "pkg_29",
+                "pkg_30",
+                "pkg_31",
+                "pkg_32",
+                "pkg_33",
+                "pkg_34",
+                "pkg_35",
+                "pkg_36",
+                "pkg_37",
+                "pkg_38",
+                "pkg_39",
+                "pkg_40",
+                "pkg_41",
+                "pkg_42",
+                "pkg_43",
+                "pkg_44",
+                "pkg_45",
+                "pkg_46",
+                "pkg_47",
+                "pkg_48",
+                "pkg_49",
+                "app"
+              ],
+              "skipped": 0,
+              "total": 54
+            },
+            "reason": "",
+            "schema": "chem-incremental-cache-report.v1"
+          },
+          "run": 24,
+          "stderr_bytes": 0,
+          "stderr_normalized_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stdout_bytes": 2688,
+          "stdout_normalized_sha256": "32f0b67b89c2d1955d73b727ea6eb2ef6849a8ee675b99ecfea484577a641af1",
+          "stdout_sha256": "32f0b67b89c2d1955d73b727ea6eb2ef6849a8ee675b99ecfea484577a641af1",
+          "sys_ms": 166.166,
+          "timed_out": false,
+          "user_ms": 1660.639,
+          "wall_ms": 886.765,
+          "workflow": "comment-edit-check"
+        }
+      ],
+      "summary_ms": {
+        "cache_off": {
+          "max_ms": 856.548,
+          "mean_ms": 851.39,
+          "median_ms": 856.351,
+          "min_ms": 836.312
+        },
+        "cache_on": {
+          "max_ms": 886.765,
+          "mean_ms": 868.839,
+          "median_ms": 866.634,
+          "min_ms": 855.322
+        }
+      },
+      "workflow": "comment-edit-check"
+    },
+    "leaf-body-edit-check": {
+      "cache_state_median": {
+        "cache_off": {
+          "bytes": 51847.0,
+          "diag_blobs": 1.0,
+          "entries": 1.0,
+          "files": 3.0
+        },
+        "cache_on": {
+          "bytes": 54676.0,
+          "diag_blobs": 1.0,
+          "entries": 2.0,
+          "files": 4.0
+        }
+      },
+      "counters": {
+        "cache_off_enabled": [
+          false,
+          false,
+          false,
+          false
+        ],
+        "cache_on_samples": [
+          {
+            "diagnostics": {
+              "blob_hits": 0,
+              "count": 2,
+              "formatted": 2
+            },
+            "entries": {
+              "corrupt": 0,
+              "diag_blobs_written": 0,
+              "gc_deleted": 0,
+              "hit": 0,
+              "miss": 1,
+              "read_errors": 0,
+              "written": 1
+            },
+            "hashes": {
+              "recomputed": 1,
+              "stat_reused": 265
+            },
+            "keys": {
+              "compiler": "6b872f44356913f5645586de052ecfeb120adc93b3e47b90706e37380eb13d96",
+              "job": "77ea42d73c5733d11996a36a3aa7e702ed4de09651d986e13fb6fb676a71a657",
+              "target": "65c67595d71d4419fb2efd011653d9ae2867682eef42a1445d3ca3640ca8be57"
+            },
+            "modules": {
+              "cache_hit": 0,
+              "failed": 0,
+              "full_checked": 54,
+              "total": 54
+            }
+          },
+          {
+            "diagnostics": {
+              "blob_hits": 0,
+              "count": 2,
+              "formatted": 2
+            },
+            "entries": {
+              "corrupt": 0,
+              "diag_blobs_written": 0,
+              "gc_deleted": 0,
+              "hit": 0,
+              "miss": 1,
+              "read_errors": 0,
+              "written": 1
+            },
+            "hashes": {
+              "recomputed": 1,
+              "stat_reused": 265
+            },
+            "keys": {
+              "compiler": "6b872f44356913f5645586de052ecfeb120adc93b3e47b90706e37380eb13d96",
+              "job": "77ea42d73c5733d11996a36a3aa7e702ed4de09651d986e13fb6fb676a71a657",
+              "target": "65c67595d71d4419fb2efd011653d9ae2867682eef42a1445d3ca3640ca8be57"
+            },
+            "modules": {
+              "cache_hit": 0,
+              "failed": 0,
+              "full_checked": 54,
+              "total": 54
+            }
+          },
+          {
+            "diagnostics": {
+              "blob_hits": 0,
+              "count": 2,
+              "formatted": 2
+            },
+            "entries": {
+              "corrupt": 0,
+              "diag_blobs_written": 0,
+              "gc_deleted": 0,
+              "hit": 0,
+              "miss": 1,
+              "read_errors": 0,
+              "written": 1
+            },
+            "hashes": {
+              "recomputed": 1,
+              "stat_reused": 265
+            },
+            "keys": {
+              "compiler": "6b872f44356913f5645586de052ecfeb120adc93b3e47b90706e37380eb13d96",
+              "job": "77ea42d73c5733d11996a36a3aa7e702ed4de09651d986e13fb6fb676a71a657",
+              "target": "65c67595d71d4419fb2efd011653d9ae2867682eef42a1445d3ca3640ca8be57"
+            },
+            "modules": {
+              "cache_hit": 0,
+              "failed": 0,
+              "full_checked": 54,
+              "total": 54
+            }
+          },
+          {
+            "diagnostics": {
+              "blob_hits": 0,
+              "count": 2,
+              "formatted": 2
+            },
+            "entries": {
+              "corrupt": 0,
+              "diag_blobs_written": 0,
+              "gc_deleted": 0,
+              "hit": 0,
+              "miss": 1,
+              "read_errors": 0,
+              "written": 1
+            },
+            "hashes": {
+              "recomputed": 1,
+              "stat_reused": 265
+            },
+            "keys": {
+              "compiler": "6b872f44356913f5645586de052ecfeb120adc93b3e47b90706e37380eb13d96",
+              "job": "77ea42d73c5733d11996a36a3aa7e702ed4de09651d986e13fb6fb676a71a657",
+              "target": "65c67595d71d4419fb2efd011653d9ae2867682eef42a1445d3ca3640ca8be57"
+            },
+            "modules": {
+              "cache_hit": 0,
+              "failed": 0,
+              "full_checked": 54,
+              "total": 54
+            }
+          }
+        ]
+      },
+      "parity": {
+        "all_exit_codes_ok": true,
+        "expected_exit_code": 0,
+        "normalized_note": "normalized output drops pre-existing <string>: TCC build.lab JIT compile warnings whose line numbers vary in Debug builds; warm/edit/signature parity holds raw too",
+        "stderr_hashes": [
+          "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        ],
+        "stderr_normalized_sha256_equal_across_runs": true,
+        "stderr_sha256_equal_across_runs": true,
+        "stdout_hashes": [
+          "32f0b67b89c2d1955d73b727ea6eb2ef6849a8ee675b99ecfea484577a641af1"
+        ],
+        "stdout_normalized_sha256_equal_across_runs": true,
+        "stdout_sha256_equal_across_runs": true
+      },
+      "parity_ok": true,
+      "rss_mib_median": {
+        "cache_off": 36.248,
+        "cache_on": 36.467
+      },
+      "samples": [
+        {
+          "arm": "on",
+          "cache": {
+            "bytes": 54676,
+            "diag_blobs": 1,
+            "entries": 2,
+            "files": 4
+          },
+          "exit_code": 0,
+          "load1": 1.81103515625,
+          "peak_rss_mib": 36.477,
+          "report": {
+            "cache_dir": "/var/tmp/chem-tmp/a115-bench/work/app/build/incremental-cache/v1",
+            "cache_used": true,
+            "diagnostics": {
+              "blob_hits": 0,
+              "count": 2,
+              "formatted": 2
+            },
+            "enabled": true,
+            "entries": {
+              "corrupt": 0,
+              "diag_blobs_written": 0,
+              "gc_deleted": 0,
+              "hit": 0,
+              "miss": 1,
+              "read_errors": 0,
+              "written": 1
+            },
+            "hashes": {
+              "recomputed": 1,
+              "stat_reused": 265
+            },
+            "keys": {
+              "compiler": "6b872f44356913f5645586de052ecfeb120adc93b3e47b90706e37380eb13d96",
+              "job": "77ea42d73c5733d11996a36a3aa7e702ed4de09651d986e13fb6fb676a71a657",
+              "target": "65c67595d71d4419fb2efd011653d9ae2867682eef42a1445d3ca3640ca8be57"
+            },
+            "modules": {
+              "cache_hit": 0,
+              "decl_materialized": 0,
+              "failed": 0,
+              "full_checked": 54,
+              "full_checked_names": [
+                "cstd",
+                "core",
+                "std",
+                "pkg_00",
+                "pkg_01",
+                "pkg_02",
+                "pkg_03",
+                "pkg_04",
+                "pkg_05",
+                "pkg_06",
+                "pkg_07",
+                "pkg_08",
+                "pkg_09",
+                "pkg_10",
+                "pkg_11",
+                "pkg_12",
+                "pkg_13",
+                "pkg_14",
+                "pkg_15",
+                "pkg_16",
+                "pkg_17",
+                "pkg_18",
+                "pkg_19",
+                "pkg_20",
+                "pkg_21",
+                "pkg_22",
+                "pkg_23",
+                "pkg_24",
+                "pkg_25",
+                "pkg_26",
+                "pkg_27",
+                "pkg_28",
+                "pkg_29",
+                "pkg_30",
+                "pkg_31",
+                "pkg_32",
+                "pkg_33",
+                "pkg_34",
+                "pkg_35",
+                "pkg_36",
+                "pkg_37",
+                "pkg_38",
+                "pkg_39",
+                "pkg_40",
+                "pkg_41",
+                "pkg_42",
+                "pkg_43",
+                "pkg_44",
+                "pkg_45",
+                "pkg_46",
+                "pkg_47",
+                "pkg_48",
+                "pkg_49",
+                "app"
+              ],
+              "skipped": 0,
+              "total": 54
+            },
+            "reason": "",
+            "schema": "chem-incremental-cache-report.v1"
+          },
+          "run": 25,
+          "stderr_bytes": 0,
+          "stderr_normalized_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stdout_bytes": 2688,
+          "stdout_normalized_sha256": "32f0b67b89c2d1955d73b727ea6eb2ef6849a8ee675b99ecfea484577a641af1",
+          "stdout_sha256": "32f0b67b89c2d1955d73b727ea6eb2ef6849a8ee675b99ecfea484577a641af1",
+          "sys_ms": 198.256,
+          "timed_out": false,
+          "user_ms": 1641.967,
+          "wall_ms": 938.051,
+          "workflow": "leaf-body-edit-check"
+        },
+        {
+          "arm": "off",
+          "cache": {
+            "bytes": 51847,
+            "diag_blobs": 1,
+            "entries": 1,
+            "files": 3
+          },
+          "exit_code": 0,
+          "load1": 1.81103515625,
+          "peak_rss_mib": 35.945,
+          "report": {
+            "cache_dir": "",
+            "cache_used": false,
+            "diagnostics": {
+              "blob_hits": 0,
+              "count": 0,
+              "formatted": 2
+            },
+            "enabled": false,
+            "entries": {
+              "corrupt": 0,
+              "diag_blobs_written": 0,
+              "gc_deleted": 0,
+              "hit": 0,
+              "miss": 0,
+              "read_errors": 0,
+              "written": 0
+            },
+            "hashes": {
+              "recomputed": 0,
+              "stat_reused": 0
+            },
+            "keys": {
+              "compiler": "",
+              "job": "",
+              "target": ""
+            },
+            "modules": {
+              "cache_hit": 0,
+              "decl_materialized": 0,
+              "failed": 0,
+              "full_checked": 0,
+              "full_checked_names": [],
+              "skipped": 0,
+              "total": 0
+            },
+            "reason": "disabled-by-env",
+            "schema": "chem-incremental-cache-report.v1"
+          },
+          "run": 26,
+          "stderr_bytes": 0,
+          "stderr_normalized_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stdout_bytes": 2688,
+          "stdout_normalized_sha256": "32f0b67b89c2d1955d73b727ea6eb2ef6849a8ee675b99ecfea484577a641af1",
+          "stdout_sha256": "32f0b67b89c2d1955d73b727ea6eb2ef6849a8ee675b99ecfea484577a641af1",
+          "sys_ms": 159.64,
+          "timed_out": false,
+          "user_ms": 1670.701,
+          "wall_ms": 867.031,
+          "workflow": "leaf-body-edit-check"
+        },
+        {
+          "arm": "off",
+          "cache": {
+            "bytes": 51847,
+            "diag_blobs": 1,
+            "entries": 1,
+            "files": 3
+          },
+          "exit_code": 0,
+          "load1": 1.81103515625,
+          "peak_rss_mib": 36.355,
+          "report": {
+            "cache_dir": "",
+            "cache_used": false,
+            "diagnostics": {
+              "blob_hits": 0,
+              "count": 0,
+              "formatted": 2
+            },
+            "enabled": false,
+            "entries": {
+              "corrupt": 0,
+              "diag_blobs_written": 0,
+              "gc_deleted": 0,
+              "hit": 0,
+              "miss": 0,
+              "read_errors": 0,
+              "written": 0
+            },
+            "hashes": {
+              "recomputed": 0,
+              "stat_reused": 0
+            },
+            "keys": {
+              "compiler": "",
+              "job": "",
+              "target": ""
+            },
+            "modules": {
+              "cache_hit": 0,
+              "decl_materialized": 0,
+              "failed": 0,
+              "full_checked": 0,
+              "full_checked_names": [],
+              "skipped": 0,
+              "total": 0
+            },
+            "reason": "disabled-by-env",
+            "schema": "chem-incremental-cache-report.v1"
+          },
+          "run": 27,
+          "stderr_bytes": 0,
+          "stderr_normalized_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stdout_bytes": 2688,
+          "stdout_normalized_sha256": "32f0b67b89c2d1955d73b727ea6eb2ef6849a8ee675b99ecfea484577a641af1",
+          "stdout_sha256": "32f0b67b89c2d1955d73b727ea6eb2ef6849a8ee675b99ecfea484577a641af1",
+          "sys_ms": 174.638,
+          "timed_out": false,
+          "user_ms": 1657.498,
+          "wall_ms": 875.667,
+          "workflow": "leaf-body-edit-check"
+        },
+        {
+          "arm": "on",
+          "cache": {
+            "bytes": 54676,
+            "diag_blobs": 1,
+            "entries": 2,
+            "files": 4
+          },
+          "exit_code": 0,
+          "load1": 1.81103515625,
+          "peak_rss_mib": 36.402,
+          "report": {
+            "cache_dir": "/var/tmp/chem-tmp/a115-bench/work/app/build/incremental-cache/v1",
+            "cache_used": true,
+            "diagnostics": {
+              "blob_hits": 0,
+              "count": 2,
+              "formatted": 2
+            },
+            "enabled": true,
+            "entries": {
+              "corrupt": 0,
+              "diag_blobs_written": 0,
+              "gc_deleted": 0,
+              "hit": 0,
+              "miss": 1,
+              "read_errors": 0,
+              "written": 1
+            },
+            "hashes": {
+              "recomputed": 1,
+              "stat_reused": 265
+            },
+            "keys": {
+              "compiler": "6b872f44356913f5645586de052ecfeb120adc93b3e47b90706e37380eb13d96",
+              "job": "77ea42d73c5733d11996a36a3aa7e702ed4de09651d986e13fb6fb676a71a657",
+              "target": "65c67595d71d4419fb2efd011653d9ae2867682eef42a1445d3ca3640ca8be57"
+            },
+            "modules": {
+              "cache_hit": 0,
+              "decl_materialized": 0,
+              "failed": 0,
+              "full_checked": 54,
+              "full_checked_names": [
+                "cstd",
+                "core",
+                "std",
+                "pkg_00",
+                "pkg_01",
+                "pkg_02",
+                "pkg_03",
+                "pkg_04",
+                "pkg_05",
+                "pkg_06",
+                "pkg_07",
+                "pkg_08",
+                "pkg_09",
+                "pkg_10",
+                "pkg_11",
+                "pkg_12",
+                "pkg_13",
+                "pkg_14",
+                "pkg_15",
+                "pkg_16",
+                "pkg_17",
+                "pkg_18",
+                "pkg_19",
+                "pkg_20",
+                "pkg_21",
+                "pkg_22",
+                "pkg_23",
+                "pkg_24",
+                "pkg_25",
+                "pkg_26",
+                "pkg_27",
+                "pkg_28",
+                "pkg_29",
+                "pkg_30",
+                "pkg_31",
+                "pkg_32",
+                "pkg_33",
+                "pkg_34",
+                "pkg_35",
+                "pkg_36",
+                "pkg_37",
+                "pkg_38",
+                "pkg_39",
+                "pkg_40",
+                "pkg_41",
+                "pkg_42",
+                "pkg_43",
+                "pkg_44",
+                "pkg_45",
+                "pkg_46",
+                "pkg_47",
+                "pkg_48",
+                "pkg_49",
+                "app"
+              ],
+              "skipped": 0,
+              "total": 54
+            },
+            "reason": "",
+            "schema": "chem-incremental-cache-report.v1"
+          },
+          "run": 28,
+          "stderr_bytes": 0,
+          "stderr_normalized_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stdout_bytes": 2688,
+          "stdout_normalized_sha256": "32f0b67b89c2d1955d73b727ea6eb2ef6849a8ee675b99ecfea484577a641af1",
+          "stdout_sha256": "32f0b67b89c2d1955d73b727ea6eb2ef6849a8ee675b99ecfea484577a641af1",
+          "sys_ms": 177.146,
+          "timed_out": false,
+          "user_ms": 1684.976,
+          "wall_ms": 886.996,
+          "workflow": "leaf-body-edit-check"
+        },
+        {
+          "arm": "on",
+          "cache": {
+            "bytes": 54676,
+            "diag_blobs": 1,
+            "entries": 2,
+            "files": 4
+          },
+          "exit_code": 0,
+          "load1": 1.81103515625,
+          "peak_rss_mib": 36.672,
+          "report": {
+            "cache_dir": "/var/tmp/chem-tmp/a115-bench/work/app/build/incremental-cache/v1",
+            "cache_used": true,
+            "diagnostics": {
+              "blob_hits": 0,
+              "count": 2,
+              "formatted": 2
+            },
+            "enabled": true,
+            "entries": {
+              "corrupt": 0,
+              "diag_blobs_written": 0,
+              "gc_deleted": 0,
+              "hit": 0,
+              "miss": 1,
+              "read_errors": 0,
+              "written": 1
+            },
+            "hashes": {
+              "recomputed": 1,
+              "stat_reused": 265
+            },
+            "keys": {
+              "compiler": "6b872f44356913f5645586de052ecfeb120adc93b3e47b90706e37380eb13d96",
+              "job": "77ea42d73c5733d11996a36a3aa7e702ed4de09651d986e13fb6fb676a71a657",
+              "target": "65c67595d71d4419fb2efd011653d9ae2867682eef42a1445d3ca3640ca8be57"
+            },
+            "modules": {
+              "cache_hit": 0,
+              "decl_materialized": 0,
+              "failed": 0,
+              "full_checked": 54,
+              "full_checked_names": [
+                "cstd",
+                "core",
+                "std",
+                "pkg_00",
+                "pkg_01",
+                "pkg_02",
+                "pkg_03",
+                "pkg_04",
+                "pkg_05",
+                "pkg_06",
+                "pkg_07",
+                "pkg_08",
+                "pkg_09",
+                "pkg_10",
+                "pkg_11",
+                "pkg_12",
+                "pkg_13",
+                "pkg_14",
+                "pkg_15",
+                "pkg_16",
+                "pkg_17",
+                "pkg_18",
+                "pkg_19",
+                "pkg_20",
+                "pkg_21",
+                "pkg_22",
+                "pkg_23",
+                "pkg_24",
+                "pkg_25",
+                "pkg_26",
+                "pkg_27",
+                "pkg_28",
+                "pkg_29",
+                "pkg_30",
+                "pkg_31",
+                "pkg_32",
+                "pkg_33",
+                "pkg_34",
+                "pkg_35",
+                "pkg_36",
+                "pkg_37",
+                "pkg_38",
+                "pkg_39",
+                "pkg_40",
+                "pkg_41",
+                "pkg_42",
+                "pkg_43",
+                "pkg_44",
+                "pkg_45",
+                "pkg_46",
+                "pkg_47",
+                "pkg_48",
+                "pkg_49",
+                "app"
+              ],
+              "skipped": 0,
+              "total": 54
+            },
+            "reason": "",
+            "schema": "chem-incremental-cache-report.v1"
+          },
+          "run": 29,
+          "stderr_bytes": 0,
+          "stderr_normalized_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stdout_bytes": 2688,
+          "stdout_normalized_sha256": "32f0b67b89c2d1955d73b727ea6eb2ef6849a8ee675b99ecfea484577a641af1",
+          "stdout_sha256": "32f0b67b89c2d1955d73b727ea6eb2ef6849a8ee675b99ecfea484577a641af1",
+          "sys_ms": 186.385,
+          "timed_out": false,
+          "user_ms": 1645.724,
+          "wall_ms": 875.881,
+          "workflow": "leaf-body-edit-check"
+        },
+        {
+          "arm": "off",
+          "cache": {
+            "bytes": 51847,
+            "diag_blobs": 1,
+            "entries": 1,
+            "files": 3
+          },
+          "exit_code": 0,
+          "load1": 1.74560546875,
+          "peak_rss_mib": 36.168,
+          "report": {
+            "cache_dir": "",
+            "cache_used": false,
+            "diagnostics": {
+              "blob_hits": 0,
+              "count": 0,
+              "formatted": 2
+            },
+            "enabled": false,
+            "entries": {
+              "corrupt": 0,
+              "diag_blobs_written": 0,
+              "gc_deleted": 0,
+              "hit": 0,
+              "miss": 0,
+              "read_errors": 0,
+              "written": 0
+            },
+            "hashes": {
+              "recomputed": 0,
+              "stat_reused": 0
+            },
+            "keys": {
+              "compiler": "",
+              "job": "",
+              "target": ""
+            },
+            "modules": {
+              "cache_hit": 0,
+              "decl_materialized": 0,
+              "failed": 0,
+              "full_checked": 0,
+              "full_checked_names": [],
+              "skipped": 0,
+              "total": 0
+            },
+            "reason": "disabled-by-env",
+            "schema": "chem-incremental-cache-report.v1"
+          },
+          "run": 30,
+          "stderr_bytes": 0,
+          "stderr_normalized_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stdout_bytes": 2688,
+          "stdout_normalized_sha256": "32f0b67b89c2d1955d73b727ea6eb2ef6849a8ee675b99ecfea484577a641af1",
+          "stdout_sha256": "32f0b67b89c2d1955d73b727ea6eb2ef6849a8ee675b99ecfea484577a641af1",
+          "sys_ms": 168.273,
+          "timed_out": false,
+          "user_ms": 1669.711,
+          "wall_ms": 876.797,
+          "workflow": "leaf-body-edit-check"
+        },
+        {
+          "arm": "off",
+          "cache": {
+            "bytes": 51847,
+            "diag_blobs": 1,
+            "entries": 1,
+            "files": 3
+          },
+          "exit_code": 0,
+          "load1": 1.74560546875,
+          "peak_rss_mib": 36.328,
+          "report": {
+            "cache_dir": "",
+            "cache_used": false,
+            "diagnostics": {
+              "blob_hits": 0,
+              "count": 0,
+              "formatted": 2
+            },
+            "enabled": false,
+            "entries": {
+              "corrupt": 0,
+              "diag_blobs_written": 0,
+              "gc_deleted": 0,
+              "hit": 0,
+              "miss": 0,
+              "read_errors": 0,
+              "written": 0
+            },
+            "hashes": {
+              "recomputed": 0,
+              "stat_reused": 0
+            },
+            "keys": {
+              "compiler": "",
+              "job": "",
+              "target": ""
+            },
+            "modules": {
+              "cache_hit": 0,
+              "decl_materialized": 0,
+              "failed": 0,
+              "full_checked": 0,
+              "full_checked_names": [],
+              "skipped": 0,
+              "total": 0
+            },
+            "reason": "disabled-by-env",
+            "schema": "chem-incremental-cache-report.v1"
+          },
+          "run": 31,
+          "stderr_bytes": 0,
+          "stderr_normalized_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stdout_bytes": 2688,
+          "stdout_normalized_sha256": "32f0b67b89c2d1955d73b727ea6eb2ef6849a8ee675b99ecfea484577a641af1",
+          "stdout_sha256": "32f0b67b89c2d1955d73b727ea6eb2ef6849a8ee675b99ecfea484577a641af1",
+          "sys_ms": 165.837,
+          "timed_out": false,
+          "user_ms": 1662.472,
+          "wall_ms": 865.489,
+          "workflow": "leaf-body-edit-check"
+        },
+        {
+          "arm": "on",
+          "cache": {
+            "bytes": 54676,
+            "diag_blobs": 1,
+            "entries": 2,
+            "files": 4
+          },
+          "exit_code": 0,
+          "load1": 1.74560546875,
+          "peak_rss_mib": 36.457,
+          "report": {
+            "cache_dir": "/var/tmp/chem-tmp/a115-bench/work/app/build/incremental-cache/v1",
+            "cache_used": true,
+            "diagnostics": {
+              "blob_hits": 0,
+              "count": 2,
+              "formatted": 2
+            },
+            "enabled": true,
+            "entries": {
+              "corrupt": 0,
+              "diag_blobs_written": 0,
+              "gc_deleted": 0,
+              "hit": 0,
+              "miss": 1,
+              "read_errors": 0,
+              "written": 1
+            },
+            "hashes": {
+              "recomputed": 1,
+              "stat_reused": 265
+            },
+            "keys": {
+              "compiler": "6b872f44356913f5645586de052ecfeb120adc93b3e47b90706e37380eb13d96",
+              "job": "77ea42d73c5733d11996a36a3aa7e702ed4de09651d986e13fb6fb676a71a657",
+              "target": "65c67595d71d4419fb2efd011653d9ae2867682eef42a1445d3ca3640ca8be57"
+            },
+            "modules": {
+              "cache_hit": 0,
+              "decl_materialized": 0,
+              "failed": 0,
+              "full_checked": 54,
+              "full_checked_names": [
+                "cstd",
+                "core",
+                "std",
+                "pkg_00",
+                "pkg_01",
+                "pkg_02",
+                "pkg_03",
+                "pkg_04",
+                "pkg_05",
+                "pkg_06",
+                "pkg_07",
+                "pkg_08",
+                "pkg_09",
+                "pkg_10",
+                "pkg_11",
+                "pkg_12",
+                "pkg_13",
+                "pkg_14",
+                "pkg_15",
+                "pkg_16",
+                "pkg_17",
+                "pkg_18",
+                "pkg_19",
+                "pkg_20",
+                "pkg_21",
+                "pkg_22",
+                "pkg_23",
+                "pkg_24",
+                "pkg_25",
+                "pkg_26",
+                "pkg_27",
+                "pkg_28",
+                "pkg_29",
+                "pkg_30",
+                "pkg_31",
+                "pkg_32",
+                "pkg_33",
+                "pkg_34",
+                "pkg_35",
+                "pkg_36",
+                "pkg_37",
+                "pkg_38",
+                "pkg_39",
+                "pkg_40",
+                "pkg_41",
+                "pkg_42",
+                "pkg_43",
+                "pkg_44",
+                "pkg_45",
+                "pkg_46",
+                "pkg_47",
+                "pkg_48",
+                "pkg_49",
+                "app"
+              ],
+              "skipped": 0,
+              "total": 54
+            },
+            "reason": "",
+            "schema": "chem-incremental-cache-report.v1"
+          },
+          "run": 32,
+          "stderr_bytes": 0,
+          "stderr_normalized_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stdout_bytes": 2688,
+          "stdout_normalized_sha256": "32f0b67b89c2d1955d73b727ea6eb2ef6849a8ee675b99ecfea484577a641af1",
+          "stdout_sha256": "32f0b67b89c2d1955d73b727ea6eb2ef6849a8ee675b99ecfea484577a641af1",
+          "sys_ms": 166.821,
+          "timed_out": false,
+          "user_ms": 1697.538,
+          "wall_ms": 906.385,
+          "workflow": "leaf-body-edit-check"
+        }
+      ],
+      "summary_ms": {
+        "cache_off": {
+          "max_ms": 876.797,
+          "mean_ms": 871.246,
+          "median_ms": 871.349,
+          "min_ms": 865.489
+        },
+        "cache_on": {
+          "max_ms": 938.051,
+          "mean_ms": 901.828,
+          "median_ms": 896.69,
+          "min_ms": 875.881
+        }
+      },
+      "workflow": "leaf-body-edit-check"
+    },
+    "mid-body-edit-check": {
+      "cache_state_median": {
+        "cache_off": {
+          "bytes": 51847.0,
+          "diag_blobs": 1.0,
+          "entries": 1.0,
+          "files": 3.0
+        },
+        "cache_on": {
+          "bytes": 54676.0,
+          "diag_blobs": 1.0,
+          "entries": 2.0,
+          "files": 4.0
+        }
+      },
+      "counters": {
+        "cache_off_enabled": [
+          false,
+          false,
+          false,
+          false
+        ],
+        "cache_on_samples": [
+          {
+            "diagnostics": {
+              "blob_hits": 0,
+              "count": 2,
+              "formatted": 2
+            },
+            "entries": {
+              "corrupt": 0,
+              "diag_blobs_written": 0,
+              "gc_deleted": 0,
+              "hit": 0,
+              "miss": 1,
+              "read_errors": 0,
+              "written": 1
+            },
+            "hashes": {
+              "recomputed": 1,
+              "stat_reused": 265
+            },
+            "keys": {
+              "compiler": "6b872f44356913f5645586de052ecfeb120adc93b3e47b90706e37380eb13d96",
+              "job": "48ac685258d024bfb2179b952647bc612d871c543eb18ddc2f7efcb724bedf24",
+              "target": "65c67595d71d4419fb2efd011653d9ae2867682eef42a1445d3ca3640ca8be57"
+            },
+            "modules": {
+              "cache_hit": 0,
+              "failed": 0,
+              "full_checked": 54,
+              "total": 54
+            }
+          },
+          {
+            "diagnostics": {
+              "blob_hits": 0,
+              "count": 2,
+              "formatted": 2
+            },
+            "entries": {
+              "corrupt": 0,
+              "diag_blobs_written": 0,
+              "gc_deleted": 0,
+              "hit": 0,
+              "miss": 1,
+              "read_errors": 0,
+              "written": 1
+            },
+            "hashes": {
+              "recomputed": 1,
+              "stat_reused": 265
+            },
+            "keys": {
+              "compiler": "6b872f44356913f5645586de052ecfeb120adc93b3e47b90706e37380eb13d96",
+              "job": "48ac685258d024bfb2179b952647bc612d871c543eb18ddc2f7efcb724bedf24",
+              "target": "65c67595d71d4419fb2efd011653d9ae2867682eef42a1445d3ca3640ca8be57"
+            },
+            "modules": {
+              "cache_hit": 0,
+              "failed": 0,
+              "full_checked": 54,
+              "total": 54
+            }
+          },
+          {
+            "diagnostics": {
+              "blob_hits": 0,
+              "count": 2,
+              "formatted": 2
+            },
+            "entries": {
+              "corrupt": 0,
+              "diag_blobs_written": 0,
+              "gc_deleted": 0,
+              "hit": 0,
+              "miss": 1,
+              "read_errors": 0,
+              "written": 1
+            },
+            "hashes": {
+              "recomputed": 1,
+              "stat_reused": 265
+            },
+            "keys": {
+              "compiler": "6b872f44356913f5645586de052ecfeb120adc93b3e47b90706e37380eb13d96",
+              "job": "48ac685258d024bfb2179b952647bc612d871c543eb18ddc2f7efcb724bedf24",
+              "target": "65c67595d71d4419fb2efd011653d9ae2867682eef42a1445d3ca3640ca8be57"
+            },
+            "modules": {
+              "cache_hit": 0,
+              "failed": 0,
+              "full_checked": 54,
+              "total": 54
+            }
+          },
+          {
+            "diagnostics": {
+              "blob_hits": 0,
+              "count": 2,
+              "formatted": 2
+            },
+            "entries": {
+              "corrupt": 0,
+              "diag_blobs_written": 0,
+              "gc_deleted": 0,
+              "hit": 0,
+              "miss": 1,
+              "read_errors": 0,
+              "written": 1
+            },
+            "hashes": {
+              "recomputed": 1,
+              "stat_reused": 265
+            },
+            "keys": {
+              "compiler": "6b872f44356913f5645586de052ecfeb120adc93b3e47b90706e37380eb13d96",
+              "job": "48ac685258d024bfb2179b952647bc612d871c543eb18ddc2f7efcb724bedf24",
+              "target": "65c67595d71d4419fb2efd011653d9ae2867682eef42a1445d3ca3640ca8be57"
+            },
+            "modules": {
+              "cache_hit": 0,
+              "failed": 0,
+              "full_checked": 54,
+              "total": 54
+            }
+          }
+        ]
+      },
+      "parity": {
+        "all_exit_codes_ok": true,
+        "expected_exit_code": 0,
+        "normalized_note": "normalized output drops pre-existing <string>: TCC build.lab JIT compile warnings whose line numbers vary in Debug builds; warm/edit/signature parity holds raw too",
+        "stderr_hashes": [
+          "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        ],
+        "stderr_normalized_sha256_equal_across_runs": true,
+        "stderr_sha256_equal_across_runs": true,
+        "stdout_hashes": [
+          "32f0b67b89c2d1955d73b727ea6eb2ef6849a8ee675b99ecfea484577a641af1"
+        ],
+        "stdout_normalized_sha256_equal_across_runs": true,
+        "stdout_sha256_equal_across_runs": true
+      },
+      "parity_ok": true,
+      "rss_mib_median": {
+        "cache_off": 35.962,
+        "cache_on": 36.31
+      },
+      "samples": [
+        {
+          "arm": "on",
+          "cache": {
+            "bytes": 54676,
+            "diag_blobs": 1,
+            "entries": 2,
+            "files": 4
+          },
+          "exit_code": 0,
+          "load1": 1.76611328125,
+          "peak_rss_mib": 36.48,
+          "report": {
+            "cache_dir": "/var/tmp/chem-tmp/a115-bench/work/app/build/incremental-cache/v1",
+            "cache_used": true,
+            "diagnostics": {
+              "blob_hits": 0,
+              "count": 2,
+              "formatted": 2
+            },
+            "enabled": true,
+            "entries": {
+              "corrupt": 0,
+              "diag_blobs_written": 0,
+              "gc_deleted": 0,
+              "hit": 0,
+              "miss": 1,
+              "read_errors": 0,
+              "written": 1
+            },
+            "hashes": {
+              "recomputed": 1,
+              "stat_reused": 265
+            },
+            "keys": {
+              "compiler": "6b872f44356913f5645586de052ecfeb120adc93b3e47b90706e37380eb13d96",
+              "job": "48ac685258d024bfb2179b952647bc612d871c543eb18ddc2f7efcb724bedf24",
+              "target": "65c67595d71d4419fb2efd011653d9ae2867682eef42a1445d3ca3640ca8be57"
+            },
+            "modules": {
+              "cache_hit": 0,
+              "decl_materialized": 0,
+              "failed": 0,
+              "full_checked": 54,
+              "full_checked_names": [
+                "cstd",
+                "core",
+                "std",
+                "pkg_00",
+                "pkg_01",
+                "pkg_02",
+                "pkg_03",
+                "pkg_04",
+                "pkg_05",
+                "pkg_06",
+                "pkg_07",
+                "pkg_08",
+                "pkg_09",
+                "pkg_10",
+                "pkg_11",
+                "pkg_12",
+                "pkg_13",
+                "pkg_14",
+                "pkg_15",
+                "pkg_16",
+                "pkg_17",
+                "pkg_18",
+                "pkg_19",
+                "pkg_20",
+                "pkg_21",
+                "pkg_22",
+                "pkg_23",
+                "pkg_24",
+                "pkg_25",
+                "pkg_26",
+                "pkg_27",
+                "pkg_28",
+                "pkg_29",
+                "pkg_30",
+                "pkg_31",
+                "pkg_32",
+                "pkg_33",
+                "pkg_34",
+                "pkg_35",
+                "pkg_36",
+                "pkg_37",
+                "pkg_38",
+                "pkg_39",
+                "pkg_40",
+                "pkg_41",
+                "pkg_42",
+                "pkg_43",
+                "pkg_44",
+                "pkg_45",
+                "pkg_46",
+                "pkg_47",
+                "pkg_48",
+                "pkg_49",
+                "app"
+              ],
+              "skipped": 0,
+              "total": 54
+            },
+            "reason": "",
+            "schema": "chem-incremental-cache-report.v1"
+          },
+          "run": 33,
+          "stderr_bytes": 0,
+          "stderr_normalized_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stdout_bytes": 2688,
+          "stdout_normalized_sha256": "32f0b67b89c2d1955d73b727ea6eb2ef6849a8ee675b99ecfea484577a641af1",
+          "stdout_sha256": "32f0b67b89c2d1955d73b727ea6eb2ef6849a8ee675b99ecfea484577a641af1",
+          "sys_ms": 182.717,
+          "timed_out": false,
+          "user_ms": 1711.719,
+          "wall_ms": 927.631,
+          "workflow": "mid-body-edit-check"
+        },
+        {
+          "arm": "off",
+          "cache": {
+            "bytes": 51847,
+            "diag_blobs": 1,
+            "entries": 1,
+            "files": 3
+          },
+          "exit_code": 0,
+          "load1": 1.76611328125,
+          "peak_rss_mib": 35.797,
+          "report": {
+            "cache_dir": "",
+            "cache_used": false,
+            "diagnostics": {
+              "blob_hits": 0,
+              "count": 0,
+              "formatted": 2
+            },
+            "enabled": false,
+            "entries": {
+              "corrupt": 0,
+              "diag_blobs_written": 0,
+              "gc_deleted": 0,
+              "hit": 0,
+              "miss": 0,
+              "read_errors": 0,
+              "written": 0
+            },
+            "hashes": {
+              "recomputed": 0,
+              "stat_reused": 0
+            },
+            "keys": {
+              "compiler": "",
+              "job": "",
+              "target": ""
+            },
+            "modules": {
+              "cache_hit": 0,
+              "decl_materialized": 0,
+              "failed": 0,
+              "full_checked": 0,
+              "full_checked_names": [],
+              "skipped": 0,
+              "total": 0
+            },
+            "reason": "disabled-by-env",
+            "schema": "chem-incremental-cache-report.v1"
+          },
+          "run": 34,
+          "stderr_bytes": 0,
+          "stderr_normalized_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stdout_bytes": 2688,
+          "stdout_normalized_sha256": "32f0b67b89c2d1955d73b727ea6eb2ef6849a8ee675b99ecfea484577a641af1",
+          "stdout_sha256": "32f0b67b89c2d1955d73b727ea6eb2ef6849a8ee675b99ecfea484577a641af1",
+          "sys_ms": 178.899,
+          "timed_out": false,
+          "user_ms": 1696.963,
+          "wall_ms": 896.983,
+          "workflow": "mid-body-edit-check"
+        },
+        {
+          "arm": "off",
+          "cache": {
+            "bytes": 51847,
+            "diag_blobs": 1,
+            "entries": 1,
+            "files": 3
+          },
+          "exit_code": 0,
+          "load1": 1.76611328125,
+          "peak_rss_mib": 36.426,
+          "report": {
+            "cache_dir": "",
+            "cache_used": false,
+            "diagnostics": {
+              "blob_hits": 0,
+              "count": 0,
+              "formatted": 2
+            },
+            "enabled": false,
+            "entries": {
+              "corrupt": 0,
+              "diag_blobs_written": 0,
+              "gc_deleted": 0,
+              "hit": 0,
+              "miss": 0,
+              "read_errors": 0,
+              "written": 0
+            },
+            "hashes": {
+              "recomputed": 0,
+              "stat_reused": 0
+            },
+            "keys": {
+              "compiler": "",
+              "job": "",
+              "target": ""
+            },
+            "modules": {
+              "cache_hit": 0,
+              "decl_materialized": 0,
+              "failed": 0,
+              "full_checked": 0,
+              "full_checked_names": [],
+              "skipped": 0,
+              "total": 0
+            },
+            "reason": "disabled-by-env",
+            "schema": "chem-incremental-cache-report.v1"
+          },
+          "run": 35,
+          "stderr_bytes": 0,
+          "stderr_normalized_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stdout_bytes": 2688,
+          "stdout_normalized_sha256": "32f0b67b89c2d1955d73b727ea6eb2ef6849a8ee675b99ecfea484577a641af1",
+          "stdout_sha256": "32f0b67b89c2d1955d73b727ea6eb2ef6849a8ee675b99ecfea484577a641af1",
+          "sys_ms": 164.55,
+          "timed_out": false,
+          "user_ms": 1699.303,
+          "wall_ms": 897.375,
+          "workflow": "mid-body-edit-check"
+        },
+        {
+          "arm": "on",
+          "cache": {
+            "bytes": 54676,
+            "diag_blobs": 1,
+            "entries": 2,
+            "files": 4
+          },
+          "exit_code": 0,
+          "load1": 1.76611328125,
+          "peak_rss_mib": 35.352,
+          "report": {
+            "cache_dir": "/var/tmp/chem-tmp/a115-bench/work/app/build/incremental-cache/v1",
+            "cache_used": true,
+            "diagnostics": {
+              "blob_hits": 0,
+              "count": 2,
+              "formatted": 2
+            },
+            "enabled": true,
+            "entries": {
+              "corrupt": 0,
+              "diag_blobs_written": 0,
+              "gc_deleted": 0,
+              "hit": 0,
+              "miss": 1,
+              "read_errors": 0,
+              "written": 1
+            },
+            "hashes": {
+              "recomputed": 1,
+              "stat_reused": 265
+            },
+            "keys": {
+              "compiler": "6b872f44356913f5645586de052ecfeb120adc93b3e47b90706e37380eb13d96",
+              "job": "48ac685258d024bfb2179b952647bc612d871c543eb18ddc2f7efcb724bedf24",
+              "target": "65c67595d71d4419fb2efd011653d9ae2867682eef42a1445d3ca3640ca8be57"
+            },
+            "modules": {
+              "cache_hit": 0,
+              "decl_materialized": 0,
+              "failed": 0,
+              "full_checked": 54,
+              "full_checked_names": [
+                "cstd",
+                "core",
+                "std",
+                "pkg_00",
+                "pkg_01",
+                "pkg_02",
+                "pkg_03",
+                "pkg_04",
+                "pkg_05",
+                "pkg_06",
+                "pkg_07",
+                "pkg_08",
+                "pkg_09",
+                "pkg_10",
+                "pkg_11",
+                "pkg_12",
+                "pkg_13",
+                "pkg_14",
+                "pkg_15",
+                "pkg_16",
+                "pkg_17",
+                "pkg_18",
+                "pkg_19",
+                "pkg_20",
+                "pkg_21",
+                "pkg_22",
+                "pkg_23",
+                "pkg_24",
+                "pkg_25",
+                "pkg_26",
+                "pkg_27",
+                "pkg_28",
+                "pkg_29",
+                "pkg_30",
+                "pkg_31",
+                "pkg_32",
+                "pkg_33",
+                "pkg_34",
+                "pkg_35",
+                "pkg_36",
+                "pkg_37",
+                "pkg_38",
+                "pkg_39",
+                "pkg_40",
+                "pkg_41",
+                "pkg_42",
+                "pkg_43",
+                "pkg_44",
+                "pkg_45",
+                "pkg_46",
+                "pkg_47",
+                "pkg_48",
+                "pkg_49",
+                "app"
+              ],
+              "skipped": 0,
+              "total": 54
+            },
+            "reason": "",
+            "schema": "chem-incremental-cache-report.v1"
+          },
+          "run": 36,
+          "stderr_bytes": 0,
+          "stderr_normalized_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stdout_bytes": 2688,
+          "stdout_normalized_sha256": "32f0b67b89c2d1955d73b727ea6eb2ef6849a8ee675b99ecfea484577a641af1",
+          "stdout_sha256": "32f0b67b89c2d1955d73b727ea6eb2ef6849a8ee675b99ecfea484577a641af1",
+          "sys_ms": 196.243,
+          "timed_out": false,
+          "user_ms": 1651.541,
+          "wall_ms": 895.779,
+          "workflow": "mid-body-edit-check"
+        },
+        {
+          "arm": "on",
+          "cache": {
+            "bytes": 54676,
+            "diag_blobs": 1,
+            "entries": 2,
+            "files": 4
+          },
+          "exit_code": 0,
+          "load1": 1.76611328125,
+          "peak_rss_mib": 36.629,
+          "report": {
+            "cache_dir": "/var/tmp/chem-tmp/a115-bench/work/app/build/incremental-cache/v1",
+            "cache_used": true,
+            "diagnostics": {
+              "blob_hits": 0,
+              "count": 2,
+              "formatted": 2
+            },
+            "enabled": true,
+            "entries": {
+              "corrupt": 0,
+              "diag_blobs_written": 0,
+              "gc_deleted": 0,
+              "hit": 0,
+              "miss": 1,
+              "read_errors": 0,
+              "written": 1
+            },
+            "hashes": {
+              "recomputed": 1,
+              "stat_reused": 265
+            },
+            "keys": {
+              "compiler": "6b872f44356913f5645586de052ecfeb120adc93b3e47b90706e37380eb13d96",
+              "job": "48ac685258d024bfb2179b952647bc612d871c543eb18ddc2f7efcb724bedf24",
+              "target": "65c67595d71d4419fb2efd011653d9ae2867682eef42a1445d3ca3640ca8be57"
+            },
+            "modules": {
+              "cache_hit": 0,
+              "decl_materialized": 0,
+              "failed": 0,
+              "full_checked": 54,
+              "full_checked_names": [
+                "cstd",
+                "core",
+                "std",
+                "pkg_00",
+                "pkg_01",
+                "pkg_02",
+                "pkg_03",
+                "pkg_04",
+                "pkg_05",
+                "pkg_06",
+                "pkg_07",
+                "pkg_08",
+                "pkg_09",
+                "pkg_10",
+                "pkg_11",
+                "pkg_12",
+                "pkg_13",
+                "pkg_14",
+                "pkg_15",
+                "pkg_16",
+                "pkg_17",
+                "pkg_18",
+                "pkg_19",
+                "pkg_20",
+                "pkg_21",
+                "pkg_22",
+                "pkg_23",
+                "pkg_24",
+                "pkg_25",
+                "pkg_26",
+                "pkg_27",
+                "pkg_28",
+                "pkg_29",
+                "pkg_30",
+                "pkg_31",
+                "pkg_32",
+                "pkg_33",
+                "pkg_34",
+                "pkg_35",
+                "pkg_36",
+                "pkg_37",
+                "pkg_38",
+                "pkg_39",
+                "pkg_40",
+                "pkg_41",
+                "pkg_42",
+                "pkg_43",
+                "pkg_44",
+                "pkg_45",
+                "pkg_46",
+                "pkg_47",
+                "pkg_48",
+                "pkg_49",
+                "app"
+              ],
+              "skipped": 0,
+              "total": 54
+            },
+            "reason": "",
+            "schema": "chem-incremental-cache-report.v1"
+          },
+          "run": 37,
+          "stderr_bytes": 0,
+          "stderr_normalized_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stdout_bytes": 2688,
+          "stdout_normalized_sha256": "32f0b67b89c2d1955d73b727ea6eb2ef6849a8ee675b99ecfea484577a641af1",
+          "stdout_sha256": "32f0b67b89c2d1955d73b727ea6eb2ef6849a8ee675b99ecfea484577a641af1",
+          "sys_ms": 162.369,
+          "timed_out": false,
+          "user_ms": 1722.354,
+          "wall_ms": 907.362,
+          "workflow": "mid-body-edit-check"
+        },
+        {
+          "arm": "off",
+          "cache": {
+            "bytes": 51847,
+            "diag_blobs": 1,
+            "entries": 1,
+            "files": 3
+          },
+          "exit_code": 0,
+          "load1": 1.76611328125,
+          "peak_rss_mib": 35.863,
+          "report": {
+            "cache_dir": "",
+            "cache_used": false,
+            "diagnostics": {
+              "blob_hits": 0,
+              "count": 0,
+              "formatted": 2
+            },
+            "enabled": false,
+            "entries": {
+              "corrupt": 0,
+              "diag_blobs_written": 0,
+              "gc_deleted": 0,
+              "hit": 0,
+              "miss": 0,
+              "read_errors": 0,
+              "written": 0
+            },
+            "hashes": {
+              "recomputed": 0,
+              "stat_reused": 0
+            },
+            "keys": {
+              "compiler": "",
+              "job": "",
+              "target": ""
+            },
+            "modules": {
+              "cache_hit": 0,
+              "decl_materialized": 0,
+              "failed": 0,
+              "full_checked": 0,
+              "full_checked_names": [],
+              "skipped": 0,
+              "total": 0
+            },
+            "reason": "disabled-by-env",
+            "schema": "chem-incremental-cache-report.v1"
+          },
+          "run": 38,
+          "stderr_bytes": 0,
+          "stderr_normalized_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stdout_bytes": 2688,
+          "stdout_normalized_sha256": "32f0b67b89c2d1955d73b727ea6eb2ef6849a8ee675b99ecfea484577a641af1",
+          "stdout_sha256": "32f0b67b89c2d1955d73b727ea6eb2ef6849a8ee675b99ecfea484577a641af1",
+          "sys_ms": 175.872,
+          "timed_out": false,
+          "user_ms": 1709.481,
+          "wall_ms": 916.791,
+          "workflow": "mid-body-edit-check"
+        },
+        {
+          "arm": "off",
+          "cache": {
+            "bytes": 51847,
+            "diag_blobs": 1,
+            "entries": 1,
+            "files": 3
+          },
+          "exit_code": 0,
+          "load1": 1.78515625,
+          "peak_rss_mib": 36.062,
+          "report": {
+            "cache_dir": "",
+            "cache_used": false,
+            "diagnostics": {
+              "blob_hits": 0,
+              "count": 0,
+              "formatted": 2
+            },
+            "enabled": false,
+            "entries": {
+              "corrupt": 0,
+              "diag_blobs_written": 0,
+              "gc_deleted": 0,
+              "hit": 0,
+              "miss": 0,
+              "read_errors": 0,
+              "written": 0
+            },
+            "hashes": {
+              "recomputed": 0,
+              "stat_reused": 0
+            },
+            "keys": {
+              "compiler": "",
+              "job": "",
+              "target": ""
+            },
+            "modules": {
+              "cache_hit": 0,
+              "decl_materialized": 0,
+              "failed": 0,
+              "full_checked": 0,
+              "full_checked_names": [],
+              "skipped": 0,
+              "total": 0
+            },
+            "reason": "disabled-by-env",
+            "schema": "chem-incremental-cache-report.v1"
+          },
+          "run": 39,
+          "stderr_bytes": 0,
+          "stderr_normalized_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stdout_bytes": 2688,
+          "stdout_normalized_sha256": "32f0b67b89c2d1955d73b727ea6eb2ef6849a8ee675b99ecfea484577a641af1",
+          "stdout_sha256": "32f0b67b89c2d1955d73b727ea6eb2ef6849a8ee675b99ecfea484577a641af1",
+          "sys_ms": 166.74,
+          "timed_out": false,
+          "user_ms": 1685.123,
+          "wall_ms": 875.21,
+          "workflow": "mid-body-edit-check"
+        },
+        {
+          "arm": "on",
+          "cache": {
+            "bytes": 54676,
+            "diag_blobs": 1,
+            "entries": 2,
+            "files": 4
+          },
+          "exit_code": 0,
+          "load1": 1.78515625,
+          "peak_rss_mib": 36.141,
+          "report": {
+            "cache_dir": "/var/tmp/chem-tmp/a115-bench/work/app/build/incremental-cache/v1",
+            "cache_used": true,
+            "diagnostics": {
+              "blob_hits": 0,
+              "count": 2,
+              "formatted": 2
+            },
+            "enabled": true,
+            "entries": {
+              "corrupt": 0,
+              "diag_blobs_written": 0,
+              "gc_deleted": 0,
+              "hit": 0,
+              "miss": 1,
+              "read_errors": 0,
+              "written": 1
+            },
+            "hashes": {
+              "recomputed": 1,
+              "stat_reused": 265
+            },
+            "keys": {
+              "compiler": "6b872f44356913f5645586de052ecfeb120adc93b3e47b90706e37380eb13d96",
+              "job": "48ac685258d024bfb2179b952647bc612d871c543eb18ddc2f7efcb724bedf24",
+              "target": "65c67595d71d4419fb2efd011653d9ae2867682eef42a1445d3ca3640ca8be57"
+            },
+            "modules": {
+              "cache_hit": 0,
+              "decl_materialized": 0,
+              "failed": 0,
+              "full_checked": 54,
+              "full_checked_names": [
+                "cstd",
+                "core",
+                "std",
+                "pkg_00",
+                "pkg_01",
+                "pkg_02",
+                "pkg_03",
+                "pkg_04",
+                "pkg_05",
+                "pkg_06",
+                "pkg_07",
+                "pkg_08",
+                "pkg_09",
+                "pkg_10",
+                "pkg_11",
+                "pkg_12",
+                "pkg_13",
+                "pkg_14",
+                "pkg_15",
+                "pkg_16",
+                "pkg_17",
+                "pkg_18",
+                "pkg_19",
+                "pkg_20",
+                "pkg_21",
+                "pkg_22",
+                "pkg_23",
+                "pkg_24",
+                "pkg_25",
+                "pkg_26",
+                "pkg_27",
+                "pkg_28",
+                "pkg_29",
+                "pkg_30",
+                "pkg_31",
+                "pkg_32",
+                "pkg_33",
+                "pkg_34",
+                "pkg_35",
+                "pkg_36",
+                "pkg_37",
+                "pkg_38",
+                "pkg_39",
+                "pkg_40",
+                "pkg_41",
+                "pkg_42",
+                "pkg_43",
+                "pkg_44",
+                "pkg_45",
+                "pkg_46",
+                "pkg_47",
+                "pkg_48",
+                "pkg_49",
+                "app"
+              ],
+              "skipped": 0,
+              "total": 54
+            },
+            "reason": "",
+            "schema": "chem-incremental-cache-report.v1"
+          },
+          "run": 40,
+          "stderr_bytes": 0,
+          "stderr_normalized_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stdout_bytes": 2688,
+          "stdout_normalized_sha256": "32f0b67b89c2d1955d73b727ea6eb2ef6849a8ee675b99ecfea484577a641af1",
+          "stdout_sha256": "32f0b67b89c2d1955d73b727ea6eb2ef6849a8ee675b99ecfea484577a641af1",
+          "sys_ms": 168.539,
+          "timed_out": false,
+          "user_ms": 1747.435,
+          "wall_ms": 927.412,
+          "workflow": "mid-body-edit-check"
+        }
+      ],
+      "summary_ms": {
+        "cache_off": {
+          "max_ms": 916.791,
+          "mean_ms": 896.59,
+          "median_ms": 897.179,
+          "min_ms": 875.21
+        },
+        "cache_on": {
+          "max_ms": 927.631,
+          "mean_ms": 914.546,
+          "median_ms": 917.387,
+          "min_ms": 895.779
+        }
+      },
+      "workflow": "mid-body-edit-check"
+    },
+    "signature-break-check": {
+      "cache_state_median": {
+        "cache_off": {
+          "bytes": 51847.0,
+          "diag_blobs": 1.0,
+          "entries": 1.0,
+          "files": 3.0
+        },
+        "cache_on": {
+          "bytes": 54795.0,
+          "diag_blobs": 2.0,
+          "entries": 2.0,
+          "files": 5.0
+        }
+      },
+      "counters": {
+        "cache_off_enabled": [
+          false,
+          false,
+          false,
+          false
+        ],
+        "cache_on_samples": [
+          {
+            "diagnostics": {
+              "blob_hits": 0,
+              "count": 3,
+              "formatted": 3
+            },
+            "entries": {
+              "corrupt": 0,
+              "diag_blobs_written": 1,
+              "gc_deleted": 0,
+              "hit": 0,
+              "miss": 1,
+              "read_errors": 0,
+              "written": 1
+            },
+            "hashes": {
+              "recomputed": 1,
+              "stat_reused": 265
+            },
+            "keys": {
+              "compiler": "6b872f44356913f5645586de052ecfeb120adc93b3e47b90706e37380eb13d96",
+              "job": "9dae5cb31b16bba8fb0d9e8bd44e6e38a6b006c8f3d3934277891ddcd345cc39",
+              "target": "65c67595d71d4419fb2efd011653d9ae2867682eef42a1445d3ca3640ca8be57"
+            },
+            "modules": {
+              "cache_hit": 0,
+              "failed": 30,
+              "full_checked": 30,
+              "total": 54
+            }
+          },
+          {
+            "diagnostics": {
+              "blob_hits": 0,
+              "count": 3,
+              "formatted": 3
+            },
+            "entries": {
+              "corrupt": 0,
+              "diag_blobs_written": 1,
+              "gc_deleted": 0,
+              "hit": 0,
+              "miss": 1,
+              "read_errors": 0,
+              "written": 1
+            },
+            "hashes": {
+              "recomputed": 1,
+              "stat_reused": 265
+            },
+            "keys": {
+              "compiler": "6b872f44356913f5645586de052ecfeb120adc93b3e47b90706e37380eb13d96",
+              "job": "9dae5cb31b16bba8fb0d9e8bd44e6e38a6b006c8f3d3934277891ddcd345cc39",
+              "target": "65c67595d71d4419fb2efd011653d9ae2867682eef42a1445d3ca3640ca8be57"
+            },
+            "modules": {
+              "cache_hit": 0,
+              "failed": 30,
+              "full_checked": 30,
+              "total": 54
+            }
+          },
+          {
+            "diagnostics": {
+              "blob_hits": 0,
+              "count": 3,
+              "formatted": 3
+            },
+            "entries": {
+              "corrupt": 0,
+              "diag_blobs_written": 1,
+              "gc_deleted": 0,
+              "hit": 0,
+              "miss": 1,
+              "read_errors": 0,
+              "written": 1
+            },
+            "hashes": {
+              "recomputed": 1,
+              "stat_reused": 265
+            },
+            "keys": {
+              "compiler": "6b872f44356913f5645586de052ecfeb120adc93b3e47b90706e37380eb13d96",
+              "job": "9dae5cb31b16bba8fb0d9e8bd44e6e38a6b006c8f3d3934277891ddcd345cc39",
+              "target": "65c67595d71d4419fb2efd011653d9ae2867682eef42a1445d3ca3640ca8be57"
+            },
+            "modules": {
+              "cache_hit": 0,
+              "failed": 30,
+              "full_checked": 30,
+              "total": 54
+            }
+          },
+          {
+            "diagnostics": {
+              "blob_hits": 0,
+              "count": 3,
+              "formatted": 3
+            },
+            "entries": {
+              "corrupt": 0,
+              "diag_blobs_written": 1,
+              "gc_deleted": 0,
+              "hit": 0,
+              "miss": 1,
+              "read_errors": 0,
+              "written": 1
+            },
+            "hashes": {
+              "recomputed": 1,
+              "stat_reused": 265
+            },
+            "keys": {
+              "compiler": "6b872f44356913f5645586de052ecfeb120adc93b3e47b90706e37380eb13d96",
+              "job": "9dae5cb31b16bba8fb0d9e8bd44e6e38a6b006c8f3d3934277891ddcd345cc39",
+              "target": "65c67595d71d4419fb2efd011653d9ae2867682eef42a1445d3ca3640ca8be57"
+            },
+            "modules": {
+              "cache_hit": 0,
+              "failed": 30,
+              "full_checked": 30,
+              "total": 54
+            }
+          }
+        ]
+      },
+      "parity": {
+        "all_exit_codes_ok": true,
+        "expected_exit_code": 1,
+        "normalized_note": "normalized output drops pre-existing <string>: TCC build.lab JIT compile warnings whose line numbers vary in Debug builds; warm/edit/signature parity holds raw too",
+        "stderr_hashes": [
+          "69d84c39019a7672812ce13baf59faff71513b3844da690ed927f33dd3b0a65c"
+        ],
+        "stderr_normalized_sha256_equal_across_runs": true,
+        "stderr_sha256_equal_across_runs": true,
+        "stdout_hashes": [
+          "ba55d3b857887dabd0f7e34ebfb35a96220f1c5ee980c3fd12cf107e40a2665e"
+        ],
+        "stdout_normalized_sha256_equal_across_runs": true,
+        "stdout_sha256_equal_across_runs": true
+      },
+      "parity_ok": true,
+      "rss_mib_median": {
+        "cache_off": 33.716,
+        "cache_on": 33.951
+      },
+      "samples": [
+        {
+          "arm": "on",
+          "cache": {
+            "bytes": 54795,
+            "diag_blobs": 2,
+            "entries": 2,
+            "files": 5
+          },
+          "exit_code": 1,
+          "load1": 1.78515625,
+          "peak_rss_mib": 34.148,
+          "report": {
+            "cache_dir": "/var/tmp/chem-tmp/a115-bench/work/app/build/incremental-cache/v1",
+            "cache_used": true,
+            "diagnostics": {
+              "blob_hits": 0,
+              "count": 3,
+              "formatted": 3
+            },
+            "enabled": true,
+            "entries": {
+              "corrupt": 0,
+              "diag_blobs_written": 1,
+              "gc_deleted": 0,
+              "hit": 0,
+              "miss": 1,
+              "read_errors": 0,
+              "written": 1
+            },
+            "hashes": {
+              "recomputed": 1,
+              "stat_reused": 265
+            },
+            "keys": {
+              "compiler": "6b872f44356913f5645586de052ecfeb120adc93b3e47b90706e37380eb13d96",
+              "job": "9dae5cb31b16bba8fb0d9e8bd44e6e38a6b006c8f3d3934277891ddcd345cc39",
+              "target": "65c67595d71d4419fb2efd011653d9ae2867682eef42a1445d3ca3640ca8be57"
+            },
+            "modules": {
+              "cache_hit": 0,
+              "decl_materialized": 0,
+              "failed": 30,
+              "full_checked": 30,
+              "full_checked_names": [
+                "cstd",
+                "core",
+                "std",
+                "pkg_00",
+                "pkg_01",
+                "pkg_02",
+                "pkg_03",
+                "pkg_04",
+                "pkg_05",
+                "pkg_06",
+                "pkg_07",
+                "pkg_08",
+                "pkg_09",
+                "pkg_10",
+                "pkg_11",
+                "pkg_12",
+                "pkg_13",
+                "pkg_14",
+                "pkg_15",
+                "pkg_16",
+                "pkg_17",
+                "pkg_18",
+                "pkg_19",
+                "pkg_20",
+                "pkg_21",
+                "pkg_22",
+                "pkg_23",
+                "pkg_24",
+                "pkg_25",
+                "pkg_26"
+              ],
+              "skipped": 0,
+              "total": 54
+            },
+            "reason": "",
+            "schema": "chem-incremental-cache-report.v1"
+          },
+          "run": 41,
+          "stderr_bytes": 221,
+          "stderr_normalized_sha256": "69d84c39019a7672812ce13baf59faff71513b3844da690ed927f33dd3b0a65c",
+          "stderr_sha256": "69d84c39019a7672812ce13baf59faff71513b3844da690ed927f33dd3b0a65c",
+          "stdout_bytes": 1822,
+          "stdout_normalized_sha256": "ba55d3b857887dabd0f7e34ebfb35a96220f1c5ee980c3fd12cf107e40a2665e",
+          "stdout_sha256": "ba55d3b857887dabd0f7e34ebfb35a96220f1c5ee980c3fd12cf107e40a2665e",
+          "sys_ms": 155.903,
+          "timed_out": false,
+          "user_ms": 1395.81,
+          "wall_ms": 644.356,
+          "workflow": "signature-break-check"
+        },
+        {
+          "arm": "off",
+          "cache": {
+            "bytes": 51847,
+            "diag_blobs": 1,
+            "entries": 1,
+            "files": 3
+          },
+          "exit_code": 1,
+          "load1": 1.78515625,
+          "peak_rss_mib": 34.168,
+          "report": {
+            "cache_dir": "",
+            "cache_used": false,
+            "diagnostics": {
+              "blob_hits": 0,
+              "count": 0,
+              "formatted": 3
+            },
+            "enabled": false,
+            "entries": {
+              "corrupt": 0,
+              "diag_blobs_written": 0,
+              "gc_deleted": 0,
+              "hit": 0,
+              "miss": 0,
+              "read_errors": 0,
+              "written": 0
+            },
+            "hashes": {
+              "recomputed": 0,
+              "stat_reused": 0
+            },
+            "keys": {
+              "compiler": "",
+              "job": "",
+              "target": ""
+            },
+            "modules": {
+              "cache_hit": 0,
+              "decl_materialized": 0,
+              "failed": 0,
+              "full_checked": 0,
+              "full_checked_names": [],
+              "skipped": 0,
+              "total": 0
+            },
+            "reason": "disabled-by-env",
+            "schema": "chem-incremental-cache-report.v1"
+          },
+          "run": 42,
+          "stderr_bytes": 221,
+          "stderr_normalized_sha256": "69d84c39019a7672812ce13baf59faff71513b3844da690ed927f33dd3b0a65c",
+          "stderr_sha256": "69d84c39019a7672812ce13baf59faff71513b3844da690ed927f33dd3b0a65c",
+          "stdout_bytes": 1822,
+          "stdout_normalized_sha256": "ba55d3b857887dabd0f7e34ebfb35a96220f1c5ee980c3fd12cf107e40a2665e",
+          "stdout_sha256": "ba55d3b857887dabd0f7e34ebfb35a96220f1c5ee980c3fd12cf107e40a2665e",
+          "sys_ms": 151.337,
+          "timed_out": false,
+          "user_ms": 1417.164,
+          "wall_ms": 643.911,
+          "workflow": "signature-break-check"
+        },
+        {
+          "arm": "off",
+          "cache": {
+            "bytes": 51847,
+            "diag_blobs": 1,
+            "entries": 1,
+            "files": 3
+          },
+          "exit_code": 1,
+          "load1": 1.72216796875,
+          "peak_rss_mib": 33.609,
+          "report": {
+            "cache_dir": "",
+            "cache_used": false,
+            "diagnostics": {
+              "blob_hits": 0,
+              "count": 0,
+              "formatted": 3
+            },
+            "enabled": false,
+            "entries": {
+              "corrupt": 0,
+              "diag_blobs_written": 0,
+              "gc_deleted": 0,
+              "hit": 0,
+              "miss": 0,
+              "read_errors": 0,
+              "written": 0
+            },
+            "hashes": {
+              "recomputed": 0,
+              "stat_reused": 0
+            },
+            "keys": {
+              "compiler": "",
+              "job": "",
+              "target": ""
+            },
+            "modules": {
+              "cache_hit": 0,
+              "decl_materialized": 0,
+              "failed": 0,
+              "full_checked": 0,
+              "full_checked_names": [],
+              "skipped": 0,
+              "total": 0
+            },
+            "reason": "disabled-by-env",
+            "schema": "chem-incremental-cache-report.v1"
+          },
+          "run": 43,
+          "stderr_bytes": 221,
+          "stderr_normalized_sha256": "69d84c39019a7672812ce13baf59faff71513b3844da690ed927f33dd3b0a65c",
+          "stderr_sha256": "69d84c39019a7672812ce13baf59faff71513b3844da690ed927f33dd3b0a65c",
+          "stdout_bytes": 1822,
+          "stdout_normalized_sha256": "ba55d3b857887dabd0f7e34ebfb35a96220f1c5ee980c3fd12cf107e40a2665e",
+          "stdout_sha256": "ba55d3b857887dabd0f7e34ebfb35a96220f1c5ee980c3fd12cf107e40a2665e",
+          "sys_ms": 161.56,
+          "timed_out": false,
+          "user_ms": 1397.85,
+          "wall_ms": 635.329,
+          "workflow": "signature-break-check"
+        },
+        {
+          "arm": "on",
+          "cache": {
+            "bytes": 54795,
+            "diag_blobs": 2,
+            "entries": 2,
+            "files": 5
+          },
+          "exit_code": 1,
+          "load1": 1.72216796875,
+          "peak_rss_mib": 33.824,
+          "report": {
+            "cache_dir": "/var/tmp/chem-tmp/a115-bench/work/app/build/incremental-cache/v1",
+            "cache_used": true,
+            "diagnostics": {
+              "blob_hits": 0,
+              "count": 3,
+              "formatted": 3
+            },
+            "enabled": true,
+            "entries": {
+              "corrupt": 0,
+              "diag_blobs_written": 1,
+              "gc_deleted": 0,
+              "hit": 0,
+              "miss": 1,
+              "read_errors": 0,
+              "written": 1
+            },
+            "hashes": {
+              "recomputed": 1,
+              "stat_reused": 265
+            },
+            "keys": {
+              "compiler": "6b872f44356913f5645586de052ecfeb120adc93b3e47b90706e37380eb13d96",
+              "job": "9dae5cb31b16bba8fb0d9e8bd44e6e38a6b006c8f3d3934277891ddcd345cc39",
+              "target": "65c67595d71d4419fb2efd011653d9ae2867682eef42a1445d3ca3640ca8be57"
+            },
+            "modules": {
+              "cache_hit": 0,
+              "decl_materialized": 0,
+              "failed": 30,
+              "full_checked": 30,
+              "full_checked_names": [
+                "cstd",
+                "core",
+                "std",
+                "pkg_00",
+                "pkg_01",
+                "pkg_02",
+                "pkg_03",
+                "pkg_04",
+                "pkg_05",
+                "pkg_06",
+                "pkg_07",
+                "pkg_08",
+                "pkg_09",
+                "pkg_10",
+                "pkg_11",
+                "pkg_12",
+                "pkg_13",
+                "pkg_14",
+                "pkg_15",
+                "pkg_16",
+                "pkg_17",
+                "pkg_18",
+                "pkg_19",
+                "pkg_20",
+                "pkg_21",
+                "pkg_22",
+                "pkg_23",
+                "pkg_24",
+                "pkg_25",
+                "pkg_26"
+              ],
+              "skipped": 0,
+              "total": 54
+            },
+            "reason": "",
+            "schema": "chem-incremental-cache-report.v1"
+          },
+          "run": 44,
+          "stderr_bytes": 221,
+          "stderr_normalized_sha256": "69d84c39019a7672812ce13baf59faff71513b3844da690ed927f33dd3b0a65c",
+          "stderr_sha256": "69d84c39019a7672812ce13baf59faff71513b3844da690ed927f33dd3b0a65c",
+          "stdout_bytes": 1822,
+          "stdout_normalized_sha256": "ba55d3b857887dabd0f7e34ebfb35a96220f1c5ee980c3fd12cf107e40a2665e",
+          "stdout_sha256": "ba55d3b857887dabd0f7e34ebfb35a96220f1c5ee980c3fd12cf107e40a2665e",
+          "sys_ms": 151.867,
+          "timed_out": false,
+          "user_ms": 1432.508,
+          "wall_ms": 644.994,
+          "workflow": "signature-break-check"
+        },
+        {
+          "arm": "on",
+          "cache": {
+            "bytes": 54795,
+            "diag_blobs": 2,
+            "entries": 2,
+            "files": 5
+          },
+          "exit_code": 1,
+          "load1": 1.72216796875,
+          "peak_rss_mib": 34.078,
+          "report": {
+            "cache_dir": "/var/tmp/chem-tmp/a115-bench/work/app/build/incremental-cache/v1",
+            "cache_used": true,
+            "diagnostics": {
+              "blob_hits": 0,
+              "count": 3,
+              "formatted": 3
+            },
+            "enabled": true,
+            "entries": {
+              "corrupt": 0,
+              "diag_blobs_written": 1,
+              "gc_deleted": 0,
+              "hit": 0,
+              "miss": 1,
+              "read_errors": 0,
+              "written": 1
+            },
+            "hashes": {
+              "recomputed": 1,
+              "stat_reused": 265
+            },
+            "keys": {
+              "compiler": "6b872f44356913f5645586de052ecfeb120adc93b3e47b90706e37380eb13d96",
+              "job": "9dae5cb31b16bba8fb0d9e8bd44e6e38a6b006c8f3d3934277891ddcd345cc39",
+              "target": "65c67595d71d4419fb2efd011653d9ae2867682eef42a1445d3ca3640ca8be57"
+            },
+            "modules": {
+              "cache_hit": 0,
+              "decl_materialized": 0,
+              "failed": 30,
+              "full_checked": 30,
+              "full_checked_names": [
+                "cstd",
+                "core",
+                "std",
+                "pkg_00",
+                "pkg_01",
+                "pkg_02",
+                "pkg_03",
+                "pkg_04",
+                "pkg_05",
+                "pkg_06",
+                "pkg_07",
+                "pkg_08",
+                "pkg_09",
+                "pkg_10",
+                "pkg_11",
+                "pkg_12",
+                "pkg_13",
+                "pkg_14",
+                "pkg_15",
+                "pkg_16",
+                "pkg_17",
+                "pkg_18",
+                "pkg_19",
+                "pkg_20",
+                "pkg_21",
+                "pkg_22",
+                "pkg_23",
+                "pkg_24",
+                "pkg_25",
+                "pkg_26"
+              ],
+              "skipped": 0,
+              "total": 54
+            },
+            "reason": "",
+            "schema": "chem-incremental-cache-report.v1"
+          },
+          "run": 45,
+          "stderr_bytes": 221,
+          "stderr_normalized_sha256": "69d84c39019a7672812ce13baf59faff71513b3844da690ed927f33dd3b0a65c",
+          "stderr_sha256": "69d84c39019a7672812ce13baf59faff71513b3844da690ed927f33dd3b0a65c",
+          "stdout_bytes": 1822,
+          "stdout_normalized_sha256": "ba55d3b857887dabd0f7e34ebfb35a96220f1c5ee980c3fd12cf107e40a2665e",
+          "stdout_sha256": "ba55d3b857887dabd0f7e34ebfb35a96220f1c5ee980c3fd12cf107e40a2665e",
+          "sys_ms": 193.082,
+          "timed_out": false,
+          "user_ms": 1404.144,
+          "wall_ms": 655.702,
+          "workflow": "signature-break-check"
+        },
+        {
+          "arm": "off",
+          "cache": {
+            "bytes": 51847,
+            "diag_blobs": 1,
+            "entries": 1,
+            "files": 3
+          },
+          "exit_code": 1,
+          "load1": 1.72216796875,
+          "peak_rss_mib": 33.824,
+          "report": {
+            "cache_dir": "",
+            "cache_used": false,
+            "diagnostics": {
+              "blob_hits": 0,
+              "count": 0,
+              "formatted": 3
+            },
+            "enabled": false,
+            "entries": {
+              "corrupt": 0,
+              "diag_blobs_written": 0,
+              "gc_deleted": 0,
+              "hit": 0,
+              "miss": 0,
+              "read_errors": 0,
+              "written": 0
+            },
+            "hashes": {
+              "recomputed": 0,
+              "stat_reused": 0
+            },
+            "keys": {
+              "compiler": "",
+              "job": "",
+              "target": ""
+            },
+            "modules": {
+              "cache_hit": 0,
+              "decl_materialized": 0,
+              "failed": 0,
+              "full_checked": 0,
+              "full_checked_names": [],
+              "skipped": 0,
+              "total": 0
+            },
+            "reason": "disabled-by-env",
+            "schema": "chem-incremental-cache-report.v1"
+          },
+          "run": 46,
+          "stderr_bytes": 221,
+          "stderr_normalized_sha256": "69d84c39019a7672812ce13baf59faff71513b3844da690ed927f33dd3b0a65c",
+          "stderr_sha256": "69d84c39019a7672812ce13baf59faff71513b3844da690ed927f33dd3b0a65c",
+          "stdout_bytes": 1822,
+          "stdout_normalized_sha256": "ba55d3b857887dabd0f7e34ebfb35a96220f1c5ee980c3fd12cf107e40a2665e",
+          "stdout_sha256": "ba55d3b857887dabd0f7e34ebfb35a96220f1c5ee980c3fd12cf107e40a2665e",
+          "sys_ms": 152.476,
+          "timed_out": false,
+          "user_ms": 1427.021,
+          "wall_ms": 633.849,
+          "workflow": "signature-break-check"
+        },
+        {
+          "arm": "off",
+          "cache": {
+            "bytes": 51847,
+            "diag_blobs": 1,
+            "entries": 1,
+            "files": 3
+          },
+          "exit_code": 1,
+          "load1": 1.72216796875,
+          "peak_rss_mib": 33.566,
+          "report": {
+            "cache_dir": "",
+            "cache_used": false,
+            "diagnostics": {
+              "blob_hits": 0,
+              "count": 0,
+              "formatted": 3
+            },
+            "enabled": false,
+            "entries": {
+              "corrupt": 0,
+              "diag_blobs_written": 0,
+              "gc_deleted": 0,
+              "hit": 0,
+              "miss": 0,
+              "read_errors": 0,
+              "written": 0
+            },
+            "hashes": {
+              "recomputed": 0,
+              "stat_reused": 0
+            },
+            "keys": {
+              "compiler": "",
+              "job": "",
+              "target": ""
+            },
+            "modules": {
+              "cache_hit": 0,
+              "decl_materialized": 0,
+              "failed": 0,
+              "full_checked": 0,
+              "full_checked_names": [],
+              "skipped": 0,
+              "total": 0
+            },
+            "reason": "disabled-by-env",
+            "schema": "chem-incremental-cache-report.v1"
+          },
+          "run": 47,
+          "stderr_bytes": 221,
+          "stderr_normalized_sha256": "69d84c39019a7672812ce13baf59faff71513b3844da690ed927f33dd3b0a65c",
+          "stderr_sha256": "69d84c39019a7672812ce13baf59faff71513b3844da690ed927f33dd3b0a65c",
+          "stdout_bytes": 1822,
+          "stdout_normalized_sha256": "ba55d3b857887dabd0f7e34ebfb35a96220f1c5ee980c3fd12cf107e40a2665e",
+          "stdout_sha256": "ba55d3b857887dabd0f7e34ebfb35a96220f1c5ee980c3fd12cf107e40a2665e",
+          "sys_ms": 168.912,
+          "timed_out": false,
+          "user_ms": 1440.478,
+          "wall_ms": 655.802,
+          "workflow": "signature-break-check"
+        },
+        {
+          "arm": "on",
+          "cache": {
+            "bytes": 54795,
+            "diag_blobs": 2,
+            "entries": 2,
+            "files": 5
+          },
+          "exit_code": 1,
+          "load1": 1.72216796875,
+          "peak_rss_mib": 33.703,
+          "report": {
+            "cache_dir": "/var/tmp/chem-tmp/a115-bench/work/app/build/incremental-cache/v1",
+            "cache_used": true,
+            "diagnostics": {
+              "blob_hits": 0,
+              "count": 3,
+              "formatted": 3
+            },
+            "enabled": true,
+            "entries": {
+              "corrupt": 0,
+              "diag_blobs_written": 1,
+              "gc_deleted": 0,
+              "hit": 0,
+              "miss": 1,
+              "read_errors": 0,
+              "written": 1
+            },
+            "hashes": {
+              "recomputed": 1,
+              "stat_reused": 265
+            },
+            "keys": {
+              "compiler": "6b872f44356913f5645586de052ecfeb120adc93b3e47b90706e37380eb13d96",
+              "job": "9dae5cb31b16bba8fb0d9e8bd44e6e38a6b006c8f3d3934277891ddcd345cc39",
+              "target": "65c67595d71d4419fb2efd011653d9ae2867682eef42a1445d3ca3640ca8be57"
+            },
+            "modules": {
+              "cache_hit": 0,
+              "decl_materialized": 0,
+              "failed": 30,
+              "full_checked": 30,
+              "full_checked_names": [
+                "cstd",
+                "core",
+                "std",
+                "pkg_00",
+                "pkg_01",
+                "pkg_02",
+                "pkg_03",
+                "pkg_04",
+                "pkg_05",
+                "pkg_06",
+                "pkg_07",
+                "pkg_08",
+                "pkg_09",
+                "pkg_10",
+                "pkg_11",
+                "pkg_12",
+                "pkg_13",
+                "pkg_14",
+                "pkg_15",
+                "pkg_16",
+                "pkg_17",
+                "pkg_18",
+                "pkg_19",
+                "pkg_20",
+                "pkg_21",
+                "pkg_22",
+                "pkg_23",
+                "pkg_24",
+                "pkg_25",
+                "pkg_26"
+              ],
+              "skipped": 0,
+              "total": 54
+            },
+            "reason": "",
+            "schema": "chem-incremental-cache-report.v1"
+          },
+          "run": 48,
+          "stderr_bytes": 221,
+          "stderr_normalized_sha256": "69d84c39019a7672812ce13baf59faff71513b3844da690ed927f33dd3b0a65c",
+          "stderr_sha256": "69d84c39019a7672812ce13baf59faff71513b3844da690ed927f33dd3b0a65c",
+          "stdout_bytes": 1822,
+          "stdout_normalized_sha256": "ba55d3b857887dabd0f7e34ebfb35a96220f1c5ee980c3fd12cf107e40a2665e",
+          "stdout_sha256": "ba55d3b857887dabd0f7e34ebfb35a96220f1c5ee980c3fd12cf107e40a2665e",
+          "sys_ms": 150.24,
+          "timed_out": false,
+          "user_ms": 1450.238,
+          "wall_ms": 655.164,
+          "workflow": "signature-break-check"
+        }
+      ],
+      "summary_ms": {
+        "cache_off": {
+          "max_ms": 655.802,
+          "mean_ms": 642.223,
+          "median_ms": 639.62,
+          "min_ms": 633.849
+        },
+        "cache_on": {
+          "max_ms": 655.702,
+          "mean_ms": 650.054,
+          "median_ms": 650.079,
+          "min_ms": 644.356
+        }
+      },
+      "workflow": "signature-break-check"
+    },
+    "warm-noop-check": {
+      "cache_state_median": {
+        "cache_off": {
+          "bytes": 51847.0,
+          "diag_blobs": 1.0,
+          "entries": 1.0,
+          "files": 3.0
+        },
+        "cache_on": {
+          "bytes": 51847.0,
+          "diag_blobs": 1.0,
+          "entries": 1.0,
+          "files": 3.0
+        }
+      },
+      "counters": {
+        "cache_off_enabled": [
+          false,
+          false,
+          false,
+          false
+        ],
+        "cache_on_samples": [
+          {
+            "diagnostics": {
+              "blob_hits": 1,
+              "count": 2,
+              "formatted": 0
+            },
+            "entries": {
+              "corrupt": 0,
+              "diag_blobs_written": 0,
+              "gc_deleted": 0,
+              "hit": 1,
+              "miss": 0,
+              "read_errors": 0,
+              "written": 0
+            },
+            "hashes": {
+              "recomputed": 0,
+              "stat_reused": 266
+            },
+            "keys": {
+              "compiler": "6b872f44356913f5645586de052ecfeb120adc93b3e47b90706e37380eb13d96",
+              "job": "dcc443bf2fc2fbc37f5e83836edcc268492deac7799a74fbe8713a44dad55e04",
+              "target": "65c67595d71d4419fb2efd011653d9ae2867682eef42a1445d3ca3640ca8be57"
+            },
+            "modules": {
+              "cache_hit": 54,
+              "failed": 0,
+              "full_checked": 0,
+              "total": 54
+            }
+          },
+          {
+            "diagnostics": {
+              "blob_hits": 1,
+              "count": 2,
+              "formatted": 0
+            },
+            "entries": {
+              "corrupt": 0,
+              "diag_blobs_written": 0,
+              "gc_deleted": 0,
+              "hit": 1,
+              "miss": 0,
+              "read_errors": 0,
+              "written": 0
+            },
+            "hashes": {
+              "recomputed": 0,
+              "stat_reused": 266
+            },
+            "keys": {
+              "compiler": "6b872f44356913f5645586de052ecfeb120adc93b3e47b90706e37380eb13d96",
+              "job": "dcc443bf2fc2fbc37f5e83836edcc268492deac7799a74fbe8713a44dad55e04",
+              "target": "65c67595d71d4419fb2efd011653d9ae2867682eef42a1445d3ca3640ca8be57"
+            },
+            "modules": {
+              "cache_hit": 54,
+              "failed": 0,
+              "full_checked": 0,
+              "total": 54
+            }
+          },
+          {
+            "diagnostics": {
+              "blob_hits": 1,
+              "count": 2,
+              "formatted": 0
+            },
+            "entries": {
+              "corrupt": 0,
+              "diag_blobs_written": 0,
+              "gc_deleted": 0,
+              "hit": 1,
+              "miss": 0,
+              "read_errors": 0,
+              "written": 0
+            },
+            "hashes": {
+              "recomputed": 0,
+              "stat_reused": 266
+            },
+            "keys": {
+              "compiler": "6b872f44356913f5645586de052ecfeb120adc93b3e47b90706e37380eb13d96",
+              "job": "dcc443bf2fc2fbc37f5e83836edcc268492deac7799a74fbe8713a44dad55e04",
+              "target": "65c67595d71d4419fb2efd011653d9ae2867682eef42a1445d3ca3640ca8be57"
+            },
+            "modules": {
+              "cache_hit": 54,
+              "failed": 0,
+              "full_checked": 0,
+              "total": 54
+            }
+          },
+          {
+            "diagnostics": {
+              "blob_hits": 1,
+              "count": 2,
+              "formatted": 0
+            },
+            "entries": {
+              "corrupt": 0,
+              "diag_blobs_written": 0,
+              "gc_deleted": 0,
+              "hit": 1,
+              "miss": 0,
+              "read_errors": 0,
+              "written": 0
+            },
+            "hashes": {
+              "recomputed": 0,
+              "stat_reused": 266
+            },
+            "keys": {
+              "compiler": "6b872f44356913f5645586de052ecfeb120adc93b3e47b90706e37380eb13d96",
+              "job": "dcc443bf2fc2fbc37f5e83836edcc268492deac7799a74fbe8713a44dad55e04",
+              "target": "65c67595d71d4419fb2efd011653d9ae2867682eef42a1445d3ca3640ca8be57"
+            },
+            "modules": {
+              "cache_hit": 54,
+              "failed": 0,
+              "full_checked": 0,
+              "total": 54
+            }
+          }
+        ]
+      },
+      "parity": {
+        "all_exit_codes_ok": true,
+        "expected_exit_code": 0,
+        "normalized_note": "normalized output drops pre-existing <string>: TCC build.lab JIT compile warnings whose line numbers vary in Debug builds; warm/edit/signature parity holds raw too",
+        "stderr_hashes": [
+          "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        ],
+        "stderr_normalized_sha256_equal_across_runs": true,
+        "stderr_sha256_equal_across_runs": true,
+        "stdout_hashes": [
+          "32f0b67b89c2d1955d73b727ea6eb2ef6849a8ee675b99ecfea484577a641af1"
+        ],
+        "stdout_normalized_sha256_equal_across_runs": true,
+        "stdout_sha256_equal_across_runs": true
+      },
+      "parity_ok": true,
+      "rss_mib_median": {
+        "cache_off": 35.936,
+        "cache_on": 13.765
+      },
+      "samples": [
+        {
+          "arm": "on",
+          "cache": {
+            "bytes": 51847,
+            "diag_blobs": 1,
+            "entries": 1,
+            "files": 3
+          },
+          "exit_code": 0,
+          "load1": 1.74072265625,
+          "peak_rss_mib": 13.773,
+          "report": {
+            "cache_dir": "/var/tmp/chem-tmp/a115-bench/work/app/build/incremental-cache/v1",
+            "cache_used": true,
+            "diagnostics": {
+              "blob_hits": 1,
+              "count": 2,
+              "formatted": 0
+            },
+            "enabled": true,
+            "entries": {
+              "corrupt": 0,
+              "diag_blobs_written": 0,
+              "gc_deleted": 0,
+              "hit": 1,
+              "miss": 0,
+              "read_errors": 0,
+              "written": 0
+            },
+            "hashes": {
+              "recomputed": 0,
+              "stat_reused": 266
+            },
+            "keys": {
+              "compiler": "6b872f44356913f5645586de052ecfeb120adc93b3e47b90706e37380eb13d96",
+              "job": "dcc443bf2fc2fbc37f5e83836edcc268492deac7799a74fbe8713a44dad55e04",
+              "target": "65c67595d71d4419fb2efd011653d9ae2867682eef42a1445d3ca3640ca8be57"
+            },
+            "modules": {
+              "cache_hit": 54,
+              "decl_materialized": 0,
+              "failed": 0,
+              "full_checked": 0,
+              "full_checked_names": [],
+              "skipped": 0,
+              "total": 54
+            },
+            "reason": "",
+            "schema": "chem-incremental-cache-report.v1"
+          },
+          "run": 9,
+          "stderr_bytes": 0,
+          "stderr_normalized_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stdout_bytes": 2688,
+          "stdout_normalized_sha256": "32f0b67b89c2d1955d73b727ea6eb2ef6849a8ee675b99ecfea484577a641af1",
+          "stdout_sha256": "32f0b67b89c2d1955d73b727ea6eb2ef6849a8ee675b99ecfea484577a641af1",
+          "sys_ms": 19.931,
+          "timed_out": false,
+          "user_ms": 29.372,
+          "wall_ms": 48.247,
+          "workflow": "warm-noop-check"
+        },
+        {
+          "arm": "off",
+          "cache": {
+            "bytes": 51847,
+            "diag_blobs": 1,
+            "entries": 1,
+            "files": 3
+          },
+          "exit_code": 0,
+          "load1": 1.74072265625,
+          "peak_rss_mib": 35.895,
+          "report": {
+            "cache_dir": "",
+            "cache_used": false,
+            "diagnostics": {
+              "blob_hits": 0,
+              "count": 0,
+              "formatted": 2
+            },
+            "enabled": false,
+            "entries": {
+              "corrupt": 0,
+              "diag_blobs_written": 0,
+              "gc_deleted": 0,
+              "hit": 0,
+              "miss": 0,
+              "read_errors": 0,
+              "written": 0
+            },
+            "hashes": {
+              "recomputed": 0,
+              "stat_reused": 0
+            },
+            "keys": {
+              "compiler": "",
+              "job": "",
+              "target": ""
+            },
+            "modules": {
+              "cache_hit": 0,
+              "decl_materialized": 0,
+              "failed": 0,
+              "full_checked": 0,
+              "full_checked_names": [],
+              "skipped": 0,
+              "total": 0
+            },
+            "reason": "disabled-by-env",
+            "schema": "chem-incremental-cache-report.v1"
+          },
+          "run": 10,
+          "stderr_bytes": 0,
+          "stderr_normalized_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stdout_bytes": 2688,
+          "stdout_normalized_sha256": "32f0b67b89c2d1955d73b727ea6eb2ef6849a8ee675b99ecfea484577a641af1",
+          "stdout_sha256": "32f0b67b89c2d1955d73b727ea6eb2ef6849a8ee675b99ecfea484577a641af1",
+          "sys_ms": 168.143,
+          "timed_out": false,
+          "user_ms": 1585.075,
+          "wall_ms": 826.353,
+          "workflow": "warm-noop-check"
+        },
+        {
+          "arm": "off",
+          "cache": {
+            "bytes": 51847,
+            "diag_blobs": 1,
+            "entries": 1,
+            "files": 3
+          },
+          "exit_code": 0,
+          "load1": 1.74072265625,
+          "peak_rss_mib": 36.156,
+          "report": {
+            "cache_dir": "",
+            "cache_used": false,
+            "diagnostics": {
+              "blob_hits": 0,
+              "count": 0,
+              "formatted": 2
+            },
+            "enabled": false,
+            "entries": {
+              "corrupt": 0,
+              "diag_blobs_written": 0,
+              "gc_deleted": 0,
+              "hit": 0,
+              "miss": 0,
+              "read_errors": 0,
+              "written": 0
+            },
+            "hashes": {
+              "recomputed": 0,
+              "stat_reused": 0
+            },
+            "keys": {
+              "compiler": "",
+              "job": "",
+              "target": ""
+            },
+            "modules": {
+              "cache_hit": 0,
+              "decl_materialized": 0,
+              "failed": 0,
+              "full_checked": 0,
+              "full_checked_names": [],
+              "skipped": 0,
+              "total": 0
+            },
+            "reason": "disabled-by-env",
+            "schema": "chem-incremental-cache-report.v1"
+          },
+          "run": 11,
+          "stderr_bytes": 0,
+          "stderr_normalized_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stdout_bytes": 2688,
+          "stdout_normalized_sha256": "32f0b67b89c2d1955d73b727ea6eb2ef6849a8ee675b99ecfea484577a641af1",
+          "stdout_sha256": "32f0b67b89c2d1955d73b727ea6eb2ef6849a8ee675b99ecfea484577a641af1",
+          "sys_ms": 168.148,
+          "timed_out": false,
+          "user_ms": 1602.056,
+          "wall_ms": 855.113,
+          "workflow": "warm-noop-check"
+        },
+        {
+          "arm": "on",
+          "cache": {
+            "bytes": 51847,
+            "diag_blobs": 1,
+            "entries": 1,
+            "files": 3
+          },
+          "exit_code": 0,
+          "load1": 1.74072265625,
+          "peak_rss_mib": 13.625,
+          "report": {
+            "cache_dir": "/var/tmp/chem-tmp/a115-bench/work/app/build/incremental-cache/v1",
+            "cache_used": true,
+            "diagnostics": {
+              "blob_hits": 1,
+              "count": 2,
+              "formatted": 0
+            },
+            "enabled": true,
+            "entries": {
+              "corrupt": 0,
+              "diag_blobs_written": 0,
+              "gc_deleted": 0,
+              "hit": 1,
+              "miss": 0,
+              "read_errors": 0,
+              "written": 0
+            },
+            "hashes": {
+              "recomputed": 0,
+              "stat_reused": 266
+            },
+            "keys": {
+              "compiler": "6b872f44356913f5645586de052ecfeb120adc93b3e47b90706e37380eb13d96",
+              "job": "dcc443bf2fc2fbc37f5e83836edcc268492deac7799a74fbe8713a44dad55e04",
+              "target": "65c67595d71d4419fb2efd011653d9ae2867682eef42a1445d3ca3640ca8be57"
+            },
+            "modules": {
+              "cache_hit": 54,
+              "decl_materialized": 0,
+              "failed": 0,
+              "full_checked": 0,
+              "full_checked_names": [],
+              "skipped": 0,
+              "total": 54
+            },
+            "reason": "",
+            "schema": "chem-incremental-cache-report.v1"
+          },
+          "run": 12,
+          "stderr_bytes": 0,
+          "stderr_normalized_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stdout_bytes": 2688,
+          "stdout_normalized_sha256": "32f0b67b89c2d1955d73b727ea6eb2ef6849a8ee675b99ecfea484577a641af1",
+          "stdout_sha256": "32f0b67b89c2d1955d73b727ea6eb2ef6849a8ee675b99ecfea484577a641af1",
+          "sys_ms": 18.504,
+          "timed_out": false,
+          "user_ms": 29.812,
+          "wall_ms": 46.2,
+          "workflow": "warm-noop-check"
+        },
+        {
+          "arm": "on",
+          "cache": {
+            "bytes": 51847,
+            "diag_blobs": 1,
+            "entries": 1,
+            "files": 3
+          },
+          "exit_code": 0,
+          "load1": 1.74072265625,
+          "peak_rss_mib": 13.758,
+          "report": {
+            "cache_dir": "/var/tmp/chem-tmp/a115-bench/work/app/build/incremental-cache/v1",
+            "cache_used": true,
+            "diagnostics": {
+              "blob_hits": 1,
+              "count": 2,
+              "formatted": 0
+            },
+            "enabled": true,
+            "entries": {
+              "corrupt": 0,
+              "diag_blobs_written": 0,
+              "gc_deleted": 0,
+              "hit": 1,
+              "miss": 0,
+              "read_errors": 0,
+              "written": 0
+            },
+            "hashes": {
+              "recomputed": 0,
+              "stat_reused": 266
+            },
+            "keys": {
+              "compiler": "6b872f44356913f5645586de052ecfeb120adc93b3e47b90706e37380eb13d96",
+              "job": "dcc443bf2fc2fbc37f5e83836edcc268492deac7799a74fbe8713a44dad55e04",
+              "target": "65c67595d71d4419fb2efd011653d9ae2867682eef42a1445d3ca3640ca8be57"
+            },
+            "modules": {
+              "cache_hit": 54,
+              "decl_materialized": 0,
+              "failed": 0,
+              "full_checked": 0,
+              "full_checked_names": [],
+              "skipped": 0,
+              "total": 54
+            },
+            "reason": "",
+            "schema": "chem-incremental-cache-report.v1"
+          },
+          "run": 13,
+          "stderr_bytes": 0,
+          "stderr_normalized_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stdout_bytes": 2688,
+          "stdout_normalized_sha256": "32f0b67b89c2d1955d73b727ea6eb2ef6849a8ee675b99ecfea484577a641af1",
+          "stdout_sha256": "32f0b67b89c2d1955d73b727ea6eb2ef6849a8ee675b99ecfea484577a641af1",
+          "sys_ms": 18.034,
+          "timed_out": false,
+          "user_ms": 30.374,
+          "wall_ms": 46.114,
+          "workflow": "warm-noop-check"
+        },
+        {
+          "arm": "off",
+          "cache": {
+            "bytes": 51847,
+            "diag_blobs": 1,
+            "entries": 1,
+            "files": 3
+          },
+          "exit_code": 0,
+          "load1": 1.74072265625,
+          "peak_rss_mib": 35.289,
+          "report": {
+            "cache_dir": "",
+            "cache_used": false,
+            "diagnostics": {
+              "blob_hits": 0,
+              "count": 0,
+              "formatted": 2
+            },
+            "enabled": false,
+            "entries": {
+              "corrupt": 0,
+              "diag_blobs_written": 0,
+              "gc_deleted": 0,
+              "hit": 0,
+              "miss": 0,
+              "read_errors": 0,
+              "written": 0
+            },
+            "hashes": {
+              "recomputed": 0,
+              "stat_reused": 0
+            },
+            "keys": {
+              "compiler": "",
+              "job": "",
+              "target": ""
+            },
+            "modules": {
+              "cache_hit": 0,
+              "decl_materialized": 0,
+              "failed": 0,
+              "full_checked": 0,
+              "full_checked_names": [],
+              "skipped": 0,
+              "total": 0
+            },
+            "reason": "disabled-by-env",
+            "schema": "chem-incremental-cache-report.v1"
+          },
+          "run": 14,
+          "stderr_bytes": 0,
+          "stderr_normalized_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stdout_bytes": 2688,
+          "stdout_normalized_sha256": "32f0b67b89c2d1955d73b727ea6eb2ef6849a8ee675b99ecfea484577a641af1",
+          "stdout_sha256": "32f0b67b89c2d1955d73b727ea6eb2ef6849a8ee675b99ecfea484577a641af1",
+          "sys_ms": 148.807,
+          "timed_out": false,
+          "user_ms": 1605.666,
+          "wall_ms": 845.406,
+          "workflow": "warm-noop-check"
+        },
+        {
+          "arm": "off",
+          "cache": {
+            "bytes": 51847,
+            "diag_blobs": 1,
+            "entries": 1,
+            "files": 3
+          },
+          "exit_code": 0,
+          "load1": 1.68115234375,
+          "peak_rss_mib": 35.977,
+          "report": {
+            "cache_dir": "",
+            "cache_used": false,
+            "diagnostics": {
+              "blob_hits": 0,
+              "count": 0,
+              "formatted": 2
+            },
+            "enabled": false,
+            "entries": {
+              "corrupt": 0,
+              "diag_blobs_written": 0,
+              "gc_deleted": 0,
+              "hit": 0,
+              "miss": 0,
+              "read_errors": 0,
+              "written": 0
+            },
+            "hashes": {
+              "recomputed": 0,
+              "stat_reused": 0
+            },
+            "keys": {
+              "compiler": "",
+              "job": "",
+              "target": ""
+            },
+            "modules": {
+              "cache_hit": 0,
+              "decl_materialized": 0,
+              "failed": 0,
+              "full_checked": 0,
+              "full_checked_names": [],
+              "skipped": 0,
+              "total": 0
+            },
+            "reason": "disabled-by-env",
+            "schema": "chem-incremental-cache-report.v1"
+          },
+          "run": 15,
+          "stderr_bytes": 0,
+          "stderr_normalized_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stdout_bytes": 2688,
+          "stdout_normalized_sha256": "32f0b67b89c2d1955d73b727ea6eb2ef6849a8ee675b99ecfea484577a641af1",
+          "stdout_sha256": "32f0b67b89c2d1955d73b727ea6eb2ef6849a8ee675b99ecfea484577a641af1",
+          "sys_ms": 177.497,
+          "timed_out": false,
+          "user_ms": 1610.588,
+          "wall_ms": 876.163,
+          "workflow": "warm-noop-check"
+        },
+        {
+          "arm": "on",
+          "cache": {
+            "bytes": 51847,
+            "diag_blobs": 1,
+            "entries": 1,
+            "files": 3
+          },
+          "exit_code": 0,
+          "load1": 1.68115234375,
+          "peak_rss_mib": 13.941,
+          "report": {
+            "cache_dir": "/var/tmp/chem-tmp/a115-bench/work/app/build/incremental-cache/v1",
+            "cache_used": true,
+            "diagnostics": {
+              "blob_hits": 1,
+              "count": 2,
+              "formatted": 0
+            },
+            "enabled": true,
+            "entries": {
+              "corrupt": 0,
+              "diag_blobs_written": 0,
+              "gc_deleted": 0,
+              "hit": 1,
+              "miss": 0,
+              "read_errors": 0,
+              "written": 0
+            },
+            "hashes": {
+              "recomputed": 0,
+              "stat_reused": 266
+            },
+            "keys": {
+              "compiler": "6b872f44356913f5645586de052ecfeb120adc93b3e47b90706e37380eb13d96",
+              "job": "dcc443bf2fc2fbc37f5e83836edcc268492deac7799a74fbe8713a44dad55e04",
+              "target": "65c67595d71d4419fb2efd011653d9ae2867682eef42a1445d3ca3640ca8be57"
+            },
+            "modules": {
+              "cache_hit": 54,
+              "decl_materialized": 0,
+              "failed": 0,
+              "full_checked": 0,
+              "full_checked_names": [],
+              "skipped": 0,
+              "total": 54
+            },
+            "reason": "",
+            "schema": "chem-incremental-cache-report.v1"
+          },
+          "run": 16,
+          "stderr_bytes": 0,
+          "stderr_normalized_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stdout_bytes": 2688,
+          "stdout_normalized_sha256": "32f0b67b89c2d1955d73b727ea6eb2ef6849a8ee675b99ecfea484577a641af1",
+          "stdout_sha256": "32f0b67b89c2d1955d73b727ea6eb2ef6849a8ee675b99ecfea484577a641af1",
+          "sys_ms": 15.692,
+          "timed_out": false,
+          "user_ms": 32.432,
+          "wall_ms": 46.272,
+          "workflow": "warm-noop-check"
+        }
+      ],
+      "summary_ms": {
+        "cache_off": {
+          "max_ms": 876.163,
+          "mean_ms": 850.759,
+          "median_ms": 850.26,
+          "min_ms": 826.353
+        },
+        "cache_on": {
+          "max_ms": 48.247,
+          "mean_ms": 46.708,
+          "median_ms": 46.236,
+          "min_ms": 46.114
+        }
+      },
+      "workflow": "warm-noop-check"
+    }
+  }
+}

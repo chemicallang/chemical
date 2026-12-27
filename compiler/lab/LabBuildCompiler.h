@@ -6,6 +6,7 @@
 #include <mutex>
 #include <condition_variable>
 #include <unordered_set>
+#include <map>
 #include "LabBuildCompilerOptions.h"
 #include "LabJob.h"
 #include "ctpl.h"
@@ -19,6 +20,8 @@
 #include "compiler/processor/ModuleDependencyRecord.h"
 #include "ast/base/TypeBuilder.h"
 #include "compiler/frontend/AnnotationController.h"
+#include "compiler/cache/ContentHash.h"
+#include "compiler/cache/CacheKey.h"
 
 class ASTAllocator;
 
@@ -651,5 +654,35 @@ private:
      * gets the centralized cache directory for chemical commands
      */
     static std::string get_commands_cache_dir();
+
+    // ---- A1.15 content-addressed incremental cache helpers ----
+
+    /**
+     * Raw content hashes of every build-script file (.mod / build.lab and
+     * imported build scripts) consumed while constructing the current job
+     * graph. Cleared at each root build-file invocation, included in the
+     * whole-job check key and in the build.lab.o object cache key.
+     */
+    std::map<std::string, chem::cache::Hash256> build_script_hashes_;
+
+    void clearBuildScriptHashes();
+    void recordBuildScriptFile(const std::string& path);
+
+    bool compiler_identity_valid_ = false;
+    chem::cache::CompilerIdentity compiler_identity_;
+    std::map<std::string, std::string> incremental_build_args_;
+
+public:
+    const chem::cache::CompilerIdentity& incrementalCompilerIdentity();
+    const std::map<std::string, chem::cache::Hash256>& incrementalBuildScriptHashes() const {
+        return build_script_hashes_;
+    }
+    const std::map<std::string, std::string>& incrementalBuildArgs() const {
+        return incremental_build_args_;
+    }
+    void setIncrementalBuildArgs(const std::unordered_map<std::string, std::string>& args) {
+        incremental_build_args_.clear();
+        for (const auto& kv : args) incremental_build_args_[kv.first] = kv.second;
+    }
 
 };

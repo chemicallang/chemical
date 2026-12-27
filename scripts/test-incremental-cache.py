@@ -1,0 +1,430 @@
+#!/usr/bin/env python3
+"""Integration tests for A1.15 content-addressed incremental --check cache.
+
+Builds a tiny deterministic 3-module project (pkg_a <- pkg_b <- app) in a
+scratch directory, runs TCCCompiler with isolated build dirs/env, and asserts
+cache hit/miss/invalidation/diagnostic replay/corruption/rollback behaviour via
+CHEM_INCREMENTAL_CACHE_REPORT counters and byte-for-byte output parity.
+
+Usage:
+  python3 scripts/test-incremental-cache.py [--compiler cmake-build-debug/TCCCompiler]
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import pathlib
+import shutil
+import subprocess
+import sys
+import tempfile
+
+REPO_ROOT = pathlib.Path(__file__).resolve().parents[1]
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--compiler", default=str(REPO_ROOT / "cmake-build-debug" / "TCCCompiler"))
+    ap.add_argument("--keep", action="store_true", help="keep scratch dir for debugging")
+    args = ap.parse_args()
+    compiler = str(pathlib.Path(args.compiler).resolve())
+    if not pathlib.Path(compiler).exists():
+        print(f"FAIL: compiler not found: {compiler}")
+        return 2
+
+    checks = 0
+    failures: list[str] = []
+
+    def check(cond: bool, label: str, detail: str = "") -> None:
+        nonlocal checks
+        checks += 1
+        if not cond:
+            msg = f"FAIL: {label}" + (f" — {detail}" if detail else "")
+            failures.append(msg)
+            print(msg, file=sys.stderr)
+
+    # Prefer /var/tmp/chem-tmp (same filesystem as the repo) so the alternate
+    # compiler identity test can hardlink the large binary cheaply.
+    preferred_tmp = pathlib.Path("/var/tmp/chem-tmp")
+    tmp_parent = str(preferred_tmp) if preferred_tmp.is_dir() and os.access(preferred_tmp, os.W_OK) else None
+    base_tmp = pathlib.Path(tempfile.mkdtemp(prefix="chem-a115-", dir=tmp_parent))
+    work = base_tmp / "proj"
+    report_path = base_tmp / "report.json"
+
+    pkg_a_mod = 'module pkg_a\nsource "src"\n'
+    pkg_a_src_orig = (
+        "public func pkg_a_entry(a : u64, b : u64) : u64 {\n"
+        "    return a + b\n"
+        "}\n"
+    )
+    pkg_b_mod = 'module pkg_b\nsource "src"\nimport "../pkg_a"\n'
+    pkg_b_src = (
+        "public func pkg_b_entry(a : u64, b : u64) : u64 {\n"
+        "    return pkg_a_entry(a, b) + 1u64\n"
+        "}\n"
+    )
+    app_mod = 'application app\nsource "src"\nimport "../pkg_b"\n'
+    app_src = (
+        "public func main() : int {\n"
+        "    var v : u64 = pkg_b_entry(1u64, 2u64)\n"
+        "    return 0\n"
+        "}\n"
+    )
+
+    def write(path: pathlib.Path, text: str) -> None:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
+
+    write(work / "pkg_a" / "chemical.mod", pkg_a_mod)
+    write(work / "pkg_a" / "src" / "entry.ch", pkg_a_src_orig)
+    write(work / "pkg_b" / "chemical.mod", pkg_b_mod)
+    write(work / "pkg_b" / "src" / "entry.ch", pkg_b_src)
+    write(work / "app" / "chemical.mod", app_mod)
+    write(work / "app" / "src" / "main.ch", app_src)
+    (work / "out").mkdir()
+
+    base_env = {
+        k: v
+        for k, v in os.environ.items()
+        if not k.startswith("CHEM_") and k not in ("FILE_ORDER_SEED",)
+    }
+    base_env["FILE_ORDER_SEED"] = "7"
+
+    def run(extra_args: list[str] | None = None,
+            env_extra: dict[str, str] | None = None,
+            compiler_path: str | None = None,
+            report: bool = True):
+        env = dict(base_env)
+        if report:
+            env["CHEM_INCREMENTAL_CACHE_REPORT"] = str(report_path)
+            if report_path.exists():
+                report_path.unlink()
+        if env_extra:
+            env.update(env_extra)
+        argv = [compiler_path or compiler, "app/chemical.mod", "--check",
+                "-o", "out/check.bin"] + (extra_args or [])
+        proc = subprocess.run(argv, cwd=work, env=env, capture_output=True)
+        rep = None
+        if report and report_path.exists():
+            rep = json.loads(report_path.read_text(encoding="utf-8"))
+        return proc, rep
+
+    cache_root = work / "app" / "build" / "incremental-cache" / "v1"
+    alt_compiler = base_tmp / "alt-bin" / "TCCCompiler"
+    alt_compiler.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        # Create the alternate-path hardlink before any baseline sampling:
+        # adding a hardlink updates the inode ctime, which is (correctly) part
+        # of the compiler identity key.
+        os.link(compiler, alt_compiler)
+    except OSError:
+        shutil.copy2(compiler, alt_compiler)
+    alt_lib_env = {"LD_LIBRARY_PATH": str(pathlib.Path(compiler).parent)}
+    try:
+        # Warm build-script object caches + content-key sidecar first, then drop
+        # only the incremental job cache so later output parity isolates the
+        # incremental job cache from the pre-existing build.lab JIT path.
+        proc, _ = run()
+        check(proc.returncode == 0, "warmup check succeeds", proc.stderr[-200:].decode(errors="replace"))
+        check((work / "app" / "build" / "lab" / "chemical.lab" / "build.lab.key").exists(),
+              "warmup writes build.lab content-key sidecar")
+        shutil.rmtree(cache_root, ignore_errors=True)
+        check(not cache_root.exists(), "incremental cache cleared for cold run")
+
+        # Baseline full check with new incremental cache disabled (rollback path).
+        baseline, rep = run(env_extra={"CHEM_DISABLE_INCREMENTAL_CACHE": "1"})
+        check(baseline.returncode == 0, "baseline cache-disabled check succeeds")
+        check(rep is not None and rep["schema"] == "chem-incremental-cache-report.v1",
+              "report schema present")
+        check(rep["enabled"] is False and rep["reason"] == "disabled-by-env",
+              "rollback env disables cache", str(rep))
+        check(not cache_root.exists(), "disabled cache creates no directory")
+
+        # Cold (miss -> full check -> store).
+        cold, rep = run()
+        check(cold.returncode == 0, "cold cache-enabled check succeeds")
+        check(cold.stdout == baseline.stdout and cold.stderr == baseline.stderr,
+              "cold cache-enabled output matches cache-disabled baseline")
+        check(rep["entries"]["miss"] == 1 and rep["entries"]["written"] == 1
+              and rep["entries"]["hit"] == 0, "cold is a cache miss+write", str(rep["entries"]))
+        check(rep["modules"]["full_checked"] == 3 and rep["modules"]["cache_hit"] == 0,
+              "cold full-checks 3 modules", str(rep["modules"]))
+        check(rep["diagnostics"]["count"] == 0 and rep["diagnostics"]["formatted"] == 0,
+              "clean fixture emits zero diagnostics on cold miss", str(rep["diagnostics"]))
+        key_default = rep["keys"]["job"]
+        check(cache_root.exists() and any((cache_root / "entries").rglob("*.entry")),
+              "cache entry written under build dir")
+
+        # Warm no-op (hit, zero parsing/formatting).
+        warm, rep = run()
+        check(warm.returncode == 0, "warm check succeeds")
+        check(warm.stdout == baseline.stdout and warm.stderr == baseline.stderr,
+              "warm cache hit replays byte-identical stdout/stderr")
+        check(rep["entries"]["hit"] == 1 and rep["entries"]["miss"] == 0
+              and rep["entries"]["written"] == 0, "warm is a cache hit", str(rep["entries"]))
+        check(rep["modules"]["full_checked"] == 0 and rep["modules"]["cache_hit"] == 3
+              and rep["modules"]["full_checked_names"] == [],
+              "warm hit skips all 3 modules", str(rep["modules"]))
+        check(rep["diagnostics"]["count"] == 0 and rep["diagnostics"]["formatted"] == 0,
+              "warm hit formats no diagnostics", str(rep["diagnostics"]))
+        check(rep["hashes"]["stat_reused"] >= 3 and rep["hashes"]["recomputed"] == 0,
+              "warm hit reuses stat hash memo", str(rep["hashes"]))
+        check(rep["keys"]["job"] == key_default, "warm hit key stable")
+
+        # Body edit: invalidates job, re-checks, new entry; original restored hits.
+        write(work / "pkg_a" / "src" / "entry.ch",
+              "public func pkg_a_entry(a : u64, b : u64) : u64 {\n"
+              "    return a + b + 1u64\n"
+              "}\n")
+        body, rep = run()
+        check(body.returncode == 0, "body-edit check succeeds")
+        check(rep["entries"]["miss"] == 1 and rep["entries"]["written"] == 1
+              and rep["modules"]["full_checked"] == 3, "body edit invalidates job cache",
+              str(rep["entries"]))
+        check(rep["keys"]["job"] != key_default, "body edit changes job key")
+        check(body.stdout == baseline.stdout and body.stderr == baseline.stderr,
+              "body-edit output unchanged")
+        body2, rep = run()
+        check(rep["entries"]["hit"] == 1 and body2.stdout == body.stdout,
+              "body-edit second run hits and replays")
+        write(work / "pkg_a" / "src" / "entry.ch", pkg_a_src_orig)
+        restored, rep = run()
+        check(restored.returncode == 0 and rep["entries"]["hit"] == 1
+              and rep["keys"]["job"] == key_default,
+              "restored source reuses original entry")
+
+        # Comment edit: raw hash invalidates whole job in M1a (canonical token
+        # stability is covered by CacheTests; no unsound reuse across position
+        # changes is expected here).
+        write(work / "pkg_a" / "src" / "entry.ch", "// comment only\n" + pkg_a_src_orig)
+        comment, rep = run()
+        check(comment.returncode == 0, "comment-edit check succeeds")
+        check(rep["entries"]["miss"] == 1 and rep["entries"]["written"] == 1
+              and rep["keys"]["job"] != key_default,
+              "comment edit misses whole-job M1a cache (documented)", str(rep["entries"]))
+        comment2, rep = run()
+        check(rep["entries"]["hit"] == 1 and comment2.stdout == comment.stdout,
+              "comment edit second run hits")
+        write(work / "pkg_a" / "src" / "entry.ch", pkg_a_src_orig)
+        _, rep = run()
+        check(rep["entries"]["hit"] == 1 and rep["keys"]["job"] == key_default,
+              "restored comment source hits original entry")
+
+        # Whitespace edit behaves similarly and stays deterministic.
+        write(work / "pkg_a" / "src" / "entry.ch",
+              "public func pkg_a_entry(a : u64, b : u64) : u64 {\n"
+              "    return  a  +  b\n"
+              "}\n")
+        ws, rep = run()
+        check(ws.returncode == 0 and rep["entries"]["miss"] == 1
+              and rep["keys"]["job"] != key_default,
+              "whitespace edit misses whole-job cache deterministically")
+        write(work / "pkg_a" / "src" / "entry.ch", pkg_a_src_orig)
+        _, rep = run()
+        check(rep["entries"]["hit"] == 1, "restored whitespace source hits original")
+
+        # Signature change in dependency: dependent call breaks; diagnostics are
+        # cached/replayed byte-identically on the second run.
+        write(work / "pkg_a" / "src" / "entry.ch",
+              "public func pkg_a_entry(a : u64, b : u64, c : u64) : u64 {\n"
+              "    return a + b + c\n"
+              "}\n")
+        neg1, rep1 = run()
+        check(neg1.returncode != 0, "signature change fails check")
+        check(rep1["entries"]["miss"] == 1 and rep1["entries"]["written"] == 1,
+              "failure result cached under new key", str(rep1["entries"]))
+        check(rep1["diagnostics"]["count"] == 1 and rep1["diagnostics"]["formatted"] == 1,
+              "failure diagnostic count/formatted recorded on miss",
+              str(rep1["diagnostics"]))
+        neg2, rep2 = run()
+        check(neg2.returncode == neg1.returncode != 0, "cached failure exit code matches")
+        check(neg2.stdout == neg1.stdout and neg2.stderr == neg1.stderr,
+              "cached failure diagnostics replay byte-identically")
+        check(rep2["entries"]["hit"] == 1 and rep2["modules"]["full_checked"] == 0
+              and rep2["diagnostics"]["formatted"] == 0
+              and rep2["diagnostics"]["blob_hits"] == 1,
+              "failure replay formats nothing and skips modules", str(rep2["diagnostics"]))
+        fresh_neg, _ = run(env_extra={"CHEM_DISABLE_INCREMENTAL_CACHE": "1"})
+        check(fresh_neg.returncode == neg1.returncode
+              and fresh_neg.stdout == neg1.stdout and fresh_neg.stderr == neg1.stderr,
+              "cached failure output matches fresh full check")
+        # Corrupt the content-addressed diagnostic blob -> entry rejected/rebuilt.
+        diag_files = list((cache_root / "diag").glob("*.diag"))
+        check(len(diag_files) >= 1, "diagnostic blob exists")
+        if diag_files:
+            diag_files[0].write_bytes(b"corrupted diagnostic blob")
+            neg3, rep3 = run()
+            check(neg3.returncode == neg1.returncode and neg3.stderr == neg1.stderr,
+                  "corrupt diag blob falls back to full check with same output")
+            check(rep3["entries"]["corrupt"] >= 1 and rep3["entries"]["written"] == 1,
+                  "corrupt diag blob increments corrupt and rebuilds", str(rep3["entries"]))
+            neg4, rep4 = run()
+            check(rep4["entries"]["hit"] == 1 and neg4.stderr == neg1.stderr,
+                  "rebuilt diag blob replays on next hit")
+        write(work / "pkg_a" / "src" / "entry.ch", pkg_a_src_orig)
+        _, rep = run()
+        check(rep["entries"]["hit"] == 1, "restored signature hits original entry")
+
+        # Flag / mode / target / build-arg / env-toggle / build-script changes
+        # must miss; running the variant twice must then hit.
+        def variant_miss(label: str, extra_args=None, env_extra=None,
+                         mutate=None, restore=None, expect_success=True):
+            if mutate:
+                mutate()
+            p1, r1 = run(extra_args or [], env_extra)
+            ok = p1.returncode == 0 if expect_success else p1.returncode != 0
+            check(ok, f"{label}: check exit status")
+            check(r1 is not None and r1["entries"]["miss"] == 1
+                  and r1["entries"]["written"] == 1
+                  and r1["keys"]["job"] != key_default,
+                  f"{label}: invalidates job cache",
+                  str(r1["entries"]) if r1 else "no report")
+            # Cold variant runs may rebuild the pre-existing build.lab.o (its
+            # TCC warnings precede the job cache capture). Compare the hit to a
+            # fresh cache-disabled full check with the same warmed build.lab.
+            full_env = dict(env_extra or {})
+            full_env["CHEM_DISABLE_INCREMENTAL_CACHE"] = "1"
+            full, _ = run(extra_args or [], full_env)
+            p2, r2 = run(extra_args or [], env_extra)
+            check(r2 is not None and r2["entries"]["hit"] == 1
+                  and p2.returncode == full.returncode
+                  and p2.stdout == full.stdout and p2.stderr == full.stderr,
+                  f"{label}: variant hit matches fresh full check output",
+                  str(r2["entries"]) if r2 else "no report")
+            if restore:
+                restore()
+
+        sidecar = work / "app" / "build" / "lab" / "chemical.lab" / "build.lab.key"
+        sidecar_mode_before = sidecar.read_text(encoding="utf-8") if sidecar.exists() else ""
+        variant_miss("mode", ["--mode", "release_fast"])
+        sidecar_mode_after = sidecar.read_text(encoding="utf-8") if sidecar.exists() else ""
+        check(sidecar_mode_after != sidecar_mode_before,
+              "build.lab content key changes on --mode change")
+        variant_miss("overflow-checks", ["--overflow-checks"])
+        variant_miss("debug-info", ["-g"])
+        variant_miss("test-env", ["--test"])
+        variant_miss("build-arg", ["--arg-foo=bar"])
+        variant_miss("target", ["--target", "aarch64-linux-gnu"])
+        variant_miss("env-toggle", env_extra={"CHEM_DISABLE_ALIAS_FACTS": "1"})
+
+        # Variant entries never overwrite the default key's entry.
+        default_again, r_def = run()
+        check(r_def["entries"]["hit"] == 1 and r_def["keys"]["job"] == key_default,
+              "variant entries do not overwrite default job key",
+              str(r_def["keys"]))
+
+        # Build script (chemical.mod) content change: build.lab key/content
+        # invalidation + job key miss.
+        check(sidecar.exists(), "build.lab content-key sidecar exists")
+        sidecar_before = sidecar.read_text(encoding="utf-8") if sidecar.exists() else ""
+        check("chem-buildlab-v1 key=" in sidecar_before
+              and "obj_sha256=" in sidecar_before,
+              "build.lab sidecar carries key + object checksum")
+        mod_path = work / "app" / "chemical.mod"
+
+        def edit_mod():
+            write(mod_path, "// build script comment\n" + app_mod)
+
+        def restore_mod():
+            write(mod_path, app_mod)
+
+        variant_miss("build-script-edit", mutate=edit_mod, restore=restore_mod)
+        sidecar_after = sidecar.read_text(encoding="utf-8") if sidecar.exists() else ""
+        check(sidecar_after != sidecar_before, "build.lab content key changes on edit")
+
+        # Compiler identity change (different executable path/hash) rejected.
+        # (alt_compiler hardlink was created before the baseline samples; the
+        # binary's RUNPATH is $ORIGIN, so alt_lib_env points at real libtcc.)
+        p1, r1 = run(compiler_path=str(alt_compiler), env_extra=alt_lib_env)
+        check(r1 is not None and r1["entries"]["miss"] == 1
+              and r1["keys"]["compiler"] != rep["keys"]["compiler"]
+              and r1["keys"]["job"] != key_default,
+              "alternate compiler binary identity rejected",
+              str(r1["keys"]) if r1 else "no report")
+        full_alt, _ = run(compiler_path=str(alt_compiler),
+                          env_extra={"CHEM_DISABLE_INCREMENTAL_CACHE": "1",
+                                     **alt_lib_env})
+        p2, r2 = run(compiler_path=str(alt_compiler), env_extra=alt_lib_env)
+        check(r2 is not None and r2["entries"]["hit"] == 1
+              and p2.returncode == full_alt.returncode
+              and p2.stdout == full_alt.stdout and p2.stderr == full_alt.stderr,
+              "alternate compiler warms its own entry with full-check parity")
+
+        # Corrupted entry file: detected, removed, rebuilt, next run hits.
+        _, rep = run()
+        check(rep["entries"]["hit"] == 1, "default entry warm before corruption",
+              f"entries={rep['entries']} keys={rep['keys']} key_default={key_default}")
+        default_entry = cache_root / "entries" / key_default[:2] / (key_default + ".entry")
+        check(default_entry.exists(), "default entry file exists")
+        data = bytearray(default_entry.read_bytes())
+        data[-1] ^= 0xFF
+        default_entry.write_bytes(bytes(data))
+        cor, rep = run()
+        check(cor.returncode == 0 and rep["entries"]["corrupt"] == 1
+              and rep["entries"]["written"] == 1 and rep["modules"]["full_checked"] == 3,
+              "corrupted entry is detected and rebuilt", str(rep["entries"]))
+        check(rep["entries"]["hit"] == 0, "corrupted entry not served")
+        cor2, rep = run()
+        check(rep["entries"]["hit"] == 1 and cor2.stdout == cor.stdout,
+              "rebuilt entry serves next run")
+
+        # Corrupt build.lab.o: content-key sidecar checksum mismatch forces a
+        # rebuild of the cached build script object (no stale reuse).
+        build_lab_obj = work / "app" / "build" / "lab" / "chemical.lab" / "build.lab.o"
+        check(build_lab_obj.exists(), "build.lab.o exists")
+        bdata = bytearray(build_lab_obj.read_bytes())
+        bdata[-1] ^= 0xFF
+        build_lab_obj.unlink()
+        build_lab_obj.write_bytes(bytes(bdata))
+        bl_run, _ = run()
+        check(bl_run.returncode == 0, "check after corrupted build.lab.o succeeds")
+        sidecar_txt = sidecar.read_text(encoding="utf-8")
+        obj_sha_line = [l for l in sidecar_txt.splitlines() if l.startswith("obj_sha256=")]
+        import hashlib
+        actual_obj_sha = hashlib.sha256(build_lab_obj.read_bytes()).hexdigest()
+        check(bool(obj_sha_line) and obj_sha_line[0].split("=", 1)[1] == actual_obj_sha,
+              "corrupted build.lab.o rebuilt with matching sidecar checksum")
+        bl_run2, _ = run()
+        check(bl_run2.returncode == 0, "warm check after build.lab.o rebuild succeeds")
+
+        # Rollback env: no reads/writes, cache tree byte-identical.
+        tree_before = sorted(
+            (str(p.relative_to(cache_root)), p.stat().st_size)
+            for p in cache_root.rglob("*") if p.is_file()
+        )
+        p, rep = run(env_extra={"CHEM_DISABLE_INCREMENTAL_CACHE": "1"})
+        tree_after = sorted(
+            (str(p.relative_to(cache_root)), p.stat().st_size)
+            for p in cache_root.rglob("*") if p.is_file()
+        )
+        check(p.returncode == 0 and rep["enabled"] is False
+              and rep["reason"] == "disabled-by-env"
+              and tree_before == tree_after,
+              "rollback env leaves cache tree untouched and disables cache")
+
+        # --no-cache disables both old and new caches; no incremental dir created.
+        shutil.rmtree(work / "app" / "build", ignore_errors=True)
+        proc = subprocess.run(
+            [compiler, "app/chemical.mod", "--check", "--no-cache", "-o", "out/check.bin"],
+            cwd=work, env=base_env, capture_output=True,
+        )
+        check(proc.returncode == 0, "--no-cache check succeeds")
+        check(not (work / "app" / "build" / "incremental-cache").exists(),
+              "--no-cache creates no incremental cache dir")
+
+    finally:
+        if args.keep:
+            print(f"scratch kept at {base_tmp}")
+        else:
+            shutil.rmtree(base_tmp, ignore_errors=True)
+
+    if failures:
+        print(f"incremental-cache tests: FAILED ({len(failures)} failures, {checks} checks)")
+        return 1
+    print(f"incremental-cache tests: OK ({checks} checks)")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

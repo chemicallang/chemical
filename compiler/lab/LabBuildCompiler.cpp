@@ -74,6 +74,13 @@
 #include <chrono>
 #include "compiler/lab/transformer/TransformerContext.h"
 #include "compiler/ModuleOptionRegistry.h"
+#include "compiler/cache/IncrementalCache.h"
+#include "compiler/cache/DiagnosticBuffer.h"
+#include "compiler/cache/CanonicalSource.h"
+
+#include <streambuf>
+#include <cstdio>
+#include <cstring>
 
 #ifdef COMPILER_BUILD
 #include "compiler/ctranslator/CTranslator.h"
@@ -89,6 +96,416 @@ std::ostream& operator<<(std::ostream& os, const LabModule& mod) {
     }
     return os;
 }
+
+namespace {
+
+using chem::cache::Hash256;
+using chem::cache::IncrementalCache;
+
+std::string moduleCacheId(LabModule* mod) {
+    std::string id = mod->format(':');
+    id += "@";
+    id += std::to_string(static_cast<int>(mod->type));
+    std::vector<std::string> paths;
+    for (const auto& p : mod->paths) paths.emplace_back(p.data(), p.size());
+    std::sort(paths.begin(), paths.end());
+    for (const auto& p : paths) {
+        id += "|";
+        id += p;
+    }
+    return id;
+}
+
+chem::cache::TargetPolicyInput makeIncrementalTargetPolicy(
+        LabBuildCompiler* compiler,
+        LabJob* job,
+        LabBuildContext& context) {
+    chem::cache::TargetPolicyInput in;
+    auto* opts = compiler->options;
+    const std::string job_target = job->target_triple.to_std_string();
+    const std::string opt_target = opts->target_triple;
+    in.target_triple = job_target + "|" + opt_target;
+    in.is64Bit = opts->is64Bit;
+    in.job_type = static_cast<int32_t>(job->type);
+    in.job_mode = static_cast<int32_t>(job->mode);
+    in.out_mode = static_cast<int32_t>(opts->out_mode);
+    in.def_out_mode = static_cast<int32_t>(opts->def_out_mode);
+    in.target_data = job->target_data;
+    in.debug_info = opts->debug_info;
+    in.overflow_checks = opts->overflow_checks;
+    in.minify_c = opts->minify_c;
+    in.emit_c = opts->emit_c;
+    in.emit_js = opts->emit_js;
+    in.web_build = opts->web_build;
+    in.keep_main_mangled = opts->keep_main_mangled;
+    in.is_testing_env = opts->is_testing_env;
+    in.safety_report = opts->safety_report;
+    in.safety_report_json = opts->safety_report_json;
+    in.bce_report = opts->bce_report;
+    in.check_report = opts->check_report;
+    in.stop_on_file_error = opts->stop_on_file_error;
+    in.ignore_errors = opts->ignore_errors;
+    in.verbose = opts->verbose;
+    in.benchmark = opts->benchmark;
+    in.benchmark_files = opts->benchmark_files;
+    in.benchmark_modules = opts->benchmark_modules;
+    in.use_c = opts->use_c;
+    in.use_tcc = opts->use_tcc;
+    in.use_mod_obj_format = opts->use_mod_obj_format;
+    in.translate_to_single_file = opts->translate_to_single_file;
+    in.force_recompile_plugins = opts->force_recompile_plugins;
+    in.verbose_link = opts->verbose_link;
+    in.debug_ir = opts->debug_ir;
+    in.def_lto_on = opts->def_lto_on;
+    in.def_assertions_on = opts->def_assertions_on;
+    in.def_profile_on = opts->def_profile_on;
+    in.def_static_on = opts->def_static_on;
+    in.sanitizers = static_cast<uint32_t>(opts->sanitizers);
+    in.web_side = static_cast<int32_t>(opts->web_side);
+    in.emit_js_dir = opts->emit_js_dir;
+    in.resources_path = opts->resources_path;
+#ifdef COMPILER_BUILD
+    in.no_pie = opts->no_pie;
+    in.use_lld = opts->use_lld;
+    in.wasm_export_all = opts->wasm_export_all;
+    in.out_ll_all = opts->out_ll_all;
+    in.out_asm_all = opts->out_asm_all;
+    in.fno_unwind_tables = opts->fno_unwind_tables;
+    in.fno_asynchronous_unwind_tables = opts->fno_asynchronous_unwind_tables;
+    for (const auto& e : opts->wasm_exports) in.wasm_exports.emplace_back(e.data(), e.size());
+#endif
+    for (const auto& kv : job->definitions) {
+        in.definitions.push_back(kv.first + "=" + (kv.second ? "1" : "0"));
+    }
+    std::sort(in.definitions.begin(), in.definitions.end());
+    std::map<std::string, std::string> merged_build_args = compiler->incrementalBuildArgs();
+    for (const auto& kv : context.build_args) {
+        merged_build_args[kv.first] = kv.second;
+    }
+    for (const auto& kv : merged_build_args) {
+        in.build_args.emplace_back(kv.first, kv.second);
+    }
+    std::sort(in.build_args.begin(), in.build_args.end());
+    for (const auto& lib : job->link_libs) in.link_libs.emplace_back(lib.data(), lib.size());
+    for (const auto& p : job->lib_search_paths) in.lib_search_paths.emplace_back(p.data(), p.size());
+    for (const auto& p : job->ship_files) in.ship_files.emplace_back(p.data(), p.size());
+    std::sort(in.link_libs.begin(), in.link_libs.end());
+    std::sort(in.lib_search_paths.begin(), in.lib_search_paths.end());
+    std::sort(in.ship_files.begin(), in.ship_files.end());
+    in.env_toggles = chem::cache::collectEnvironmentToggles();
+    return in;
+}
+
+struct BuiltJobKey {
+    bool ok = false;
+    std::string reason;
+    Hash256 job_key{};
+    Hash256 compiler_hash{};
+    Hash256 target_hash{};
+    Hash256 build_script_hash{};
+    std::vector<std::string> module_names; // in flattened order
+    uint32_t module_count = 0;
+};
+
+BuiltJobKey buildIncrementalJobKey(
+        LabBuildCompiler* compiler,
+        LabJob* job,
+        std::vector<LabModule*>& dependencies,
+        LabBuildContext& context,
+        IncrementalCache& cache) {
+    BuiltJobKey out;
+    const auto& compiler_id = compiler->incrementalCompilerIdentity();
+    if (!compiler_id.ok) {
+        out.reason = "compiler-identity-unavailable";
+        return out;
+    }
+    const auto target_policy = makeIncrementalTargetPolicy(compiler, job, context);
+    const Hash256 target_hash = chem::cache::computeTargetPolicyHash(target_policy);
+
+    std::unordered_map<const LabModule*, std::string> id_by_module;
+    id_by_module.reserve(dependencies.size());
+    for (auto* mod : dependencies) {
+        id_by_module[mod] = moduleCacheId(mod);
+    }
+
+    std::vector<std::pair<std::string, Hash256>> script_files;
+    script_files.reserve(compiler->incrementalBuildScriptHashes().size());
+    for (const auto& kv : compiler->incrementalBuildScriptHashes()) {
+        script_files.emplace_back(kv.first, kv.second);
+    }
+    const Hash256 script_hash = chem::cache::computeBuildScriptContentHash(script_files);
+
+    chem::cache::JobKeyInput key_input;
+    key_input.compiler_id = compiler_id.hash;
+    key_input.target_policy = target_hash;
+    key_input.build_script_hash = script_hash;
+    key_input.job_name = job->name.to_std_string();
+    key_input.job_type = static_cast<int32_t>(job->type);
+    key_input.module_count = static_cast<uint32_t>(dependencies.size());
+    key_input.build_args = target_policy.build_args;
+    key_input.definitions = target_policy.definitions;
+
+    for (auto* mod : dependencies) {
+        chem::cache::ModuleKeyInput m;
+        m.id = id_by_module[mod];
+        m.type = static_cast<int32_t>(mod->type);
+        m.package_kind = static_cast<int32_t>(mod->package_kind);
+        m.types_only = mod->types_only;
+        m.is_remote = mod->is_remote;
+        m.stack_protector = std::string(mod->options.stack_protector.data(), mod->options.stack_protector.size());
+        m.optimization_level = mod->options.optimization_level;
+        m.host = mod->options.host;
+        m.no_panic = mod->options.no_panic;
+        m.no_alloc = mod->options.no_alloc;
+        m.no_unsafe = mod->options.no_unsafe;
+        m.no_blocking = mod->options.no_blocking;
+        m.pure = mod->options.pure;
+        m.capabilities = mod->capabilities;
+        m.capabilities_declared = mod->capabilities_declared;
+        for (const auto& v : mod->headers) m.headers.emplace_back(v.data(), v.size());
+        for (const auto& v : mod->include_dirs) m.include_dirs.emplace_back(v.data(), v.size());
+        for (const auto& v : mod->paths) m.paths.emplace_back(v.data(), v.size());
+        for (const auto& v : mod->indexers) m.indexers.emplace_back(v.data(), v.size());
+        for (const auto& iface : mod->compiler_interfaces) {
+            for (const auto& pair : iface) {
+                m.compiler_interfaces.emplace_back(pair.first.data(), pair.first.size());
+            }
+        }
+        std::sort(m.headers.begin(), m.headers.end());
+        std::sort(m.include_dirs.begin(), m.include_dirs.end());
+        std::sort(m.paths.begin(), m.paths.end());
+        std::sort(m.indexers.begin(), m.indexers.end());
+        std::sort(m.compiler_interfaces.begin(), m.compiler_interfaces.end());
+
+        // Collect the exact set of source/input files for this module.
+        std::vector<std::string> file_paths;
+        for (const auto& f : mod->direct_files) {
+            if (!f.abs_path.empty()) file_paths.push_back(f.abs_path);
+        }
+        if (mod->type == LabModuleType::CFile || mod->type == LabModuleType::CPPFile ||
+            mod->type == LabModuleType::ObjFile) {
+            for (const auto& p : mod->paths) {
+                const std::string ps(p.data(), p.size());
+                file_paths.push_back(ps);
+            }
+        } else if (file_paths.empty()) {
+            for (const auto& p : mod->paths) {
+                std::error_code ec;
+                const std::string ps(p.data(), p.size());
+                if (std::filesystem::is_regular_file(ps, ec)) {
+                    file_paths.push_back(ps);
+                }
+            }
+        }
+        std::sort(file_paths.begin(), file_paths.end());
+        file_paths.erase(std::unique(file_paths.begin(), file_paths.end()), file_paths.end());
+        for (const auto& path : file_paths) {
+            const auto hashes = cache.fileHashes().getOrCompute(path);
+            if (!hashes.ok) {
+                out.reason = "unreadable-source-file:" + path;
+                return out;
+            }
+            chem::cache::ModuleFileInput fi;
+            fi.path = path;
+            fi.size = hashes.size;
+            fi.raw_hash = hashes.raw_hash;
+            fi.canonical_ok = hashes.canonical_ok;
+            fi.canonical_hash = hashes.canonical_hash;
+            m.files.push_back(std::move(fi));
+        }
+        for (const auto& dep : mod->dependencies) {
+            if (!dep.module) continue;
+            chem::cache::ModuleEdgeInput e;
+            auto found_id = id_by_module.find(dep.module);
+            e.target_id = found_id != id_by_module.end() ? found_id->second : moduleCacheId(dep.module);
+            if (dep.info) {
+                e.alias.assign(dep.info->alias.data(), dep.info->alias.size());
+                for (const auto& sym : dep.info->symbols) {
+                    std::string s;
+                    for (size_t i = 0; i < sym.parts.size(); ++i) {
+                        if (i != 0) s += ".";
+                        s.append(sym.parts[i].data(), sym.parts[i].size());
+                    }
+                    s += ":";
+                    s.append(sym.alias.data(), sym.alias.size());
+                    e.symbols.push_back(std::move(s));
+                }
+                std::sort(e.symbols.begin(), e.symbols.end());
+            }
+            m.edges.push_back(std::move(e));
+        }
+        key_input.module_order.push_back(m.id);
+        key_input.modules.push_back(std::move(m));
+        out.module_names.push_back(mod->format(':'));
+    }
+
+    out.job_key = chem::cache::computeJobKey(key_input);
+    out.compiler_hash = compiler_id.hash;
+    out.target_hash = target_hash;
+    out.build_script_hash = script_hash;
+    out.module_count = static_cast<uint32_t>(dependencies.size());
+    out.ok = true;
+    return out;
+}
+
+/** Tee std::cout / std::cerr while a cached check job misses, preserving
+ *  exact fresh output and recording the bytes for byte-identical replay. */
+class TeeStreambuf : public std::streambuf {
+public:
+    TeeStreambuf(std::streambuf* dest, std::mutex* mutex, std::string* buffer)
+        : dest_(dest), mutex_(mutex), buffer_(buffer) {}
+
+protected:
+    int_type overflow(int_type ch) override {
+        if (traits_type::eq_int_type(ch, traits_type::eof())) return traits_type::not_eof(ch);
+        {
+            std::lock_guard<std::mutex> lock(*mutex_);
+            buffer_->push_back(traits_type::to_char_type(ch));
+        }
+        return dest_->sputc(traits_type::to_char_type(ch));
+    }
+
+    std::streamsize xsputn(const char* s, std::streamsize n) override {
+        {
+            std::lock_guard<std::mutex> lock(*mutex_);
+            buffer_->append(s, static_cast<std::size_t>(n));
+        }
+        return dest_->sputn(s, n);
+    }
+
+    int sync() override {
+        return dest_->pubsync();
+    }
+
+private:
+    std::streambuf* dest_;
+    std::mutex* mutex_;
+    std::string* buffer_;
+};
+
+class StreamTeeCapture {
+public:
+    StreamTeeCapture()
+        : out_buf_(std::cout.rdbuf(), &mutex_, &stdout_bytes),
+          err_buf_(std::cerr.rdbuf(), &mutex_, &stderr_bytes) {
+        std::cout.flush();
+        std::cerr.flush();
+        saved_out_ = std::cout.rdbuf(&out_buf_);
+        saved_err_ = std::cerr.rdbuf(&err_buf_);
+    }
+
+    ~StreamTeeCapture() {
+        if (!stopped_) stop();
+    }
+
+    void stop() {
+        if (stopped_) return;
+        stopped_ = true;
+        std::cout.flush();
+        std::cerr.flush();
+        std::cout.rdbuf(saved_out_);
+        std::cerr.rdbuf(saved_err_);
+        std::cout.flush();
+        std::cerr.flush();
+    }
+
+    std::string stdout_bytes;
+    std::string stderr_bytes;
+
+private:
+    std::mutex mutex_;
+    TeeStreambuf out_buf_;
+    TeeStreambuf err_buf_;
+    std::streambuf* saved_out_ = nullptr;
+    std::streambuf* saved_err_ = nullptr;
+    bool stopped_ = false;
+};
+
+bool shouldAttemptIncrementalCheckCache(
+        LabBuildCompiler* compiler,
+        LabJob* job,
+        bool check_only) {
+    if (!check_only) return false;
+    auto* opts = compiler->options;
+    if (!opts->is_caching_enabled) return false;
+    if (chem::cache::incrementalCacheDisabledByEnv()) return false;
+    if (job->type != LabJobType::Executable && job->type != LabJobType::Library &&
+        job->type != LabJobType::ProcessingOnly) {
+        return false;
+    }
+    if (opts->emit_c || opts->emit_js || opts->web_build ||
+        opts->web_side != WebSide::None) {
+        return false;
+    }
+    if (opts->safety_report || opts->safety_report_json ||
+        opts->bce_report || opts->check_report) {
+        return false;
+    }
+    if (opts->verbose || opts->benchmark || opts->benchmark_files ||
+        opts->benchmark_modules) {
+        return false;
+    }
+#ifdef COMPILER_BUILD
+    if (opts->out_ll_all || opts->out_asm_all) return false;
+#endif
+    if (!job->remote_imports.empty()) return false;
+    return true;
+}
+
+/**
+ * Replay stored byte streams on a whole-job cache hit. No Diag::format /
+ * Diag::ansi calls are made; diagnostics keep their recorded locations and
+ * exact ANSI/stream bytes.
+ */
+void replayIncrementalJobHit(const chem::cache::JobCheckResult& result) {
+    if (!result.stdout_bytes.empty()) {
+        std::cout.write(result.stdout_bytes.data(),
+                        static_cast<std::streamsize>(result.stdout_bytes.size()));
+        std::cout.flush();
+    }
+    if (!result.stderr_bytes.empty()) {
+        std::cerr.write(result.stderr_bytes.data(),
+                        static_cast<std::streamsize>(result.stderr_bytes.size()));
+        std::cerr.flush();
+    }
+}
+
+/** Sidecar next to build.lab.o recording content key + object checksum. */
+bool validateBuildLabObjectCache(const std::string& obj_path, const std::string& sidecar_path,
+                                 const Hash256& expected_key) {
+    std::string sidecar;
+    if (!chem::cache::readFileBytes(sidecar_path, sidecar)) return false;
+    std::string key_hex = sidecar;
+    std::string obj_hex;
+    const std::string prefix = "chem-buildlab-v1 key=";
+    if (key_hex.rfind(prefix, 0) != 0) return false;
+    key_hex = key_hex.substr(prefix.size());
+    auto first_nl = key_hex.find('\n');
+    if (first_nl == std::string::npos) return false;
+    const std::string rest = key_hex.substr(first_nl + 1);
+    key_hex = key_hex.substr(0, first_nl);
+    const std::string obj_prefix = "obj_sha256=";
+    if (rest.rfind(obj_prefix, 0) != 0) return false;
+    obj_hex = rest.substr(obj_prefix.size());
+    while (!obj_hex.empty() && (obj_hex.back() == '\n' || obj_hex.back() == '\r')) obj_hex.pop_back();
+    if (key_hex != expected_key.hex()) return false;
+    if (obj_hex.size() != 64) return false;
+    bool ok = false;
+    const Hash256 actual = chem::cache::hashFile(obj_path, &ok);
+    if (!ok) return false;
+    return actual.hex() == obj_hex;
+}
+
+bool writeBuildLabObjectCacheSidecar(const std::string& obj_path, const std::string& sidecar_path,
+                                     const Hash256& key) {
+    bool ok = false;
+    const Hash256 obj_hash = chem::cache::hashFile(obj_path, &ok);
+    if (!ok) return false;
+    const std::string body = "chem-buildlab-v1 key=" + key.hex() + "\nobj_sha256=" + obj_hash.hex() + "\n";
+    return chem::cache::atomicWriteFile(sidecar_path, body);
+}
+
+} // namespace
 
 /**
  * TinyCC installs its own vectored exception handler when a JIT state is
@@ -308,6 +725,29 @@ LabBuildCompiler::LabBuildCompiler(
 ) : LabBuildCompiler(loc_man, binder, options, (int) std::thread::hardware_concurrency())
 {
 
+}
+
+void LabBuildCompiler::clearBuildScriptHashes() {
+    build_script_hashes_.clear();
+}
+
+void LabBuildCompiler::recordBuildScriptFile(const std::string& path) {
+    if (path.empty() || build_script_hashes_.find(path) != build_script_hashes_.end()) {
+        return;
+    }
+    bool ok = false;
+    const Hash256 hash = chem::cache::hashFile(path, &ok);
+    // Record failures as an explicit domain-separated marker so an
+    // unreadable/changed build script still invalidates any cached object.
+    build_script_hashes_[path] = ok ? hash : Hash256::of("build-script-missing", path);
+}
+
+const chem::cache::CompilerIdentity& LabBuildCompiler::incrementalCompilerIdentity() {
+    if (!compiler_identity_valid_) {
+        compiler_identity_ = chem::cache::computeCompilerIdentity(options->exe_path);
+        compiler_identity_valid_ = true;
+    }
+    return compiler_identity_;
 }
 
 int LabBuildCompiler::do_job(LabJob* job) {
@@ -2020,6 +2460,110 @@ int LabBuildCompiler::link_cbi_job(LabJob* cbiJob, std::vector<LabModule*>& depe
     const bool types_only_identity_same =
             types_only_identity_matches(types_only_identity_path, current_types_only_identity);
 
+    // ---- A1.15 whole-job --check content-addressed cache (M1a) ----
+    std::unique_ptr<IncrementalCache> incremental_cache;
+    std::unique_ptr<chem::cache::DiagnosticCapture> incremental_diag_capture;
+    std::unique_ptr<StreamTeeCapture> incremental_stream_capture;
+    BuiltJobKey incremental_key;
+    bool incremental_active = false;
+    size_t incremental_modules_processed = 0;
+    std::vector<std::string> incremental_checked_names;
+    auto finalize_incremental = [&](int exit_code) {
+        if (!incremental_active || !incremental_cache) return;
+        incremental_active = false;
+        incremental_stream_capture->stop();
+        auto diags = incremental_diag_capture->finish();
+        bool diag_ok = true;
+        Hash256 diag_sha{};
+        if (!diags.empty()) {
+            diag_sha = incremental_cache->storeDiagBlob(diags, diag_ok);
+        }
+        if (diag_ok) {
+            chem::cache::JobCheckResult res;
+            res.exit_code = exit_code;
+            res.diag_count = static_cast<uint32_t>(diags.size());
+            res.diag_sha = diag_sha;
+            res.stdout_bytes = incremental_stream_capture->stdout_bytes;
+            res.stderr_bytes = incremental_stream_capture->stderr_bytes;
+            res.compiler_hash = incremental_key.compiler_hash;
+            res.target_hash = incremental_key.target_hash;
+            res.build_script_hash = incremental_key.build_script_hash;
+            res.module_count = incremental_key.module_count;
+            incremental_cache->storeJob(incremental_key.job_key, res);
+        }
+        incremental_cache->flushFileHashes();
+        auto& stats = chem::cache::globalCacheStats();
+        stats.modules_total.store(incremental_key.module_count);
+        stats.modules_full_checked.fetch_add(incremental_modules_processed);
+        if (exit_code != 0) {
+            stats.modules_failed.store(stats.modules_full_checked.load());
+        }
+        stats.diagnostics_count.fetch_add(diags.size());
+        stats.hashes_stat_reused.store(incremental_cache->fileHashes().statReused());
+        stats.hashes_recomputed.store(incremental_cache->fileHashes().recomputed());
+        std::lock_guard<std::mutex> lock(stats.meta_mutex);
+        for (const auto& name : incremental_checked_names) {
+            stats.full_checked_names.push_back(name);
+        }
+    };
+
+    if (shouldAttemptIncrementalCheckCache(this, job, job->attrs.check_only)) {
+        incremental_cache = std::make_unique<IncrementalCache>(
+                build_dir, options->exe_path);
+        if (incremental_cache->enabled()) {
+            incremental_key = buildIncrementalJobKey(
+                    this, job, dependencies, context, *incremental_cache);
+            auto& stats = chem::cache::globalCacheStats();
+            {
+                std::lock_guard<std::mutex> lock(stats.meta_mutex);
+                stats.enabled = true;
+                stats.cache_used = true;
+                stats.cache_dir = incremental_cache->root();
+                stats.compiler_key = incremental_cache->compilerIdentity().hash.hex();
+                stats.target_key = incremental_key.target_hash.hex();
+                stats.job_key = incremental_key.job_key.hex();
+                stats.modules_total.store(incremental_key.module_count);
+                if (!incremental_key.ok) stats.reason = incremental_key.reason;
+            }
+            if (incremental_key.ok) {
+                chem::cache::JobCheckResult hit;
+                if (incremental_cache->lookupJob(incremental_key.job_key, hit)) {
+                    stats.modules_cache_hit.fetch_add(incremental_key.module_count);
+                    stats.diagnostics_count.store(hit.diag_count);
+                    stats.hashes_stat_reused.store(incremental_cache->fileHashes().statReused());
+                    stats.hashes_recomputed.store(incremental_cache->fileHashes().recomputed());
+                    incremental_cache->flushFileHashes();
+                    if (chem::cache::incrementalCacheDisabledByEnv() == false) {
+                        const char* verbose_env = std::getenv("CHEM_INCREMENTAL_CACHE_VERBOSE");
+                        if (verbose_env && verbose_env[0] != '\0' && verbose_env[0] != '0') {
+                            std::cerr << "[cache] hit job=" << incremental_key.job_key.hex()
+                                      << " exit=" << hit.exit_code
+                                      << " diags=" << hit.diag_count << std::endl;
+                        }
+                    }
+                    replayIncrementalJobHit(hit);
+                    return hit.exit_code;
+                }
+                // Miss: capture fresh output/diagnostics and store the result.
+                incremental_diag_capture = std::make_unique<chem::cache::DiagnosticCapture>();
+                incremental_diag_capture->begin();
+                incremental_stream_capture = std::make_unique<StreamTeeCapture>();
+                incremental_active = true;
+            }
+        }
+    } else if (job->attrs.check_only) {
+        auto& stats = chem::cache::globalCacheStats();
+        std::lock_guard<std::mutex> lock(stats.meta_mutex);
+        if (!stats.cache_used) {
+            stats.enabled = false;
+            if (stats.reason.empty()) {
+                if (chem::cache::incrementalCacheDisabledByEnv()) stats.reason = "disabled-by-env";
+                else if (!options->is_caching_enabled) stats.reason = "disabled-by-no-cache";
+                else stats.reason = "not-eligible";
+            }
+        }
+    }
+
     // if caching is enabled, we check if none of the files have changed
     if(job_caching && do_compile) {
 
@@ -2181,9 +2725,15 @@ int LabBuildCompiler::link_cbi_job(LabJob* cbiJob, std::vector<LabModule*>& depe
         std::cout << rang::bg::gray << rang::fg::black << "[lab] " << "Building module ";
         std::cout << *mod <<" (" << mod_index << " / " << total_modules << ")" << rang::bg::reset << rang::fg::reset << std::endl;
 
+        if (incremental_active) {
+            incremental_modules_processed++;
+            incremental_checked_names.push_back(mod->format(':'));
+        }
+
         // the actual translation happens here
         const auto result = process_module_tcc_bm(mod, processor, c_visitor, job, mods_dir, is_single_file, use_clang, emit_c);
         if(result != 0) {
+            finalize_incremental(result);
             return result;
         }
 
@@ -2211,6 +2761,7 @@ int LabBuildCompiler::link_cbi_job(LabJob* cbiJob, std::vector<LabModule*>& depe
     // emit stub implementations of static interfaces that were never
     // implemented (their default methods as free functions)
     if (processor.emit_static_interface_stubs(c_visitor) != 0) {
+        finalize_incremental(1);
         return 1;
     }
 
@@ -2223,6 +2774,7 @@ int LabBuildCompiler::link_cbi_job(LabJob* cbiJob, std::vector<LabModule*>& depe
     if(job_type == LabJobType::ToCTranslation) {
         // skip compilation, only c translation required
         writeToFile(job->abs_path.to_std_string(), program);
+        finalize_incremental(0);
         return 0;
     }
 
@@ -2236,6 +2788,7 @@ int LabBuildCompiler::link_cbi_job(LabJob* cbiJob, std::vector<LabModule*>& depe
 
     if(is_job_intermediate || check_only) {
         // skip compilation, only intermediates required
+        if (check_only) finalize_incremental(0);
         return 0;
     }
 
@@ -2333,6 +2886,89 @@ int LabBuildCompiler::process_job_gen(LabJob* job) {
     const bool types_only_identity_same =
             types_only_identity_matches(types_only_identity_path, current_types_only_identity);
 
+    // ---- A1.15 whole-job --check content-addressed cache (LLVM path) ----
+    std::unique_ptr<IncrementalCache> incremental_cache;
+    std::unique_ptr<chem::cache::DiagnosticCapture> incremental_diag_capture;
+    std::unique_ptr<StreamTeeCapture> incremental_stream_capture;
+    BuiltJobKey incremental_key;
+    bool incremental_active = false;
+    size_t incremental_modules_processed = 0;
+    std::vector<std::string> incremental_checked_names;
+    auto finalize_incremental = [&](int exit_code) {
+        if (!incremental_active || !incremental_cache) return;
+        incremental_active = false;
+        incremental_stream_capture->stop();
+        auto diags = incremental_diag_capture->finish();
+        bool diag_ok = true;
+        Hash256 diag_sha{};
+        if (!diags.empty()) {
+            diag_sha = incremental_cache->storeDiagBlob(diags, diag_ok);
+        }
+        if (diag_ok) {
+            chem::cache::JobCheckResult res;
+            res.exit_code = exit_code;
+            res.diag_count = static_cast<uint32_t>(diags.size());
+            res.diag_sha = diag_sha;
+            res.stdout_bytes = incremental_stream_capture->stdout_bytes;
+            res.stderr_bytes = incremental_stream_capture->stderr_bytes;
+            res.compiler_hash = incremental_key.compiler_hash;
+            res.target_hash = incremental_key.target_hash;
+            res.build_script_hash = incremental_key.build_script_hash;
+            res.module_count = incremental_key.module_count;
+            incremental_cache->storeJob(incremental_key.job_key, res);
+        }
+        incremental_cache->flushFileHashes();
+        auto& stats = chem::cache::globalCacheStats();
+        stats.modules_total.store(incremental_key.module_count);
+        stats.modules_full_checked.fetch_add(incremental_modules_processed);
+        if (exit_code != 0) {
+            stats.modules_failed.store(stats.modules_full_checked.load());
+        }
+        stats.diagnostics_count.fetch_add(diags.size());
+        stats.hashes_stat_reused.store(incremental_cache->fileHashes().statReused());
+        stats.hashes_recomputed.store(incremental_cache->fileHashes().recomputed());
+        std::lock_guard<std::mutex> lock(stats.meta_mutex);
+        for (const auto& name : incremental_checked_names) {
+            stats.full_checked_names.push_back(name);
+        }
+    };
+
+    if (shouldAttemptIncrementalCheckCache(this, job, job->attrs.check_only)) {
+        incremental_cache = std::make_unique<IncrementalCache>(build_dir, options->exe_path);
+        if (incremental_cache->enabled()) {
+            incremental_key = buildIncrementalJobKey(
+                    this, job, dependencies, context, *incremental_cache);
+            auto& stats = chem::cache::globalCacheStats();
+            {
+                std::lock_guard<std::mutex> lock(stats.meta_mutex);
+                stats.enabled = true;
+                stats.cache_used = true;
+                stats.cache_dir = incremental_cache->root();
+                stats.compiler_key = incremental_cache->compilerIdentity().hash.hex();
+                stats.target_key = incremental_key.target_hash.hex();
+                stats.job_key = incremental_key.job_key.hex();
+                stats.modules_total.store(incremental_key.module_count);
+                if (!incremental_key.ok) stats.reason = incremental_key.reason;
+            }
+            if (incremental_key.ok) {
+                chem::cache::JobCheckResult hit;
+                if (incremental_cache->lookupJob(incremental_key.job_key, hit)) {
+                    stats.modules_cache_hit.fetch_add(incremental_key.module_count);
+                    stats.diagnostics_count.store(hit.diag_count);
+                    stats.hashes_stat_reused.store(incremental_cache->fileHashes().statReused());
+                    stats.hashes_recomputed.store(incremental_cache->fileHashes().recomputed());
+                    incremental_cache->flushFileHashes();
+                    replayIncrementalJobHit(hit);
+                    return hit.exit_code;
+                }
+                incremental_diag_capture = std::make_unique<chem::cache::DiagnosticCapture>();
+                incremental_diag_capture->begin();
+                incremental_stream_capture = std::make_unique<StreamTeeCapture>();
+                incremental_active = true;
+            }
+        }
+    }
+
     if(job_caching) {
 
         writeToFile(types_only_identity_path, current_types_only_identity);
@@ -2397,6 +3033,7 @@ int LabBuildCompiler::process_job_gen(LabJob* job) {
     const auto machine = gen.setup_for_target(gen.target_triple, is_debug(options->out_mode));
     if(machine == nullptr) {
         std::cerr << "[lab] " << "failure to create target machine" << std::endl;
+        finalize_incremental(1);
         return 1;
     }
 
@@ -2471,8 +3108,14 @@ int LabBuildCompiler::process_job_gen(LabJob* job) {
             mod->bitcode_path.clear();
         }
 
+        if (incremental_active) {
+            incremental_modules_processed++;
+            incremental_checked_names.push_back(mod->format(':'));
+        }
+
         const auto result = process_module_gen_bm(mod, processor, gen, cTranslator, job, mods_dir);
         if(result != 0) {
+            finalize_incremental(result);
             return result;
         }
 
@@ -2487,6 +3130,7 @@ int LabBuildCompiler::process_job_gen(LabJob* job) {
 
     }
 
+    if (job->attrs.check_only) finalize_incremental(0);
     return 0;
 
 }
@@ -2943,6 +3587,8 @@ LabModule* LabBuildCompiler::build_module_from_mod_file(
         std::cout << "[lab] " << "parsing mod file '" << modFilePathView << '\'' << std::endl;
     }
 
+    recordBuildScriptFile(std::string(modFilePathView));
+
     // module file data
     auto modFilePathChemView = chem::string_view(modFilePathView);
     std::string modFilePath__(modFilePathView); // two underscores at the end so hard to access (moved)
@@ -3251,6 +3897,23 @@ TCCState* LabBuildCompiler::built_lab_file(
     // because its processed by the symbol resolver
     chemical_lab_module.direct_files = direct_files_in_lab;
 
+    // A1.15: record raw content hashes of every build-script file involved in
+    // this build and compute a content key for build.lab.o. The key covers
+    // compiler identity, target/mode/flags/env and script content; the sidecar
+    // also checksums the cached object so corruption is rebuilt.
+    for (const auto* f : module_files) {
+        recordBuildScriptFile(f->abs_path);
+    }
+    std::vector<std::pair<std::string, Hash256>> local_script_files;
+    local_script_files.reserve(module_files.size());
+    for (const auto* f : module_files) {
+        auto found = build_script_hashes_.find(f->abs_path);
+        if (found != build_script_hashes_.end()) {
+            local_script_files.emplace_back(found->first, found->second);
+        }
+    }
+    const Hash256 local_script_hash = chem::cache::computeBuildScriptContentHash(local_script_files);
+
     // the build lab object file (cached)
     const auto labDir = resolve_rel_child_path_str(options->build_dir, "lab");
     const auto labModDir = resolve_rel_child_path_str(labDir, "chemical.lab");
@@ -3262,6 +3925,20 @@ TCCState* LabBuildCompiler::built_lab_file(
     // figure out where to store the build lab object and dat file
     const auto buildLabObj = resolve_rel_child_path_str(labModDir, "build.lab.o");
     const auto buildLabTimestamp = resolve_rel_child_path_str(labModDir, "build.lab.dat");
+    const auto buildLabSidecar = resolve_rel_child_path_str(labModDir, "build.lab.key");
+
+    // Rollback toggle: with CHEM_DISABLE_INCREMENTAL_CACHE=1 the build-script
+    // cache behaves exactly like the legacy timestamp-only implementation and
+    // writes no new sidecar files.
+    const bool incremental_cache_enabled = !chem::cache::incrementalCacheDisabledByEnv();
+    Hash256 buildLabKey{};
+    if (caching && options->is_build_lab_caching_enabled && incremental_cache_enabled) {
+        const auto& cid = incrementalCompilerIdentity();
+        const auto policy = makeIncrementalTargetPolicy(this, job, context);
+        const Hash256 target_hash = chem::cache::computeTargetPolicyHash(policy);
+        buildLabKey = chem::cache::computeBuildLabKey(
+                cid.hash, target_hash, local_script_hash, std::string(path_view));
+    }
 
     if(verbose) {
         std::cout << "[lab] processing build files of module dependencies from imports" << std::endl;
@@ -3332,8 +4009,11 @@ TCCState* LabBuildCompiler::built_lab_file(
             std::cout << "[lab] " << "determining if files have changed of current module" << std::endl;
         }
 
-        // determine if build lab has changed
+        // determine if build lab has changed (verbose/timestamp path is kept
+        // for compatibility; the authoritative reuse gate is the content key
+        // + object checksum sidecar installed below)
         const auto has_buildLabChanged = determine_if_files_have_changed(this, module_files, buildLabObj, buildLabTimestamp);
+        (void) has_buildLabChanged;
 
         // if not a single module has changed, we consider it true
         bool has_any_changed = false;
@@ -3346,7 +4026,12 @@ TCCState* LabBuildCompiler::built_lab_file(
             }
         }
 
-        if (!has_any_changed && !has_buildLabChanged) {
+        const bool build_lab_key_valid = incremental_cache_enabled
+                ? (options->is_build_lab_caching_enabled && !buildLabKey.isZero() &&
+                   validateBuildLabObjectCache(buildLabObj, buildLabSidecar, buildLabKey))
+                : !has_buildLabChanged;
+
+        if (!has_any_changed && build_lab_key_valid) {
 
             // NOTE: there exists not a single module (or file) that has changed
             // also not a single file in the build.lab has changed and its object file also exists
@@ -3556,8 +4241,14 @@ TCCState* LabBuildCompiler::built_lab_file(
                       << " failed to compile 'build.lab' at '" << path << "' to object file, written to '"
                       << labOutCPath << '\'' << std::endl;
 
-            // TODO: object file compilation failed, we must delete any existing timestamp file (so next time, we must build the build.lab from scratch)
-
+            // object file compilation failed: remove any sidecar so a stale
+            // object is never promoted on the next run
+            std::error_code sidecar_ec;
+            std::filesystem::remove(buildLabSidecar, sidecar_ec);
+        } else if (!buildLabKey.isZero()) {
+            // publish the content key + object checksum atomically alongside
+            // the freshly compiled object
+            writeBuildLabObjectCacheSidecar(buildLabObj, buildLabSidecar, buildLabKey);
         }
 
         // since object file compilation was successful, we should save a timestamp
@@ -3794,6 +4485,10 @@ int LabBuildCompiler::build_lab_file_no_alloc(
     // mkdir the build directory
     create_dir(options->build_dir);
 
+    // new root build script: reset the per-invocation build-script hash set
+    clearBuildScriptHashes();
+    setIncrementalBuildArgs(context.build_args);
+
     // get build lab file into a tcc state
     const auto state = built_lab_file(context, path, false);
     if(!state) {
@@ -3899,6 +4594,10 @@ int LabBuildCompiler::build_module_build_file_no_alloc(
 
     // mkdir the build directory
     create_dir(options->build_dir);
+
+    // new root build script: reset the per-invocation build-script hash set
+    clearBuildScriptHashes();
+    setIncrementalBuildArgs(context.build_args);
 
     // get chemical.mod file into a tcc state
     const auto state = built_lab_file(context, path, mod_file_source);

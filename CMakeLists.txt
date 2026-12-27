@@ -438,6 +438,20 @@ set(COMMON_SOURCES
         ast/structures/GenericTypeParameter.h
         ast/utils/GenericUtils.h
         compiler/lab/LabBuildCompilerOptions.h
+        compiler/cache/ContentHash.h
+        compiler/cache/ContentHash.cpp
+        compiler/cache/CanonicalSource.h
+        compiler/cache/CanonicalSource.cpp
+        compiler/cache/CacheEntry.h
+        compiler/cache/CacheEntry.cpp
+        compiler/cache/CacheKey.h
+        compiler/cache/CacheKey.cpp
+        compiler/cache/FileHashCache.h
+        compiler/cache/FileHashCache.cpp
+        compiler/cache/DiagnosticBuffer.h
+        compiler/cache/DiagnosticBuffer.cpp
+        compiler/cache/IncrementalCache.h
+        compiler/cache/IncrementalCache.cpp
         compiler/lab/Utils.h
         stream/InputSource.h
         stream/FileInputSource.h
@@ -1059,6 +1073,37 @@ add_executable(AllocatorTests
         ast/base/ASTAllocator.cpp
 )
 target_include_directories(AllocatorTests PRIVATE ${COMMON_INCLUDE_DIRS})
+
+# A1.15 incremental cache unit tests (hash/key/entry/diag/stat-memo/GC).
+add_executable(CacheTests
+        compiler/cache/tests/cache_tests.cpp
+        compiler/cache/ContentHash.cpp
+        compiler/cache/CanonicalSource.cpp
+        compiler/cache/CacheEntry.cpp
+        compiler/cache/CacheKey.cpp
+        compiler/cache/FileHashCache.cpp
+        compiler/cache/DiagnosticBuffer.cpp
+        compiler/cache/IncrementalCache.cpp
+        core/diag/Diagnostic.cpp
+        std/chem_string.cpp
+)
+target_include_directories(CacheTests PRIVATE ${COMMON_INCLUDE_DIRS})
+
+# The cache hashing/key/encoding code is tiny and runs on the cold/warm critical
+# path; keep it optimized even in Debug compiler builds so content hashing does
+# not regress cold-check timing (A1.15).
+if(NOT MSVC)
+    set_source_files_properties(
+            compiler/cache/ContentHash.cpp
+            compiler/cache/CanonicalSource.cpp
+            compiler/cache/CacheEntry.cpp
+            compiler/cache/CacheKey.cpp
+            compiler/cache/FileHashCache.cpp
+            compiler/cache/DiagnosticBuffer.cpp
+            compiler/cache/IncrementalCache.cpp
+            PROPERTIES COMPILE_OPTIONS "-O2"
+    )
+endif()
 
 if (MSVC)
     # Disable warning C4267: 'argument': conversion from 'size_t' to '...', possible loss of data

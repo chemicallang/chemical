@@ -6,6 +6,7 @@
 #include "Diagnoser.h"
 #include "rang.hpp"
 #include "core/source/LocationManager.h"
+#include "compiler/cache/DiagnosticBuffer.h"
 
 Diag Diagnoser::make_diag(const chem::string_view& message, const chem::string_view& filePath, const Position& start, const Position& end, DiagSeverity severity, const chem::string_view& code) {
     Diag diag(
@@ -34,6 +35,8 @@ void Diagnoser::diagnostic(const chem::string_view &message, DiagSeverity severi
 
 void Diagnoser::print_diagnostics(std::vector<Diag>& diagnostics, const chem::string_view& path, const chem::string_view& tag) {
     if(!diagnostics.empty()) {
+        chem::cache::capturePrintDiagnostics(diagnostics, path, tag);
+        chem::cache::noteDiagnosticsFormatted(static_cast<uint32_t>(diagnostics.size()));
         for (const auto &err: diagnostics) {
             const auto use_cerr = err.severity.has_value() && err.severity.value() == DiagSeverity::Error;
             err.ansi(use_cerr ? std::cerr : std::cout, err.path_url.has_value() ? chem::string_view(err.path_url.value()) : path, tag) << '\n';
@@ -45,6 +48,8 @@ void Diagnoser::print_diagnostics(std::vector<Diag>& diagnostics, const chem::st
 
 void Diagnoser::print_diagnostics(std::vector<Diag>& diagnostics, const chem::string_view& tag) {
     if(!diagnostics.empty()) {
+        chem::cache::capturePrintDiagnostics(diagnostics, "", tag);
+        chem::cache::noteDiagnosticsFormatted(static_cast<uint32_t>(diagnostics.size()));
         for (const auto &err: diagnostics) {
             const auto use_cerr = err.severity.has_value() && err.severity.value() == DiagSeverity::Error;
             err.ansi(use_cerr ? std::cerr : std::cout, err.path_url.has_value() ? chem::string_view(err.path_url.value()) : "", tag) << '\n';

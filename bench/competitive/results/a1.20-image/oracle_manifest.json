@@ -1,4 +1,7 @@
 {
+  "oracle_notes": {
+    "photo.webp": "Pillow 12.1.1 (libwebp 1.5.0) reference decode oracle for lossy WebP VP8 baseline keyframe 8-bit 4:2:0; used only for correctness, not rival timing."
+  },
   "photo_jpeg": {
     "channels": 3,
     "format": "JPEG",
@@ -24,6 +27,16 @@
     "pixel_fnv64": 5196296507514416676,
     "pixel_sha256": "bac8e0c811619042af71dfbb2203893dc5cee9e99b5ea000a4912a2140b0fc6b",
     "size_bytes": 24883200
+  },
+  "photo_webp": {
+    "channels": 3,
+    "format": "WEBP",
+    "height": 2160,
+    "pixel_crc32": 3587217599,
+    "pixel_fnv64": 7126920300382596021,
+    "pixels_len": 24883200,
+    "transform_fnv64": 803400701204967952,
+    "width": 3840
   },
   "pillow_version": "12.1.1",
   "role": "independent Pillow reference decode/encode correctness oracle only; NOT rival timing",
@@ -53,10 +66,5 @@
     "pixels_len": 24883200,
     "transform_fnv64": 14986520009843769219,
     "width": 3840
-  },
-  "unavailable_format_fixtures": {
-    "photo.webp": {
-      "reference_note": "lossy WebP VP8 decode remains unavailable: reference oracle metadata only; no Chemical VP8 decode result and no rival timing"
-    }
   }
 }

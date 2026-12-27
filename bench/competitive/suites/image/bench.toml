@@ -1,20 +1,20 @@
 schema = "bench-suite-manifest.v1"
 suite = "image"
 tier = "idiomatic-safe"
-labels = ["exploratory", "not-a-claim", "a1.20", "synthetic-4k-fixture", "partial-coverage-webp-vp8-unavailable", "rivals-unavailable"]
-description = "4K deterministic synthetic image fixtures; safe-tier Chemical PNG decode/encode/filter/transform, baseline JPEG 4:2:0 decode/encode, and WebP VP8L lossless decode/encode codecs vs Blood v0.0.17 and libpng/libjpeg-turbo/libwebp (lossy WebP VP8 decode marked unavailable, no fake parity)"
-host_note = "Blood v0.0.17, libpng, libjpeg-turbo and libwebp development packages are marked unavailable by probes; host runtime .so presence is recorded only as environment context and never used for rival timing. Host is shared/noisy; fixtures are deterministic synthetic 3840x2160 RGB images, not upstream photo/UI corpora. One of eight targets.json image workloads (lossy WebP VP8 decode) is unavailable in bounded A1.20 scope; JPEG decode/encode use documented lossy tolerance contracts and VP8L uses exact lossless parity."
-claim_policy = "No claims. targets.json bars are goals, not results. Suite-local exploratory results only; pinned rivals unavailable; lossy WebP VP8 unavailable; JPEG parity is tolerance-based (deterministic digest + Pillow max_diff<=4/mean_abs<=0.25 decode, PSNR>=40dB encode); synthetic 4K fixtures are not the upstream fixture corpus."
+labels = ["exploratory", "not-a-claim", "a1.20", "synthetic-4k-fixture", "rivals-unavailable"]
+description = "4K deterministic synthetic image fixtures; safe-tier Chemical PNG decode/encode/filter/transform, baseline JPEG 4:2:0 decode/encode, WebP VP8 lossy baseline keyframe decode, and WebP VP8L lossless decode/encode codecs vs Blood v0.0.17 and libpng/libjpeg-turbo/libwebp (rivals unavailable, no fake rival values)"
+host_note = "Blood v0.0.17, libpng, libjpeg-turbo and libwebp development packages are marked unavailable by probes; host runtime .so presence is recorded only as environment context and never used for rival timing. Host is shared/noisy; fixtures are deterministic synthetic 3840x2160 RGB images, not upstream photo/UI corpora. All eight targets.json image workloads are measured exploratory: JPEG decode/encode use documented lossy tolerance contracts; WebP VP8 baseline keyframe decode matches the pinned Pillow/libwebp 1.5.0 RGB bytes exactly (max_diff=0/mean_abs=0.0); VP8L uses exact lossless parity."
+claim_policy = "No claims. targets.json bars are goals, not results. Suite-local exploratory results only; pinned rivals unavailable; JPEG parity is tolerance-based (deterministic digest + Pillow max_diff<=4/mean_abs<=0.25 decode, PSNR>=40dB encode); WebP VP8 lossy decode is exact max_diff=0/mean_abs=0.0 vs pinned Pillow/libwebp 1.5.0 on the baseline keyframe subset (no alpha/interframe); synthetic 4K fixtures are not the upstream fixture corpus."
 results_dir = "bench/competitive/results/a1.20-image"
 runner = "bench/competitive/suites/image/runner.py"
 fixture_generator = "bench/competitive/suites/image/fixture.py"
 target_bars_source = "bench/competitive/targets.json"
-gates = { peak_rss_mib_max = 80, stripped_kib_max = 1024, parity = "PNG/VP8L exact max_diff=0+digest or exact stdout digest; JPEG baseline lossy tolerance recorded explicitly (decode Pillow oracle max_diff<=4 & mean_abs<=0.25, encode Pillow PSNR>=40dB & mean_abs<=2.0 & max_diff<=64); record presets/options and encode size deltas" }
+gates = { peak_rss_mib_max = 80, stripped_kib_max = 1024, parity = "PNG/VP8L exact max_diff=0+digest or exact stdout digest; JPEG baseline lossy tolerance recorded explicitly (decode Pillow oracle max_diff<=4 & mean_abs<=0.25, encode Pillow PSNR>=40dB & mean_abs<=2.0 & max_diff<=64); WebP VP8 lossy decode exact decoded RGB bytes vs pinned Pillow/libwebp 1.5.0 oracle (max_diff=0, mean_abs=0.0) on baseline keyframe subset; record presets/options and encode size deltas" }
 labels_note = "Every result row is exploratory and not-a-claim; target bars copied from targets.json are never quoted as measured results."
 commands = [
   "python3 bench/competitive/suites/image/rivals/probe.py --json",
-  "python3 bench/competitive/suites/image/fixture.py --out-dir /var/tmp/chem-work-a1.20-image2/fixtures",
-  "python3 bench/competitive/suites/image/runner.py --compiler /var/tmp/chem-bin-a1.20-image2/TCCCompiler --runs 5 --warmup 2 --out-dir bench/competitive/results/a1.20-image --work-dir /var/tmp/chem-work-a1.20-image2",
+  "python3 bench/competitive/suites/image/fixture.py --out-dir /var/tmp/chem-work-vp8/fixtures",
+  "python3 bench/competitive/suites/image/runner.py --compiler /var/tmp/chem-bin-vp8/TCCCompiler --runs 5 --warmup 2 --out-dir bench/competitive/results/a1.20-image --work-dir /var/tmp/chem-work-vp8",
 ]
 workload_order = ["png-decode-photo", "png-decode-ui", "png-encode-photo", "jpeg-420-decode", "jpeg-420-encode", "webp-vp8-decode", "webp-vp8l-decode", "webp-vp8l-encode"]
 
@@ -70,7 +70,8 @@ parity = "deterministic output digest + Pillow decode tolerance PSNR>=40dB, mean
 [workloads."webp-vp8-decode"]
 dir = "bench/competitive/suites/image/webp-vp8-decode"
 target_bar = { chemical_target_ms = 380, peak_rss_mib_max = 80, stripped_kib_max = 1024 }
-status = "unavailable-no-safe-codec-implemented"
+status = "exploratory-measured-synthetic-fixture-rivals-unavailable"
+parity = "exact decoded RGB bytes vs pinned Pillow/libwebp 1.5.0 oracle (max_diff=0, mean_abs=0.0) on baseline VP8 keyframe 8-bit 4:2:0 subset + deterministic stdout digest"
 
 [workloads."webp-vp8l-decode"]
 dir = "bench/competitive/suites/image/webp-vp8l-decode"

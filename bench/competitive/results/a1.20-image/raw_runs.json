@@ -1,5 +1,5 @@
 {
-  "compiler_sha256": "2717f4e2fda98ef8445ea5f835152696a57b2a13c015a4b84314dda794370a3a",
+  "compiler_sha256": "10739445c2510a18119a33ace499021b91a7c589c1f1dba16ef9da38a19d08fa",
   "schema": "chemical-a1.20-image-raw-runs.v1",
   "suite": "image",
   "workloads": {
@@ -52,38 +52,38 @@
         }
       ],
       "commands": [
-        "/var/tmp/chem-bin-a1.20-image2/TCCCompiler /home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/image/jpeg-420-decode/chemical/chemical.mod -o /var/tmp/chem-work-a1.20-image2/image-run-vq5q8wlp/image-jpeg-420-decode.bin --mode release_fast --no-cache --build-dir /var/tmp/chem-work-a1.20-image2/image-run-vq5q8wlp/build-jpeg-420-decode",
-        "/var/tmp/chem-work-a1.20-image2/image-run-vq5q8wlp/image-jpeg-420-decode.bin /var/tmp/chem-work-a1.20-image2/image-run-vq5q8wlp/fixtures/photo.jpg /var/tmp/chem-work-a1.20-image2/image-run-vq5q8wlp/artifact-jpeg-420-decode",
-        "/var/tmp/chem-work-a1.20-image2/image-run-vq5q8wlp/image-jpeg-420-decode.bin /var/tmp/chem-work-a1.20-image2/image-run-vq5q8wlp/fixtures/photo.jpg"
+        "/var/tmp/chem-bin-vp8/TCCCompiler /home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/image/jpeg-420-decode/chemical/chemical.mod -o /var/tmp/chem-work-vp8/image-run-uokw2l_5/image-jpeg-420-decode.bin --mode release_fast --no-cache --build-dir /var/tmp/chem-work-vp8/image-run-uokw2l_5/build-jpeg-420-decode",
+        "/var/tmp/chem-work-vp8/image-run-uokw2l_5/image-jpeg-420-decode.bin /var/tmp/chem-work-vp8/image-run-uokw2l_5/fixtures/photo.jpg /var/tmp/chem-work-vp8/image-run-uokw2l_5/artifact-jpeg-420-decode",
+        "/var/tmp/chem-work-vp8/image-run-uokw2l_5/image-jpeg-420-decode.bin /var/tmp/chem-work-vp8/image-run-uokw2l_5/fixtures/photo.jpg"
       ],
-      "parity_stdout": "checksum width 3840\nchecksum height 2160\nchecksum channels 3\nchecksum pixels_len 24883200\nchecksum pixel_crc32 3703876385\nchecksum pixel_fnv64 8863203448279452709\nchecksum transform_fnv64 12032599016702392432\ntiming decode_ns 3727765497\ntiming transform_ns 292779548\n",
+      "parity_stdout": "checksum width 3840\nchecksum height 2160\nchecksum channels 3\nchecksum pixels_len 24883200\nchecksum pixel_crc32 3703876385\nchecksum pixel_fnv64 8863203448279452709\nchecksum transform_fnv64 12032599016702392432\ntiming decode_ns 3358878592\ntiming transform_ns 283528197\n",
       "rss_kb_samples": [
-        39764,
-        39764,
-        39764,
-        39688,
-        39696
+        39816,
+        39816,
+        39812,
+        39816,
+        39816
       ],
       "timing_ns_samples": [
-        3745637300,
-        3747016531,
-        3724880642,
-        3683290015,
-        3677127107
+        3347215903,
+        3346722609,
+        3344198632,
+        3340973636,
+        3360885602
       ],
       "transform_ns_samples": [
-        297526788,
-        298717460,
-        307652153,
-        306111384,
-        302831839
+        284096921,
+        281187280,
+        284995196,
+        281072387,
+        282315801
       ],
       "wall_ms_samples": [
-        4582.648452997091,
-        4586.5858040051535,
-        4563.962314001401,
-        4520.824384002481,
-        4508.680565995746
+        4113.5636330000125,
+        4111.695831990801,
+        4108.198032001383,
+        4101.270936997025,
+        4121.474131010473
       ]
     },
     "jpeg-420-encode": {
@@ -145,11 +145,11 @@
         }
       ],
       "commands": [
-        "/var/tmp/chem-bin-a1.20-image2/TCCCompiler /home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/image/jpeg-420-encode/chemical/chemical.mod -o /var/tmp/chem-work-a1.20-image2/image-run-vq5q8wlp/image-jpeg-420-encode.bin --mode release_fast --no-cache --build-dir /var/tmp/chem-work-a1.20-image2/image-run-vq5q8wlp/build-jpeg-420-encode",
-        "/var/tmp/chem-work-a1.20-image2/image-run-vq5q8wlp/image-jpeg-420-encode.bin /var/tmp/chem-work-a1.20-image2/image-run-vq5q8wlp/fixtures/photo.rgb 3840 2160 3 /var/tmp/chem-work-a1.20-image2/image-run-vq5q8wlp/artifact-jpeg-420-encode",
-        "/var/tmp/chem-work-a1.20-image2/image-run-vq5q8wlp/image-jpeg-420-encode.bin /var/tmp/chem-work-a1.20-image2/image-run-vq5q8wlp/fixtures/photo.rgb 3840 2160 3"
+        "/var/tmp/chem-bin-vp8/TCCCompiler /home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/image/jpeg-420-encode/chemical/chemical.mod -o /var/tmp/chem-work-vp8/image-run-uokw2l_5/image-jpeg-420-encode.bin --mode release_fast --no-cache --build-dir /var/tmp/chem-work-vp8/image-run-uokw2l_5/build-jpeg-420-encode",
+        "/var/tmp/chem-work-vp8/image-run-uokw2l_5/image-jpeg-420-encode.bin /var/tmp/chem-work-vp8/image-run-uokw2l_5/fixtures/photo.rgb 3840 2160 3 /var/tmp/chem-work-vp8/image-run-uokw2l_5/artifact-jpeg-420-encode",
+        "/var/tmp/chem-work-vp8/image-run-uokw2l_5/image-jpeg-420-encode.bin /var/tmp/chem-work-vp8/image-run-uokw2l_5/fixtures/photo.rgb 3840 2160 3"
       ],
-      "parity_stdout": "checksum width 3840\nchecksum height 2160\nchecksum channels 3\nchecksum input_len 24883200\nchecksum input_crc32 1278173814\nchecksum input_fnv64 5196296507514416676\nchecksum output_len 1797250\nchecksum output_crc32 3864150098\nchecksum output_fnv64 3742583811716825883\ntiming encode_ns 2771419827\n",
+      "parity_stdout": "checksum width 3840\nchecksum height 2160\nchecksum channels 3\nchecksum input_len 24883200\nchecksum input_crc32 1278173814\nchecksum input_fnv64 5196296507514416676\nchecksum output_len 1797250\nchecksum output_crc32 3864150098\nchecksum output_fnv64 3742583811716825883\ntiming encode_ns 2468793981\n",
       "rss_kb_samples": [
         30372,
         30372,
@@ -158,19 +158,19 @@
         30372
       ],
       "timing_ns_samples": [
-        2793940858,
-        2752348677,
-        2726070488,
-        2696129435,
-        2741642006
+        2455708405,
+        2445602500,
+        2445121649,
+        2447159885,
+        2441174005
       ],
       "transform_ns_samples": [],
       "wall_ms_samples": [
-        3616.802001008182,
-        3570.703717006836,
-        3537.8928660065867,
-        3498.3596940001007,
-        3557.130675006192
+        3173.1163950025802,
+        3182.2328769922024,
+        3165.778800001135,
+        3164.70781499811,
+        3156.5203339996515
       ]
     },
     "png-decode-photo": {
@@ -222,38 +222,38 @@
         }
       ],
       "commands": [
-        "/var/tmp/chem-bin-a1.20-image2/TCCCompiler /home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/image/png-decode-photo/chemical/chemical.mod -o /var/tmp/chem-work-a1.20-image2/image-run-vq5q8wlp/image-png-decode-photo.bin --mode release_fast --no-cache --build-dir /var/tmp/chem-work-a1.20-image2/image-run-vq5q8wlp/build-png-decode-photo",
-        "/var/tmp/chem-work-a1.20-image2/image-run-vq5q8wlp/image-png-decode-photo.bin /var/tmp/chem-work-a1.20-image2/image-run-vq5q8wlp/fixtures/photo.png /var/tmp/chem-work-a1.20-image2/image-run-vq5q8wlp/artifact-png-decode-photo",
-        "/var/tmp/chem-work-a1.20-image2/image-run-vq5q8wlp/image-png-decode-photo.bin /var/tmp/chem-work-a1.20-image2/image-run-vq5q8wlp/fixtures/photo.png"
+        "/var/tmp/chem-bin-vp8/TCCCompiler /home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/image/png-decode-photo/chemical/chemical.mod -o /var/tmp/chem-work-vp8/image-run-uokw2l_5/image-png-decode-photo.bin --mode release_fast --no-cache --build-dir /var/tmp/chem-work-vp8/image-run-uokw2l_5/build-png-decode-photo",
+        "/var/tmp/chem-work-vp8/image-run-uokw2l_5/image-png-decode-photo.bin /var/tmp/chem-work-vp8/image-run-uokw2l_5/fixtures/photo.png /var/tmp/chem-work-vp8/image-run-uokw2l_5/artifact-png-decode-photo",
+        "/var/tmp/chem-work-vp8/image-run-uokw2l_5/image-png-decode-photo.bin /var/tmp/chem-work-vp8/image-run-uokw2l_5/fixtures/photo.png"
       ],
-      "parity_stdout": "checksum width 3840\nchecksum height 2160\nchecksum channels 3\nchecksum pixels_len 24883200\nchecksum pixel_crc32 1278173814\nchecksum pixel_fnv64 5196296507514416676\nchecksum transform_fnv64 2021870957069217488\ntiming decode_ns 3724187210\ntiming transform_ns 311661088\n",
+      "parity_stdout": "checksum width 3840\nchecksum height 2160\nchecksum channels 3\nchecksum pixels_len 24883200\nchecksum pixel_crc32 1278173814\nchecksum pixel_fnv64 5196296507514416676\nchecksum transform_fnv64 2021870957069217488\ntiming decode_ns 3261287196\ntiming transform_ns 272566497\n",
       "rss_kb_samples": [
-        37972,
-        37972,
-        37972,
-        37968,
-        37900
+        37996,
+        37996,
+        37996,
+        37996,
+        37996
       ],
       "timing_ns_samples": [
-        3677497772,
-        3856295411,
-        4822061114,
-        5055472496,
-        4679466950
+        3259751151,
+        3252959355,
+        3252867705,
+        3297068205,
+        3266027921
       ],
       "transform_ns_samples": [
-        312989774,
-        412712001,
-        423979630,
-        381987490,
-        317775706
+        272602083,
+        272076098,
+        272451914,
+        272005337,
+        273184321
       ],
       "wall_ms_samples": [
-        4807.860090004397,
-        5301.386809995165,
-        6346.030259010149,
-        6533.861375995912,
-        5868.410807001055
+        4294.869845005451,
+        4262.6447250077035,
+        4261.761528003262,
+        4306.227698994917,
+        4278.359182004351
       ]
     },
     "png-decode-ui": {
@@ -305,38 +305,38 @@
         }
       ],
       "commands": [
-        "/var/tmp/chem-bin-a1.20-image2/TCCCompiler /home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/image/png-decode-ui/chemical/chemical.mod -o /var/tmp/chem-work-a1.20-image2/image-run-vq5q8wlp/image-png-decode-ui.bin --mode release_fast --no-cache --build-dir /var/tmp/chem-work-a1.20-image2/image-run-vq5q8wlp/build-png-decode-ui",
-        "/var/tmp/chem-work-a1.20-image2/image-run-vq5q8wlp/image-png-decode-ui.bin /var/tmp/chem-work-a1.20-image2/image-run-vq5q8wlp/fixtures/ui.png /var/tmp/chem-work-a1.20-image2/image-run-vq5q8wlp/artifact-png-decode-ui",
-        "/var/tmp/chem-work-a1.20-image2/image-run-vq5q8wlp/image-png-decode-ui.bin /var/tmp/chem-work-a1.20-image2/image-run-vq5q8wlp/fixtures/ui.png"
+        "/var/tmp/chem-bin-vp8/TCCCompiler /home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/image/png-decode-ui/chemical/chemical.mod -o /var/tmp/chem-work-vp8/image-run-uokw2l_5/image-png-decode-ui.bin --mode release_fast --no-cache --build-dir /var/tmp/chem-work-vp8/image-run-uokw2l_5/build-png-decode-ui",
+        "/var/tmp/chem-work-vp8/image-run-uokw2l_5/image-png-decode-ui.bin /var/tmp/chem-work-vp8/image-run-uokw2l_5/fixtures/ui.png /var/tmp/chem-work-vp8/image-run-uokw2l_5/artifact-png-decode-ui",
+        "/var/tmp/chem-work-vp8/image-run-uokw2l_5/image-png-decode-ui.bin /var/tmp/chem-work-vp8/image-run-uokw2l_5/fixtures/ui.png"
       ],
-      "parity_stdout": "checksum width 3840\nchecksum height 2160\nchecksum channels 3\nchecksum pixels_len 24883200\nchecksum pixel_crc32 477207449\nchecksum pixel_fnv64 6153531069411254788\nchecksum transform_fnv64 14986520009843769219\ntiming decode_ns 1638863753\ntiming transform_ns 304578960\n",
+      "parity_stdout": "checksum width 3840\nchecksum height 2160\nchecksum channels 3\nchecksum pixels_len 24883200\nchecksum pixel_crc32 477207449\nchecksum pixel_fnv64 6153531069411254788\nchecksum transform_fnv64 14986520009843769219\ntiming decode_ns 1520445623\ntiming transform_ns 284372682\n",
       "rss_kb_samples": [
         26708,
         26708,
         26708,
-        26708,
+        26704,
         26708
       ],
       "timing_ns_samples": [
-        1580063487,
-        1579902599,
-        1545132626,
-        1572901572,
-        1567522173
+        1514880441,
+        1513485397,
+        1513920583,
+        1514371759,
+        1514772862
       ],
       "transform_ns_samples": [
-        306233991,
-        297576629,
-        296731486,
-        297792479,
-        299527227
+        280499836,
+        279364293,
+        284523932,
+        279547622,
+        280158474
       ],
       "wall_ms_samples": [
-        2647.0664279913763,
-        2628.485543988063,
-        2587.296789002721,
-        2633.753576010349,
-        2622.8410249896115
+        2490.9156299981987,
+        2487.6384579984006,
+        2494.7648020024644,
+        2489.59625599673,
+        2489.1459310019854
       ]
     },
     "png-encode-photo": {
@@ -398,38 +398,116 @@
         }
       ],
       "commands": [
-        "/var/tmp/chem-bin-a1.20-image2/TCCCompiler /home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/image/png-encode-photo/chemical/chemical.mod -o /var/tmp/chem-work-a1.20-image2/image-run-vq5q8wlp/image-png-encode-photo.bin --mode release_fast --no-cache --build-dir /var/tmp/chem-work-a1.20-image2/image-run-vq5q8wlp/build-png-encode-photo",
-        "/var/tmp/chem-work-a1.20-image2/image-run-vq5q8wlp/image-png-encode-photo.bin /var/tmp/chem-work-a1.20-image2/image-run-vq5q8wlp/fixtures/photo.rgb 3840 2160 3 /var/tmp/chem-work-a1.20-image2/image-run-vq5q8wlp/artifact-png-encode-photo",
-        "/var/tmp/chem-work-a1.20-image2/image-run-vq5q8wlp/image-png-encode-photo.bin /var/tmp/chem-work-a1.20-image2/image-run-vq5q8wlp/fixtures/photo.rgb 3840 2160 3"
+        "/var/tmp/chem-bin-vp8/TCCCompiler /home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/image/png-encode-photo/chemical/chemical.mod -o /var/tmp/chem-work-vp8/image-run-uokw2l_5/image-png-encode-photo.bin --mode release_fast --no-cache --build-dir /var/tmp/chem-work-vp8/image-run-uokw2l_5/build-png-encode-photo",
+        "/var/tmp/chem-work-vp8/image-run-uokw2l_5/image-png-encode-photo.bin /var/tmp/chem-work-vp8/image-run-uokw2l_5/fixtures/photo.rgb 3840 2160 3 /var/tmp/chem-work-vp8/image-run-uokw2l_5/artifact-png-encode-photo",
+        "/var/tmp/chem-work-vp8/image-run-uokw2l_5/image-png-encode-photo.bin /var/tmp/chem-work-vp8/image-run-uokw2l_5/fixtures/photo.rgb 3840 2160 3"
       ],
-      "parity_stdout": "checksum width 3840\nchecksum height 2160\nchecksum channels 3\nchecksum input_len 24883200\nchecksum input_crc32 1278173814\nchecksum input_fnv64 5196296507514416676\nchecksum output_len 12515538\nchecksum output_crc32 3802723980\nchecksum output_fnv64 6640440468973335926\ntiming encode_ns 5215820423\n",
+      "parity_stdout": "checksum width 3840\nchecksum height 2160\nchecksum channels 3\nchecksum input_len 24883200\nchecksum input_crc32 1278173814\nchecksum input_fnv64 5196296507514416676\nchecksum output_len 12515538\nchecksum output_crc32 3802723980\nchecksum output_fnv64 6640440468973335926\ntiming encode_ns 4885999995\n",
       "rss_kb_samples": [
         76092,
-        76092,
+        76088,
         76092,
         76092,
         76092
       ],
       "timing_ns_samples": [
-        5462601732,
-        5141704343,
-        5178835864,
-        5116943741,
-        5132904048
+        4842713109,
+        4899405874,
+        4843823477,
+        4815553916,
+        4784211152
       ],
       "transform_ns_samples": [],
       "wall_ms_samples": [
-        6844.8178289982025,
-        6488.565824998659,
-        6524.098068999592,
-        6467.643220996251,
-        6479.036892997101
+        6083.482001005905,
+        6145.184688997688,
+        6090.189959999407,
+        6051.7368109867675,
+        6030.655278998893
       ]
     },
     "webp-vp8-decode": {
-      "measurements": null,
-      "reason": "Safe-tier Chemical JPEG baseline 4:2:0 and WebP VP8L lossless decoders/encoders are implemented in this suite, but lossy WebP VP8 (RFC 6386 boolean decoder, intra prediction, transforms, loop filter, entropy coding) remains out of the bounded A1.20 image scope; no Chemical implementation, parity result, timing, RSS or binary size is claimed for this workload. Recorded unavailable (not zero) with fixture hashes and reference targets only.",
-      "status": "unavailable"
+      "checksum_outputs": [
+        {
+          "channels": 3,
+          "height": 2160,
+          "pixel_crc32": 3587217599,
+          "pixel_fnv64": 7126920300382596021,
+          "pixels_len": 24883200,
+          "transform_fnv64": 803400701204967952,
+          "width": 3840
+        },
+        {
+          "channels": 3,
+          "height": 2160,
+          "pixel_crc32": 3587217599,
+          "pixel_fnv64": 7126920300382596021,
+          "pixels_len": 24883200,
+          "transform_fnv64": 803400701204967952,
+          "width": 3840
+        },
+        {
+          "channels": 3,
+          "height": 2160,
+          "pixel_crc32": 3587217599,
+          "pixel_fnv64": 7126920300382596021,
+          "pixels_len": 24883200,
+          "transform_fnv64": 803400701204967952,
+          "width": 3840
+        },
+        {
+          "channels": 3,
+          "height": 2160,
+          "pixel_crc32": 3587217599,
+          "pixel_fnv64": 7126920300382596021,
+          "pixels_len": 24883200,
+          "transform_fnv64": 803400701204967952,
+          "width": 3840
+        },
+        {
+          "channels": 3,
+          "height": 2160,
+          "pixel_crc32": 3587217599,
+          "pixel_fnv64": 7126920300382596021,
+          "pixels_len": 24883200,
+          "transform_fnv64": 803400701204967952,
+          "width": 3840
+        }
+      ],
+      "commands": [
+        "/var/tmp/chem-bin-vp8/TCCCompiler /home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/image/webp-vp8-decode/chemical/chemical.mod -o /var/tmp/chem-work-vp8/image-run-uokw2l_5/image-webp-vp8-decode.bin --mode release_fast --no-cache --build-dir /var/tmp/chem-work-vp8/image-run-uokw2l_5/build-webp-vp8-decode",
+        "/var/tmp/chem-work-vp8/image-run-uokw2l_5/image-webp-vp8-decode.bin /var/tmp/chem-work-vp8/image-run-uokw2l_5/fixtures/photo.webp /var/tmp/chem-work-vp8/image-run-uokw2l_5/artifact-webp-vp8-decode",
+        "/var/tmp/chem-work-vp8/image-run-uokw2l_5/image-webp-vp8-decode.bin /var/tmp/chem-work-vp8/image-run-uokw2l_5/fixtures/photo.webp"
+      ],
+      "parity_stdout": "checksum width 3840\nchecksum height 2160\nchecksum channels 3\nchecksum pixels_len 24883200\nchecksum pixel_crc32 3587217599\nchecksum pixel_fnv64 7126920300382596021\nchecksum transform_fnv64 803400701204967952\ntiming decode_ns 3411396462\ntiming transform_ns 268578918\n",
+      "rss_kb_samples": [
+        40812,
+        40812,
+        40812,
+        40812,
+        40812
+      ],
+      "timing_ns_samples": [
+        3406622117,
+        3394171496,
+        3396374899,
+        3394821631,
+        3398372060
+      ],
+      "transform_ns_samples": [
+        270574336,
+        270201915,
+        270246628,
+        270589413,
+        268958190
+      ],
+      "wall_ms_samples": [
+        4146.767527010525,
+        4133.350406002137,
+        4158.202403996256,
+        4135.640680004144,
+        4135.115035998751
+      ]
     },
     "webp-vp8l-decode": {
       "checksum_outputs": [
@@ -480,38 +558,38 @@
         }
       ],
       "commands": [
-        "/var/tmp/chem-bin-a1.20-image2/TCCCompiler /home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/image/webp-vp8l-decode/chemical/chemical.mod -o /var/tmp/chem-work-a1.20-image2/image-run-vq5q8wlp/image-webp-vp8l-decode.bin --mode release_fast --no-cache --build-dir /var/tmp/chem-work-a1.20-image2/image-run-vq5q8wlp/build-webp-vp8l-decode",
-        "/var/tmp/chem-work-a1.20-image2/image-run-vq5q8wlp/image-webp-vp8l-decode.bin /var/tmp/chem-work-a1.20-image2/image-run-vq5q8wlp/fixtures/ui.webp /var/tmp/chem-work-a1.20-image2/image-run-vq5q8wlp/artifact-webp-vp8l-decode",
-        "/var/tmp/chem-work-a1.20-image2/image-run-vq5q8wlp/image-webp-vp8l-decode.bin /var/tmp/chem-work-a1.20-image2/image-run-vq5q8wlp/fixtures/ui.webp"
+        "/var/tmp/chem-bin-vp8/TCCCompiler /home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/image/webp-vp8l-decode/chemical/chemical.mod -o /var/tmp/chem-work-vp8/image-run-uokw2l_5/image-webp-vp8l-decode.bin --mode release_fast --no-cache --build-dir /var/tmp/chem-work-vp8/image-run-uokw2l_5/build-webp-vp8l-decode",
+        "/var/tmp/chem-work-vp8/image-run-uokw2l_5/image-webp-vp8l-decode.bin /var/tmp/chem-work-vp8/image-run-uokw2l_5/fixtures/ui.webp /var/tmp/chem-work-vp8/image-run-uokw2l_5/artifact-webp-vp8l-decode",
+        "/var/tmp/chem-work-vp8/image-run-uokw2l_5/image-webp-vp8l-decode.bin /var/tmp/chem-work-vp8/image-run-uokw2l_5/fixtures/ui.webp"
       ],
-      "parity_stdout": "checksum width 3840\nchecksum height 2160\nchecksum channels 3\nchecksum pixels_len 24883200\nchecksum pixel_crc32 477207449\nchecksum pixel_fnv64 6153531069411254788\nchecksum transform_fnv64 14986520009843769219\ntiming decode_ns 867354930\ntiming transform_ns 297227364\n",
+      "parity_stdout": "checksum width 3840\nchecksum height 2160\nchecksum channels 3\nchecksum pixels_len 24883200\nchecksum pixel_crc32 477207449\nchecksum pixel_fnv64 6153531069411254788\nchecksum transform_fnv64 14986520009843769219\ntiming decode_ns 789773516\ntiming transform_ns 274276526\n",
       "rss_kb_samples": [
-        59040,
-        59036,
-        59040,
-        59036,
-        59036
+        59068,
+        59068,
+        59064,
+        59068,
+        59060
       ],
       "timing_ns_samples": [
-        874371156,
-        867714356,
-        869980135,
-        866617196,
-        861356858
+        784745038,
+        784577278,
+        796144200,
+        788224666,
+        784331853
       ],
       "transform_ns_samples": [
-        303811060,
-        300972971,
-        299261005,
-        295454995,
-        299541073
+        274439547,
+        274810855,
+        275322142,
+        274600195,
+        274813310
       ],
       "wall_ms_samples": [
-        1705.1262189925183,
-        1694.112810990191,
-        1694.5284990069922,
-        1684.4924690085463,
-        1688.824631011812
+        1531.6848890070105,
+        1531.2905570026487,
+        1588.8262149965158,
+        1536.143579010968,
+        1531.4301970065571
       ]
     },
     "webp-vp8l-encode": {
@@ -573,32 +651,32 @@
         }
       ],
       "commands": [
-        "/var/tmp/chem-bin-a1.20-image2/TCCCompiler /home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/image/webp-vp8l-encode/chemical/chemical.mod -o /var/tmp/chem-work-a1.20-image2/image-run-vq5q8wlp/image-webp-vp8l-encode.bin --mode release_fast --no-cache --build-dir /var/tmp/chem-work-a1.20-image2/image-run-vq5q8wlp/build-webp-vp8l-encode",
-        "/var/tmp/chem-work-a1.20-image2/image-run-vq5q8wlp/image-webp-vp8l-encode.bin /var/tmp/chem-work-a1.20-image2/image-run-vq5q8wlp/fixtures/ui.rgb 3840 2160 3 /var/tmp/chem-work-a1.20-image2/image-run-vq5q8wlp/artifact-webp-vp8l-encode",
-        "/var/tmp/chem-work-a1.20-image2/image-run-vq5q8wlp/image-webp-vp8l-encode.bin /var/tmp/chem-work-a1.20-image2/image-run-vq5q8wlp/fixtures/ui.rgb 3840 2160 3"
+        "/var/tmp/chem-bin-vp8/TCCCompiler /home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/image/webp-vp8l-encode/chemical/chemical.mod -o /var/tmp/chem-work-vp8/image-run-uokw2l_5/image-webp-vp8l-encode.bin --mode release_fast --no-cache --build-dir /var/tmp/chem-work-vp8/image-run-uokw2l_5/build-webp-vp8l-encode",
+        "/var/tmp/chem-work-vp8/image-run-uokw2l_5/image-webp-vp8l-encode.bin /var/tmp/chem-work-vp8/image-run-uokw2l_5/fixtures/ui.rgb 3840 2160 3 /var/tmp/chem-work-vp8/image-run-uokw2l_5/artifact-webp-vp8l-encode",
+        "/var/tmp/chem-work-vp8/image-run-uokw2l_5/image-webp-vp8l-encode.bin /var/tmp/chem-work-vp8/image-run-uokw2l_5/fixtures/ui.rgb 3840 2160 3"
       ],
-      "parity_stdout": "checksum width 3840\nchecksum height 2160\nchecksum channels 3\nchecksum input_len 24883200\nchecksum input_crc32 477207449\nchecksum input_fnv64 6153531069411254788\nchecksum output_len 537126\nchecksum output_crc32 735715141\nchecksum output_fnv64 14249621975161081785\ntiming encode_ns 730283049\n",
+      "parity_stdout": "checksum width 3840\nchecksum height 2160\nchecksum channels 3\nchecksum input_len 24883200\nchecksum input_crc32 477207449\nchecksum input_fnv64 6153531069411254788\nchecksum output_len 537126\nchecksum output_crc32 735715141\nchecksum output_fnv64 14249621975161081785\ntiming encode_ns 671871636\n",
       "rss_kb_samples": [
-        28180,
-        28052,
-        28052,
-        28176,
-        28052
+        28116,
+        28116,
+        28112,
+        28244,
+        28116
       ],
       "timing_ns_samples": [
-        724105865,
-        721842098,
-        728501164,
-        724132815,
-        726805428
+        661927972,
+        660297020,
+        664783522,
+        658751165,
+        658110699
       ],
       "transform_ns_samples": [],
       "wall_ms_samples": [
-        1509.3922069936525,
-        1514.8925190005684,
-        1515.1316519913962,
-        1512.2391229961067,
-        1614.1836690076161
+        1363.262278988259,
+        1363.3168210071744,
+        1364.040221000323,
+        1357.2155860019848,
+        1355.8686500036856
       ]
     }
   }

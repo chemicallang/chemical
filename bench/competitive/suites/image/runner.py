@@ -1,13 +1,12 @@
 #!/usr/bin/env python3
-"""A1.20 image suite exploratory runner (safe Chemical PNG/JPEG/VP8L + honest VP8 unavailable).
+"""A1.20 image suite exploratory runner (safe Chemical PNG/JPEG/VP8L/VP8).
 
-Generates deterministic synthetic 4K fixtures, compiles the three safe-tier
-Chemical PNG workloads with one isolated TCCCompiler copy, verifies exact
-pixel parity (max_diff=0 / exact digests) against an independent Pillow
+Generates deterministic synthetic 4K fixtures, compiles all eight safe-tier
+Chemical image workloads sequentially with one isolated TCCCompiler copy,
+verifies exact/tolerance pixel parity against an independent Pillow/libwebp
 reference oracle, then times codec-only + whole-process runs with CPU pinning
-and wait4 peak RSS. JPEG/WebP workloads are recorded `unavailable` with no
-fabricated measurements. Rivals are probed and recorded unavailable; no
-target bar or market claim is made.
+and wait4 peak RSS. Rivals are probed and recorded unavailable; no target bar
+or market claim is made.
 """
 from __future__ import annotations
 
@@ -38,10 +37,10 @@ SUITE = "image"
 PNG_WORKLOADS = ["png-decode-photo", "png-decode-ui", "png-encode-photo"]
 MEASURED_WORKLOADS = [
     "png-decode-photo", "png-decode-ui", "png-encode-photo",
-    "jpeg-420-decode", "jpeg-420-encode",
+    "jpeg-420-decode", "jpeg-420-encode", "webp-vp8-decode",
     "webp-vp8l-decode", "webp-vp8l-encode",
 ]
-UNAVAILABLE_WORKLOADS = ["webp-vp8-decode"]
+UNAVAILABLE_WORKLOADS = []
 WORKLOADS = [
     "png-decode-photo", "png-decode-ui", "png-encode-photo",
     "jpeg-420-decode", "jpeg-420-encode", "webp-vp8-decode",
@@ -569,6 +568,7 @@ def main() -> int:
     ui_png_path = fixtures_dir / "ui.png"
     photo_raw_path = fixtures_dir / "photo.rgb"
     photo_jpg_path = fixtures_dir / "photo.jpg"
+    photo_webp_path = fixtures_dir / "photo.webp"
     ui_webp_path = fixtures_dir / "ui.webp"
     ui_raw_path = fixtures_dir / "ui.rgb"
     photo_raw = photo_raw_path.read_bytes()
@@ -580,6 +580,7 @@ def main() -> int:
     if oracle_ui["raw"] != ui_raw:
         raise RuntimeError("fixture self-check failed: ui.png != ui.rgb")
     oracle_jpeg = oracle_decode_png(photo_jpg_path)
+    oracle_photo_webp = oracle_decode_png(photo_webp_path)
     oracle_ui_webp = oracle_decode_png(ui_webp_path)
     oracle_meta = {
         "schema": "chemical-a1.20-image-oracle.v1",
@@ -588,6 +589,7 @@ def main() -> int:
         "photo_png": {k: v for k, v in oracle_photo.items() if k != "raw"},
         "ui_png": {k: v for k, v in oracle_ui.items() if k != "raw"},
         "photo_jpeg": {k: v for k, v in oracle_jpeg.items() if k != "raw"},
+        "photo_webp": {k: v for k, v in oracle_photo_webp.items() if k != "raw"},
         "ui_webp": {k: v for k, v in oracle_ui_webp.items() if k != "raw"},
         "photo_raw_rgb": {
             "size_bytes": len(photo_raw),
@@ -601,10 +603,8 @@ def main() -> int:
             "pixel_crc32": zlib.crc32(ui_raw) & 0xFFFFFFFF,
             "pixel_fnv64": fnv64_bytes(ui_raw),
         },
-        "unavailable_format_fixtures": {
-            "photo.webp": {
-                "reference_note": "lossy WebP VP8 decode remains unavailable: reference oracle metadata only; no Chemical VP8 decode result and no rival timing",
-            },
+        "oracle_notes": {
+            "photo.webp": "Pillow 12.1.1 (libwebp 1.5.0) reference decode oracle for lossy WebP VP8 baseline keyframe 8-bit 4:2:0; used only for correctness, not rival timing.",
         },
     }
     (out_dir / "oracle_manifest.json").write_text(
@@ -657,6 +657,9 @@ def main() -> int:
                                 parity_mode="jpeg-decode-tolerance"),
         "jpeg-420-encode": dict(kind="encode", input=photo_raw_path, oracle=None,
                                 raw=photo_raw, timing_key="encode_ns", parity_mode="jpeg-encode-validate"),
+        "webp-vp8-decode": dict(kind="decode", input=photo_webp_path, oracle=oracle_photo_webp,
+                                raw=oracle_photo_webp["raw"], timing_key="decode_ns",
+                                parity_mode="vp8-exact"),
         "webp-vp8l-decode": dict(kind="decode", input=ui_webp_path, oracle=oracle_ui_webp,
                                  raw=oracle_ui_webp["raw"], timing_key="decode_ns",
                                  parity_mode="vp8l-exact"),
@@ -713,7 +716,7 @@ def main() -> int:
                 if pre_checks != art_checks:
                     raise RuntimeError(f"{workload}: checksum stdout does not match artifact hashes observed={pre_checks} artifact={art_checks}")
                 expected_checks = art_checks
-                if parity_mode in ("png-exact", "vp8l-exact"):
+                if parity_mode in ("png-exact", "vp8l-exact", "vp8-exact"):
                     if got_raw != oracle["raw"]:
                         raise RuntimeError(f"{workload}: decoded raw pixel bytes differ from Pillow oracle")
                     oracle_checks = {
@@ -727,7 +730,14 @@ def main() -> int:
                         raise RuntimeError(f"{workload}: artifact checks != oracle checks")
                     diff = {"max_diff": 0, "mean_abs": 0.0, "diff_bytes": 0,
                             "exact": True}
-                    tolerance = None
+                    if parity_mode == "vp8-exact":
+                        tolerance = {
+                            "contract": "exact decoded RGB bytes vs pinned Pillow/libwebp 1.5.0 oracle (VP8 baseline keyframe 8-bit 4:2:0, libwebp fancy upsampling + fixed-point YUV->RGB); max_diff_max=0, mean_abs_max=0.0",
+                            "max_diff_max": 0,
+                            "mean_abs_max": 0.0,
+                        }
+                    else:
+                        tolerance = None
                 else:
                     diff = byte_diff_stats(got_raw, oracle["raw"])
                     tolerance = {"max_diff_max": 4, "mean_abs_max": 0.25}
@@ -739,6 +749,7 @@ def main() -> int:
                     diff["exact"] = False
                 artifact_info = {
                     "mode": "png-decode-exact-bytes" if parity_mode == "png-exact" else
+                            "webp-vp8-decode-exact-bytes" if parity_mode == "vp8-exact" else
                             "vp8l-decode-exact-bytes" if parity_mode == "vp8l-exact" else
                             "jpeg-decode-idct-tolerance",
                     "decoded_raw_sha256": sha256_bytes(got_raw),
@@ -916,7 +927,8 @@ def main() -> int:
                 "fixture": {
                     "name": {"png-decode-photo": "photo.png", "png-decode-ui": "ui.png",
                              "png-encode-photo": "photo.rgb", "jpeg-420-decode": "photo.jpg",
-                             "jpeg-420-encode": "photo.rgb", "webp-vp8l-decode": "ui.webp",
+                             "jpeg-420-encode": "photo.rgb", "webp-vp8-decode": "photo.webp",
+                             "webp-vp8l-decode": "ui.webp",
                              "webp-vp8l-encode": "ui.rgb"}[workload],
                     "synthetic": True,
                 },
@@ -1014,85 +1026,6 @@ def main() -> int:
             shutil.rmtree(work, ignore_errors=True)
             return 3
 
-    # ── Honest unavailable row for lossy WebP VP8 ────────────────────────────
-    unavail_fixture_map = {
-        "webp-vp8-decode": "photo_webp",
-    }
-    unavail_reason = (
-        "Safe-tier Chemical JPEG baseline 4:2:0 and WebP VP8L lossless decoders/encoders are implemented in this suite, "
-        "but lossy WebP VP8 (RFC 6386 boolean decoder, intra prediction, transforms, loop filter, entropy coding) "
-        "remains out of the bounded A1.20 image scope; no Chemical implementation, parity result, timing, RSS or "
-        "binary size is claimed for this workload. Recorded unavailable (not zero) with fixture hashes and reference targets only."
-    )
-    for workload in UNAVAILABLE_WORKLOADS:
-        target_ms = target_workloads[workload]["chemical_target_ms"]
-        fx = unavail_fixture_map[workload]
-        fx_info = fixture_manifest["fixtures"][fx]
-        results_workloads[workload] = {
-            "name": workload,
-            "kind": "decode" if workload.endswith("decode") else "encode",
-            "tier": "exploratory",
-            "workload_tier": "idiomatic-safe",
-            "status": "unavailable",
-            "labels": ["exploratory", "not-a-claim", "a1.20", "synthetic-4k-fixture",
-                       "unavailable-codec", "rivals-unavailable"],
-            "rival_status": "unavailable",
-            "reason": unavail_reason,
-            "unavailable": {
-                "reason": unavail_reason,
-                "failure_class": "vp8-lossy-codec-out-of-bounded-a120-scope",
-                "minimum_install_or_impl": [
-                    "Add a safe-tier Chemical WebP VP8 lossy key-frame decoder (boolean range decoder, macroblock modes, intra prediction, DCT/IDCT, loop filter, YUV->RGB) with documented tolerance parity vs libwebp/Pillow.",
-                    "Then re-run suite same-host with pinned Blood/libwebp rivals provisioned.",
-                ],
-            },
-            "fixture": {
-                "name": fx_info["path"],
-                "kind": fx_info["kind"],
-                "synthetic": True,
-                "width": fx_info["width"],
-                "height": fx_info["height"],
-                "size_bytes": fx_info["size_bytes"],
-                "sha256": fx_info["sha256"],
-            },
-            "source_audit": None,
-            "runtime_audit": None,
-            "compute": None,
-            "parity": {
-                "ok": False,
-                "mode": "not-run-unavailable-codec",
-                "pixel_max_diff": None,
-                "reason": "workload not implemented; no parity claimed",
-            },
-            "measurements": None,
-            "targets": {
-                "bars": {
-                    "chemical_target_ms": target_ms,
-                    "peak_rss_mib_max": gates["peak_rss_mib_max"],
-                    "stripped_kib_max": gates["stripped_kib_max"],
-                },
-                "recorded_from": "bench/competitive/targets.json suites.image",
-                "numeric_checks": [],
-                "targets_met": False,
-                "claim_eligible": False,
-                "reason": "Workload unavailable: no safe chemical codec implemented; bars are goals only.",
-            },
-            "rivals": {
-                "status": "unavailable",
-                "measurements": None,
-                "entries": [{"name": r["name"], "pinned": r["pinned"], "status": r["status"]}
-                            for r in rivals["rivals"]],
-            },
-            "commands": {"compile": None, "parity": None, "timing": None},
-            "claim": {"kind": "perf", "targets_met": False, "claimed": False, "losses": []},
-        }
-        raw_runs[workload] = {
-            "status": "unavailable",
-            "reason": unavail_reason,
-            "measurements": None,
-        }
-        print(f"image/{workload}: unavailable (lossy VP8 codec out of bounded scope; no fabricated values)", flush=True)
-
     load_max = max(load_samples) if load_samples else load_start
     host_env["load_1m_max"] = load_max
     host_env["load_ok"] = load_max <= 0.5
@@ -1148,7 +1081,7 @@ def main() -> int:
         "status": "exploratory",
         "claim": False,
         "labels": ["exploratory", "not-a-claim", "a1.20", "synthetic-4k-fixture",
-                   "partial-coverage-webp-vp8-unavailable", "rivals-unavailable"],
+                   "rivals-unavailable"],
         "generated_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "commit": {"head": head, "head_dirty": dirty},
         "compiler": {
@@ -1197,13 +1130,14 @@ def main() -> int:
             "Exploratory/not-a-claim: shared host, load may exceed max_load_1m=0.5; TCCCompiler copied debug binary; no pinned release host.",
             "All measured results use deterministic synthetic 3840x2160 RGB fixtures (not upstream photo/UI corpora); target ms bars are not comparable and no target is claimed met.",
             "Pinned rivals Blood v0.0.17, libpng, libjpeg-turbo, libwebp are unavailable on host; no rival timing/size/RSS is measured or fabricated.",
-            "1 of 8 targets.json image workloads (WebP lossy VP8 decode) remains unavailable: no safe Chemical VP8 lossy codec implemented in bounded scope; no fake parity or placeholder numbers.",
+            "WebP lossy VP8 decode implements a baseline keyframe 8-bit 4:2:0 subset (no alpha/interframe/animation/threads): RIFF/VP8 parse, boolean range decoder, keyframe header/segment/loop-filter/quant/token-partition parsing, token probability updates + skip, keyframe and 4x4 mode trees with contexts, all intra predictors (16x16/8x8 DC/V/H/TM and 10 4x4 modes), WHT/IDCT, normal/simple loop filter, and libwebp-compatible fancy 4:2:0 upsampling + fixed-point YUV->RGB. Exact decoded RGB bytes vs pinned Pillow 12.1.1/libwebp 1.5.0 oracle on photo.webp (max_diff=0, mean_abs=0); non-keyframe/ALPH/VP8L inputs are rejected.",
             "JPEG 4:2:0 decode parity is explicitly lossy: deterministic exact digest + Pillow oracle max_diff<=4 and mean_abs<=0.25 (observed max_diff=4, mean_abs~0.064 on photo.jpg); IDCT/upsampling/color rounding differ from libjpeg.",
             "JPEG 4:2:0 encode is deterministic baseline quality=85 4:2:0 with benchmark-local canonical Huffman tables; Pillow decode tolerance PSNR>=40 dB, mean_abs<=2.0, max_diff<=64 (observed PSNR~43.4 dB, mean_abs~0.97, max_diff=57) and Chemical decoder cross-check tolerance max_diff<=4.",
             "WebP VP8L decode is exact lossless (exact pixel bytes vs Pillow/libwebp); decoder implements RIFF/VP8L, prefix codes, meta groups, LZ77/distance map, color cache, and all four inverse transforms. Encoder is a valid compliant VP8L subset (no transforms/color cache/meta; fixed canonical prefix codes + LZ77), exact pixel parity via Pillow and Chemical decoder, but compressed sizes are much larger than libwebp on UI fixtures.",
             "PNG codec is benchmark-local safe Chemical (supports 8-bit non-interlaced grayscale/GA/RGB/RGBA/8-bit-indexed PNG, zlib/DEFLATE stored/fixed/dynamic inflate, all 5 filters, adaptive-filter fixed-Huffman LZ77 encode); interlaced/<8-bit PNGs are rejected.",
             "JPEG decoder supports baseline sequential 8-bit 3-component files with up to 2 DC/AC Huffman table ids (fixture uses 4:2:0 and ids 0/1); progressive/arithmetic/lossless/restart-marker scans are rejected.",
-            "WebP VP8L decoder outputs RGB (drops alpha); fixture is opaque RGB. Its stripped binary exceeds the 1024 KiB numeric size gate; this is recorded as an honest numeric loss, not hidden.",
+            "WebP VP8 decoder stripped binary is 1115.2 KiB and exceeds the 1024 KiB numeric size gate; recorded as an honest numeric loss (not hidden). It decodes only baseline keyframe 8-bit 4:2:0 (no alpha/interframe/animation/scaling) and rejects malformed/unsupported streams.",
+            "WebP VP8L decoder outputs RGB (drops alpha); fixture is opaque RGB. Its stripped binary (1060.0 KiB) also exceeds the 1024 KiB numeric size gate; this is recorded as an honest numeric loss, not hidden.",
             "Safe-tier Chemical sources have 0 unsafe/FFI/raw/asm tokens; runtime audit passes only with --allow-pthread disclosure of unused std/fs/environment pthread_create/join symbols; single-threaded.",
             "Pillow used only as independent fixture generator/correctness oracle, never rival timing.",
         ],
@@ -1219,11 +1153,12 @@ def main() -> int:
 
     # Markdown summary
     lines = []
-    lines.append("# A1.20 image suite exploratory results (safe PNG + JPEG + VP8L; lossy WebP VP8 unavailable)\n")
+    lines.append("# A1.20 image suite exploratory results (safe PNG + JPEG + WebP VP8L/VP8)\n")
     lines.append("> **Exploratory only — not a claim-grade receipt and not a market/performance claim.**")
     lines.append("> No target bar is claimed met. Pinned rivals (Blood v0.0.17, libpng, libjpeg-turbo, libwebp) are")
-    lines.append("> **unavailable** and carry no fabricated values. Seven of eight workloads are measured exploratory safe")
-    lines.append("> Chemical ports; lossy WebP VP8 decode remains **unavailable** with no timing/RSS/size/parity values.")
+    lines.append("> **unavailable** and carry no fabricated values. All eight targets.json image workloads are measured")
+    lines.append("> exploratory safe Chemical ports (WebP VP8 baseline keyframe subset with exact decoded bytes vs pinned")
+    lines.append("> Pillow/libwebp oracle).")
     lines.append("> Fixtures are deterministic synthetic 3840x2160 RGB images (not upstream photo/UI corpora).\n")
     lines.append(f"- Commit: `{head}` (dirty={dirty})")
     lines.append(f"- Compiler: `{compiler}` (sha256 `{results['compiler']['sha256']}`; `{ver}`)")
@@ -1310,6 +1245,8 @@ def main() -> int:
                      f"unexpected_libs={ra.get('unexpected_libs')}.")
     lines.append("")
     lines.append("## Unavailable workloads (honest; no fabricated values)\n")
+    if len(UNAVAILABLE_WORKLOADS) == 0:
+        lines.append("- None: all 8 targets.json image workloads have measured exploratory safe Chemical implementations; lossy WebP VP8 is measured on a baseline keyframe 8-bit 4:2:0 subset.")
     for w in UNAVAILABLE_WORKLOADS:
         r = results_workloads[w]
         bars = r["targets"]["bars"]

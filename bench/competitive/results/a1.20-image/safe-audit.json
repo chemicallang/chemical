@@ -5,6 +5,7 @@
     "png-encode-photo",
     "jpeg-420-decode",
     "jpeg-420-encode",
+    "webp-vp8-decode",
     "webp-vp8l-decode",
     "webp-vp8l-encode"
   ],
@@ -12,7 +13,7 @@
   "runtime_audits": {
     "jpeg-420-decode": {
       "allow_pthread": {
-        "command": "/usr/bin/python3 /home/wakaztahir/work/Chemical/chemical/bench/competitive/harness/audit_runtime.py --json --allow-pthread /var/tmp/chem-work-a1.20-image2/image-run-vq5q8wlp/image-jpeg-420-decode.bin",
+        "command": "/usr/bin/python3 /home/wakaztahir/work/Chemical/chemical/bench/competitive/harness/audit_runtime.py --json --allow-pthread /var/tmp/chem-work-vp8/image-run-uokw2l_5/image-jpeg-420-decode.bin",
         "rc": 0,
         "result": {
           "allow_pthread": true,
@@ -32,7 +33,7 @@
             "runtime_vm"
           ],
           "binary_bytes": 1035356,
-          "binary_sha256": "73167174f1a37121426c925cd996c97e22623476566490bb27cf01a388c9c8df",
+          "binary_sha256": "cc70e5d1aad1add8cf925e5b2fbf7cc642963ce3790f634e64fbaa7dbcb4cebe",
           "forbidden_count": 0,
           "forbidden_runtime_symbols": [],
           "forbidden_strings": [],
@@ -52,7 +53,7 @@
         }
       },
       "strict": {
-        "command": "/usr/bin/python3 /home/wakaztahir/work/Chemical/chemical/bench/competitive/harness/audit_runtime.py --json /var/tmp/chem-work-a1.20-image2/image-run-vq5q8wlp/image-jpeg-420-decode.bin",
+        "command": "/usr/bin/python3 /home/wakaztahir/work/Chemical/chemical/bench/competitive/harness/audit_runtime.py --json /var/tmp/chem-work-vp8/image-run-uokw2l_5/image-jpeg-420-decode.bin",
         "rc": 1,
         "result": {
           "allow_pthread": false,
@@ -71,7 +72,7 @@
             "runtime_vm"
           ],
           "binary_bytes": 1035356,
-          "binary_sha256": "73167174f1a37121426c925cd996c97e22623476566490bb27cf01a388c9c8df",
+          "binary_sha256": "cc70e5d1aad1add8cf925e5b2fbf7cc642963ce3790f634e64fbaa7dbcb4cebe",
           "forbidden_count": 0,
           "forbidden_runtime_symbols": [],
           "forbidden_strings": [],
@@ -95,7 +96,7 @@
     },
     "jpeg-420-encode": {
       "allow_pthread": {
-        "command": "/usr/bin/python3 /home/wakaztahir/work/Chemical/chemical/bench/competitive/harness/audit_runtime.py --json --allow-pthread /var/tmp/chem-work-a1.20-image2/image-run-vq5q8wlp/image-jpeg-420-encode.bin",
+        "command": "/usr/bin/python3 /home/wakaztahir/work/Chemical/chemical/bench/competitive/harness/audit_runtime.py --json --allow-pthread /var/tmp/chem-work-vp8/image-run-uokw2l_5/image-jpeg-420-encode.bin",
         "rc": 0,
         "result": {
           "allow_pthread": true,
@@ -115,7 +116,7 @@
             "runtime_vm"
           ],
           "binary_bytes": 1001004,
-          "binary_sha256": "9d35194da0aaaff099050be4716a5bf94698f8dd2a54dd4725d84ce45505c60d",
+          "binary_sha256": "ebb8126e9cb1fea400670029e55914e408d6558b8b508a3ac69189d91082ad57",
           "forbidden_count": 0,
           "forbidden_runtime_symbols": [],
           "forbidden_strings": [],
@@ -135,7 +136,7 @@
         }
       },
       "strict": {
-        "command": "/usr/bin/python3 /home/wakaztahir/work/Chemical/chemical/bench/competitive/harness/audit_runtime.py --json /var/tmp/chem-work-a1.20-image2/image-run-vq5q8wlp/image-jpeg-420-encode.bin",
+        "command": "/usr/bin/python3 /home/wakaztahir/work/Chemical/chemical/bench/competitive/harness/audit_runtime.py --json /var/tmp/chem-work-vp8/image-run-uokw2l_5/image-jpeg-420-encode.bin",
         "rc": 1,
         "result": {
           "allow_pthread": false,
@@ -154,7 +155,7 @@
             "runtime_vm"
           ],
           "binary_bytes": 1001004,
-          "binary_sha256": "9d35194da0aaaff099050be4716a5bf94698f8dd2a54dd4725d84ce45505c60d",
+          "binary_sha256": "ebb8126e9cb1fea400670029e55914e408d6558b8b508a3ac69189d91082ad57",
           "forbidden_count": 0,
           "forbidden_runtime_symbols": [],
           "forbidden_strings": [],
@@ -178,7 +179,7 @@
     },
     "png-decode-photo": {
       "allow_pthread": {
-        "command": "/usr/bin/python3 /home/wakaztahir/work/Chemical/chemical/bench/competitive/harness/audit_runtime.py --json --allow-pthread /var/tmp/chem-work-a1.20-image2/image-run-vq5q8wlp/image-png-decode-photo.bin",
+        "command": "/usr/bin/python3 /home/wakaztahir/work/Chemical/chemical/bench/competitive/harness/audit_runtime.py --json --allow-pthread /var/tmp/chem-work-vp8/image-run-uokw2l_5/image-png-decode-photo.bin",
         "rc": 0,
         "result": {
           "allow_pthread": true,
@@ -198,7 +199,7 @@
             "runtime_vm"
           ],
           "binary_bytes": 1008764,
-          "binary_sha256": "343d467e692c23dcf1a75ff4552352d522fabc4898e38173246ab804ebfaec17",
+          "binary_sha256": "3ce302a3ac6b705457328765783c7117af203e4311ded80c36c52f2dc8be56cc",
           "forbidden_count": 0,
           "forbidden_runtime_symbols": [],
           "forbidden_strings": [],
@@ -218,7 +219,7 @@
         }
       },
       "strict": {
-        "command": "/usr/bin/python3 /home/wakaztahir/work/Chemical/chemical/bench/competitive/harness/audit_runtime.py --json /var/tmp/chem-work-a1.20-image2/image-run-vq5q8wlp/image-png-decode-photo.bin",
+        "command": "/usr/bin/python3 /home/wakaztahir/work/Chemical/chemical/bench/competitive/harness/audit_runtime.py --json /var/tmp/chem-work-vp8/image-run-uokw2l_5/image-png-decode-photo.bin",
         "rc": 1,
         "result": {
           "allow_pthread": false,
@@ -237,7 +238,7 @@
             "runtime_vm"
           ],
           "binary_bytes": 1008764,
-          "binary_sha256": "343d467e692c23dcf1a75ff4552352d522fabc4898e38173246ab804ebfaec17",
+          "binary_sha256": "3ce302a3ac6b705457328765783c7117af203e4311ded80c36c52f2dc8be56cc",
           "forbidden_count": 0,
           "forbidden_runtime_symbols": [],
           "forbidden_strings": [],
@@ -261,7 +262,7 @@
     },
     "png-decode-ui": {
       "allow_pthread": {
-        "command": "/usr/bin/python3 /home/wakaztahir/work/Chemical/chemical/bench/competitive/harness/audit_runtime.py --json --allow-pthread /var/tmp/chem-work-a1.20-image2/image-run-vq5q8wlp/image-png-decode-ui.bin",
+        "command": "/usr/bin/python3 /home/wakaztahir/work/Chemical/chemical/bench/competitive/harness/audit_runtime.py --json --allow-pthread /var/tmp/chem-work-vp8/image-run-uokw2l_5/image-png-decode-ui.bin",
         "rc": 0,
         "result": {
           "allow_pthread": true,
@@ -281,7 +282,7 @@
             "runtime_vm"
           ],
           "binary_bytes": 1008748,
-          "binary_sha256": "368cfc88ce9ff893ab50d6d2ab2ed031b337f209f3a0b312f00c976e99ec45ee",
+          "binary_sha256": "470fba9173596d7137389c000b86a6ea6c27f0f533b8fa91b2b8372b35644cdc",
           "forbidden_count": 0,
           "forbidden_runtime_symbols": [],
           "forbidden_strings": [],
@@ -301,7 +302,7 @@
         }
       },
       "strict": {
-        "command": "/usr/bin/python3 /home/wakaztahir/work/Chemical/chemical/bench/competitive/harness/audit_runtime.py --json /var/tmp/chem-work-a1.20-image2/image-run-vq5q8wlp/image-png-decode-ui.bin",
+        "command": "/usr/bin/python3 /home/wakaztahir/work/Chemical/chemical/bench/competitive/harness/audit_runtime.py --json /var/tmp/chem-work-vp8/image-run-uokw2l_5/image-png-decode-ui.bin",
         "rc": 1,
         "result": {
           "allow_pthread": false,
@@ -320,7 +321,7 @@
             "runtime_vm"
           ],
           "binary_bytes": 1008748,
-          "binary_sha256": "368cfc88ce9ff893ab50d6d2ab2ed031b337f209f3a0b312f00c976e99ec45ee",
+          "binary_sha256": "470fba9173596d7137389c000b86a6ea6c27f0f533b8fa91b2b8372b35644cdc",
           "forbidden_count": 0,
           "forbidden_runtime_symbols": [],
           "forbidden_strings": [],
@@ -344,7 +345,7 @@
     },
     "png-encode-photo": {
       "allow_pthread": {
-        "command": "/usr/bin/python3 /home/wakaztahir/work/Chemical/chemical/bench/competitive/harness/audit_runtime.py --json --allow-pthread /var/tmp/chem-work-a1.20-image2/image-run-vq5q8wlp/image-png-encode-photo.bin",
+        "command": "/usr/bin/python3 /home/wakaztahir/work/Chemical/chemical/bench/competitive/harness/audit_runtime.py --json --allow-pthread /var/tmp/chem-work-vp8/image-run-uokw2l_5/image-png-encode-photo.bin",
         "rc": 0,
         "result": {
           "allow_pthread": true,
@@ -363,8 +364,8 @@
             "unwind",
             "runtime_vm"
           ],
-          "binary_bytes": 1023500,
-          "binary_sha256": "e8a945990584f9c563070615717d1548785ad8a4eb808300e0907a58e2850790",
+          "binary_bytes": 1023484,
+          "binary_sha256": "f3a27242f448f7c7aa8db17b47fb6fb5511c9c667352dc4e514f389a628f84e0",
           "forbidden_count": 0,
           "forbidden_runtime_symbols": [],
           "forbidden_strings": [],
@@ -384,7 +385,7 @@
         }
       },
       "strict": {
-        "command": "/usr/bin/python3 /home/wakaztahir/work/Chemical/chemical/bench/competitive/harness/audit_runtime.py --json /var/tmp/chem-work-a1.20-image2/image-run-vq5q8wlp/image-png-encode-photo.bin",
+        "command": "/usr/bin/python3 /home/wakaztahir/work/Chemical/chemical/bench/competitive/harness/audit_runtime.py --json /var/tmp/chem-work-vp8/image-run-uokw2l_5/image-png-encode-photo.bin",
         "rc": 1,
         "result": {
           "allow_pthread": false,
@@ -402,8 +403,91 @@
             "unwind",
             "runtime_vm"
           ],
-          "binary_bytes": 1023500,
-          "binary_sha256": "e8a945990584f9c563070615717d1548785ad8a4eb808300e0907a58e2850790",
+          "binary_bytes": 1023484,
+          "binary_sha256": "f3a27242f448f7c7aa8db17b47fb6fb5511c9c667352dc4e514f389a628f84e0",
+          "forbidden_count": 0,
+          "forbidden_runtime_symbols": [],
+          "forbidden_strings": [],
+          "linked_libs": [
+            "ld-linux-x86-64.so.2",
+            "libc.so.6",
+            "linux-vdso.so.1"
+          ],
+          "ok": false,
+          "pthread_symbols": [
+            "pthread_create",
+            "pthread_join"
+          ],
+          "reasons": [
+            "pthread symbols without explicit allow_pthread/threading flag: pthread_create, pthread_join"
+          ],
+          "symbols_checked": 102,
+          "unexpected_libs": []
+        }
+      }
+    },
+    "webp-vp8-decode": {
+      "allow_pthread": {
+        "command": "/usr/bin/python3 /home/wakaztahir/work/Chemical/chemical/bench/competitive/harness/audit_runtime.py --json --allow-pthread /var/tmp/chem-work-vp8/image-run-uokw2l_5/image-webp-vp8-decode.bin",
+        "rc": 0,
+        "result": {
+          "allow_pthread": true,
+          "audited_allowed_libs": [
+            "^libc\\.so(\\.[0-9]+)*$",
+            "^libm\\.so(\\.[0-9]+)*$",
+            "^ld-linux.*\\.so(\\.[0-9]+)*$",
+            "^linux-vdso\\.so(\\.[0-9]+)*$",
+            "^libpthread\\.so(\\.[0-9]+)*$"
+          ],
+          "audited_forbidden_patterns": [
+            "gc",
+            "scheduler",
+            "bendrt",
+            "refcount",
+            "unwind",
+            "runtime_vm"
+          ],
+          "binary_bytes": 1140300,
+          "binary_sha256": "71b0b2325bd2eb4e2fe3bc9c401d2e3b3f511550e7e870c3a7a6fd07a3f75e51",
+          "forbidden_count": 0,
+          "forbidden_runtime_symbols": [],
+          "forbidden_strings": [],
+          "linked_libs": [
+            "ld-linux-x86-64.so.2",
+            "libc.so.6",
+            "linux-vdso.so.1"
+          ],
+          "ok": true,
+          "pthread_symbols": [
+            "pthread_create",
+            "pthread_join"
+          ],
+          "reasons": [],
+          "symbols_checked": 102,
+          "unexpected_libs": []
+        }
+      },
+      "strict": {
+        "command": "/usr/bin/python3 /home/wakaztahir/work/Chemical/chemical/bench/competitive/harness/audit_runtime.py --json /var/tmp/chem-work-vp8/image-run-uokw2l_5/image-webp-vp8-decode.bin",
+        "rc": 1,
+        "result": {
+          "allow_pthread": false,
+          "audited_allowed_libs": [
+            "^libc\\.so(\\.[0-9]+)*$",
+            "^libm\\.so(\\.[0-9]+)*$",
+            "^ld-linux.*\\.so(\\.[0-9]+)*$",
+            "^linux-vdso\\.so(\\.[0-9]+)*$"
+          ],
+          "audited_forbidden_patterns": [
+            "gc",
+            "scheduler",
+            "bendrt",
+            "refcount",
+            "unwind",
+            "runtime_vm"
+          ],
+          "binary_bytes": 1140300,
+          "binary_sha256": "71b0b2325bd2eb4e2fe3bc9c401d2e3b3f511550e7e870c3a7a6fd07a3f75e51",
           "forbidden_count": 0,
           "forbidden_runtime_symbols": [],
           "forbidden_strings": [],
@@ -427,7 +511,7 @@
     },
     "webp-vp8l-decode": {
       "allow_pthread": {
-        "command": "/usr/bin/python3 /home/wakaztahir/work/Chemical/chemical/bench/competitive/harness/audit_runtime.py --json --allow-pthread /var/tmp/chem-work-a1.20-image2/image-run-vq5q8wlp/image-webp-vp8l-decode.bin",
+        "command": "/usr/bin/python3 /home/wakaztahir/work/Chemical/chemical/bench/competitive/harness/audit_runtime.py --json --allow-pthread /var/tmp/chem-work-vp8/image-run-uokw2l_5/image-webp-vp8l-decode.bin",
         "rc": 0,
         "result": {
           "allow_pthread": true,
@@ -447,7 +531,7 @@
             "runtime_vm"
           ],
           "binary_bytes": 1083836,
-          "binary_sha256": "c024f30833ff77447b6c370682e319060ed4a6ab6ca7a2a0d34fe3c097a3c2a8",
+          "binary_sha256": "19f42a1ba5fb7bae0c612acc563577789fc132a3670d562e6716ef255ac4413e",
           "forbidden_count": 0,
           "forbidden_runtime_symbols": [],
           "forbidden_strings": [],
@@ -467,7 +551,7 @@
         }
       },
       "strict": {
-        "command": "/usr/bin/python3 /home/wakaztahir/work/Chemical/chemical/bench/competitive/harness/audit_runtime.py --json /var/tmp/chem-work-a1.20-image2/image-run-vq5q8wlp/image-webp-vp8l-decode.bin",
+        "command": "/usr/bin/python3 /home/wakaztahir/work/Chemical/chemical/bench/competitive/harness/audit_runtime.py --json /var/tmp/chem-work-vp8/image-run-uokw2l_5/image-webp-vp8l-decode.bin",
         "rc": 1,
         "result": {
           "allow_pthread": false,
@@ -486,7 +570,7 @@
             "runtime_vm"
           ],
           "binary_bytes": 1083836,
-          "binary_sha256": "c024f30833ff77447b6c370682e319060ed4a6ab6ca7a2a0d34fe3c097a3c2a8",
+          "binary_sha256": "19f42a1ba5fb7bae0c612acc563577789fc132a3670d562e6716ef255ac4413e",
           "forbidden_count": 0,
           "forbidden_runtime_symbols": [],
           "forbidden_strings": [],
@@ -510,7 +594,7 @@
     },
     "webp-vp8l-encode": {
       "allow_pthread": {
-        "command": "/usr/bin/python3 /home/wakaztahir/work/Chemical/chemical/bench/competitive/harness/audit_runtime.py --json --allow-pthread /var/tmp/chem-work-a1.20-image2/image-run-vq5q8wlp/image-webp-vp8l-encode.bin",
+        "command": "/usr/bin/python3 /home/wakaztahir/work/Chemical/chemical/bench/competitive/harness/audit_runtime.py --json --allow-pthread /var/tmp/chem-work-vp8/image-run-uokw2l_5/image-webp-vp8l-encode.bin",
         "rc": 0,
         "result": {
           "allow_pthread": true,
@@ -530,7 +614,7 @@
             "runtime_vm"
           ],
           "binary_bytes": 986972,
-          "binary_sha256": "2eb3e704e79381a6ccf17d7cf94895ce08e847b6d412e9df8293fc0abc3c1762",
+          "binary_sha256": "650116bdcb4bb8d9bf2d96049f1c5cb9c9ea9109eedcaa6edd0cfb728717e402",
           "forbidden_count": 0,
           "forbidden_runtime_symbols": [],
           "forbidden_strings": [],
@@ -550,7 +634,7 @@
         }
       },
       "strict": {
-        "command": "/usr/bin/python3 /home/wakaztahir/work/Chemical/chemical/bench/competitive/harness/audit_runtime.py --json /var/tmp/chem-work-a1.20-image2/image-run-vq5q8wlp/image-webp-vp8l-encode.bin",
+        "command": "/usr/bin/python3 /home/wakaztahir/work/Chemical/chemical/bench/competitive/harness/audit_runtime.py --json /var/tmp/chem-work-vp8/image-run-uokw2l_5/image-webp-vp8l-encode.bin",
         "rc": 1,
         "result": {
           "allow_pthread": false,
@@ -569,7 +653,7 @@
             "runtime_vm"
           ],
           "binary_bytes": 986972,
-          "binary_sha256": "2eb3e704e79381a6ccf17d7cf94895ce08e847b6d412e9df8293fc0abc3c1762",
+          "binary_sha256": "650116bdcb4bb8d9bf2d96049f1c5cb9c9ea9109eedcaa6edd0cfb728717e402",
           "forbidden_count": 0,
           "forbidden_runtime_symbols": [],
           "forbidden_strings": [],
@@ -746,6 +830,36 @@
       "sha256": "162066a820ed75e268527924ff2341e92e061df14ca627c559cad3502ec80d71",
       "unsafe_tokens": 0
     },
+    "bench/competitive/suites/image/webp-vp8-decode/chemical/chemical.mod": {
+      "asm_tokens": 0,
+      "bytes": 99,
+      "ffi_tokens": 0,
+      "lines": 6,
+      "path": "bench/competitive/suites/image/webp-vp8-decode/chemical/chemical.mod",
+      "raw_tokens": 0,
+      "sha256": "782093aa5a716c0f4cd5ca5c13a316b9ebd6350d171425be33fb32f48bdf6ec7",
+      "unsafe_tokens": 0
+    },
+    "bench/competitive/suites/image/webp-vp8-decode/chemical/src/main.ch": {
+      "asm_tokens": 0,
+      "bytes": 2420,
+      "ffi_tokens": 0,
+      "lines": 55,
+      "path": "bench/competitive/suites/image/webp-vp8-decode/chemical/src/main.ch",
+      "raw_tokens": 0,
+      "sha256": "8d49ec72baf2afba6f031504c77386585608d9f7d2a1819d1bb010fa58453cb5",
+      "unsafe_tokens": 0
+    },
+    "bench/competitive/suites/image/webp-vp8-decode/chemical/src/vp8_codec.ch": {
+      "asm_tokens": 0,
+      "bytes": 84803,
+      "ffi_tokens": 0,
+      "lines": 2014,
+      "path": "bench/competitive/suites/image/webp-vp8-decode/chemical/src/vp8_codec.ch",
+      "raw_tokens": 0,
+      "sha256": "a06b81bfa255fa96a71860d8123a9f71cd2222506235466db457137f5e716386",
+      "unsafe_tokens": 0
+    },
     "bench/competitive/suites/image/webp-vp8l-decode/chemical/chemical.mod": {
       "asm_tokens": 0,
       "bytes": 100,
@@ -814,7 +928,5 @@
     "raw_tokens": 0,
     "unsafe_tokens": 0
   },
-  "unavailable_workloads_no_chemical_source": [
-    "webp-vp8-decode"
-  ]
+  "unavailable_workloads_no_chemical_source": []
 }

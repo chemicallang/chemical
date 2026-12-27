@@ -4,9 +4,9 @@ workload = "webp-vp8-decode"
 tier = "exploratory"
 workload_tier = "idiomatic-safe"
 claim_kind = "perf"
-title = "A1.20 webp-vp8-decode (unavailable: lossy VP8 codec out of bounded A1.20 image scope)"
-status = "unavailable-no-safe-codec-implemented"
-labels = ["exploratory", "not-a-claim", "a1.20", "synthetic-4k-fixture", "rivals-unavailable", "unavailable-codec"]
+title = "A1.20 webp-vp8-decode (safe Chemical WebP VP8 baseline keyframe decoder, exploratory)"
+status = "exploratory-measured-synthetic-fixture-rivals-unavailable"
+labels = ["exploratory", "not-a-claim", "a1.20", "synthetic-4k-fixture", "rivals-unavailable", "lossy-vp8-keyframe-subset"]
 runs = 5
 warmup = 2
 order = "ABBA"
@@ -19,18 +19,24 @@ single_threaded = true
 allocator = "glibc via Chemical std vector/fs; TCC release_fast"
 linker = "system"
 fma = "not applicable (integer codec)"
-notes = "Deterministic synthetic 3840x2160 RGB fixture (not upstream photo/UI corpus); pinned rivals Blood/libpng/libjpeg-turbo/libwebp unavailable. Exploratory only; no target claimed met."
+notes = "Deterministic synthetic 3840x2160 RGB fixture (not upstream photo/UI corpus); pinned rivals Blood/libpng/libjpeg-turbo/libwebp unavailable. Lossy VP8 decoded output is compared against pinned Pillow 12.1.1 / libwebp 1.5.0 reference oracle. Baseline keyframe only: 8-bit 4:2:0, no alpha, no interframes, no animations, no threads. Exploratory only; no target claimed met."
 
 [parity]
-mode = "digest+max_diff_0"
-expected = "Exact pixel byte digest (CRC32 + FNV64) vs independent Pillow decode oracle on every run; optional raw dump compared byte-identical (max_diff=0)"
+mode = "vp8-decode-exact-bytes+deterministic-digest"
+expected = "Baseline VP8 keyframe decode reconstructs exact YUV and matches pinned libwebp 1.5.0 fancy 4:2:0 upsampling + fixed-point YUV->RGB: Chemical decoded raw RGB bytes byte-identical to independent Pillow/libwebp oracle on every run (max_diff=0, mean_abs=0.0), with stdout CRC32/FNV64/luma-flip digest matching artifact and oracle. Documented contract: max_diff_max=0, mean_abs_max=0.0 against the pinned Pillow 12.1.1/libwebp 1.5.0 oracle (non-fancy or other color-conversion builds may differ in RGB rounding)."
 scrub_env = []
 
 [chemical]
 language = "chemical"
-status = "unavailable"
-reason = "Lossy WebP VP8 decode is out of bounded A1.20 image scope after safe Chemical PNG, baseline JPEG 4:2:0, and VP8L lossless ports were added; no Chemical VP8 implementation, timing or parity is claimed."
-note = "No fake parity or placeholder numbers are recorded."
+source_dir = "chemical"
+entry = "chemical/chemical.mod"
+source_files = ["chemical/chemical.mod", "chemical/src/main.ch", "chemical/src/vp8_codec.ch"]
+compiler = "TCCCompiler"
+mode = "release_fast"
+flags = ["--no-cache"]
+overflow_policy = "release_fast legacy wrapping (opt-in checked profile not wired); indices checked by safe vector access"
+safety_requirement = "0 unsafe/FFI/raw/asm tokens in benchmark sources; clean zero-runtime audit with explicit --allow-pthread disclosure of unused std/fs/environment pthread_create/join symbols"
+scope = "WebP lossy VP8 baseline keyframe 8-bit 4:2:0 decode: RIFF/WEBP/VP8 parse, boolean arithmetic range decoder, keyframe header parse (segmentation/loopfilter/quant/token partitions), token probability updates and skip, keyframe/4x4 mode trees and contexts, all intra predictors (16x16/8x8 DC/V/H/TM, 10 4x4 modes), coefficient token decoding, dequant, WHT/IDCT, normal/simple loop filter, libwebp-compatible fancy YUV->RGB"
 
 [rival]
 name = "libwebp|blood"

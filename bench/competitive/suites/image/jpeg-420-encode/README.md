@@ -1,20 +1,20 @@
-# jpeg-420-encode — unavailable (honest status)
+# jpeg-420-encode — measured exploratory (safe Chemical baseline JPEG encoder)
 
-This workload is declared in `bench/competitive/targets.json` suite `image`
-with target bar `chemical_target_ms = 245`, but it is
-**not implemented** as a safe-tier Chemical port in this bounded A1.20 image
-track.
+Safe-tier Chemical baseline JPEG 4:2:0 encoder in `chemical/src/jpeg_codec.ch`
+(0 `unsafe`/FFI/raw/asm tokens). Converts raw RGB to YCbCr with fixed-point
+integer formulas, applies 2x2 box chroma subsampling, 8x8 forward DCT
+(fixed-point cosine matrix), quantizes with IJG quality=85 scaled standard
+luma/chroma tables (scale=200-2*85=30, clamp 1..255), and entropy-codes DC/AC
+coefficients with deterministic benchmark-local canonical Huffman tables
+that avoid the all-ones codeword (DC: 11 codes len4 + 1 len5; AC: 255 codes
+len9 + 1 len10). Output includes DQT/SOF0/DHT/SOS/EOI and 0xFF byte stuffing.
 
-- Reason: `lang/libs/image` only provides PNG/BMP/PPM codecs; the repository
-  has no JPEG or WebP codec in `lang/libs`. Implementing a correct baseline
-  JPEG 4:2:0 decode/encode or WebP VP8/VP8L decode/encode in safe Chemical was
-  out of the bounded A1.20 scope; a partial/mismatched port would fail exact
-  parity (JPEG/WebP IDCT/chroma/boolean-decoder/precision differences), so no
-  fake parity or placeholder measurement is produced.
-- Fixture: `photo.jpg` (baseline 4:2:0 quality=85), `photo.webp` (VP8 lossy
-  quality=75 method=4), `ui.webp` (VP8L lossless quality=80 method=4) are
-  generated deterministically by `../fixture.py` and hashed in results
-  `fixture_manifest.json`; Pillow is used only as an independent reference
-  oracle, never as rival timing.
-- Result row: `status = "unavailable"`, no timing/RSS/binary size values,
-  `claim.claimed = false`.
+- Input: `photo.rgb` (3840x2160 RGB); output deterministic baseline 4:2:0 JPEG.
+- Parity contract: lossy JPEG cannot reproduce input pixels exactly. Output
+  digest must be deterministic across runs; output must be valid baseline
+  JPEG with 4:2:0 sampling and decode via Pillow to 3840x2160 RGB within
+  recorded tolerance `PSNR >= 40 dB`, `mean_abs <= 2.0`, `max_diff <= 64`
+  (observed PSNR~43.4 dB, mean_abs~0.97, max_diff=57). Cross-check: Chemical
+  decoder on the encoded artifact differs from Pillow decode by
+  `max_diff <= 4`, `mean_abs <= 0.25`.
+- Status: exploratory measured; rivals unavailable; no target bar claimed met.

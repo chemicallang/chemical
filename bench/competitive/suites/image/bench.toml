@@ -1,20 +1,20 @@
 schema = "bench-suite-manifest.v1"
 suite = "image"
 tier = "idiomatic-safe"
-labels = ["exploratory", "not-a-claim", "a1.20", "synthetic-4k-fixture", "partial-coverage-png-only", "rivals-unavailable"]
-description = "4K deterministic synthetic image fixtures; safe-tier Chemical PNG decode/encode/filter/transform codec vs Blood v0.0.17 and libpng/libjpeg-turbo/libwebp (JPEG/WebP workloads marked unavailable, no fake parity)"
-host_note = "Blood v0.0.17, libpng, libjpeg-turbo and libwebp development packages are marked unavailable by probes; host runtime .so presence is recorded only as environment context and never used for rival timing. Host is shared/noisy; fixtures are deterministic synthetic 3840x2160 RGB images, not upstream photo/UI corpora. Five of eight targets.json image workloads (JPEG/WebP) are unavailable in bounded A1.20 scope."
-claim_policy = "No claims. targets.json bars are goals, not results. Suite-local exploratory results only; pinned rivals unavailable; JPEG/WebP unavailable; synthetic 4K fixtures are not the upstream fixture corpus."
+labels = ["exploratory", "not-a-claim", "a1.20", "synthetic-4k-fixture", "partial-coverage-webp-vp8-unavailable", "rivals-unavailable"]
+description = "4K deterministic synthetic image fixtures; safe-tier Chemical PNG decode/encode/filter/transform, baseline JPEG 4:2:0 decode/encode, and WebP VP8L lossless decode/encode codecs vs Blood v0.0.17 and libpng/libjpeg-turbo/libwebp (lossy WebP VP8 decode marked unavailable, no fake parity)"
+host_note = "Blood v0.0.17, libpng, libjpeg-turbo and libwebp development packages are marked unavailable by probes; host runtime .so presence is recorded only as environment context and never used for rival timing. Host is shared/noisy; fixtures are deterministic synthetic 3840x2160 RGB images, not upstream photo/UI corpora. One of eight targets.json image workloads (lossy WebP VP8 decode) is unavailable in bounded A1.20 scope; JPEG decode/encode use documented lossy tolerance contracts and VP8L uses exact lossless parity."
+claim_policy = "No claims. targets.json bars are goals, not results. Suite-local exploratory results only; pinned rivals unavailable; lossy WebP VP8 unavailable; JPEG parity is tolerance-based (deterministic digest + Pillow max_diff<=4/mean_abs<=0.25 decode, PSNR>=40dB encode); synthetic 4K fixtures are not the upstream fixture corpus."
 results_dir = "bench/competitive/results/a1.20-image"
 runner = "bench/competitive/suites/image/runner.py"
 fixture_generator = "bench/competitive/suites/image/fixture.py"
 target_bars_source = "bench/competitive/targets.json"
-gates = { peak_rss_mib_max = 80, stripped_kib_max = 1024, parity = "pixel max_diff=0 or exact stdout digest per fixture; record presets/options and encode size deltas" }
+gates = { peak_rss_mib_max = 80, stripped_kib_max = 1024, parity = "PNG/VP8L exact max_diff=0+digest or exact stdout digest; JPEG baseline lossy tolerance recorded explicitly (decode Pillow oracle max_diff<=4 & mean_abs<=0.25, encode Pillow PSNR>=40dB & mean_abs<=2.0 & max_diff<=64); record presets/options and encode size deltas" }
 labels_note = "Every result row is exploratory and not-a-claim; target bars copied from targets.json are never quoted as measured results."
 commands = [
   "python3 bench/competitive/suites/image/rivals/probe.py --json",
-  "python3 bench/competitive/suites/image/fixture.py --out-dir /var/tmp/chem-work-a1.20-image/fixtures",
-  "python3 bench/competitive/suites/image/runner.py --compiler /var/tmp/chem-bin-a1.20-image/TCCCompiler --runs 5 --warmup 2 --out-dir bench/competitive/results/a1.20-image",
+  "python3 bench/competitive/suites/image/fixture.py --out-dir /var/tmp/chem-work-a1.20-image2/fixtures",
+  "python3 bench/competitive/suites/image/runner.py --compiler /var/tmp/chem-bin-a1.20-image2/TCCCompiler --runs 5 --warmup 2 --out-dir bench/competitive/results/a1.20-image --work-dir /var/tmp/chem-work-a1.20-image2",
 ]
 workload_order = ["png-decode-photo", "png-decode-ui", "png-encode-photo", "jpeg-420-decode", "jpeg-420-encode", "webp-vp8-decode", "webp-vp8l-decode", "webp-vp8l-encode"]
 
@@ -58,12 +58,14 @@ status = "exploratory-measured-synthetic-fixture-rivals-unavailable"
 [workloads."jpeg-420-decode"]
 dir = "bench/competitive/suites/image/jpeg-420-decode"
 target_bar = { chemical_target_ms = 240, peak_rss_mib_max = 80, stripped_kib_max = 1024 }
-status = "unavailable-no-safe-codec-implemented"
+status = "exploratory-measured-synthetic-fixture-rivals-unavailable"
+parity = "deterministic exact digest + Pillow decode oracle lossy tolerance max_diff<=4, mean_abs<=0.25"
 
 [workloads."jpeg-420-encode"]
 dir = "bench/competitive/suites/image/jpeg-420-encode"
 target_bar = { chemical_target_ms = 245, peak_rss_mib_max = 80, stripped_kib_max = 1024 }
-status = "unavailable-no-safe-codec-implemented"
+status = "exploratory-measured-synthetic-fixture-rivals-unavailable"
+parity = "deterministic output digest + Pillow decode tolerance PSNR>=40dB, mean_abs<=2.0, max_diff<=64 + Chemical decoder cross-check max_diff<=4"
 
 [workloads."webp-vp8-decode"]
 dir = "bench/competitive/suites/image/webp-vp8-decode"
@@ -73,9 +75,11 @@ status = "unavailable-no-safe-codec-implemented"
 [workloads."webp-vp8l-decode"]
 dir = "bench/competitive/suites/image/webp-vp8l-decode"
 target_bar = { chemical_target_ms = 172, peak_rss_mib_max = 80, stripped_kib_max = 1024 }
-status = "unavailable-no-safe-codec-implemented"
+status = "exploratory-measured-synthetic-fixture-rivals-unavailable"
+parity = "exact lossless pixel bytes vs Pillow/libwebp oracle + exact stdout digest"
 
 [workloads."webp-vp8l-encode"]
 dir = "bench/competitive/suites/image/webp-vp8l-encode"
 target_bar = { chemical_target_ms = 78, peak_rss_mib_max = 80, stripped_kib_max = 1024 }
-status = "unavailable-no-safe-codec-implemented"
+status = "exploratory-measured-synthetic-fixture-rivals-unavailable"
+parity = "exact lossless pixel bytes via Pillow decode + Chemical decoder cross-check + deterministic output digest; valid compliant VP8L subset (no transforms/color cache/meta, fixed canonical prefix codes + LZ77)"

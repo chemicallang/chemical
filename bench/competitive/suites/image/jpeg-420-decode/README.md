@@ -1,20 +1,19 @@
-# jpeg-420-decode — unavailable (honest status)
+# jpeg-420-decode — measured exploratory (safe Chemical baseline JPEG decoder)
 
-This workload is declared in `bench/competitive/targets.json` suite `image`
-with target bar `chemical_target_ms = 240`, but it is
-**not implemented** as a safe-tier Chemical port in this bounded A1.20 image
-track.
+Safe-tier Chemical baseline JPEG 4:2:0 decoder in `chemical/src/jpeg_codec.ch`
+(0 `unsafe`/FFI/raw/asm tokens). Scope: baseline sequential 8-bit 3-component
+JPEG, 4:2:0 sampling (general per-component h/v sampling supported by block
+layout and triangle 2x upsampling), DQT (8/16-bit), 4 DHT ids limited to 2
+DC/ID tables (ids 0/1 as in the fixture), SOF0, SOS baseline, canonical
+Huffman, dequant, fixed-point 8x8 IDCT, triangle 4:2:0 chroma upsampling,
+YCbCr->RGB, CRC32/FNV64/luma-flip digest. Progressive/arithmetic/lossless and
+restart-marker scans are rejected.
 
-- Reason: `lang/libs/image` only provides PNG/BMP/PPM codecs; the repository
-  has no JPEG or WebP codec in `lang/libs`. Implementing a correct baseline
-  JPEG 4:2:0 decode/encode or WebP VP8/VP8L decode/encode in safe Chemical was
-  out of the bounded A1.20 scope; a partial/mismatched port would fail exact
-  parity (JPEG/WebP IDCT/chroma/boolean-decoder/precision differences), so no
-  fake parity or placeholder measurement is produced.
-- Fixture: `photo.jpg` (baseline 4:2:0 quality=85), `photo.webp` (VP8 lossy
-  quality=75 method=4), `ui.webp` (VP8L lossless quality=80 method=4) are
-  generated deterministically by `../fixture.py` and hashed in results
-  `fixture_manifest.json`; Pillow is used only as an independent reference
-  oracle, never as rival timing.
-- Result row: `status = "unavailable"`, no timing/RSS/binary size values,
-  `claim.claimed = false`.
+- Fixture: `photo.jpg` (baseline 4:2:0 q=85, 3840x2160).
+- Parity contract: JPEG is lossy, so exact pixel equality vs Pillow/libjpeg is
+  not claimed. Every run must produce deterministic exact checksums matching
+  the dumped raw artifact; the Pillow decode oracle must match within recorded
+  tolerance `max_diff <= 4`, `mean_abs <= 0.25` (observed max_diff=4,
+  mean_abs~0.064; ~95% bytes exact). Differences come from IDCT/upsampling/color
+  rounding vs libjpeg.
+- Status: exploratory measured; rivals unavailable; no target bar claimed met.

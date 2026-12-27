@@ -1,4 +1,14 @@
 {
+  "photo_jpeg": {
+    "channels": 3,
+    "format": "JPEG",
+    "height": 2160,
+    "pixel_crc32": 1299925829,
+    "pixel_fnv64": 8805544292365384987,
+    "pixels_len": 24883200,
+    "transform_fnv64": 2521791384688649273,
+    "width": 3840
+  },
   "photo_png": {
     "channels": 3,
     "format": "PNG",
@@ -28,15 +38,25 @@
     "transform_fnv64": 14986520009843769219,
     "width": 3840
   },
+  "ui_raw_rgb": {
+    "pixel_crc32": 477207449,
+    "pixel_fnv64": 6153531069411254788,
+    "pixel_sha256": "5923bc0fe0897a3f5a2af6e27ee191f784730b32c0360f64c251e04a13b4f211",
+    "size_bytes": 24883200
+  },
+  "ui_webp": {
+    "channels": 3,
+    "format": "WEBP",
+    "height": 2160,
+    "pixel_crc32": 477207449,
+    "pixel_fnv64": 6153531069411254788,
+    "pixels_len": 24883200,
+    "transform_fnv64": 14986520009843769219,
+    "width": 3840
+  },
   "unavailable_format_fixtures": {
-    "photo.jpg": {
-      "reference_note": "reference oracle metadata only; no Chemical decode/encode result and no rival timing"
-    },
     "photo.webp": {
-      "reference_note": "reference oracle metadata only; no Chemical decode/encode result and no rival timing"
-    },
-    "ui.webp": {
-      "reference_note": "reference oracle metadata only; no Chemical decode/encode result and no rival timing"
+      "reference_note": "lossy WebP VP8 decode remains unavailable: reference oracle metadata only; no Chemical VP8 decode result and no rival timing"
     }
   }
 }

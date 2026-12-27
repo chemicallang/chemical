@@ -19,10 +19,7 @@
       "size_bytes": 889882,
       "synthetic": true,
       "width": 3840,
-      "workloads": [
-        "jpeg-420-decode",
-        "jpeg-420-encode"
-      ]
+      "workload": "jpeg-420-decode"
     },
     "photo_png": {
       "channels": 3,
@@ -45,7 +42,10 @@
       "size_bytes": 24883200,
       "synthetic": true,
       "width": 3840,
-      "workload": "png-encode-photo"
+      "workloads": [
+        "png-encode-photo",
+        "jpeg-420-encode"
+      ]
     },
     "photo_webp": {
       "channels": 3,
@@ -74,6 +74,18 @@
       "width": 3840,
       "workload": "png-decode-ui"
     },
+    "ui_raw_rgb": {
+      "channels": 3,
+      "height": 2160,
+      "kind": "raw RGB pixel buffer",
+      "path": "ui.rgb",
+      "pixel_sha256": "5923bc0fe0897a3f5a2af6e27ee191f784730b32c0360f64c251e04a13b4f211",
+      "sha256": "5923bc0fe0897a3f5a2af6e27ee191f784730b32c0360f64c251e04a13b4f211",
+      "size_bytes": 24883200,
+      "synthetic": true,
+      "width": 3840,
+      "workload": "webp-vp8l-encode"
+    },
     "ui_webp": {
       "channels": 3,
       "height": 2160,
@@ -88,14 +100,11 @@
       "size_bytes": 2912,
       "synthetic": true,
       "width": 3840,
-      "workloads": [
-        "webp-vp8l-decode",
-        "webp-vp8l-encode"
-      ]
+      "workload": "webp-vp8l-decode"
     }
   },
   "generator": "bench/competitive/suites/image/fixture.py::make_fixtures",
-  "generator_sha256": "b82f7e1455ffbff16eb0d77a82ce08026b336de5a5c079bdf2f0ed7ef96c2408",
+  "generator_sha256": "e94aa46a22bb7f6efc6f490365ee1313b4618c03da688adb4f1849c32650298b",
   "name": "synthetic-4k-photo-ui",
   "notes": [
     "All fixtures are deterministic synthetic 3840x2160 RGB images.",

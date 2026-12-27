@@ -4,9 +4,9 @@ workload = "jpeg-420-encode"
 tier = "exploratory"
 workload_tier = "idiomatic-safe"
 claim_kind = "perf"
-title = "A1.20 jpeg-420-encode (unavailable: full codec out of bounded A1.20 image scope)"
-status = "unavailable-no-safe-codec-implemented"
-labels = ["exploratory", "not-a-claim", "a1.20", "synthetic-4k-fixture", "rivals-unavailable", "unavailable-codec"]
+title = "A1.20 jpeg-420-encode (safe Chemical baseline JPEG 4:2:0 encoder, exploratory)"
+status = "exploratory-measured-synthetic-fixture-rivals-unavailable"
+labels = ["exploratory", "not-a-claim", "a1.20", "synthetic-4k-fixture", "rivals-unavailable"]
 runs = 5
 warmup = 2
 order = "ABBA"
@@ -22,25 +22,29 @@ fma = "not applicable (integer codec)"
 notes = "Deterministic synthetic 3840x2160 RGB fixture (not upstream photo/UI corpus); pinned rivals Blood/libpng/libjpeg-turbo/libwebp unavailable. Exploratory only; no target claimed met."
 
 [parity]
-mode = "digest+max_diff_0"
-expected = "exact pixel byte digest (CRC32 + FNV64) vs independent Pillow decode oracle on every run; optional raw dump compared byte-identical (max_diff=0); encode output validated with Pillow pixel-exact + PNG chunk CRC + zlib stream"
+mode = "jpeg-enc-lossy-tolerance+deterministic-digest"
+expected = "Encode output deterministic exact digest across runs; valid baseline JPEG baseline SOF0/SOS/EOI with 4:2:0 sampling, standard IJG quality=85 quant tables scaled from standard base tables, benchmark-local canonical non-all-ones Huffman tables (DC 11xlen4+1xlen5, AC 255xlen9+1xlen10); Pillow decodes to 3840x2160 RGB within tolerance PSNR>=40dB, mean_abs<=2.0, max_diff<=64 (observed PSNR~43.4dB, mean_abs~0.97, max_diff=57); Chemical decoder cross-check vs Pillow decode max_diff<=4/mean_abs<=0.25."
 scrub_env = []
 
 [chemical]
 language = "chemical"
-status = "unavailable"
-reason = "No safe-tier Chemical codec exists for this format in A1.20 bounded image scope; no Chemical port was implemented and no timing/parity is claimed."
-note = "The std image library implements PNG/BMP/PPM only; lang/libs has no JPEG or WebP codec. No fake parity or placeholder numbers are recorded."
+source_dir = "chemical"
+entry = "chemical/chemical.mod"
+source_files = ["chemical/chemical.mod", "chemical/src/main.ch", "chemical/src/jpeg_codec.ch"]
+compiler = "TCCCompiler"
+mode = "release_fast"
+flags = ["--no-cache"]
+overflow_policy = "release_fast legacy wrapping (opt-in checked profile not wired); indices checked by safe vector access"
+safety_requirement = "0 unsafe/FFI/raw/asm tokens in benchmark sources; clean zero-runtime audit with explicit --allow-pthread disclosure of unused std/fs/environment pthread_create/join symbols"
+scope = "RGB raw -> baseline JPEG 4:2:0 encode: RGB->YCbCr, 2x2 box chroma subsampling, 8x8 forward DCT, quality=85 quantize, DC/AC canonical Huffman coding, byte stuffing, JPEG markers"
 
 [rival]
-name = "libpng|libjpeg-turbo|libwebp|blood"
-pinned = "blood v0.0.17; native libs re-pin at release"
+name = "libjpeg-turbo|blood"
+pinned = "blood v0.0.17; libjpeg-turbo re-pin at release"
 status = "unavailable-on-host"
-note = "Blood v0.0.17 and libpng/libjpeg-turbo/libwebp development packages marked unavailable by probes; no rival timing/size/RSS values fabricated"
+note = "Rivals unavailable on host; no rival timing/size/RSS values fabricated"
 
 [target_bar]
 chemical_target_ms = 245
 peak_rss_mib_max = 80
 stripped_kib_max = 1024
-recorded_from_targets_json = { blood_ms = 259.5, best_library_ms = 347.0 }
-note = "bars copied from targets.json as goals only; deterministic synthetic 4K fixture is not the upstream fixture corpus; rivals unavailable; no target claimed met"

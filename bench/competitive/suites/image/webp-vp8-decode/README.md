@@ -1,20 +1,17 @@
 # webp-vp8-decode — unavailable (honest status)
 
 This workload is declared in `bench/competitive/targets.json` suite `image`
-with target bar `chemical_target_ms = 380`, but it is
+with target bar `chemical_target_ms = 380`, but lossy WebP VP8 decode remains
 **not implemented** as a safe-tier Chemical port in this bounded A1.20 image
 track.
 
-- Reason: `lang/libs/image` only provides PNG/BMP/PPM codecs; the repository
-  has no JPEG or WebP codec in `lang/libs`. Implementing a correct baseline
-  JPEG 4:2:0 decode/encode or WebP VP8/VP8L decode/encode in safe Chemical was
-  out of the bounded A1.20 scope; a partial/mismatched port would fail exact
-  parity (JPEG/WebP IDCT/chroma/boolean-decoder/precision differences), so no
-  fake parity or placeholder measurement is produced.
-- Fixture: `photo.jpg` (baseline 4:2:0 quality=85), `photo.webp` (VP8 lossy
-  quality=75 method=4), `ui.webp` (VP8L lossless quality=80 method=4) are
-  generated deterministically by `../fixture.py` and hashed in results
-  `fixture_manifest.json`; Pillow is used only as an independent reference
-  oracle, never as rival timing.
-- Result row: `status = "unavailable"`, no timing/RSS/binary size values,
-  `claim.claimed = false`.
+- Context: the suite now implements safe-tier baseline JPEG 4:2:0 decode/encode
+  and WebP VP8L lossless decode/encode. Lossy VP8 (RFC 6386) is a much larger
+  codec surface (boolean arithmetic range decoder, macroblock modes, intra
+  prediction, forward/inverse transforms, quantization, loop filter, token
+  partitions, YUV->RGB), so it remains out of bounded scope for this pass.
+- Fixture: `photo.webp` (VP8 lossy quality=75 method=4, 3840x2160) is generated
+  deterministically by `../fixture.py` and hashed in results
+  `fixture_manifest.json`; Pillow is only an independent reference oracle.
+- Result row: `status = "unavailable"`, no timing/RSS/binary-size/parity
+  values, `claim.claimed = false`.

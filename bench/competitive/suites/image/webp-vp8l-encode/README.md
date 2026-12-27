@@ -1,20 +1,22 @@
-# webp-vp8l-encode — unavailable (honest status)
+# webp-vp8l-encode — measured exploratory (safe Chemical VP8L lossless encoder)
 
-This workload is declared in `bench/competitive/targets.json` suite `image`
-with target bar `chemical_target_ms = 78`, but it is
-**not implemented** as a safe-tier Chemical port in this bounded A1.20 image
-track.
+Safe-tier Chemical WebP lossless VP8L encoder in `chemical/src/vp8l_codec.ch`
+(0 `unsafe`/FFI/raw/asm tokens). Emits deterministic RIFF/WEBP/VP8L files
+that Pillow/libwebp decodes losslessly. Documented compliant subset:
 
-- Reason: `lang/libs/image` only provides PNG/BMP/PPM codecs; the repository
-  has no JPEG or WebP codec in `lang/libs`. Implementing a correct baseline
-  JPEG 4:2:0 decode/encode or WebP VP8/VP8L decode/encode in safe Chemical was
-  out of the bounded A1.20 scope; a partial/mismatched port would fail exact
-  parity (JPEG/WebP IDCT/chroma/boolean-decoder/precision differences), so no
-  fake parity or placeholder measurement is produced.
-- Fixture: `photo.jpg` (baseline 4:2:0 quality=85), `photo.webp` (VP8 lossy
-  quality=75 method=4), `ui.webp` (VP8L lossless quality=80 method=4) are
-  generated deterministically by `../fixture.py` and hashed in results
-  `fixture_manifest.json`; Pillow is used only as an independent reference
-  oracle, never as rival timing.
-- Result row: `status = "unavailable"`, no timing/RSS/binary size values,
-  `claim.claimed = false`.
+- Opaque RGB input (alpha=255), no transforms (no predictor/color/subtract
+  green/color indexing), no color cache, no meta prefix groups.
+- Fixed canonical prefix-code tables: green+length alphabet 280 (232 len8 +
+  48 len9), red/blue/alpha 256 (all len8), distance 40 (24 len5 + 16 len6),
+  using normal code-length encoding with a 5-symbol code-length Huffman table
+  (symbols 5,6,8,9,16).
+- LZ77 backward references with a 64K-entry nearest-previous hash matcher,
+  max match 4096, distances encoded as direct distance codes >120
+  (distance <= 1,000,000 pixels); otherwise literals in G,R,B,A order.
+- Compression is much weaker than libwebp on the UI fixture (no transforms or
+  color cache), but output is valid, deterministic, and pixel-exact.
+
+Parity contract: Pillow decodes output to 3840x2160 RGB byte-identical to
+input raw (`max_diff=0`), Chemical VP8L decoder cross-check exact, RIFF/VP8L
+container header/chunk sizes validated, output digest deterministic across
+runs. Rivals unavailable; exploratory only; no target bar claimed met.

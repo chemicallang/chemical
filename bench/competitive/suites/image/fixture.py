@@ -169,6 +169,7 @@ def make_fixtures(out_dir: Path) -> dict:
     photo_webp = out_dir / "photo.webp"
     ui_webp = out_dir / "ui.webp"
     photo_raw = out_dir / "photo.rgb"
+    ui_raw = out_dir / "ui.rgb"
 
     photo.save(photo_png, format="PNG", compress_level=6, optimize=False)
     ui.save(ui_png, format="PNG", compress_level=6, optimize=False)
@@ -182,6 +183,7 @@ def make_fixtures(out_dir: Path) -> dict:
     raw_photo = photo.tobytes()
     photo_raw.write_bytes(raw_photo)
     raw_ui = ui.tobytes()
+    ui_raw.write_bytes(raw_ui)
 
     def info(path: Path, kind: str, w: int = WIDTH, h: int = HEIGHT,
              extra: dict | None = None) -> dict:
@@ -215,11 +217,16 @@ def make_fixtures(out_dir: Path) -> dict:
                            extra={"workload": "png-decode-ui"}),
             "photo_raw_rgb": info(photo_raw, "raw RGB pixel buffer",
                                   extra={
-                                      "workload": "png-encode-photo",
+                                      "workloads": ["png-encode-photo", "jpeg-420-encode"],
                                       "pixel_sha256": sha256_bytes(raw_photo),
                                   }),
+            "ui_raw_rgb": info(ui_raw, "raw RGB pixel buffer",
+                               extra={
+                                   "workload": "webp-vp8l-encode",
+                                   "pixel_sha256": sha256_bytes(raw_ui),
+                               }),
             "photo_jpeg": info(photo_jpg, "JPEG baseline 4:2:0 quality=85",
-                               extra={"workloads": ["jpeg-420-decode", "jpeg-420-encode"],
+                               extra={"workload": "jpeg-420-decode",
                                       "save_options": {"quality": 85, "subsampling": 2,
                                                        "progressive": False}}),
             "photo_webp": info(photo_webp, "WebP lossy VP8 quality=75 method=4",
@@ -227,7 +234,7 @@ def make_fixtures(out_dir: Path) -> dict:
                                       "save_options": {"quality": 75, "method": 4,
                                                        "lossless": False}}),
             "ui_webp": info(ui_webp, "WebP lossless VP8L quality=80 method=4",
-                            extra={"workloads": ["webp-vp8l-decode", "webp-vp8l-encode"],
+                            extra={"workload": "webp-vp8l-decode",
                                    "save_options": {"quality": 80, "method": 4,
                                                     "lossless": True}}),
         },

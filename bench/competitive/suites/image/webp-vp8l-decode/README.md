@@ -1,20 +1,23 @@
-# webp-vp8l-decode — unavailable (honest status)
+# webp-vp8l-decode — measured exploratory (safe Chemical VP8L lossless decoder)
 
-This workload is declared in `bench/competitive/targets.json` suite `image`
-with target bar `chemical_target_ms = 172`, but it is
-**not implemented** as a safe-tier Chemical port in this bounded A1.20 image
-track.
+Safe-tier Chemical WebP lossless VP8L decoder in `chemical/src/vp8l_codec.ch`
+(0 `unsafe`/FFI/raw/asm tokens). Implements RIFF/WEBP/VP8L container parse,
+14-bit dimensions/version check, canonical prefix codes (simple and normal
+code length codes, meta prefix groups + entropy image), LZ77 backward
+references with the VP8L 2D distance map, color cache, and inverse transforms
+for color indexing (including pixel bundling and delta-coded palette),
+predictor (modes 0..13), color transform, and subtract-green. Subresolution
+images are decoded recursively. Output is RGB (alpha channel dropped; fixture
+is opaque RGB); malformed/unsupported streams are rejected.
 
-- Reason: `lang/libs/image` only provides PNG/BMP/PPM codecs; the repository
-  has no JPEG or WebP codec in `lang/libs`. Implementing a correct baseline
-  JPEG 4:2:0 decode/encode or WebP VP8/VP8L decode/encode in safe Chemical was
-  out of the bounded A1.20 scope; a partial/mismatched port would fail exact
-  parity (JPEG/WebP IDCT/chroma/boolean-decoder/precision differences), so no
-  fake parity or placeholder measurement is produced.
-- Fixture: `photo.jpg` (baseline 4:2:0 quality=85), `photo.webp` (VP8 lossy
-  quality=75 method=4), `ui.webp` (VP8L lossless quality=80 method=4) are
-  generated deterministically by `../fixture.py` and hashed in results
-  `fixture_manifest.json`; Pillow is used only as an independent reference
-  oracle, never as rival timing.
-- Result row: `status = "unavailable"`, no timing/RSS/binary size values,
-  `claim.claimed = false`.
+- Fixture: `ui.webp` (lossless VP8L, 3840x2160, Pillow/libwebp produced).
+- Parity contract: exact lossless pixel byte parity vs independent Pillow
+  oracle (`max_diff=0`) plus exact CRC32/FNV64/luma-flip checksum digest on
+  every run.
+- Additional localized tests during development (not timing): Pillow-produced
+  lossless 256x144 photo-derived WebP and 97x53 noise WebP (different
+  transforms/cache/meta usage) decoded byte-exact, exercising predictor/color/
+  subtract-green/color-cache/meta code paths.
+- Note: stripped binary exceeds the 1024 KiB numeric gate (recorded honestly
+  as a loss in results; no target/claim awarded). Exploratory measured;
+  rivals unavailable.

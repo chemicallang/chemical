@@ -4,9 +4,9 @@ workload = "webp-vp8l-encode"
 tier = "exploratory"
 workload_tier = "idiomatic-safe"
 claim_kind = "perf"
-title = "A1.20 webp-vp8l-encode (unavailable: full codec out of bounded A1.20 image scope)"
-status = "unavailable-no-safe-codec-implemented"
-labels = ["exploratory", "not-a-claim", "a1.20", "synthetic-4k-fixture", "rivals-unavailable", "unavailable-codec"]
+title = "A1.20 webp-vp8l-encode (safe Chemical WebP lossless VP8L encoder, exploratory)"
+status = "exploratory-measured-synthetic-fixture-rivals-unavailable"
+labels = ["exploratory", "not-a-claim", "a1.20", "synthetic-4k-fixture", "rivals-unavailable"]
 runs = 5
 warmup = 2
 order = "ABBA"
@@ -22,25 +22,29 @@ fma = "not applicable (integer codec)"
 notes = "Deterministic synthetic 3840x2160 RGB fixture (not upstream photo/UI corpus); pinned rivals Blood/libpng/libjpeg-turbo/libwebp unavailable. Exploratory only; no target claimed met."
 
 [parity]
-mode = "digest+max_diff_0"
-expected = "exact pixel byte digest (CRC32 + FNV64) vs independent Pillow decode oracle on every run; optional raw dump compared byte-identical (max_diff=0); encode output validated with Pillow pixel-exact + PNG chunk CRC + zlib stream"
+mode = "vp8l-pixel-max_diff=0+exact-digest"
+expected = "Exact lossless: deterministic RIFF/VP8L output valid compliant lossless subset (no transforms/color cache/meta prefix; fixed canonical prefix codes + hash LZ77 backward refs); Pillow decodes output to 3840x2160 RGB byte-identical to input raw (max_diff=0); Chemical VP8L decoder cross-check exact; output digest deterministic across runs. Encoder is weaker than libwebp on UI compression (valid but larger output)."
 scrub_env = []
 
 [chemical]
 language = "chemical"
-status = "unavailable"
-reason = "No safe-tier Chemical codec exists for this format in A1.20 bounded image scope; no Chemical port was implemented and no timing/parity is claimed."
-note = "The std image library implements PNG/BMP/PPM only; lang/libs has no JPEG or WebP codec. No fake parity or placeholder numbers are recorded."
+source_dir = "chemical"
+entry = "chemical/chemical.mod"
+source_files = ["chemical/chemical.mod", "chemical/src/main.ch", "chemical/src/vp8l_codec.ch"]
+compiler = "TCCCompiler"
+mode = "release_fast"
+flags = ["--no-cache"]
+overflow_policy = "release_fast legacy wrapping (opt-in checked profile not wired); indices checked by safe vector access"
+safety_requirement = "0 unsafe/FFI/raw/asm tokens in benchmark sources; clean zero-runtime audit with explicit --allow-pthread disclosure of unused std/fs/environment pthread_create/join symbols"
+scope = "raw RGB -> WebP VP8L lossless encode subset: RIFF/VP8L header, deterministic prefix code tables, nearest-hash LZ77 backward references, exact pixel hash digest"
 
 [rival]
-name = "libpng|libjpeg-turbo|libwebp|blood"
-pinned = "blood v0.0.17; native libs re-pin at release"
+name = "libwebp|blood"
+pinned = "blood v0.0.17; libwebp re-pin at release"
 status = "unavailable-on-host"
-note = "Blood v0.0.17 and libpng/libjpeg-turbo/libwebp development packages marked unavailable by probes; no rival timing/size/RSS values fabricated"
+note = "Rivals unavailable on host; no rival timing/size/RSS values fabricated"
 
 [target_bar]
 chemical_target_ms = 78
 peak_rss_mib_max = 80
 stripped_kib_max = 1024
-recorded_from_targets_json = { blood_ms = 84.7, best_library_ms = 1208 }
-note = "bars copied from targets.json as goals only; deterministic synthetic 4K fixture is not the upstream fixture corpus; rivals unavailable; no target claimed met"

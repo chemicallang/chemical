@@ -174,8 +174,8 @@ public func test_gz_length_limit_repair_keeps_kraft_valid(env : &mut TestEnv) {
     }
     const max_bits : uint = 7
     var lengths = vector<u8>()
-    if(!compression::gz_build_lengths(&freq, &mut lengths, max_bits)) {
-        env.error("gz_build_lengths reported allocation failure for a small table")
+    if(!compression::try_gz_build_lengths(&freq, &mut lengths, max_bits)) {
+        env.error("try_gz_build_lengths reported allocation failure for a small table")
         return
     }
     var limit : u64 = (1 as u64) << (max_bits as u64)
@@ -192,8 +192,8 @@ public func test_gz_length_limit_repair_keeps_kraft_valid(env : &mut TestEnv) {
         return
     }
     var codes = vector<u16>()
-    if(!compression::gz_assign_codes(&lengths, &mut codes, max_bits)) {
-        env.error("gz_assign_codes reported allocation failure for a small table")
+    if(!compression::try_gz_assign_codes(&lengths, &mut codes, max_bits)) {
+        env.error("try_gz_assign_codes reported allocation failure for a small table")
         return
     }
     s = 0
@@ -204,6 +204,34 @@ public func test_gz_length_limit_repair_keeps_kraft_valid(env : &mut TestEnv) {
             return
         }
         s = s + 1
+    }
+}
+
+@test
+public func test_gz_pre_a_void_table_builders_still_work(env : &mut TestEnv) {
+    // Exact pre-A public function types. This fails to compile if either
+    // builder returns bool instead of void.
+    var old_build : (freq : &vector<u32>, lengths : &mut vector<u8>, max_bits : uint) => void = compression::gz_build_lengths
+    var old_assign : (lengths : &vector<u8>, codes : &mut vector<u16>, max_bits : uint) => void = compression::gz_assign_codes
+
+    var freq = vector<u32>()
+    var vals : [8]u32 = [1, 1, 2, 3, 5, 8, 13, 21]
+    var i : size_t = 0
+    while(i < 8) {
+        if(!freq.try_push(vals[i])) { env.error("allocation failed"); return }
+        i = i + 1
+    }
+    const max_bits : uint = 7
+    var lengths = vector<u8>()
+    old_build(&freq, &mut lengths, max_bits)
+    if(lengths.size() != freq.size()) {
+        env.error("pre-A gz_build_lengths compatibility wrapper produced wrong size")
+        return
+    }
+    var codes = vector<u16>()
+    old_assign(&lengths, &mut codes, max_bits)
+    if(codes.size() != lengths.size()) {
+        env.error("pre-A gz_assign_codes compatibility wrapper produced wrong size")
     }
 }
 

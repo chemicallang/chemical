@@ -487,7 +487,7 @@ func gz_resize_u16(v : &mut vector<u16>, n : size_t, value : u16) : bool {
 // the least frequent symbols first. Length 0 means "symbol unused". At least
 // two symbols always get a code: an incomplete tree is accepted by some
 // inflaters and rejected by others, and the extra code costs one bit.
-public func gz_build_lengths(freq : &vector<u32>, lengths : &mut vector<u8>, max_bits : uint) : bool {
+public func try_gz_build_lengths(freq : &vector<u32>, lengths : &mut vector<u8>, max_bits : uint) : bool {
     var m = freq.size()
     if(!gz_resize_u8(lengths, m, 0)) { return false }
     var i : size_t = 0
@@ -651,8 +651,14 @@ public func gz_build_lengths(freq : &vector<u32>, lengths : &mut vector<u8>, max
     return true
 }
 
+// Pre-A public contract: void return; legacy direct callers cannot observe
+// allocation failure. New code should use try_gz_build_lengths().
+public func gz_build_lengths(freq : &vector<u32>, lengths : &mut vector<u8>, max_bits : uint) {
+    var _ = try_gz_build_lengths(freq, lengths, max_bits)
+}
+
 // Canonical codes (RFC 1951 §3.2.2) from code lengths.
-public func gz_assign_codes(lengths : &vector<u8>, codes : &mut vector<u16>, max_bits : uint) : bool {
+public func try_gz_assign_codes(lengths : &vector<u8>, codes : &mut vector<u16>, max_bits : uint) : bool {
     var m = lengths.size()
     if(!gz_resize_u16(codes, m, 0)) { return false }
     var count = vector<u32>()
@@ -682,6 +688,12 @@ public func gz_assign_codes(lengths : &vector<u8>, codes : &mut vector<u16>, max
         i = i + 1
     }
     return true
+}
+
+// Pre-A public contract: void return; legacy direct callers cannot observe
+// allocation failure. New code should use try_gz_assign_codes().
+public func gz_assign_codes(lengths : &vector<u8>, codes : &mut vector<u16>, max_bits : uint) {
+    var _ = try_gz_assign_codes(lengths, codes, max_bits)
 }
 
 // ── Dynamic-Huffman block ──────────────────────────────────────────────────
@@ -752,8 +764,8 @@ func gz_try_dynamic(tokens : &vector<u32>, out : &mut GzOut) : bool {
 
     var lit_len = vector<u8>()
     var dist_len = vector<u8>()
-    if(!gz_build_lengths(&lit_freq, &mut lit_len, MAX_LIT_BITS) ||
-       !gz_build_lengths(&dist_freq, &mut dist_len, MAX_DIST_BITS)) {
+    if(!try_gz_build_lengths(&lit_freq, &mut lit_len, MAX_LIT_BITS) ||
+       !try_gz_build_lengths(&dist_freq, &mut dist_len, MAX_DIST_BITS)) {
         out.failed = true
         return false
     }
@@ -843,7 +855,7 @@ func gz_try_dynamic(tokens : &vector<u32>, out : &mut GzOut) : bool {
         i = i + 1
     }
     var cl_len = vector<u8>()
-    if(!gz_build_lengths(&cl_freq, &mut cl_len, MAX_CL_BITS)) {
+    if(!try_gz_build_lengths(&cl_freq, &mut cl_len, MAX_CL_BITS)) {
         out.failed = true
         return false
     }
@@ -881,9 +893,9 @@ func gz_try_dynamic(tokens : &vector<u32>, out : &mut GzOut) : bool {
     var lit_code = vector<u16>()
     var dist_code = vector<u16>()
     var cl_code = vector<u16>()
-    if(!gz_assign_codes(&lit_len, &mut lit_code, MAX_LIT_BITS) ||
-       !gz_assign_codes(&dist_len, &mut dist_code, MAX_DIST_BITS) ||
-       !gz_assign_codes(&cl_len, &mut cl_code, MAX_CL_BITS)) {
+    if(!try_gz_assign_codes(&lit_len, &mut lit_code, MAX_LIT_BITS) ||
+       !try_gz_assign_codes(&dist_len, &mut dist_code, MAX_DIST_BITS) ||
+       !try_gz_assign_codes(&cl_len, &mut cl_code, MAX_CL_BITS)) {
         out.failed = true
         return false
     }

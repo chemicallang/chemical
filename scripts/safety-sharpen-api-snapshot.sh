@@ -10,7 +10,7 @@ fi
 OUT="$ROOT/lang/docs/safety-sharpen/api"
 mkdir -p "$OUT"
 
-LIBS=(std core fs path process environment net http tls encoding crypto compression archive image audio font regex json mime datetime uuid osrand cbor window webview page components router server)
+LIBS=(std core fs path process environment net http tls encoding crypto compression archive image audio font regex json mime datetime uuid osrand cbor window webview page components router universal_cbi server)
 
 for lib in "${LIBS[@]}"; do
     dir="$ROOT/lang/libs/$lib"

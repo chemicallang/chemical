@@ -2089,9 +2089,12 @@ func bc_examine_member(ctx : &mut BcCtx, m : *mut JsMemberAccess) {
 // Chemical helper call. Reports each missing host name (008), prop (001), root
 // or known-chain member (002) and misplaced hook (006) once per component.
 // Untyped edges (005) are only counted.
-public func body_check(body : *mut void, compName : &std::string_view, propsName : &std::string_view,
-                       propsStruct : *mut StructDefinition, resolver : *mut SymbolResolver,
-                       builder : *mut ASTBuilder, diag : *mut ASTDiagnoser, loc : ubigint) {
+// Resolver-aware implementation used by the compiler's sym_res hook.
+// Internal: external CBI/plugin callers keep the pre-A 7-argument public
+// body_check wrapper below.
+func body_check_with_resolver(body : *mut void, compName : &std::string_view, propsName : &std::string_view,
+                              propsStruct : *mut StructDefinition, resolver : *mut SymbolResolver,
+                              builder : *mut ASTBuilder, diag : *mut ASTDiagnoser, loc : ubigint) {
         unsafe {
         if(body == null || diag == null) return
         const checkAmbient = universal_is_client_job || universal_index.ambient.size() > 0
@@ -2158,4 +2161,33 @@ public func body_check(body : *mut void, compName : &std::string_view, propsName
         }
 
         }
+}
+
+// Pre-A public entry point: 7 required parameters, ambient checks only.
+// Kept for source and C ABI compatibility. The compiler's WEB-BODY-009 path
+// calls body_check_with_resolver() from sym_res.ch; a legacy caller without a
+// resolver has no way to resolve Chemical callables, so this wrapper preserves
+// the pre-A behavior (no WEB-BODY-009, early return when there is no ambient
+// surface).
+public func body_check(body : *mut void, compName : &std::string_view, propsName : &std::string_view,
+                       propsStruct : *mut StructDefinition, builder : *mut ASTBuilder,
+                       diag : *mut ASTDiagnoser, loc : ubigint) {
+    unsafe {
+        if(!universal_is_client_job && universal_index.ambient.size() == 0) return
+        body_check_with_resolver(body, compName, propsName, propsStruct,
+                                 null as *mut SymbolResolver, builder, diag, loc)
+    }
+}
+
+// Compile-time source/ABI compatibility smoke for the pre-A 7-argument public
+// body_check signature. Compiled with this module; a signature regression
+// fails the build here. The public function is a Tier B CBI plugin entry point
+// and is not exported to ordinary user modules.
+func body_check_pre_a_signature_compile_guard(body : *mut void, compName : &std::string_view, propsName : &std::string_view,
+                                              propsStruct : *mut StructDefinition, builder : *mut ASTBuilder,
+                                              diag : *mut ASTDiagnoser, loc : ubigint) {
+    const old_check : (body : *mut void, compName : &std::string_view, propsName : &std::string_view,
+                       propsStruct : *mut StructDefinition, builder : *mut ASTBuilder,
+                       diag : *mut ASTDiagnoser, loc : ubigint) => void = body_check
+    old_check(body, compName, propsName, propsStruct, builder, diag, loc)
 }

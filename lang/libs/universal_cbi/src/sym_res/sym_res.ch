@@ -60,8 +60,8 @@ public unsafe func universal_symResNode(visitor : *mut SymResLinkBody, node : *m
         // (`Event`, `Element`) into the linked type a handler parameter or a
         // `ref` local is bound to.
         var builder = resolver.getJobBuilder()
-        body_check(root.signature.js_body, &root.signature.name, &root.signature.propsName,
-                   root.signature.propsStruct, resolver, &raw mut builder, diagnoser, loc);
+        body_check_with_resolver(root.signature.js_body, &root.signature.name, &root.signature.propsName,
+                                 root.signature.propsStruct, resolver, &raw mut builder, diagnoser, loc);
 
         // creating the component function
         // func name(page : &mut HtmlPage, attrs : SsrAttributeList) : void

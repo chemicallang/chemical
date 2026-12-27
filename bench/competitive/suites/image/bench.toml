@@ -1,0 +1,81 @@
+schema = "bench-suite-manifest.v1"
+suite = "image"
+tier = "idiomatic-safe"
+labels = ["exploratory", "not-a-claim", "a1.20", "synthetic-4k-fixture", "partial-coverage-png-only", "rivals-unavailable"]
+description = "4K deterministic synthetic image fixtures; safe-tier Chemical PNG decode/encode/filter/transform codec vs Blood v0.0.17 and libpng/libjpeg-turbo/libwebp (JPEG/WebP workloads marked unavailable, no fake parity)"
+host_note = "Blood v0.0.17, libpng, libjpeg-turbo and libwebp development packages are marked unavailable by probes; host runtime .so presence is recorded only as environment context and never used for rival timing. Host is shared/noisy; fixtures are deterministic synthetic 3840x2160 RGB images, not upstream photo/UI corpora. Five of eight targets.json image workloads (JPEG/WebP) are unavailable in bounded A1.20 scope."
+claim_policy = "No claims. targets.json bars are goals, not results. Suite-local exploratory results only; pinned rivals unavailable; JPEG/WebP unavailable; synthetic 4K fixtures are not the upstream fixture corpus."
+results_dir = "bench/competitive/results/a1.20-image"
+runner = "bench/competitive/suites/image/runner.py"
+fixture_generator = "bench/competitive/suites/image/fixture.py"
+target_bars_source = "bench/competitive/targets.json"
+gates = { peak_rss_mib_max = 80, stripped_kib_max = 1024, parity = "pixel max_diff=0 or exact stdout digest per fixture; record presets/options and encode size deltas" }
+labels_note = "Every result row is exploratory and not-a-claim; target bars copied from targets.json are never quoted as measured results."
+commands = [
+  "python3 bench/competitive/suites/image/rivals/probe.py --json",
+  "python3 bench/competitive/suites/image/fixture.py --out-dir /var/tmp/chem-work-a1.20-image/fixtures",
+  "python3 bench/competitive/suites/image/runner.py --compiler /var/tmp/chem-bin-a1.20-image/TCCCompiler --runs 5 --warmup 2 --out-dir bench/competitive/results/a1.20-image",
+]
+workload_order = ["png-decode-photo", "png-decode-ui", "png-encode-photo", "jpeg-420-decode", "jpeg-420-encode", "webp-vp8-decode", "webp-vp8l-decode", "webp-vp8l-encode"]
+
+[scope]
+process_included = true
+single_threaded = true
+allocator = "glibc via Chemical std vector/fs; TCC release_fast"
+linker = "system"
+fma = "not applicable (integer codec)"
+flags_chemical = ["--mode", "release_fast", "--no-cache"]
+runs = 5
+warmup = 2
+order = "ABBA"
+max_load_1m = 0.5
+explicit_threads = false
+allow_pthread = true
+pthread_note = "import std/fs/environment pulls unused pthread_create/pthread_join symbols; workloads spawn no threads and declare explicit_threads=false; runtime audit disclosed with --allow-pthread."
+
+[safety]
+safe_tier_unsafe_tokens = 0
+require_source_audit = true
+require_runtime_audit = true
+source_forbidden = ["unsafe", "ffi", "raw", "asm"]
+runtime_forbidden = ["gc", "scheduler", "bendrt", "refcount", "unwind", "runtime_vm"]
+
+[workloads."png-decode-photo"]
+dir = "bench/competitive/suites/image/png-decode-photo"
+target_bar = { chemical_target_ms = 250, peak_rss_mib_max = 80, stripped_kib_max = 1024 }
+status = "exploratory-measured-synthetic-fixture-rivals-unavailable"
+
+[workloads."png-decode-ui"]
+dir = "bench/competitive/suites/image/png-decode-ui"
+target_bar = { chemical_target_ms = 112, peak_rss_mib_max = 80, stripped_kib_max = 1024 }
+status = "exploratory-measured-synthetic-fixture-rivals-unavailable"
+
+[workloads."png-encode-photo"]
+dir = "bench/competitive/suites/image/png-encode-photo"
+target_bar = { chemical_target_ms = 280, peak_rss_mib_max = 80, stripped_kib_max = 1024 }
+status = "exploratory-measured-synthetic-fixture-rivals-unavailable"
+
+[workloads."jpeg-420-decode"]
+dir = "bench/competitive/suites/image/jpeg-420-decode"
+target_bar = { chemical_target_ms = 240, peak_rss_mib_max = 80, stripped_kib_max = 1024 }
+status = "unavailable-no-safe-codec-implemented"
+
+[workloads."jpeg-420-encode"]
+dir = "bench/competitive/suites/image/jpeg-420-encode"
+target_bar = { chemical_target_ms = 245, peak_rss_mib_max = 80, stripped_kib_max = 1024 }
+status = "unavailable-no-safe-codec-implemented"
+
+[workloads."webp-vp8-decode"]
+dir = "bench/competitive/suites/image/webp-vp8-decode"
+target_bar = { chemical_target_ms = 380, peak_rss_mib_max = 80, stripped_kib_max = 1024 }
+status = "unavailable-no-safe-codec-implemented"
+
+[workloads."webp-vp8l-decode"]
+dir = "bench/competitive/suites/image/webp-vp8l-decode"
+target_bar = { chemical_target_ms = 172, peak_rss_mib_max = 80, stripped_kib_max = 1024 }
+status = "unavailable-no-safe-codec-implemented"
+
+[workloads."webp-vp8l-encode"]
+dir = "bench/competitive/suites/image/webp-vp8l-encode"
+target_bar = { chemical_target_ms = 78, peak_rss_mib_max = 80, stripped_kib_max = 1024 }
+status = "unavailable-no-safe-codec-implemented"

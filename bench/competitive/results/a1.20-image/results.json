@@ -1,0 +1,1926 @@
+{
+  "claim": false,
+  "commit": {
+    "head": "3a130ee78a23c9a022993beca28f53938273c734",
+    "head_dirty": true
+  },
+  "compiler": {
+    "flags": [
+      "--mode",
+      "release_fast",
+      "--no-cache"
+    ],
+    "kind": "tcc",
+    "note": "A single copied TCCCompiler (+ required libtcc.so beside it) was used sequentially for all runs; worktree was not rebuilt.",
+    "path": "/var/tmp/chem-bin-a1.20-image/TCCCompiler",
+    "sha256": "c66af1816471ee08af6c2b251625f70390e60f2fca24df0720cc6e33ef80ccc7",
+    "version": "Chemical v0.6.10"
+  },
+  "environment": {
+    "arch": "x86_64",
+    "cpu": "AMD Ryzen 5 7430U with Radeon Graphics",
+    "cpu_pin": 7,
+    "kernel": "7.0.0-48-generic",
+    "load_1m_max": 2.45,
+    "load_1m_start": 2.34,
+    "load_ok": false,
+    "os": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
+    "pin_mechanism": "taskset -c <cpu> around /usr/bin/time child",
+    "pinned": true,
+    "vcpus": 12
+  },
+  "fixture": {
+    "dimensions": {
+      "channels": 3,
+      "height": 2160,
+      "width": 3840
+    },
+    "fixtures": {
+      "photo_jpeg": {
+        "channels": 3,
+        "height": 2160,
+        "kind": "JPEG baseline 4:2:0 quality=85",
+        "path": "photo.jpg",
+        "save_options": {
+          "progressive": false,
+          "quality": 85,
+          "subsampling": 2
+        },
+        "sha256": "1d81f202ce4b919c73911f86dbc8d504601f7fe943f7df0ea21618d81cb1f63f",
+        "size_bytes": 889882,
+        "synthetic": true,
+        "width": 3840,
+        "workloads": [
+          "jpeg-420-decode",
+          "jpeg-420-encode"
+        ]
+      },
+      "photo_png": {
+        "channels": 3,
+        "height": 2160,
+        "kind": "PNG RGB 8-bit non-interlaced",
+        "path": "photo.png",
+        "sha256": "160f1e898781eba9f7a4ab41a1bd3a16662c20f680e86fafc40a5a31d25514e8",
+        "size_bytes": 5780372,
+        "synthetic": true,
+        "width": 3840,
+        "workload": "png-decode-photo"
+      },
+      "photo_raw_rgb": {
+        "channels": 3,
+        "height": 2160,
+        "kind": "raw RGB pixel buffer",
+        "path": "photo.rgb",
+        "pixel_sha256": "bac8e0c811619042af71dfbb2203893dc5cee9e99b5ea000a4912a2140b0fc6b",
+        "sha256": "bac8e0c811619042af71dfbb2203893dc5cee9e99b5ea000a4912a2140b0fc6b",
+        "size_bytes": 24883200,
+        "synthetic": true,
+        "width": 3840,
+        "workload": "png-encode-photo"
+      },
+      "photo_webp": {
+        "channels": 3,
+        "height": 2160,
+        "kind": "WebP lossy VP8 quality=75 method=4",
+        "path": "photo.webp",
+        "save_options": {
+          "lossless": false,
+          "method": 4,
+          "quality": 75
+        },
+        "sha256": "c984ca43bbbb0ad3f41f33f3c8fc2fd258d97bb6fdc2c48425dddf2dd1c47a18",
+        "size_bytes": 346412,
+        "synthetic": true,
+        "width": 3840,
+        "workload": "webp-vp8-decode"
+      },
+      "ui_png": {
+        "channels": 3,
+        "height": 2160,
+        "kind": "PNG RGB 8-bit non-interlaced",
+        "path": "ui.png",
+        "sha256": "a798c01678e2e9f99cb1c3ce182ede3631cc986d609a4936f20dc62eb8626d70",
+        "size_bytes": 35714,
+        "synthetic": true,
+        "width": 3840,
+        "workload": "png-decode-ui"
+      },
+      "ui_webp": {
+        "channels": 3,
+        "height": 2160,
+        "kind": "WebP lossless VP8L quality=80 method=4",
+        "path": "ui.webp",
+        "save_options": {
+          "lossless": true,
+          "method": 4,
+          "quality": 80
+        },
+        "sha256": "93f1d216bffc69584a576456f0a50fe37d801d4a919e497815be20b2001cc0e3",
+        "size_bytes": 2912,
+        "synthetic": true,
+        "width": 3840,
+        "workloads": [
+          "webp-vp8l-decode",
+          "webp-vp8l-encode"
+        ]
+      }
+    },
+    "generator": "bench/competitive/suites/image/fixture.py::make_fixtures",
+    "generator_sha256": "b82f7e1455ffbff16eb0d77a82ce08026b336de5a5c079bdf2f0ed7ef96c2408",
+    "name": "synthetic-4k-photo-ui",
+    "notes": [
+      "All fixtures are deterministic synthetic 3840x2160 RGB images.",
+      "photo.jpg uses 4:2:0 chroma subsampling (PIL subsampling=2).",
+      "Pillow is used only to generate deterministic fixtures and as an independent decode/encode correctness oracle; it is never used for rival timing.",
+      "Format fixtures may vary across different Pillow/libjpeg/libturbo/libwebp versions; hashes are pinned for this host run."
+    ],
+    "oracle_raw_pixels": {
+      "photo": {
+        "channels": 3,
+        "sha256": "bac8e0c811619042af71dfbb2203893dc5cee9e99b5ea000a4912a2140b0fc6b",
+        "size_bytes": 24883200
+      },
+      "ui": {
+        "channels": 3,
+        "sha256": "5923bc0fe0897a3f5a2af6e27ee191f784730b32c0360f64c251e04a13b4f211",
+        "size_bytes": 24883200
+      }
+    },
+    "pillow_version": "12.1.1",
+    "schema": "chemical-a1.20-image-fixture.v1",
+    "source": "deterministic generator (LCG base + Pillow deterministic resize/draw/save); not upstream photo/UI corpus",
+    "synthetic": true
+  },
+  "generated_at": "2026-12-27T15:19:21Z",
+  "harness_validation": {
+    "attempted": false,
+    "harness_tools_used": [
+      "bench/competitive/harness/audit_runtime.py --json --allow-pthread <binary> (zero-runtime audit)"
+    ],
+    "reason": "Suite-local exploratory results schema used because pinned rivals (Blood, libpng, libjpeg-turbo, libwebp) are unavailable on this host; harness run would emit unavailable-only rival receipts without a Chemical measurement. No claim-grade receipt exists and none is claimed."
+  },
+  "labels": [
+    "exploratory",
+    "not-a-claim",
+    "a1.20",
+    "synthetic-4k-fixture",
+    "partial-coverage-png-only",
+    "rivals-unavailable"
+  ],
+  "limitations": [
+    "Exploratory/not-a-claim: shared host, load may exceed max_load_1m=0.5; TCCCompiler copied debug binary; no pinned release host.",
+    "All PNG results use deterministic synthetic 3840x2160 RGB fixtures (not upstream photo/UI corpora); target ms bars are not comparable and no target is claimed met.",
+    "Pinned rivals Blood v0.0.17, libpng, libjpeg-turbo, libwebp are unavailable on host; no rival timing/size/RSS is measured or fabricated.",
+    "5 of 8 targets.json image workloads (JPEG 4:2:0 decode/encode, WebP VP8 decode, WebP VP8L decode/encode) are unavailable: no safe Chemical codec implemented in this bounded track; no fake parity or placeholder numbers.",
+    "PNG codec is benchmark-local safe Chemical (supports 8-bit non-interlaced grayscale/GA/RGB/RGBA/8-bit-indexed PNG, zlib/DEFLATE stored/fixed/dynamic inflate, all 5 filters, adaptive-filter fixed-Huffman LZ77 encode); interlaced/<8-bit PNGs are rejected.",
+    "Safe-tier Chemical sources have 0 unsafe/FFI/raw/asm tokens; runtime audit passes only with --allow-pthread disclosure of unused std/fs/environment pthread_create/join symbols; single-threaded.",
+    "Pillow used only as independent fixture generator/correctness oracle, never rival timing."
+  ],
+  "oracle": {
+    "photo_png": {
+      "channels": 3,
+      "format": "PNG",
+      "height": 2160,
+      "pixel_crc32": 1278173814,
+      "pixel_fnv64": 5196296507514416676,
+      "pixels_len": 24883200,
+      "transform_fnv64": 2021870957069217488,
+      "width": 3840
+    },
+    "photo_raw_rgb": {
+      "pixel_crc32": 1278173814,
+      "pixel_fnv64": 5196296507514416676,
+      "pixel_sha256": "bac8e0c811619042af71dfbb2203893dc5cee9e99b5ea000a4912a2140b0fc6b",
+      "size_bytes": 24883200
+    },
+    "pillow_version": "12.1.1",
+    "role": "independent Pillow reference decode/encode correctness oracle only; NOT rival timing",
+    "schema": "chemical-a1.20-image-oracle.v1",
+    "ui_png": {
+      "channels": 3,
+      "format": "PNG",
+      "height": 2160,
+      "pixel_crc32": 477207449,
+      "pixel_fnv64": 6153531069411254788,
+      "pixels_len": 24883200,
+      "transform_fnv64": 14986520009843769219,
+      "width": 3840
+    },
+    "unavailable_format_fixtures": {
+      "photo.jpg": {
+        "reference_note": "reference oracle metadata only; no Chemical decode/encode result and no rival timing"
+      },
+      "photo.webp": {
+        "reference_note": "reference oracle metadata only; no Chemical decode/encode result and no rival timing"
+      },
+      "ui.webp": {
+        "reference_note": "reference oracle metadata only; no Chemical decode/encode result and no rival timing"
+      }
+    }
+  },
+  "rivals": {
+    "helper_probes": {
+      "cjpeg": {
+        "command": "cjpeg -version",
+        "found": false,
+        "returncode": null,
+        "stderr": "not found",
+        "stdout": ""
+      },
+      "cwebp": {
+        "command": "cwebp -version",
+        "found": false,
+        "returncode": null,
+        "stderr": "not found",
+        "stdout": ""
+      },
+      "djpeg": {
+        "command": "djpeg -version",
+        "found": false,
+        "returncode": null,
+        "stderr": "not found",
+        "stdout": ""
+      },
+      "dwebp": {
+        "command": "dwebp -version",
+        "found": false,
+        "returncode": null,
+        "stderr": "not found",
+        "stdout": ""
+      },
+      "pngcheck": {
+        "command": "pngcheck -v",
+        "found": false,
+        "returncode": null,
+        "stderr": "not found",
+        "stdout": ""
+      }
+    },
+    "note": "Rivals are probed before any run. Unavailable rivals carry probe output and minimum install commands only; no timing/RSS/size values are fabricated or zeroed. Host runtime .so files (if present) are environment context and are not used for rival timing.",
+    "reference_oracle": {
+      "name": "python-pillow",
+      "role": "fixture generation + independent decode/encode correctness oracle only; NOT rival timing",
+      "used_for_timing": false
+    },
+    "rivals": [
+      {
+        "minimum_install": [
+          "Install anomalous/blood v0.0.17 (or latest re-pinned release) into bench/competitive/.cache/toolchains/blood.",
+          "Verify the upstream release artifact SHA-256 and record binary_sha256 in the receipt.",
+          "Run `blood --version` and re-run the image suite same-host on the pinned host."
+        ],
+        "name": "blood",
+        "pinned": "v0.0.17",
+        "probe": {
+          "command": "blood --version",
+          "found": false,
+          "returncode": null,
+          "stderr": "not found",
+          "stdout": ""
+        },
+        "reason": "Blood v0.0.17 compiler/runtime not installed on host",
+        "status": "unavailable",
+        "tier": "safe-tuned / release thin",
+        "used_for_timing": false
+      },
+      {
+        "minimum_install": [
+          "Select and record an exact libpng release tag/archive SHA-256 at release provisioning (pins.toml).",
+          "Build/install with CFLAGS='-O3 -march=x86-64-v3' (or install matching distro libpng-dev) so /usr/include/png.h, libpng.so and libpng.pc exist.",
+          "Write a pinned same-host C reference driver and record library SHA-256; re-run image suite same-host."
+        ],
+        "name": "libpng",
+        "pinned": "re-pin at release",
+        "probe": {
+          "header": {
+            "/usr/include/png.h": false
+          },
+          "ldconfig_runtime_lines": [
+            "libpng16.so.16 (libc6,x86-64) => /usr/lib/x86_64-linux-gnu/libpng16.so.16"
+          ],
+          "pkg_config_exists": {
+            "command": "pkg-config --exists libpng",
+            "found": true,
+            "returncode": 1,
+            "stderr": "",
+            "stdout": ""
+          },
+          "pkg_config_version": {
+            "command": "pkg-config --modversion libpng",
+            "found": true,
+            "returncode": 1,
+            "stderr": "Package libpng was not found in the pkg-config search path.\nPerhaps you should add the directory containing `libpng.pc'\nto the PKG_CONFIG_PATH environment variable\nPackage 'libpng' not found",
+            "stdout": ""
+          }
+        },
+        "reason": "pinned libpng development package/headers/link artifact not provisioned (header /usr/include/png.h present=False, pkg-config libpng present=False); host runtime .so presence is recorded for environment context only and is not a pinned rival",
+        "status": "unavailable",
+        "tier": "native library (unsafe-inside; label)",
+        "used_for_timing": false
+      },
+      {
+        "minimum_install": [
+          "Select and record an exact libjpeg-turbo release tag/archive SHA-256 at release provisioning.",
+          "Build/install with -O3 -march=x86-64-v3 (or install matching distro libjpeg-turbo-dev) so /usr/include/jpeglib.h, libjpeg.so and libjpeg.pc exist.",
+          "Write a pinned same-host C reference driver (4:2:0 decode/encode) and record library SHA-256; re-run same-host."
+        ],
+        "name": "libjpeg-turbo",
+        "pinned": "re-pin at release",
+        "probe": {
+          "header": {
+            "/usr/include/jpeglib.h": false
+          },
+          "ldconfig_runtime_lines": [
+            "libjpeg.so.8 (libc6,x86-64) => /usr/lib/x86_64-linux-gnu/libjpeg.so.8"
+          ],
+          "pkg_config_exists": {
+            "command": "pkg-config --exists libjpeg",
+            "found": true,
+            "returncode": 1,
+            "stderr": "",
+            "stdout": ""
+          },
+          "pkg_config_version": {
+            "command": "pkg-config --modversion libjpeg",
+            "found": true,
+            "returncode": 1,
+            "stderr": "Package libjpeg was not found in the pkg-config search path.\nPerhaps you should add the directory containing `libjpeg.pc'\nto the PKG_CONFIG_PATH environment variable\nPackage 'libjpeg' not found",
+            "stdout": ""
+          }
+        },
+        "reason": "pinned libjpeg-turbo development package/headers/link artifact not provisioned (header /usr/include/jpeglib.h present=False, pkg-config libjpeg present=False); host runtime .so presence is recorded for environment context only and is not a pinned rival",
+        "status": "unavailable",
+        "tier": "native library (unsafe-inside; label)",
+        "used_for_timing": false
+      },
+      {
+        "minimum_install": [
+          "Select and record an exact libwebp release tag/archive SHA-256 at release provisioning.",
+          "Build/install with -O3 -march=x86-64-v3 (or install matching distro libwebp-dev) so /usr/include/webp/decode.h, libwebp.so and libwebp.pc exist.",
+          "Write a pinned same-host C reference driver (VP8 decode, VP8L decode/encode) and record library SHA-256; re-run same-host."
+        ],
+        "name": "libwebp",
+        "pinned": "re-pin at release",
+        "probe": {
+          "header": {
+            "/usr/include/webp/decode.h": false
+          },
+          "ldconfig_runtime_lines": [
+            "libwebpmux.so.3 (libc6,x86-64) => /usr/lib/x86_64-linux-gnu/libwebpmux.so.3",
+            "libwebpdemux.so.2 (libc6,x86-64) => /usr/lib/x86_64-linux-gnu/libwebpdemux.so.2",
+            "libwebp.so.7 (libc6,x86-64) => /usr/lib/x86_64-linux-gnu/libwebp.so.7"
+          ],
+          "pkg_config_exists": {
+            "command": "pkg-config --exists libwebp",
+            "found": true,
+            "returncode": 1,
+            "stderr": "",
+            "stdout": ""
+          },
+          "pkg_config_version": {
+            "command": "pkg-config --modversion libwebp",
+            "found": true,
+            "returncode": 1,
+            "stderr": "Package libwebp was not found in the pkg-config search path.\nPerhaps you should add the directory containing `libwebp.pc'\nto the PKG_CONFIG_PATH environment variable\nPackage 'libwebp' not found",
+            "stdout": ""
+          }
+        },
+        "reason": "pinned libwebp development package/headers/link artifact not provisioned (header /usr/include/webp/decode.h present=False, pkg-config libwebp present=False); host runtime .so presence is recorded for environment context only and is not a pinned rival",
+        "status": "unavailable",
+        "tier": "native library (unsafe-inside; label)",
+        "used_for_timing": false
+      }
+    ],
+    "schema": "chemical-a1.20-image-rival-probes.v1",
+    "suite": "image"
+  },
+  "safe_audit": {
+    "asm_tokens": 0,
+    "ffi_tokens": 0,
+    "measured_workloads_runtime_audit_ok": true,
+    "raw_tokens": 0,
+    "safe_tier_zero_unsafe": true,
+    "summary_file": "safe-audit.json",
+    "unsafe_tokens": 0
+  },
+  "schema": "chemical-a1.20-image.v1",
+  "status": "exploratory",
+  "suite": "image",
+  "targets_source": {
+    "gates": {
+      "parity": "pixel max_diff=0 or exact stdout digest per fixture; record presets/options and encode size deltas",
+      "peak_rss_mib_max": 80,
+      "stripped_kib_max": 1024
+    },
+    "path": "bench/competitive/targets.json",
+    "suite": "image",
+    "workloads": {
+      "jpeg-420-decode": {
+        "chemical_target_ms": 240,
+        "recorded": {
+          "best_library_ms": 316.2,
+          "blood_ms": 257.6
+        }
+      },
+      "jpeg-420-encode": {
+        "chemical_target_ms": 245,
+        "recorded": {
+          "best_library_ms": 347.0,
+          "blood_ms": 259.5
+        }
+      },
+      "png-decode-photo": {
+        "chemical_target_ms": 250,
+        "recorded": {
+          "best_library_ms": 882.2,
+          "blood_ms": 272.1
+        }
+      },
+      "png-decode-ui": {
+        "chemical_target_ms": 112,
+        "recorded": {
+          "best_library_ms": 540.3,
+          "blood_ms": 124.1
+        }
+      },
+      "png-encode-photo": {
+        "chemical_target_ms": 280,
+        "recorded": {
+          "best_library_ms": 3870,
+          "blood_ms": 305.6
+        }
+      },
+      "webp-vp8-decode": {
+        "chemical_target_ms": 380,
+        "recorded": {
+          "best_library_ms": 398.6,
+          "blood_ms": 397.9
+        }
+      },
+      "webp-vp8l-decode": {
+        "chemical_target_ms": 172,
+        "recorded": {
+          "best_library_ms": 245.9,
+          "blood_ms": 184.0
+        }
+      },
+      "webp-vp8l-encode": {
+        "chemical_target_ms": 78,
+        "recorded": {
+          "best_library_ms": 1208,
+          "blood_ms": 84.7
+        }
+      }
+    }
+  },
+  "tier": "exploratory",
+  "workload_tier": "idiomatic-safe",
+  "workloads": {
+    "jpeg-420-decode": {
+      "claim": {
+        "claimed": false,
+        "kind": "perf",
+        "losses": [],
+        "targets_met": false
+      },
+      "commands": {
+        "compile": null,
+        "parity": null,
+        "timing": null
+      },
+      "compute": null,
+      "fixture": {
+        "height": 2160,
+        "kind": "JPEG baseline 4:2:0 quality=85",
+        "name": "photo.jpg",
+        "sha256": "1d81f202ce4b919c73911f86dbc8d504601f7fe943f7df0ea21618d81cb1f63f",
+        "size_bytes": 889882,
+        "synthetic": true,
+        "width": 3840
+      },
+      "kind": "decode",
+      "labels": [
+        "exploratory",
+        "not-a-claim",
+        "a1.20",
+        "synthetic-4k-fixture",
+        "unavailable-codec",
+        "rivals-unavailable"
+      ],
+      "measurements": null,
+      "name": "jpeg-420-decode",
+      "parity": {
+        "mode": "not-run-unavailable-codec",
+        "ok": false,
+        "pixel_max_diff": null,
+        "reason": "workload not implemented; no parity claimed"
+      },
+      "reason": "No safe-tier Chemical JPEG/WebP codec exists in the repository or this bounded A1.20 image track; no Chemical implementation, parity result, timing, RSS or binary size is claimed for this workload. Recorded unavailable (not zero) with fixture hashes and reference targets only.",
+      "rival_status": "unavailable",
+      "rivals": {
+        "entries": [
+          {
+            "name": "blood",
+            "pinned": "v0.0.17",
+            "status": "unavailable"
+          },
+          {
+            "name": "libpng",
+            "pinned": "re-pin at release",
+            "status": "unavailable"
+          },
+          {
+            "name": "libjpeg-turbo",
+            "pinned": "re-pin at release",
+            "status": "unavailable"
+          },
+          {
+            "name": "libwebp",
+            "pinned": "re-pin at release",
+            "status": "unavailable"
+          }
+        ],
+        "measurements": null,
+        "status": "unavailable"
+      },
+      "runtime_audit": null,
+      "source_audit": null,
+      "status": "unavailable",
+      "targets": {
+        "bars": {
+          "chemical_target_ms": 240,
+          "peak_rss_mib_max": 80,
+          "stripped_kib_max": 1024
+        },
+        "claim_eligible": false,
+        "numeric_checks": [],
+        "reason": "Workload unavailable: no safe chemical codec implemented; bars are goals only.",
+        "recorded_from": "bench/competitive/targets.json suites.image",
+        "targets_met": false
+      },
+      "tier": "exploratory",
+      "unavailable": {
+        "failure_class": "format-codec-out-of-bounded-a120-scope",
+        "minimum_install_or_impl": [
+          "Add a safe-tier Chemical JPEG baseline 4:2:0 decoder/encoder (in lang/libs or benchmark-local safe code) with exact pixel-oracle parity.",
+          "Add a safe-tier Chemical WebP VP8 lossy / VP8L lossless decoder and VP8L encoder with exact parity and no raw/FFI constructs.",
+          "Then re-run suite same-host with pinned Blood/libjpeg-turbo/libwebp rivals provisioned."
+        ],
+        "reason": "No safe-tier Chemical JPEG/WebP codec exists in the repository or this bounded A1.20 image track; no Chemical implementation, parity result, timing, RSS or binary size is claimed for this workload. Recorded unavailable (not zero) with fixture hashes and reference targets only."
+      },
+      "workload_tier": "idiomatic-safe"
+    },
+    "jpeg-420-encode": {
+      "claim": {
+        "claimed": false,
+        "kind": "perf",
+        "losses": [],
+        "targets_met": false
+      },
+      "commands": {
+        "compile": null,
+        "parity": null,
+        "timing": null
+      },
+      "compute": null,
+      "fixture": {
+        "height": 2160,
+        "kind": "raw RGB pixel buffer",
+        "name": "photo.rgb",
+        "sha256": "bac8e0c811619042af71dfbb2203893dc5cee9e99b5ea000a4912a2140b0fc6b",
+        "size_bytes": 24883200,
+        "synthetic": true,
+        "width": 3840
+      },
+      "kind": "encode",
+      "labels": [
+        "exploratory",
+        "not-a-claim",
+        "a1.20",
+        "synthetic-4k-fixture",
+        "unavailable-codec",
+        "rivals-unavailable"
+      ],
+      "measurements": null,
+      "name": "jpeg-420-encode",
+      "parity": {
+        "mode": "not-run-unavailable-codec",
+        "ok": false,
+        "pixel_max_diff": null,
+        "reason": "workload not implemented; no parity claimed"
+      },
+      "reason": "No safe-tier Chemical JPEG/WebP codec exists in the repository or this bounded A1.20 image track; no Chemical implementation, parity result, timing, RSS or binary size is claimed for this workload. Recorded unavailable (not zero) with fixture hashes and reference targets only.",
+      "rival_status": "unavailable",
+      "rivals": {
+        "entries": [
+          {
+            "name": "blood",
+            "pinned": "v0.0.17",
+            "status": "unavailable"
+          },
+          {
+            "name": "libpng",
+            "pinned": "re-pin at release",
+            "status": "unavailable"
+          },
+          {
+            "name": "libjpeg-turbo",
+            "pinned": "re-pin at release",
+            "status": "unavailable"
+          },
+          {
+            "name": "libwebp",
+            "pinned": "re-pin at release",
+            "status": "unavailable"
+          }
+        ],
+        "measurements": null,
+        "status": "unavailable"
+      },
+      "runtime_audit": null,
+      "source_audit": null,
+      "status": "unavailable",
+      "targets": {
+        "bars": {
+          "chemical_target_ms": 245,
+          "peak_rss_mib_max": 80,
+          "stripped_kib_max": 1024
+        },
+        "claim_eligible": false,
+        "numeric_checks": [],
+        "reason": "Workload unavailable: no safe chemical codec implemented; bars are goals only.",
+        "recorded_from": "bench/competitive/targets.json suites.image",
+        "targets_met": false
+      },
+      "tier": "exploratory",
+      "unavailable": {
+        "failure_class": "format-codec-out-of-bounded-a120-scope",
+        "minimum_install_or_impl": [
+          "Add a safe-tier Chemical JPEG baseline 4:2:0 decoder/encoder (in lang/libs or benchmark-local safe code) with exact pixel-oracle parity.",
+          "Add a safe-tier Chemical WebP VP8 lossy / VP8L lossless decoder and VP8L encoder with exact parity and no raw/FFI constructs.",
+          "Then re-run suite same-host with pinned Blood/libjpeg-turbo/libwebp rivals provisioned."
+        ],
+        "reason": "No safe-tier Chemical JPEG/WebP codec exists in the repository or this bounded A1.20 image track; no Chemical implementation, parity result, timing, RSS or binary size is claimed for this workload. Recorded unavailable (not zero) with fixture hashes and reference targets only."
+      },
+      "workload_tier": "idiomatic-safe"
+    },
+    "png-decode-photo": {
+      "commands": {
+        "compile": "/var/tmp/chem-bin-a1.20-image/TCCCompiler /home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/image/png-decode-photo/chemical/chemical.mod -o /var/tmp/chem-work-a1.20-image/image-run-hhsu31bo/image-png-decode-photo.bin --mode release_fast --no-cache --build-dir /var/tmp/chem-work-a1.20-image/image-run-hhsu31bo/build-png-decode-photo",
+        "parity": "/var/tmp/chem-work-a1.20-image/image-run-hhsu31bo/image-png-decode-photo.bin /var/tmp/chem-work-a1.20-image/image-run-hhsu31bo/fixtures/photo.png /var/tmp/chem-work-a1.20-image/image-run-hhsu31bo/artifact-png-decode-photo",
+        "runtime_audit_allow_pthread": "/usr/bin/python3 /home/wakaztahir/work/Chemical/chemical/bench/competitive/harness/audit_runtime.py --json --allow-pthread /var/tmp/chem-work-a1.20-image/image-run-hhsu31bo/image-png-decode-photo.bin",
+        "strip": "/usr/bin/strip --strip-all /var/tmp/chem-work-a1.20-image/image-run-hhsu31bo/image-png-decode-photo.stripped",
+        "timing": "/var/tmp/chem-work-a1.20-image/image-run-hhsu31bo/image-png-decode-photo.bin /var/tmp/chem-work-a1.20-image/image-run-hhsu31bo/fixtures/photo.png"
+      },
+      "compile": {
+        "binaries_retained": false,
+        "binary_bytes": 1008764,
+        "command": "/var/tmp/chem-bin-a1.20-image/TCCCompiler /home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/image/png-decode-photo/chemical/chemical.mod -o /var/tmp/chem-work-a1.20-image/image-run-hhsu31bo/image-png-decode-photo.bin --mode release_fast --no-cache --build-dir /var/tmp/chem-work-a1.20-image/image-run-hhsu31bo/build-png-decode-photo",
+        "compile_ms": 1479.2277249944163,
+        "strip_command": "/usr/bin/strip --strip-all /var/tmp/chem-work-a1.20-image/image-run-hhsu31bo/image-png-decode-photo.stripped",
+        "stripped_bytes": 1010408,
+        "stripped_kib": 986.7265625
+      },
+      "fixture": {
+        "name": "photo.png",
+        "synthetic": true
+      },
+      "kind": "decode",
+      "labels": [
+        "exploratory",
+        "not-a-claim",
+        "synthetic-4k-fixture",
+        "rivals-unavailable"
+      ],
+      "measurements": {
+        "binary_bytes": 1008764,
+        "codec_ms_samples": [
+          3663.784736,
+          3640.912734,
+          3670.241675,
+          3626.979099,
+          3610.80359
+        ],
+        "compile_ms": 1479.2277249944163,
+        "mad_ms": 22.872002000000066,
+        "max_ms": 3670.241675,
+        "mean_ms": 3642.5443668,
+        "median_ms": 3640.912734,
+        "median_rss_mib": 37.10546875,
+        "min_ms": 3610.80359,
+        "peak_rss_mib": 37.10546875,
+        "rss_kb_samples": [
+          37996,
+          37996,
+          37996,
+          37996,
+          37992
+        ],
+        "runs": 5,
+        "stripped_bytes": 1010408,
+        "stripped_kib": 986.7265625,
+        "timing_key": "decode_ns",
+        "timing_ns_samples": [
+          3663784736,
+          3640912734,
+          3670241675,
+          3626979099,
+          3610803590
+        ],
+        "transform_ms_stats": {
+          "mad": 2.2183009999999967,
+          "max": 303.510714,
+          "mean": 299.3238124,
+          "median": 298.614291,
+          "min": 295.048547
+        },
+        "wall_max_ms": 4802.3455910006305,
+        "wall_mean_ms": 4767.720017602551,
+        "wall_median_ms": 4767.909606001922,
+        "wall_min_ms": 4727.870380011154,
+        "wall_ms_samples": [
+          4802.3455910006305,
+          4767.909606001922,
+          4794.458015996497,
+          4746.01649500255,
+          4727.870380011154
+        ],
+        "warmup": 2
+      },
+      "name": "png-decode-photo",
+      "parity": {
+        "artifact": {
+          "decoded_raw_bytes": 24883200,
+          "decoded_raw_sha256": "bac8e0c811619042af71dfbb2203893dc5cee9e99b5ea000a4912a2140b0fc6b",
+          "exact_bytes_vs_pillow_oracle": true,
+          "mode": "png-decode-exact-bytes",
+          "pixel_max_diff": 0
+        },
+        "checksum_stdout_sha256": "a300d7790a27b6312f888323cdd6d500a3793a18c3beac570a34fffee92893ba",
+        "expected_checks": {
+          "channels": 3,
+          "height": 2160,
+          "pixel_crc32": 1278173814,
+          "pixel_fnv64": 5196296507514416676,
+          "pixels_len": 24883200,
+          "transform_fnv64": 2021870957069217488,
+          "width": 3840
+        },
+        "mode": "png-pixel-max_diff=0+exact-digest",
+        "observed_checks": {
+          "channels": 3,
+          "height": 2160,
+          "pixel_crc32": 1278173814,
+          "pixel_fnv64": 5196296507514416676,
+          "pixels_len": 24883200,
+          "transform_fnv64": 2021870957069217488,
+          "width": 3840
+        },
+        "ok": true,
+        "pixel_max_diff": 0,
+        "preflight": {
+          "command": "/var/tmp/chem-work-a1.20-image/image-run-hhsu31bo/image-png-decode-photo.bin /var/tmp/chem-work-a1.20-image/image-run-hhsu31bo/fixtures/photo.png /var/tmp/chem-work-a1.20-image/image-run-hhsu31bo/artifact-png-decode-photo",
+          "maxrss_kb": 37996,
+          "rc": 0,
+          "timing_ns": 3805310237,
+          "wall_ms": 5909.218832995975
+        }
+      },
+      "rival_status": "unavailable",
+      "rivals": {
+        "entries": [
+          {
+            "name": "blood",
+            "pinned": "v0.0.17",
+            "status": "unavailable"
+          },
+          {
+            "name": "libpng",
+            "pinned": "re-pin at release",
+            "status": "unavailable"
+          },
+          {
+            "name": "libjpeg-turbo",
+            "pinned": "re-pin at release",
+            "status": "unavailable"
+          },
+          {
+            "name": "libwebp",
+            "pinned": "re-pin at release",
+            "status": "unavailable"
+          }
+        ],
+        "measurements": null,
+        "status": "unavailable"
+      },
+      "runtime_audit": {
+        "allow_pthread": {
+          "command": "/usr/bin/python3 /home/wakaztahir/work/Chemical/chemical/bench/competitive/harness/audit_runtime.py --json --allow-pthread /var/tmp/chem-work-a1.20-image/image-run-hhsu31bo/image-png-decode-photo.bin",
+          "rc": 0,
+          "result": {
+            "allow_pthread": true,
+            "audited_allowed_libs": [
+              "^libc\\.so(\\.[0-9]+)*$",
+              "^libm\\.so(\\.[0-9]+)*$",
+              "^ld-linux.*\\.so(\\.[0-9]+)*$",
+              "^linux-vdso\\.so(\\.[0-9]+)*$",
+              "^libpthread\\.so(\\.[0-9]+)*$"
+            ],
+            "audited_forbidden_patterns": [
+              "gc",
+              "scheduler",
+              "bendrt",
+              "refcount",
+              "unwind",
+              "runtime_vm"
+            ],
+            "binary_bytes": 1008764,
+            "binary_sha256": "9de26446912c4e84f25b216a5560e0539127bd5216ba06a4ae988fcbd3af7761",
+            "forbidden_count": 0,
+            "forbidden_runtime_symbols": [],
+            "forbidden_strings": [],
+            "linked_libs": [
+              "ld-linux-x86-64.so.2",
+              "libc.so.6",
+              "linux-vdso.so.1"
+            ],
+            "ok": true,
+            "pthread_symbols": [
+              "pthread_create",
+              "pthread_join"
+            ],
+            "reasons": [],
+            "symbols_checked": 102,
+            "unexpected_libs": []
+          }
+        },
+        "pthread_note": "import std/fs/environment pulls unused pthread_create/pthread_join symbols; workloads are single-threaded and declare explicit_threads=false, --allow-pthread is used for the clean audit.",
+        "strict": {
+          "command": "/usr/bin/python3 /home/wakaztahir/work/Chemical/chemical/bench/competitive/harness/audit_runtime.py --json /var/tmp/chem-work-a1.20-image/image-run-hhsu31bo/image-png-decode-photo.bin",
+          "rc": 1,
+          "result": {
+            "allow_pthread": false,
+            "audited_allowed_libs": [
+              "^libc\\.so(\\.[0-9]+)*$",
+              "^libm\\.so(\\.[0-9]+)*$",
+              "^ld-linux.*\\.so(\\.[0-9]+)*$",
+              "^linux-vdso\\.so(\\.[0-9]+)*$"
+            ],
+            "audited_forbidden_patterns": [
+              "gc",
+              "scheduler",
+              "bendrt",
+              "refcount",
+              "unwind",
+              "runtime_vm"
+            ],
+            "binary_bytes": 1008764,
+            "binary_sha256": "9de26446912c4e84f25b216a5560e0539127bd5216ba06a4ae988fcbd3af7761",
+            "forbidden_count": 0,
+            "forbidden_runtime_symbols": [],
+            "forbidden_strings": [],
+            "linked_libs": [
+              "ld-linux-x86-64.so.2",
+              "libc.so.6",
+              "linux-vdso.so.1"
+            ],
+            "ok": false,
+            "pthread_symbols": [
+              "pthread_create",
+              "pthread_join"
+            ],
+            "reasons": [
+              "pthread symbols without explicit allow_pthread/threading flag: pthread_create, pthread_join"
+            ],
+            "symbols_checked": 102,
+            "unexpected_libs": []
+          }
+        }
+      },
+      "source_audit": {
+        "asm_tokens": 0,
+        "ffi_tokens": 0,
+        "files": [
+          "bench/competitive/suites/image/png-decode-photo/chemical/chemical.mod",
+          "bench/competitive/suites/image/png-decode-photo/chemical/src/main.ch",
+          "bench/competitive/suites/image/png-decode-photo/chemical/src/png_codec.ch"
+        ],
+        "raw_text_unsafe_token_count": 0,
+        "raw_tokens": 0,
+        "safe_tier_zero_unsafe": true,
+        "tokens_by_file": {
+          "bench/competitive/suites/image/png-decode-photo/chemical/chemical.mod": {
+            "asm_tokens": 0,
+            "bytes": 100,
+            "ffi_tokens": 0,
+            "lines": 6,
+            "path": "bench/competitive/suites/image/png-decode-photo/chemical/chemical.mod",
+            "raw_tokens": 0,
+            "sha256": "86178854971ca1cf8b66c9da8fceb2de8a85a8c6aa1a6a1be1348fc05b6ba71c",
+            "unsafe_tokens": 0
+          },
+          "bench/competitive/suites/image/png-decode-photo/chemical/src/main.ch": {
+            "asm_tokens": 0,
+            "bytes": 2260,
+            "ffi_tokens": 0,
+            "lines": 53,
+            "path": "bench/competitive/suites/image/png-decode-photo/chemical/src/main.ch",
+            "raw_tokens": 0,
+            "sha256": "964a20ec4d8d2286fe6f49637d5a0c338efe081542f2b7f0f44d7f020511578e",
+            "unsafe_tokens": 0
+          },
+          "bench/competitive/suites/image/png-decode-photo/chemical/src/png_codec.ch": {
+            "asm_tokens": 0,
+            "bytes": 25952,
+            "ffi_tokens": 0,
+            "lines": 754,
+            "path": "bench/competitive/suites/image/png-decode-photo/chemical/src/png_codec.ch",
+            "raw_tokens": 0,
+            "sha256": "19a69b1ebbdac0075334a812925b6084bf11625bab7c419e2692d30e93ab21ad",
+            "unsafe_tokens": 0
+          }
+        },
+        "unsafe_tokens": 0
+      },
+      "status": "measured_exploratory",
+      "targets": {
+        "bars": {
+          "chemical_target_ms": 250,
+          "peak_rss_mib_max": 80,
+          "stripped_kib_max": 1024
+        },
+        "claim_eligible": false,
+        "numeric_checks": [
+          {
+            "bar": 250,
+            "comparable": false,
+            "measured": 3640.912734,
+            "name": "median_codec_ms_vs_target_ms",
+            "note": "target bar comes from upstream image fixtures; this run uses deterministic synthetic 4K fixtures and an exploratory TCC build",
+            "numeric_pass": false
+          },
+          {
+            "bar": 80,
+            "comparable": true,
+            "measured": 37.10546875,
+            "name": "peak_rss_mib_vs_max",
+            "numeric_pass": true
+          },
+          {
+            "bar": 1024,
+            "comparable": true,
+            "measured": 986.7265625,
+            "name": "stripped_kib_vs_max",
+            "numeric_pass": true
+          }
+        ],
+        "reason": "Exploratory local run: deterministic synthetic 4K fixtures (not the upstream fixture corpus), pinned rivals unavailable, shared-host load recorded; target bars are goals, not claimed results.",
+        "recorded_from": "bench/competitive/targets.json suites.image",
+        "targets_met": false
+      },
+      "tier": "exploratory",
+      "workload_tier": "idiomatic-safe"
+    },
+    "png-decode-ui": {
+      "commands": {
+        "compile": "/var/tmp/chem-bin-a1.20-image/TCCCompiler /home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/image/png-decode-ui/chemical/chemical.mod -o /var/tmp/chem-work-a1.20-image/image-run-hhsu31bo/image-png-decode-ui.bin --mode release_fast --no-cache --build-dir /var/tmp/chem-work-a1.20-image/image-run-hhsu31bo/build-png-decode-ui",
+        "parity": "/var/tmp/chem-work-a1.20-image/image-run-hhsu31bo/image-png-decode-ui.bin /var/tmp/chem-work-a1.20-image/image-run-hhsu31bo/fixtures/ui.png /var/tmp/chem-work-a1.20-image/image-run-hhsu31bo/artifact-png-decode-ui",
+        "runtime_audit_allow_pthread": "/usr/bin/python3 /home/wakaztahir/work/Chemical/chemical/bench/competitive/harness/audit_runtime.py --json --allow-pthread /var/tmp/chem-work-a1.20-image/image-run-hhsu31bo/image-png-decode-ui.bin",
+        "strip": "/usr/bin/strip --strip-all /var/tmp/chem-work-a1.20-image/image-run-hhsu31bo/image-png-decode-ui.stripped",
+        "timing": "/var/tmp/chem-work-a1.20-image/image-run-hhsu31bo/image-png-decode-ui.bin /var/tmp/chem-work-a1.20-image/image-run-hhsu31bo/fixtures/ui.png"
+      },
+      "compile": {
+        "binaries_retained": false,
+        "binary_bytes": 1008748,
+        "command": "/var/tmp/chem-bin-a1.20-image/TCCCompiler /home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/image/png-decode-ui/chemical/chemical.mod -o /var/tmp/chem-work-a1.20-image/image-run-hhsu31bo/image-png-decode-ui.bin --mode release_fast --no-cache --build-dir /var/tmp/chem-work-a1.20-image/image-run-hhsu31bo/build-png-decode-ui",
+        "compile_ms": 1406.8922300066333,
+        "strip_command": "/usr/bin/strip --strip-all /var/tmp/chem-work-a1.20-image/image-run-hhsu31bo/image-png-decode-ui.stripped",
+        "stripped_bytes": 1010392,
+        "stripped_kib": 986.7109375
+      },
+      "fixture": {
+        "name": "ui.png",
+        "synthetic": true
+      },
+      "kind": "decode",
+      "labels": [
+        "exploratory",
+        "not-a-claim",
+        "synthetic-4k-fixture",
+        "rivals-unavailable"
+      ],
+      "measurements": {
+        "binary_bytes": 1008748,
+        "codec_ms_samples": [
+          1589.973041,
+          1589.028043,
+          1585.195306,
+          1582.881718,
+          1571.150276
+        ],
+        "compile_ms": 1406.8922300066333,
+        "mad_ms": 3.832736999999952,
+        "max_ms": 1589.973041,
+        "mean_ms": 1583.6456768,
+        "median_ms": 1585.195306,
+        "median_rss_mib": 26.08203125,
+        "min_ms": 1571.150276,
+        "peak_rss_mib": 26.08203125,
+        "rss_kb_samples": [
+          26708,
+          26704,
+          26708,
+          26708,
+          26696
+        ],
+        "runs": 5,
+        "stripped_bytes": 1010392,
+        "stripped_kib": 986.7109375,
+        "timing_key": "decode_ns",
+        "timing_ns_samples": [
+          1589973041,
+          1589028043,
+          1585195306,
+          1582881718,
+          1571150276
+        ],
+        "transform_ms_stats": {
+          "mad": 2.007911999999976,
+          "max": 303.973209,
+          "mean": 300.44326839999997,
+          "median": 301.965297,
+          "min": 295.653386
+        },
+        "wall_max_ms": 2656.280814000638,
+        "wall_mean_ms": 2638.8433734013233,
+        "wall_median_ms": 2640.7370030065067,
+        "wall_min_ms": 2615.452500001993,
+        "wall_ms_samples": [
+          2656.280814000638,
+          2648.0479320016457,
+          2640.7370030065067,
+          2633.698617995833,
+          2615.452500001993
+        ],
+        "warmup": 2
+      },
+      "name": "png-decode-ui",
+      "parity": {
+        "artifact": {
+          "decoded_raw_bytes": 24883200,
+          "decoded_raw_sha256": "5923bc0fe0897a3f5a2af6e27ee191f784730b32c0360f64c251e04a13b4f211",
+          "exact_bytes_vs_pillow_oracle": true,
+          "mode": "png-decode-exact-bytes",
+          "pixel_max_diff": 0
+        },
+        "checksum_stdout_sha256": "5420bd04d18ca9c246b271b0e4728fe34d92ab08dc6cc931fdb585cdaa57da3a",
+        "expected_checks": {
+          "channels": 3,
+          "height": 2160,
+          "pixel_crc32": 477207449,
+          "pixel_fnv64": 6153531069411254788,
+          "pixels_len": 24883200,
+          "transform_fnv64": 14986520009843769219,
+          "width": 3840
+        },
+        "mode": "png-pixel-max_diff=0+exact-digest",
+        "observed_checks": {
+          "channels": 3,
+          "height": 2160,
+          "pixel_crc32": 477207449,
+          "pixel_fnv64": 6153531069411254788,
+          "pixels_len": 24883200,
+          "transform_fnv64": 14986520009843769219,
+          "width": 3840
+        },
+        "ok": true,
+        "pixel_max_diff": 0,
+        "preflight": {
+          "command": "/var/tmp/chem-work-a1.20-image/image-run-hhsu31bo/image-png-decode-ui.bin /var/tmp/chem-work-a1.20-image/image-run-hhsu31bo/fixtures/ui.png /var/tmp/chem-work-a1.20-image/image-run-hhsu31bo/artifact-png-decode-ui",
+          "maxrss_kb": 26704,
+          "rc": 0,
+          "timing_ns": 1622199910,
+          "wall_ms": 3331.7288490070496
+        }
+      },
+      "rival_status": "unavailable",
+      "rivals": {
+        "entries": [
+          {
+            "name": "blood",
+            "pinned": "v0.0.17",
+            "status": "unavailable"
+          },
+          {
+            "name": "libpng",
+            "pinned": "re-pin at release",
+            "status": "unavailable"
+          },
+          {
+            "name": "libjpeg-turbo",
+            "pinned": "re-pin at release",
+            "status": "unavailable"
+          },
+          {
+            "name": "libwebp",
+            "pinned": "re-pin at release",
+            "status": "unavailable"
+          }
+        ],
+        "measurements": null,
+        "status": "unavailable"
+      },
+      "runtime_audit": {
+        "allow_pthread": {
+          "command": "/usr/bin/python3 /home/wakaztahir/work/Chemical/chemical/bench/competitive/harness/audit_runtime.py --json --allow-pthread /var/tmp/chem-work-a1.20-image/image-run-hhsu31bo/image-png-decode-ui.bin",
+          "rc": 0,
+          "result": {
+            "allow_pthread": true,
+            "audited_allowed_libs": [
+              "^libc\\.so(\\.[0-9]+)*$",
+              "^libm\\.so(\\.[0-9]+)*$",
+              "^ld-linux.*\\.so(\\.[0-9]+)*$",
+              "^linux-vdso\\.so(\\.[0-9]+)*$",
+              "^libpthread\\.so(\\.[0-9]+)*$"
+            ],
+            "audited_forbidden_patterns": [
+              "gc",
+              "scheduler",
+              "bendrt",
+              "refcount",
+              "unwind",
+              "runtime_vm"
+            ],
+            "binary_bytes": 1008748,
+            "binary_sha256": "a90323abe9c31c0f256f5f4fb6422599c47d3c6ece427232c5ceefbac8e6037d",
+            "forbidden_count": 0,
+            "forbidden_runtime_symbols": [],
+            "forbidden_strings": [],
+            "linked_libs": [
+              "ld-linux-x86-64.so.2",
+              "libc.so.6",
+              "linux-vdso.so.1"
+            ],
+            "ok": true,
+            "pthread_symbols": [
+              "pthread_create",
+              "pthread_join"
+            ],
+            "reasons": [],
+            "symbols_checked": 102,
+            "unexpected_libs": []
+          }
+        },
+        "pthread_note": "import std/fs/environment pulls unused pthread_create/pthread_join symbols; workloads are single-threaded and declare explicit_threads=false, --allow-pthread is used for the clean audit.",
+        "strict": {
+          "command": "/usr/bin/python3 /home/wakaztahir/work/Chemical/chemical/bench/competitive/harness/audit_runtime.py --json /var/tmp/chem-work-a1.20-image/image-run-hhsu31bo/image-png-decode-ui.bin",
+          "rc": 1,
+          "result": {
+            "allow_pthread": false,
+            "audited_allowed_libs": [
+              "^libc\\.so(\\.[0-9]+)*$",
+              "^libm\\.so(\\.[0-9]+)*$",
+              "^ld-linux.*\\.so(\\.[0-9]+)*$",
+              "^linux-vdso\\.so(\\.[0-9]+)*$"
+            ],
+            "audited_forbidden_patterns": [
+              "gc",
+              "scheduler",
+              "bendrt",
+              "refcount",
+              "unwind",
+              "runtime_vm"
+            ],
+            "binary_bytes": 1008748,
+            "binary_sha256": "a90323abe9c31c0f256f5f4fb6422599c47d3c6ece427232c5ceefbac8e6037d",
+            "forbidden_count": 0,
+            "forbidden_runtime_symbols": [],
+            "forbidden_strings": [],
+            "linked_libs": [
+              "ld-linux-x86-64.so.2",
+              "libc.so.6",
+              "linux-vdso.so.1"
+            ],
+            "ok": false,
+            "pthread_symbols": [
+              "pthread_create",
+              "pthread_join"
+            ],
+            "reasons": [
+              "pthread symbols without explicit allow_pthread/threading flag: pthread_create, pthread_join"
+            ],
+            "symbols_checked": 102,
+            "unexpected_libs": []
+          }
+        }
+      },
+      "source_audit": {
+        "asm_tokens": 0,
+        "ffi_tokens": 0,
+        "files": [
+          "bench/competitive/suites/image/png-decode-ui/chemical/chemical.mod",
+          "bench/competitive/suites/image/png-decode-ui/chemical/src/main.ch",
+          "bench/competitive/suites/image/png-decode-ui/chemical/src/png_codec.ch"
+        ],
+        "raw_text_unsafe_token_count": 0,
+        "raw_tokens": 0,
+        "safe_tier_zero_unsafe": true,
+        "tokens_by_file": {
+          "bench/competitive/suites/image/png-decode-ui/chemical/chemical.mod": {
+            "asm_tokens": 0,
+            "bytes": 97,
+            "ffi_tokens": 0,
+            "lines": 6,
+            "path": "bench/competitive/suites/image/png-decode-ui/chemical/chemical.mod",
+            "raw_tokens": 0,
+            "sha256": "2c0d27e6d741ae6f74aeaf2a20a377fa8961b2c0a2567bd2f787811c952ab1da",
+            "unsafe_tokens": 0
+          },
+          "bench/competitive/suites/image/png-decode-ui/chemical/src/main.ch": {
+            "asm_tokens": 0,
+            "bytes": 2260,
+            "ffi_tokens": 0,
+            "lines": 53,
+            "path": "bench/competitive/suites/image/png-decode-ui/chemical/src/main.ch",
+            "raw_tokens": 0,
+            "sha256": "964a20ec4d8d2286fe6f49637d5a0c338efe081542f2b7f0f44d7f020511578e",
+            "unsafe_tokens": 0
+          },
+          "bench/competitive/suites/image/png-decode-ui/chemical/src/png_codec.ch": {
+            "asm_tokens": 0,
+            "bytes": 25952,
+            "ffi_tokens": 0,
+            "lines": 754,
+            "path": "bench/competitive/suites/image/png-decode-ui/chemical/src/png_codec.ch",
+            "raw_tokens": 0,
+            "sha256": "19a69b1ebbdac0075334a812925b6084bf11625bab7c419e2692d30e93ab21ad",
+            "unsafe_tokens": 0
+          }
+        },
+        "unsafe_tokens": 0
+      },
+      "status": "measured_exploratory",
+      "targets": {
+        "bars": {
+          "chemical_target_ms": 112,
+          "peak_rss_mib_max": 80,
+          "stripped_kib_max": 1024
+        },
+        "claim_eligible": false,
+        "numeric_checks": [
+          {
+            "bar": 112,
+            "comparable": false,
+            "measured": 1585.195306,
+            "name": "median_codec_ms_vs_target_ms",
+            "note": "target bar comes from upstream image fixtures; this run uses deterministic synthetic 4K fixtures and an exploratory TCC build",
+            "numeric_pass": false
+          },
+          {
+            "bar": 80,
+            "comparable": true,
+            "measured": 26.08203125,
+            "name": "peak_rss_mib_vs_max",
+            "numeric_pass": true
+          },
+          {
+            "bar": 1024,
+            "comparable": true,
+            "measured": 986.7109375,
+            "name": "stripped_kib_vs_max",
+            "numeric_pass": true
+          }
+        ],
+        "reason": "Exploratory local run: deterministic synthetic 4K fixtures (not the upstream fixture corpus), pinned rivals unavailable, shared-host load recorded; target bars are goals, not claimed results.",
+        "recorded_from": "bench/competitive/targets.json suites.image",
+        "targets_met": false
+      },
+      "tier": "exploratory",
+      "workload_tier": "idiomatic-safe"
+    },
+    "png-encode-photo": {
+      "commands": {
+        "compile": "/var/tmp/chem-bin-a1.20-image/TCCCompiler /home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/image/png-encode-photo/chemical/chemical.mod -o /var/tmp/chem-work-a1.20-image/image-run-hhsu31bo/image-png-encode-photo.bin --mode release_fast --no-cache --build-dir /var/tmp/chem-work-a1.20-image/image-run-hhsu31bo/build-png-encode-photo",
+        "parity": "/var/tmp/chem-work-a1.20-image/image-run-hhsu31bo/image-png-encode-photo.bin /var/tmp/chem-work-a1.20-image/image-run-hhsu31bo/fixtures/photo.rgb 3840 2160 3 /var/tmp/chem-work-a1.20-image/image-run-hhsu31bo/artifact-png-encode-photo",
+        "runtime_audit_allow_pthread": "/usr/bin/python3 /home/wakaztahir/work/Chemical/chemical/bench/competitive/harness/audit_runtime.py --json --allow-pthread /var/tmp/chem-work-a1.20-image/image-run-hhsu31bo/image-png-encode-photo.bin",
+        "strip": "/usr/bin/strip --strip-all /var/tmp/chem-work-a1.20-image/image-run-hhsu31bo/image-png-encode-photo.stripped",
+        "timing": "/var/tmp/chem-work-a1.20-image/image-run-hhsu31bo/image-png-encode-photo.bin /var/tmp/chem-work-a1.20-image/image-run-hhsu31bo/fixtures/photo.rgb 3840 2160 3"
+      },
+      "compile": {
+        "binaries_retained": false,
+        "binary_bytes": 1023468,
+        "command": "/var/tmp/chem-bin-a1.20-image/TCCCompiler /home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/image/png-encode-photo/chemical/chemical.mod -o /var/tmp/chem-work-a1.20-image/image-run-hhsu31bo/image-png-encode-photo.bin --mode release_fast --no-cache --build-dir /var/tmp/chem-work-a1.20-image/image-run-hhsu31bo/build-png-encode-photo",
+        "compile_ms": 1402.181149009266,
+        "strip_command": "/usr/bin/strip --strip-all /var/tmp/chem-work-a1.20-image/image-run-hhsu31bo/image-png-encode-photo.stripped",
+        "stripped_bytes": 1025104,
+        "stripped_kib": 1001.078125
+      },
+      "fixture": {
+        "name": "photo.rgb",
+        "synthetic": true
+      },
+      "kind": "encode",
+      "labels": [
+        "exploratory",
+        "not-a-claim",
+        "synthetic-4k-fixture",
+        "rivals-unavailable"
+      ],
+      "measurements": {
+        "binary_bytes": 1023468,
+        "codec_ms_samples": [
+          5340.856278,
+          5302.124851,
+          5280.141221,
+          5286.059024,
+          5390.63346
+        ],
+        "compile_ms": 1402.181149009266,
+        "mad_ms": 21.98362999999972,
+        "max_ms": 5390.63346,
+        "mean_ms": 5319.9629668,
+        "median_ms": 5302.124851,
+        "median_rss_mib": 74.30859375,
+        "min_ms": 5280.141221,
+        "peak_rss_mib": 74.30859375,
+        "rss_kb_samples": [
+          76092,
+          76092,
+          76092,
+          76088,
+          76092
+        ],
+        "runs": 5,
+        "stripped_bytes": 1025104,
+        "stripped_kib": 1001.078125,
+        "timing_key": "encode_ns",
+        "timing_ns_samples": [
+          5340856278,
+          5302124851,
+          5280141221,
+          5286059024,
+          5390633460
+        ],
+        "transform_ms_stats": null,
+        "wall_max_ms": 6788.50482001144,
+        "wall_mean_ms": 6699.975470404024,
+        "wall_median_ms": 6680.8799730060855,
+        "wall_min_ms": 6648.66502599034,
+        "wall_ms_samples": [
+          6730.200150006567,
+          6680.8799730060855,
+          6651.627383005689,
+          6648.66502599034,
+          6788.50482001144
+        ],
+        "warmup": 2
+      },
+      "name": "png-encode-photo",
+      "parity": {
+        "artifact": {
+          "artifact_bytes": 12515538,
+          "artifact_sha256": "186c3f4aa3bcca7aa9381f611cb2a269e0730402e555c4221deeae95fadfa26f",
+          "chunks": [
+            {
+              "len": 13,
+              "type": "IHDR"
+            },
+            {
+              "len": 12515481,
+              "type": "IDAT"
+            },
+            {
+              "len": 0,
+              "type": "IEND"
+            }
+          ],
+          "compressed_ratio_vs_raw": 0.5029714023919754,
+          "decompressed_scanlines_len": 24885360,
+          "expected_scanlines_len": 24885360,
+          "format": "PNG (8-bit RGB, non-interlaced)",
+          "height": 2160,
+          "input_bytes": 24883200,
+          "max_diff": 0,
+          "mode": "RGB",
+          "output_crc32": 3802723980,
+          "output_fnv64": 6640440468973335926,
+          "output_sha256": "186c3f4aa3bcca7aa9381f611cb2a269e0730402e555c4221deeae95fadfa26f",
+          "output_size_bytes": 12515538,
+          "pixels_exact_vs_input_raw": true,
+          "png_chunk_crcs_ok": true,
+          "width": 3840,
+          "zlib_stream_ok": true
+        },
+        "checksum_stdout_sha256": "8b4bf649363ad2cafbb82c51fee6eae84125dd291e12c18ed86f85ffe575114d",
+        "expected_checks": {
+          "channels": 3,
+          "height": 2160,
+          "input_crc32": 1278173814,
+          "input_fnv64": 5196296507514416676,
+          "input_len": 24883200,
+          "output_crc32": 3802723980,
+          "output_fnv64": 6640440468973335926,
+          "output_len": 12515538,
+          "width": 3840
+        },
+        "mode": "png-pixel-max_diff=0+exact-digest",
+        "observed_checks": {
+          "channels": 3,
+          "height": 2160,
+          "input_crc32": 1278173814,
+          "input_fnv64": 5196296507514416676,
+          "input_len": 24883200,
+          "output_crc32": 3802723980,
+          "output_fnv64": 6640440468973335926,
+          "output_len": 12515538,
+          "width": 3840
+        },
+        "ok": true,
+        "pixel_max_diff": 0,
+        "preflight": {
+          "command": "/var/tmp/chem-work-a1.20-image/image-run-hhsu31bo/image-png-encode-photo.bin /var/tmp/chem-work-a1.20-image/image-run-hhsu31bo/fixtures/photo.rgb 3840 2160 3 /var/tmp/chem-work-a1.20-image/image-run-hhsu31bo/artifact-png-encode-photo",
+          "maxrss_kb": 76092,
+          "rc": 0,
+          "timing_ns": 5363174637,
+          "wall_ms": 6979.590160990483
+        }
+      },
+      "rival_status": "unavailable",
+      "rivals": {
+        "entries": [
+          {
+            "name": "blood",
+            "pinned": "v0.0.17",
+            "status": "unavailable"
+          },
+          {
+            "name": "libpng",
+            "pinned": "re-pin at release",
+            "status": "unavailable"
+          },
+          {
+            "name": "libjpeg-turbo",
+            "pinned": "re-pin at release",
+            "status": "unavailable"
+          },
+          {
+            "name": "libwebp",
+            "pinned": "re-pin at release",
+            "status": "unavailable"
+          }
+        ],
+        "measurements": null,
+        "status": "unavailable"
+      },
+      "runtime_audit": {
+        "allow_pthread": {
+          "command": "/usr/bin/python3 /home/wakaztahir/work/Chemical/chemical/bench/competitive/harness/audit_runtime.py --json --allow-pthread /var/tmp/chem-work-a1.20-image/image-run-hhsu31bo/image-png-encode-photo.bin",
+          "rc": 0,
+          "result": {
+            "allow_pthread": true,
+            "audited_allowed_libs": [
+              "^libc\\.so(\\.[0-9]+)*$",
+              "^libm\\.so(\\.[0-9]+)*$",
+              "^ld-linux.*\\.so(\\.[0-9]+)*$",
+              "^linux-vdso\\.so(\\.[0-9]+)*$",
+              "^libpthread\\.so(\\.[0-9]+)*$"
+            ],
+            "audited_forbidden_patterns": [
+              "gc",
+              "scheduler",
+              "bendrt",
+              "refcount",
+              "unwind",
+              "runtime_vm"
+            ],
+            "binary_bytes": 1023468,
+            "binary_sha256": "4344ff1902eaef45857c0f7ac259943b1fa0b95c4a1a9ffe147812ab9d776b7a",
+            "forbidden_count": 0,
+            "forbidden_runtime_symbols": [],
+            "forbidden_strings": [],
+            "linked_libs": [
+              "ld-linux-x86-64.so.2",
+              "libc.so.6",
+              "linux-vdso.so.1"
+            ],
+            "ok": true,
+            "pthread_symbols": [
+              "pthread_create",
+              "pthread_join"
+            ],
+            "reasons": [],
+            "symbols_checked": 102,
+            "unexpected_libs": []
+          }
+        },
+        "pthread_note": "import std/fs/environment pulls unused pthread_create/pthread_join symbols; workloads are single-threaded and declare explicit_threads=false, --allow-pthread is used for the clean audit.",
+        "strict": {
+          "command": "/usr/bin/python3 /home/wakaztahir/work/Chemical/chemical/bench/competitive/harness/audit_runtime.py --json /var/tmp/chem-work-a1.20-image/image-run-hhsu31bo/image-png-encode-photo.bin",
+          "rc": 1,
+          "result": {
+            "allow_pthread": false,
+            "audited_allowed_libs": [
+              "^libc\\.so(\\.[0-9]+)*$",
+              "^libm\\.so(\\.[0-9]+)*$",
+              "^ld-linux.*\\.so(\\.[0-9]+)*$",
+              "^linux-vdso\\.so(\\.[0-9]+)*$"
+            ],
+            "audited_forbidden_patterns": [
+              "gc",
+              "scheduler",
+              "bendrt",
+              "refcount",
+              "unwind",
+              "runtime_vm"
+            ],
+            "binary_bytes": 1023468,
+            "binary_sha256": "4344ff1902eaef45857c0f7ac259943b1fa0b95c4a1a9ffe147812ab9d776b7a",
+            "forbidden_count": 0,
+            "forbidden_runtime_symbols": [],
+            "forbidden_strings": [],
+            "linked_libs": [
+              "ld-linux-x86-64.so.2",
+              "libc.so.6",
+              "linux-vdso.so.1"
+            ],
+            "ok": false,
+            "pthread_symbols": [
+              "pthread_create",
+              "pthread_join"
+            ],
+            "reasons": [
+              "pthread symbols without explicit allow_pthread/threading flag: pthread_create, pthread_join"
+            ],
+            "symbols_checked": 102,
+            "unexpected_libs": []
+          }
+        }
+      },
+      "source_audit": {
+        "asm_tokens": 0,
+        "ffi_tokens": 0,
+        "files": [
+          "bench/competitive/suites/image/png-encode-photo/chemical/chemical.mod",
+          "bench/competitive/suites/image/png-encode-photo/chemical/src/main.ch",
+          "bench/competitive/suites/image/png-encode-photo/chemical/src/png_codec.ch"
+        ],
+        "raw_text_unsafe_token_count": 0,
+        "raw_tokens": 0,
+        "safe_tier_zero_unsafe": true,
+        "tokens_by_file": {
+          "bench/competitive/suites/image/png-encode-photo/chemical/chemical.mod": {
+            "asm_tokens": 0,
+            "bytes": 100,
+            "ffi_tokens": 0,
+            "lines": 6,
+            "path": "bench/competitive/suites/image/png-encode-photo/chemical/chemical.mod",
+            "raw_tokens": 0,
+            "sha256": "c7f0d529f7bf496435a0a8f47b98e322af3f07d216a0850979a17cbc8a98bfa7",
+            "unsafe_tokens": 0
+          },
+          "bench/competitive/suites/image/png-encode-photo/chemical/src/main.ch": {
+            "asm_tokens": 0,
+            "bytes": 2752,
+            "ffi_tokens": 0,
+            "lines": 67,
+            "path": "bench/competitive/suites/image/png-encode-photo/chemical/src/main.ch",
+            "raw_tokens": 0,
+            "sha256": "38d820421444a2905832e4e0e716de2e6ed4fc6c5f30757739cd6850e49e923f",
+            "unsafe_tokens": 0
+          },
+          "bench/competitive/suites/image/png-encode-photo/chemical/src/png_codec.ch": {
+            "asm_tokens": 0,
+            "bytes": 16104,
+            "ffi_tokens": 0,
+            "lines": 500,
+            "path": "bench/competitive/suites/image/png-encode-photo/chemical/src/png_codec.ch",
+            "raw_tokens": 0,
+            "sha256": "162066a820ed75e268527924ff2341e92e061df14ca627c559cad3502ec80d71",
+            "unsafe_tokens": 0
+          }
+        },
+        "unsafe_tokens": 0
+      },
+      "status": "measured_exploratory",
+      "targets": {
+        "bars": {
+          "chemical_target_ms": 280,
+          "peak_rss_mib_max": 80,
+          "stripped_kib_max": 1024
+        },
+        "claim_eligible": false,
+        "numeric_checks": [
+          {
+            "bar": 280,
+            "comparable": false,
+            "measured": 5302.124851,
+            "name": "median_codec_ms_vs_target_ms",
+            "note": "target bar comes from upstream image fixtures; this run uses deterministic synthetic 4K fixtures and an exploratory TCC build",
+            "numeric_pass": false
+          },
+          {
+            "bar": 80,
+            "comparable": true,
+            "measured": 74.30859375,
+            "name": "peak_rss_mib_vs_max",
+            "numeric_pass": true
+          },
+          {
+            "bar": 1024,
+            "comparable": true,
+            "measured": 1001.078125,
+            "name": "stripped_kib_vs_max",
+            "numeric_pass": true
+          }
+        ],
+        "reason": "Exploratory local run: deterministic synthetic 4K fixtures (not the upstream fixture corpus), pinned rivals unavailable, shared-host load recorded; target bars are goals, not claimed results.",
+        "recorded_from": "bench/competitive/targets.json suites.image",
+        "targets_met": false
+      },
+      "tier": "exploratory",
+      "workload_tier": "idiomatic-safe"
+    },
+    "webp-vp8-decode": {
+      "claim": {
+        "claimed": false,
+        "kind": "perf",
+        "losses": [],
+        "targets_met": false
+      },
+      "commands": {
+        "compile": null,
+        "parity": null,
+        "timing": null
+      },
+      "compute": null,
+      "fixture": {
+        "height": 2160,
+        "kind": "WebP lossy VP8 quality=75 method=4",
+        "name": "photo.webp",
+        "sha256": "c984ca43bbbb0ad3f41f33f3c8fc2fd258d97bb6fdc2c48425dddf2dd1c47a18",
+        "size_bytes": 346412,
+        "synthetic": true,
+        "width": 3840
+      },
+      "kind": "decode",
+      "labels": [
+        "exploratory",
+        "not-a-claim",
+        "a1.20",
+        "synthetic-4k-fixture",
+        "unavailable-codec",
+        "rivals-unavailable"
+      ],
+      "measurements": null,
+      "name": "webp-vp8-decode",
+      "parity": {
+        "mode": "not-run-unavailable-codec",
+        "ok": false,
+        "pixel_max_diff": null,
+        "reason": "workload not implemented; no parity claimed"
+      },
+      "reason": "No safe-tier Chemical JPEG/WebP codec exists in the repository or this bounded A1.20 image track; no Chemical implementation, parity result, timing, RSS or binary size is claimed for this workload. Recorded unavailable (not zero) with fixture hashes and reference targets only.",
+      "rival_status": "unavailable",
+      "rivals": {
+        "entries": [
+          {
+            "name": "blood",
+            "pinned": "v0.0.17",
+            "status": "unavailable"
+          },
+          {
+            "name": "libpng",
+            "pinned": "re-pin at release",
+            "status": "unavailable"
+          },
+          {
+            "name": "libjpeg-turbo",
+            "pinned": "re-pin at release",
+            "status": "unavailable"
+          },
+          {
+            "name": "libwebp",
+            "pinned": "re-pin at release",
+            "status": "unavailable"
+          }
+        ],
+        "measurements": null,
+        "status": "unavailable"
+      },
+      "runtime_audit": null,
+      "source_audit": null,
+      "status": "unavailable",
+      "targets": {
+        "bars": {
+          "chemical_target_ms": 380,
+          "peak_rss_mib_max": 80,
+          "stripped_kib_max": 1024
+        },
+        "claim_eligible": false,
+        "numeric_checks": [],
+        "reason": "Workload unavailable: no safe chemical codec implemented; bars are goals only.",
+        "recorded_from": "bench/competitive/targets.json suites.image",
+        "targets_met": false
+      },
+      "tier": "exploratory",
+      "unavailable": {
+        "failure_class": "format-codec-out-of-bounded-a120-scope",
+        "minimum_install_or_impl": [
+          "Add a safe-tier Chemical JPEG baseline 4:2:0 decoder/encoder (in lang/libs or benchmark-local safe code) with exact pixel-oracle parity.",
+          "Add a safe-tier Chemical WebP VP8 lossy / VP8L lossless decoder and VP8L encoder with exact parity and no raw/FFI constructs.",
+          "Then re-run suite same-host with pinned Blood/libjpeg-turbo/libwebp rivals provisioned."
+        ],
+        "reason": "No safe-tier Chemical JPEG/WebP codec exists in the repository or this bounded A1.20 image track; no Chemical implementation, parity result, timing, RSS or binary size is claimed for this workload. Recorded unavailable (not zero) with fixture hashes and reference targets only."
+      },
+      "workload_tier": "idiomatic-safe"
+    },
+    "webp-vp8l-decode": {
+      "claim": {
+        "claimed": false,
+        "kind": "perf",
+        "losses": [],
+        "targets_met": false
+      },
+      "commands": {
+        "compile": null,
+        "parity": null,
+        "timing": null
+      },
+      "compute": null,
+      "fixture": {
+        "height": 2160,
+        "kind": "WebP lossless VP8L quality=80 method=4",
+        "name": "ui.webp",
+        "sha256": "93f1d216bffc69584a576456f0a50fe37d801d4a919e497815be20b2001cc0e3",
+        "size_bytes": 2912,
+        "synthetic": true,
+        "width": 3840
+      },
+      "kind": "decode",
+      "labels": [
+        "exploratory",
+        "not-a-claim",
+        "a1.20",
+        "synthetic-4k-fixture",
+        "unavailable-codec",
+        "rivals-unavailable"
+      ],
+      "measurements": null,
+      "name": "webp-vp8l-decode",
+      "parity": {
+        "mode": "not-run-unavailable-codec",
+        "ok": false,
+        "pixel_max_diff": null,
+        "reason": "workload not implemented; no parity claimed"
+      },
+      "reason": "No safe-tier Chemical JPEG/WebP codec exists in the repository or this bounded A1.20 image track; no Chemical implementation, parity result, timing, RSS or binary size is claimed for this workload. Recorded unavailable (not zero) with fixture hashes and reference targets only.",
+      "rival_status": "unavailable",
+      "rivals": {
+        "entries": [
+          {
+            "name": "blood",
+            "pinned": "v0.0.17",
+            "status": "unavailable"
+          },
+          {
+            "name": "libpng",
+            "pinned": "re-pin at release",
+            "status": "unavailable"
+          },
+          {
+            "name": "libjpeg-turbo",
+            "pinned": "re-pin at release",
+            "status": "unavailable"
+          },
+          {
+            "name": "libwebp",
+            "pinned": "re-pin at release",
+            "status": "unavailable"
+          }
+        ],
+        "measurements": null,
+        "status": "unavailable"
+      },
+      "runtime_audit": null,
+      "source_audit": null,
+      "status": "unavailable",
+      "targets": {
+        "bars": {
+          "chemical_target_ms": 172,
+          "peak_rss_mib_max": 80,
+          "stripped_kib_max": 1024
+        },
+        "claim_eligible": false,
+        "numeric_checks": [],
+        "reason": "Workload unavailable: no safe chemical codec implemented; bars are goals only.",
+        "recorded_from": "bench/competitive/targets.json suites.image",
+        "targets_met": false
+      },
+      "tier": "exploratory",
+      "unavailable": {
+        "failure_class": "format-codec-out-of-bounded-a120-scope",
+        "minimum_install_or_impl": [
+          "Add a safe-tier Chemical JPEG baseline 4:2:0 decoder/encoder (in lang/libs or benchmark-local safe code) with exact pixel-oracle parity.",
+          "Add a safe-tier Chemical WebP VP8 lossy / VP8L lossless decoder and VP8L encoder with exact parity and no raw/FFI constructs.",
+          "Then re-run suite same-host with pinned Blood/libjpeg-turbo/libwebp rivals provisioned."
+        ],
+        "reason": "No safe-tier Chemical JPEG/WebP codec exists in the repository or this bounded A1.20 image track; no Chemical implementation, parity result, timing, RSS or binary size is claimed for this workload. Recorded unavailable (not zero) with fixture hashes and reference targets only."
+      },
+      "workload_tier": "idiomatic-safe"
+    },
+    "webp-vp8l-encode": {
+      "claim": {
+        "claimed": false,
+        "kind": "perf",
+        "losses": [],
+        "targets_met": false
+      },
+      "commands": {
+        "compile": null,
+        "parity": null,
+        "timing": null
+      },
+      "compute": null,
+      "fixture": {
+        "height": 2160,
+        "kind": "WebP lossless VP8L quality=80 method=4",
+        "name": "ui.webp",
+        "sha256": "93f1d216bffc69584a576456f0a50fe37d801d4a919e497815be20b2001cc0e3",
+        "size_bytes": 2912,
+        "synthetic": true,
+        "width": 3840
+      },
+      "kind": "encode",
+      "labels": [
+        "exploratory",
+        "not-a-claim",
+        "a1.20",
+        "synthetic-4k-fixture",
+        "unavailable-codec",
+        "rivals-unavailable"
+      ],
+      "measurements": null,
+      "name": "webp-vp8l-encode",
+      "parity": {
+        "mode": "not-run-unavailable-codec",
+        "ok": false,
+        "pixel_max_diff": null,
+        "reason": "workload not implemented; no parity claimed"
+      },
+      "reason": "No safe-tier Chemical JPEG/WebP codec exists in the repository or this bounded A1.20 image track; no Chemical implementation, parity result, timing, RSS or binary size is claimed for this workload. Recorded unavailable (not zero) with fixture hashes and reference targets only.",
+      "rival_status": "unavailable",
+      "rivals": {
+        "entries": [
+          {
+            "name": "blood",
+            "pinned": "v0.0.17",
+            "status": "unavailable"
+          },
+          {
+            "name": "libpng",
+            "pinned": "re-pin at release",
+            "status": "unavailable"
+          },
+          {
+            "name": "libjpeg-turbo",
+            "pinned": "re-pin at release",
+            "status": "unavailable"
+          },
+          {
+            "name": "libwebp",
+            "pinned": "re-pin at release",
+            "status": "unavailable"
+          }
+        ],
+        "measurements": null,
+        "status": "unavailable"
+      },
+      "runtime_audit": null,
+      "source_audit": null,
+      "status": "unavailable",
+      "targets": {
+        "bars": {
+          "chemical_target_ms": 78,
+          "peak_rss_mib_max": 80,
+          "stripped_kib_max": 1024
+        },
+        "claim_eligible": false,
+        "numeric_checks": [],
+        "reason": "Workload unavailable: no safe chemical codec implemented; bars are goals only.",
+        "recorded_from": "bench/competitive/targets.json suites.image",
+        "targets_met": false
+      },
+      "tier": "exploratory",
+      "unavailable": {
+        "failure_class": "format-codec-out-of-bounded-a120-scope",
+        "minimum_install_or_impl": [
+          "Add a safe-tier Chemical JPEG baseline 4:2:0 decoder/encoder (in lang/libs or benchmark-local safe code) with exact pixel-oracle parity.",
+          "Add a safe-tier Chemical WebP VP8 lossy / VP8L lossless decoder and VP8L encoder with exact parity and no raw/FFI constructs.",
+          "Then re-run suite same-host with pinned Blood/libjpeg-turbo/libwebp rivals provisioned."
+        ],
+        "reason": "No safe-tier Chemical JPEG/WebP codec exists in the repository or this bounded A1.20 image track; no Chemical implementation, parity result, timing, RSS or binary size is claimed for this workload. Recorded unavailable (not zero) with fixture hashes and reference targets only."
+      },
+      "workload_tier": "idiomatic-safe"
+    }
+  }
+}

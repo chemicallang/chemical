@@ -1,0 +1,52 @@
+schema = "bench-suite.v1"
+suite = "image"
+workload = "png-decode-photo"
+tier = "exploratory"
+workload_tier = "idiomatic-safe"
+claim_kind = "perf"
+title = "A1.20 png-decode-photo (safe Chemical PNG codec, exploratory)"
+status = "exploratory-measured-synthetic-fixture-rivals-unavailable"
+labels = ["exploratory", "not-a-claim", "a1.20", "synthetic-4k-fixture", "rivals-unavailable"]
+runs = 5
+warmup = 2
+order = "ABBA"
+max_load_1m = 0.5
+explicit_threads = false
+
+[scope]
+process_included = true
+single_threaded = true
+allocator = "glibc via Chemical std vector/fs; TCC release_fast"
+linker = "system"
+fma = "not applicable (integer codec)"
+notes = "Deterministic synthetic 3840x2160 RGB fixture (not upstream photo/UI corpus); pinned rivals Blood/libpng/libjpeg-turbo/libwebp unavailable. Exploratory only; no target claimed met."
+
+[parity]
+mode = "digest+max_diff_0"
+expected = "exact pixel byte digest (CRC32 + FNV64) vs independent Pillow decode oracle on every run; optional raw dump compared byte-identical (max_diff=0); encode output validated with Pillow pixel-exact + PNG chunk CRC + zlib stream"
+scrub_env = []
+
+[chemical]
+language = "chemical"
+source_dir = "chemical"
+entry = "chemical/chemical.mod"
+source_files = ["chemical/chemical.mod", "chemical/src/main.ch", "chemical/src/png_codec.ch"]
+compiler = "TCCCompiler"
+mode = "release_fast"
+flags = ["--no-cache"]
+overflow_policy = "release_fast legacy wrapping (opt-in checked profile not wired); indices checked by safe vector access"
+safety_requirement = "0 unsafe/FFI/raw/asm tokens in benchmark sources; clean zero-runtime audit with explicit --allow-pthread disclosure of unused std/fs/environment pthread_create/join symbols"
+scope = "PNG decode incl. zlib/DEFLATE inflate + filter reconstruction + pixel digest + luma/flip transform kernel"
+
+[rival]
+name = "libpng|libjpeg-turbo|libwebp|blood"
+pinned = "blood v0.0.17; native libs re-pin at release"
+status = "unavailable-on-host"
+note = "Blood v0.0.17 and libpng/libjpeg-turbo/libwebp development packages marked unavailable by probes; no rival timing/size/RSS values fabricated"
+
+[target_bar]
+chemical_target_ms = 250
+peak_rss_mib_max = 80
+stripped_kib_max = 1024
+recorded_from_targets_json = { blood_ms = 272.1, best_library_ms = 882.2 }
+note = "bars copied from targets.json as goals only; deterministic synthetic 4K fixture is not the upstream fixture corpus; rivals unavailable; no target claimed met"

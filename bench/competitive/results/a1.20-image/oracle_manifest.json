@@ -1,0 +1,42 @@
+{
+  "photo_png": {
+    "channels": 3,
+    "format": "PNG",
+    "height": 2160,
+    "pixel_crc32": 1278173814,
+    "pixel_fnv64": 5196296507514416676,
+    "pixels_len": 24883200,
+    "transform_fnv64": 2021870957069217488,
+    "width": 3840
+  },
+  "photo_raw_rgb": {
+    "pixel_crc32": 1278173814,
+    "pixel_fnv64": 5196296507514416676,
+    "pixel_sha256": "bac8e0c811619042af71dfbb2203893dc5cee9e99b5ea000a4912a2140b0fc6b",
+    "size_bytes": 24883200
+  },
+  "pillow_version": "12.1.1",
+  "role": "independent Pillow reference decode/encode correctness oracle only; NOT rival timing",
+  "schema": "chemical-a1.20-image-oracle.v1",
+  "ui_png": {
+    "channels": 3,
+    "format": "PNG",
+    "height": 2160,
+    "pixel_crc32": 477207449,
+    "pixel_fnv64": 6153531069411254788,
+    "pixels_len": 24883200,
+    "transform_fnv64": 14986520009843769219,
+    "width": 3840
+  },
+  "unavailable_format_fixtures": {
+    "photo.jpg": {
+      "reference_note": "reference oracle metadata only; no Chemical decode/encode result and no rival timing"
+    },
+    "photo.webp": {
+      "reference_note": "reference oracle metadata only; no Chemical decode/encode result and no rival timing"
+    },
+    "ui.webp": {
+      "reference_note": "reference oracle metadata only; no Chemical decode/encode result and no rival timing"
+    }
+  }
+}

@@ -1,0 +1,122 @@
+{
+  "dimensions": {
+    "channels": 3,
+    "height": 2160,
+    "width": 3840
+  },
+  "fixtures": {
+    "photo_jpeg": {
+      "channels": 3,
+      "height": 2160,
+      "kind": "JPEG baseline 4:2:0 quality=85",
+      "path": "photo.jpg",
+      "save_options": {
+        "progressive": false,
+        "quality": 85,
+        "subsampling": 2
+      },
+      "sha256": "1d81f202ce4b919c73911f86dbc8d504601f7fe943f7df0ea21618d81cb1f63f",
+      "size_bytes": 889882,
+      "synthetic": true,
+      "width": 3840,
+      "workloads": [
+        "jpeg-420-decode",
+        "jpeg-420-encode"
+      ]
+    },
+    "photo_png": {
+      "channels": 3,
+      "height": 2160,
+      "kind": "PNG RGB 8-bit non-interlaced",
+      "path": "photo.png",
+      "sha256": "160f1e898781eba9f7a4ab41a1bd3a16662c20f680e86fafc40a5a31d25514e8",
+      "size_bytes": 5780372,
+      "synthetic": true,
+      "width": 3840,
+      "workload": "png-decode-photo"
+    },
+    "photo_raw_rgb": {
+      "channels": 3,
+      "height": 2160,
+      "kind": "raw RGB pixel buffer",
+      "path": "photo.rgb",
+      "pixel_sha256": "bac8e0c811619042af71dfbb2203893dc5cee9e99b5ea000a4912a2140b0fc6b",
+      "sha256": "bac8e0c811619042af71dfbb2203893dc5cee9e99b5ea000a4912a2140b0fc6b",
+      "size_bytes": 24883200,
+      "synthetic": true,
+      "width": 3840,
+      "workload": "png-encode-photo"
+    },
+    "photo_webp": {
+      "channels": 3,
+      "height": 2160,
+      "kind": "WebP lossy VP8 quality=75 method=4",
+      "path": "photo.webp",
+      "save_options": {
+        "lossless": false,
+        "method": 4,
+        "quality": 75
+      },
+      "sha256": "c984ca43bbbb0ad3f41f33f3c8fc2fd258d97bb6fdc2c48425dddf2dd1c47a18",
+      "size_bytes": 346412,
+      "synthetic": true,
+      "width": 3840,
+      "workload": "webp-vp8-decode"
+    },
+    "ui_png": {
+      "channels": 3,
+      "height": 2160,
+      "kind": "PNG RGB 8-bit non-interlaced",
+      "path": "ui.png",
+      "sha256": "a798c01678e2e9f99cb1c3ce182ede3631cc986d609a4936f20dc62eb8626d70",
+      "size_bytes": 35714,
+      "synthetic": true,
+      "width": 3840,
+      "workload": "png-decode-ui"
+    },
+    "ui_webp": {
+      "channels": 3,
+      "height": 2160,
+      "kind": "WebP lossless VP8L quality=80 method=4",
+      "path": "ui.webp",
+      "save_options": {
+        "lossless": true,
+        "method": 4,
+        "quality": 80
+      },
+      "sha256": "93f1d216bffc69584a576456f0a50fe37d801d4a919e497815be20b2001cc0e3",
+      "size_bytes": 2912,
+      "synthetic": true,
+      "width": 3840,
+      "workloads": [
+        "webp-vp8l-decode",
+        "webp-vp8l-encode"
+      ]
+    }
+  },
+  "generator": "bench/competitive/suites/image/fixture.py::make_fixtures",
+  "generator_sha256": "b82f7e1455ffbff16eb0d77a82ce08026b336de5a5c079bdf2f0ed7ef96c2408",
+  "name": "synthetic-4k-photo-ui",
+  "notes": [
+    "All fixtures are deterministic synthetic 3840x2160 RGB images.",
+    "photo.jpg uses 4:2:0 chroma subsampling (PIL subsampling=2).",
+    "Pillow is used only to generate deterministic fixtures and as an independent decode/encode correctness oracle; it is never used for rival timing.",
+    "Format fixtures may vary across different Pillow/libjpeg/libturbo/libwebp versions; hashes are pinned for this host run."
+  ],
+  "oracle_raw_pixels": {
+    "photo": {
+      "channels": 3,
+      "sha256": "bac8e0c811619042af71dfbb2203893dc5cee9e99b5ea000a4912a2140b0fc6b",
+      "size_bytes": 24883200
+    },
+    "ui": {
+      "channels": 3,
+      "sha256": "5923bc0fe0897a3f5a2af6e27ee191f784730b32c0360f64c251e04a13b4f211",
+      "size_bytes": 24883200
+    }
+  },
+  "pillow_version": "12.1.1",
+  "schema": "chemical-a1.20-image-fixture.v1",
+  "source": "deterministic generator (LCG base + Pillow deterministic resize/draw/save); not upstream photo/UI corpus",
+  "synthetic": true
+}

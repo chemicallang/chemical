@@ -713,6 +713,7 @@ set(COMMON_SOURCES
         compiler/mir/MIRRangeAnalysis.cpp
         compiler/mir/MIRCheckElision.cpp
         compiler/mir/MIRRangeReport.cpp
+        compiler/mir/MIRParallel.cpp
         compiler/mir/MIRTypeBuilder.cpp
         compiler/mir/MIRLowerer.cpp
         compiler/mir/MIRLowerExpr.cpp

@@ -800,6 +800,24 @@ llvm::DIType* Codegen::mir_di_type(const mir::MIRModule& m, uint32_t tid) {
 }
 
 // ── Function body ───────────────────────────────────────────────────────────
+// A1.17 M2: `llvm.loop.vectorize.enable` for accepted `simd for` /
+// `par simd for` loops. No runtime bytes: metadata only, emitted only on a
+// recorded Simd/ParSimd latch (never on ordinary loops).
+static llvm::MDNode* make_simd_loop_metadata(llvm::LLVMContext& ctx) {
+    llvm::Metadata* prop_ops[2] = {
+        llvm::MDString::get(ctx, "llvm.loop.vectorize.enable"),
+        llvm::ConstantAsMetadata::get(llvm::ConstantInt::getTrue(ctx)),
+    };
+    llvm::MDNode* prop = llvm::MDNode::get(ctx, prop_ops);
+    llvm::Metadata* null_op = nullptr;
+    llvm::MDNode* loop_id = llvm::MDNode::getDistinct(
+        ctx, llvm::ArrayRef<llvm::Metadata*>(&null_op, 1));
+    llvm::Metadata* loop_ops[2] = {loop_id, prop};
+    llvm::MDNode* loop_md = llvm::MDNode::get(ctx, loop_ops);
+    loop_id->replaceOperandWith(0, loop_md);
+    return loop_md;
+}
+
 bool Codegen::mir_emit_function(const mir::MIRModule& m, const mir::MIRFunction& fn) {
     llvm::Function* lfn = mir_function(m, fn.symbol);
     if (!lfn) return false;
@@ -824,6 +842,14 @@ bool Codegen::mir_emit_function(const mir::MIRModule& m, const mir::MIRFunction&
     std::unordered_set<uint32_t> cold_blocks;
     for (const mir::MIRCheckSite& site : fn.check_sites) {
         if (site.abort_block != MIR_NULL) cold_blocks.insert(site.abort_block);
+    }
+    std::unordered_set<uint32_t> simd_latches;
+    for (const mir::MIRParallelLoop& pl : fn.parallel_loops) {
+        if ((pl.kind == mir::MIRLoopExec::Simd ||
+             pl.kind == mir::MIRLoopExec::ParSimd) &&
+            pl.checkfree_bulk && pl.latch != MIR_NULL) {
+            simd_latches.insert(pl.latch);
+        }
     }
 
     const bool sret = abi::needs_sret(m, m.types.get(fn.function_type).element);
@@ -2689,7 +2715,12 @@ bool Codegen::mir_emit_function(const mir::MIRModule& m, const mir::MIRFunction&
                 }
                 case MIROpcode::Br: {
                     const MIROperand* t = arg(0);
-                    if (t) builder->CreateBr(blocks[t->id]);
+                    if (t) {
+                        llvm::BranchInst* br = builder->CreateBr(blocks[t->id]);
+                        if (simd_latches.count(bi))
+                            br->setMetadata(llvm::LLVMContext::MD_loop,
+                                            make_simd_loop_metadata(*ctx));
+                    }
                     break;
                 }
                 case MIROpcode::CondBr: {
@@ -2707,6 +2738,9 @@ bool Codegen::mir_emit_function(const mir::MIRModule& m, const mir::MIRFunction&
                             llvm::MDNode* w = llvm::MDBuilder(*ctx).createBranchWeights(wt, wf);
                             br->setMetadata(llvm::LLVMContext::MD_prof, w);
                         }
+                        if (simd_latches.count(bi))
+                            br->setMetadata(llvm::LLVMContext::MD_loop,
+                                            make_simd_loop_metadata(*ctx));
                     }
                     break;
                 }

@@ -120,6 +120,7 @@ static void ct_stat_decl(const char* tag, FunctionDeclaration* d) {
 #include "compiler/mir/MIRInterpProgram.h"
 #include "compiler/mir/MIRCheckElision.h"
 #include "compiler/mir/MIRRangeReport.h"
+#include "compiler/mir/MIRParallel.h"
 
 #include "ctpl.h"
 
@@ -991,6 +992,20 @@ TypeVerifyFileResult type_verify_file_task(
 
     // run verification
     type_verify(processor->resolver->implsIndex, processor->resolver->coreNodes, diagnoser, processor->file_allocator, processor->resolver->comptime_scope.target_data, file->unit.scope.body.nodes);
+
+    // A1.17 static parallel-loop / `distinct` checks (read-only resolved-AST
+    // pass). Run even when type verification reported errors so a write to a
+    // read-only loop binding still gets its stable SAFE-PAR diagnostic.
+    mir::check_parallel_loops(processor->resolver->implsIndex,
+                              processor->resolver->coreNodes,
+                              diagnoser,
+                              processor->resolver->comptime_scope.target_data,
+                              file->unit.scope.body.nodes);
+    mir::check_distinct_call_sites(processor->resolver->implsIndex,
+                                   processor->resolver->coreNodes,
+                                   diagnoser,
+                                   processor->resolver->comptime_scope.target_data,
+                                   file->unit.scope.body.nodes);
 
     // Opt-in module capability enforcement (A1.13). Skip when type
     // verification already failed to avoid cascading diagnostics; uncapped

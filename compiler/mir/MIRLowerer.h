@@ -655,6 +655,10 @@ private:
     bool lower_while(WhileLoop* loop, std::string& error);
     bool lower_do_while(DoWhileLoop* loop, std::string& error);
     bool lower_for(ForLoop* loop, std::string& error);
+    /** Active counted `simd for` loops (M2 check-free fixed-array proof). */
+    std::vector<ForLoop*> active_simd_counted_;
+    /** True when the fixed-array bounds check for this index access is proven redundant. */
+    bool parallel_skip_array_bounds_check(Value* base, Value* index) const;
     /** Lower a `for (x in iterable)` loop (array / linear / iterable / chunked). */
     bool lower_for_in(ForInLoop* loop, std::string& error);
     /** Resolve an iterable-protocol impl method (e.g. "data", "begin", "valid"). */

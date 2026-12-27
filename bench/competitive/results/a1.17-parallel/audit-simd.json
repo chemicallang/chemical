@@ -1,0 +1,32 @@
+{
+  "allow_pthread": false,
+  "audited_allowed_libs": [
+    "^libc\\.so(\\.[0-9]+)*$",
+    "^libm\\.so(\\.[0-9]+)*$",
+    "^ld-linux.*\\.so(\\.[0-9]+)*$",
+    "^linux-vdso\\.so(\\.[0-9]+)*$"
+  ],
+  "audited_forbidden_patterns": [
+    "gc",
+    "scheduler",
+    "bendrt",
+    "refcount",
+    "unwind",
+    "runtime_vm"
+  ],
+  "binary_bytes": 46184,
+  "binary_sha256": "deffa7369704928850e306905f8b06b3602cb4b9e42ef190c55a2d218468fb45",
+  "forbidden_count": 0,
+  "forbidden_runtime_symbols": [],
+  "forbidden_strings": [],
+  "linked_libs": [
+    "ld-linux-x86-64.so.2",
+    "libc.so.6",
+    "linux-vdso.so.1"
+  ],
+  "ok": true,
+  "pthread_symbols": [],
+  "reasons": [],
+  "symbols_checked": 190,
+  "unexpected_libs": []
+}

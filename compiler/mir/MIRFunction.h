@@ -11,6 +11,7 @@
 #include "MIRInstruction.h"
 #include "MIRMovePath.h"
 #include "MIRCheckSite.h"
+#include "MIRParallel.h"
 
 #include <vector>
 
@@ -197,6 +198,8 @@ struct MIRFunction {
     std::vector<MIRCheckSite> check_sites;
     /** Signed overflow checks skipped by `@overflow(wrap)` policy (reporting). */
     uint32_t check_skipped_overflow_wrap = 0;
+    /** Accepted par/simd loop metadata (A1.17); empty for ordinary functions. */
+    std::vector<MIRParallelLoop> parallel_loops;
 
     /**
      * The innermost lexical scope covering instruction `inst`, or
@@ -257,6 +260,7 @@ struct MIRFunction {
         sources.clear();
         check_sites.clear();
         check_skipped_overflow_wrap = 0;
+        parallel_loops.clear();
         entry_block = MIR_NULL;
     }
 };

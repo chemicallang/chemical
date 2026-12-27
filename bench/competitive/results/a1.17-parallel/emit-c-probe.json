@@ -1,0 +1,9 @@
+{
+  "notes": "TCC has no auto-vectorizer; M2 simd benefit is deterministic check-free scalar bulk. LLVM !llvm.loop vectorize.enable metadata is emitted in CodegenMir for accepted simd/parsimd latches; Compiler target not rebuilt under A1.17 memory rule, so IR probe is deferred to main/LLVM validation.",
+  "plain_loop_bounds_fail_refs": 2,
+  "plain_loop_has_bounds_check_branch": true,
+  "run_exit_code": 0,
+  "simd_loop_bounds_fail_refs": 0,
+  "simd_loop_has_bounds_check_branch": false,
+  "source": "same source: 8-element fixed array a[i] = a[i]*2; plain for vs simd for"
+}

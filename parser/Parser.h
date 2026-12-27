@@ -23,6 +23,7 @@
 #include "ast/base/Annotation.h"
 #include "compiler/processor/ModuleFileData.h"
 #include "ast/base/TypeLoc.h"
+#include "ast/structures/ForExecKind.h"
 #include "compiler/cbi/model/CBIFunctionType.h"
 
 class CompilerBinder;
@@ -977,7 +978,7 @@ public:
     /**
      * parses a single for loop
      */
-    ASTNode* parseForLoop(ASTAllocator& allocator);
+    ASTNode* parseForLoop(ASTAllocator& allocator, ForExecKind exec_kind = ForExecKind::Sequential);
 
     /**
      * parses a single loop block

@@ -210,6 +210,40 @@ ASTNode* parseBlockStmt(Parser& parser, ASTAllocator& allocator) {
 }
 
 ASTNode* Parser::parseNestedLevelStatementTokens(ASTAllocator& allocator, bool is_value, bool parse_value_node) {
+    // Contextual loop execution modifiers (A1.17): `par for`, `simd for`,
+    // `par simd for`. `par` / `simd` remain ordinary identifiers everywhere
+    // else. The lookahead is strictly same-line (a NewLine token ends it), so
+    // `par` as a value or a `par\\nsimd for` sequence is never misread.
+    if(token->type == TokenType::Identifier &&
+       (token->value == chem::string_view("par") || token->value == chem::string_view("simd"))) {
+        Token* t1 = token + 1;
+        const auto line = token->position.line;
+        if(token->value == chem::string_view("par")) {
+            if(t1->type == TokenType::ForKw && t1->position.line == line) {
+                token++;
+                return parseForLoop(allocator, ForExecKind::Par);
+            }
+            if(t1->type == TokenType::Identifier && t1->value == chem::string_view("simd") &&
+               t1->position.line == line) {
+                Token* t2 = t1 + 1;
+                if(t2->type == TokenType::ForKw && t2->position.line == line) {
+                    token += 2;
+                    return parseForLoop(allocator, ForExecKind::ParSimd);
+                }
+            }
+        } else if(t1->type == TokenType::ForKw && t1->position.line == line) {
+            token++;
+            return parseForLoop(allocator, ForExecKind::Simd);
+        } else if(t1->type == TokenType::Identifier && t1->value == chem::string_view("par") &&
+                  t1->position.line == line) {
+            Token* t2 = t1 + 1;
+            if(t2->type == TokenType::ForKw && t2->position.line == line) {
+                error("SAFE-PAR-001: unsupported modifier order 'simd par for'; use 'par simd for'");
+                token += 2;
+                return parseForLoop(allocator, ForExecKind::ParSimd);
+            }
+        }
+    }
     if(token->type == TokenType::Identifier && token->value == chem::string_view("linear")) {
         Token* t = token + 1;
         while(t != nullptr && t->type == TokenType::NewLine) t++;

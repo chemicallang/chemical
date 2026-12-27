@@ -74,7 +74,7 @@ static ForLoop* empty_loop(Parser* parser, ASTAllocator& allocator) {
     return fix_loop(parser, loop, allocator);
 }
 
-static ForInLoop* parseForInLoop(Parser& parser, ASTAllocator& allocator, const chem::string_view& id_non_alloc, const chem::string_view& index_id_non_alloc, Token& tok, bool is_reference, bool is_reference_mutable) {
+static ForInLoop* parseForInLoop(Parser& parser, ASTAllocator& allocator, const chem::string_view& id_non_alloc, const chem::string_view& index_id_non_alloc, Token& tok, bool is_reference, bool is_reference_mutable, ForExecKind exec_kind = ForExecKind::Sequential) {
 
     const auto loc = parser.loc_single(tok);
 
@@ -82,6 +82,7 @@ static ForInLoop* parseForInLoop(Parser& parser, ASTAllocator& allocator, const 
     const auto index_id = index_id_non_alloc.empty() ? "" : parser.allocate_view(allocator, index_id_non_alloc);
 
     const auto loop = new (allocator.allocate<ForInLoop>()) ForInLoop(id, nullptr, nullptr, parser.parent_node, loc);
+    loop->set_exec_kind(exec_kind);
 
     if (index_id.empty()) {
         loop->index_init = nullptr;
@@ -95,6 +96,7 @@ static ForInLoop* parseForInLoop(Parser& parser, ASTAllocator& allocator, const 
     if (is_reference) {
         loop->elem_type = new (allocator.allocate<ReferenceType>()) ReferenceType(nullptr, is_reference_mutable);
         loop->set_is_reference(true);
+        if (is_reference_mutable) loop->set_mut_reference_binding(true);
     }
 
     auto expr = parser.parseExpression(allocator, false, false);
@@ -177,7 +179,7 @@ static ForLoop* parseForLoopAfterInit(Parser& parser, ASTAllocator& allocator, F
     return loop;
 }
 
-ASTNode* Parser::parseForLoop(ASTAllocator& allocator) {
+ASTNode* Parser::parseForLoop(ASTAllocator& allocator, ForExecKind exec_kind) {
 
     auto& tok = *token;
 
@@ -193,6 +195,30 @@ ASTNode* Parser::parseForLoop(ASTAllocator& allocator) {
         return empty_loop(this, allocator);
     }
 
+    // `&mut x in a` / `& x in a` (with optional index) are only accepted by
+    // the new par/simd binding forms; ordinary `for` syntax stays unchanged.
+    if (exec_kind != ForExecKind::Sequential && token->type == TokenType::AmpersandSym) {
+        token++;
+        const bool is_mut = consumeToken(TokenType::MutKw);
+        auto& id_tok = *token;
+        if (id_tok.type == TokenType::Identifier) {
+            const auto after = (token + 1)->type;
+            if (after == TokenType::InKw) {
+                token += 2;
+                return parseForInLoop(*this, allocator, id_tok.value, "", tok, true, is_mut, exec_kind);
+            } else if (after == TokenType::CommaSym &&
+                       (token + 2)->type == TokenType::Identifier &&
+                       (token + 3)->type == TokenType::InKw) {
+                const auto index_tok = *(token + 2);
+                token += 4;
+                return parseForInLoop(*this, allocator, id_tok.value, index_tok.value, tok, true, is_mut, exec_kind);
+            }
+        }
+        unexpected_error(is_mut ? "expected '&mut name in iterable' in modified for loop"
+                                : "expected '& name in iterable' in modified for loop");
+        return empty_loop(this, allocator);
+    }
+
     switch(token->type) {
         case TokenType::VarKw:
         case TokenType::ConstKw: {
@@ -205,12 +231,14 @@ ASTNode* Parser::parseForLoop(ASTAllocator& allocator) {
                     const auto tok_after_id_type = (token + 3)->type;
                     if (tok_after_id_type == TokenType::InKw) {
                         token += 4;
-                        return parseForInLoop(*this, allocator, first_id_tok.value, "", tok, true, token->type == TokenType::VarKw);
+                        return parseForInLoop(*this, allocator, first_id_tok.value, "", tok, true,
+                                              exec_kind == ForExecKind::Sequential && token->type == TokenType::VarKw, exec_kind);
                     } else if (tok_after_id_type == TokenType::CommaSym) {
                         auto& second_id_tok = *(token + 4);
                         if (second_id_tok.type == TokenType::Identifier && (token + 5)->type == TokenType::InKw) {
                             token += 6;
-                            return parseForInLoop(*this, allocator, first_id_tok.value, second_id_tok.value, tok, true, token->type == TokenType::VarKw);
+                            return parseForInLoop(*this, allocator, first_id_tok.value, second_id_tok.value, tok, true,
+                                                  exec_kind == ForExecKind::Sequential && token->type == TokenType::VarKw, exec_kind);
                         }
                     }
                 }
@@ -221,16 +249,17 @@ ASTNode* Parser::parseForLoop(ASTAllocator& allocator) {
                 const auto tok_after_id_type = (token + 2)->type;
                 if (tok_after_id_type == TokenType::InKw) {
                     token += 3;
-                    return parseForInLoop(*this, allocator, tok_after_var.value, "", tok, false, false);
+                    return parseForInLoop(*this, allocator, tok_after_var.value, "", tok, false, false, exec_kind);
                 } else if (tok_after_id_type == TokenType::CommaSym) {
                     auto& second_id_tok = *(token + 3);
                     if (second_id_tok.type == TokenType::Identifier && (token + 4)->type == TokenType::InKw) {
                         token += 5;
-                        return parseForInLoop(*this, allocator, tok_after_var.value, second_id_tok.value, tok, false, false);
+                        return parseForInLoop(*this, allocator, tok_after_var.value, second_id_tok.value, tok, false, false, exec_kind);
                     }
                 }
             }
             auto loop = new (allocator.allocate<ForLoop>()) ForLoop(nullptr, nullptr, nullptr, parent_node, loc_single(tok));
+            loop->exec_kind = exec_kind;
             auto statement = parseVarInitializationTokens(allocator, AccessSpecifier::Internal, false, false, false, false);
             if(statement) {
                 loop->initializer = statement;
@@ -247,14 +276,15 @@ ASTNode* Parser::parseForLoop(ASTAllocator& allocator) {
                     auto& second_id = *(token + 2);
                     if (second_id.type == TokenType::Identifier && (token + 3)->type == TokenType::InKw) {
                         token += 4;
-                        return parseForInLoop(*this, allocator, first_id.value, second_id.value, tok, false, false);
+                        return parseForInLoop(*this, allocator, first_id.value, second_id.value, tok, false, false, exec_kind);
                     }
                 } else if ((token + 1)->type == TokenType::InKw) {
                     token += 2;
-                    return parseForInLoop(*this, allocator, first_id.value, "", tok, false, false);
+                    return parseForInLoop(*this, allocator, first_id.value, "", tok, false, false, exec_kind);
                 }
             }
             auto loop = new (allocator.allocate<ForLoop>()) ForLoop(nullptr, nullptr, nullptr, parent_node, loc_single(tok));
+            loop->exec_kind = exec_kind;
             const auto assign = parseAssignmentStmt(allocator);
             if(assign) {
                 loop->initializer = assign;

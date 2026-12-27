@@ -10,6 +10,7 @@
 #include "ast/base/Value.h"
 #include "Scope.h"
 #include "ast/statements/VarInit.h"
+#include "ast/structures/ForExecKind.h"
 
 class ForLoop : public LoopASTNode {
 public:
@@ -17,6 +18,7 @@ public:
     ASTNode* initializer;
     Value* conditionExpr;
     ASTNode* incrementerExpr;
+    ForExecKind exec_kind = ForExecKind::Sequential;
 
     /**
      * @brief Construct a new ForLoop object.
@@ -42,6 +44,7 @@ public:
             parent(),
             encoded_location()
         );
+        loop->exec_kind = exec_kind;
         copied_init->set_parent(loop);
         copied_incrementerExpr->set_parent(loop);
         body.copy_into(loop->body, allocator, loop);

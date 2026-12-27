@@ -34,6 +34,11 @@ struct FunctionParamAttributes {
      */
     bool is_implicit = false;
 
+    /**
+     * `distinct` parameter modifier (A1.17): this parameter's storage range is
+     * disjoint from every other pointer-like parameter of the same function.
+     */
+    bool is_distinct = false;
 
 };
 
@@ -82,6 +87,14 @@ public:
 
     inline void set_is_implicit(bool value) {
         attrs.is_implicit = value;
+    }
+
+    inline bool is_distinct() const noexcept {
+        return attrs.is_distinct;
+    }
+
+    inline void set_is_distinct(bool value) noexcept {
+        attrs.is_distinct = value;
     }
 
     inline bool get_has_assignment() const noexcept {

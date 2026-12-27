@@ -1941,7 +1941,8 @@ MIRExprResult MIRLowerer::lower_expr(Value* value, std::string& error) {
                                        : static_cast<ValueId>(idx.id);
                 idx = MIRExprResult::value(builder_->load_indirect(pv, it), it);
             }
-            emit_array_index_bounds_check(base, idx);
+            if (!parallel_skip_array_bounds_check(io->parent_val, io->idx))
+                emit_array_index_bounds_check(base, idx);
             const TypeId base_t = (base.kind == MIRExprKind::Place)
                                       ? builder_->function().places[base.id].type
                                       : base.type;

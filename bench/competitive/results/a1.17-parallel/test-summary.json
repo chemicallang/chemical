@@ -1,0 +1,35 @@
+{
+  "task": "A1.17 M1+M2 additive par/simd for + distinct",
+  "date": "2026-12-27",
+  "targeted_tests": {
+    "TCCCompiler_debug_build": "ok",
+    "MIRTests": "mir_tests: OK (5817 checks)",
+    "positive_embedded_programs_compiled_and_run": 5,
+    "positive_embedded_programs_exit_zero": 5,
+    "negative_compile_fail_cases": 31,
+    "negative_compile_fail_expected_code_matches": 31,
+    "note": "Positive programs extracted from lang/tests/safety/src/parallel_loops*.ch and distinct.ch; negatives extracted from lang/tests/negative/src/parallel_loops.ch and distinct.ch. Full TCC/LLVM test suites were not run under the A1.17 targeted-test/memory rule; main should run them."
+  },
+  "m2_emit_c_probe": {
+    "plain_fixed_array_loop_bounds_fail_refs": 2,
+    "simd_fixed_array_loop_bounds_fail_refs": 0,
+    "run_exit_code": 0,
+    "llvm_metadata_implementation": "CodegenMir attaches llvm.loop vectorize.enable on accepted Simd/ParSimd latches; syntax-checked with c++ -fsyntax-only; Compiler target not rebuilt under A1.17 memory rule, IR probe deferred to main/LLVM validation."
+  },
+  "zero_runtime_audit": {
+    "ordinary_ok": true,
+    "simd_ok": true,
+    "par_ok": true,
+    "pthread_symbols": [],
+    "forbidden_runtime_symbols": 0,
+    "linked_libs_all": ["ld-linux-x86-64.so.2", "libc.so.6", "linux-vdso.so.1"],
+    "notes": "Ordinary/simd/par samples have no added pthread/runtime/scheduler symbols; only standard bounds-check abort/printf imports where checks remain."
+  },
+  "size_gate": {
+    "release_tcc_before_bytes": 4763968,
+    "release_tcc_after_bytes": 4817216,
+    "delta_bytes": 53248,
+    "limit_bytes": 5000000,
+    "gate": "PASS"
+  }
+}

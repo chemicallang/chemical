@@ -310,12 +310,29 @@ bool Parser::parseParameterList(
     unsigned int index = parameters.size();
     do {
         consumeNewLines();
+        // Contextual `distinct` parameter modifier (A1.17). Only recognized
+        // when `distinct` is followed on the same line by a parameter name and
+        // `:`, so `func f(distinct : int)` / `func f(distinct, b : int)` keep
+        // parsing `distinct` as the parameter name.
+        bool is_distinct_param = false;
+        if(token->type == TokenType::Identifier && token->value == chem::string_view("distinct")) {
+            Token* n1 = token + 1;
+            Token* n2 = token + 2;
+            if(n1->position.line == token->position.line &&
+               Token::isKeywordOrId(n1->type) &&
+               n2->position.line == token->position.line &&
+               n2->type == TokenType::ColonSym) {
+                is_distinct_param = true;
+                token++;
+            }
+        }
         if(lexImplicitParams) {
             auto& t = *token;
             if(t.type == TokenType::SelfKw) {
                 token++;
                 const auto loc = loc_single(t);
                 auto param = new (allocator.allocate<FunctionParam>()) FunctionParam(allocate_view(allocator, t.value), TypeLoc(typeBuilder.getVoidType(), loc), index, nullptr, true, parent_node, loc);
+                if(is_distinct_param) param->set_is_distinct(true);
 #ifdef LSP_BUILD
                 t.linked = param;
 #endif
@@ -349,6 +366,7 @@ bool Parser::parseParameterList(
                     }
                     const auto ref_to_linked  = new (allocator.allocate<ReferenceType>()) ReferenceType(child_type, is_mutable, lifetime);
                     auto param = new (allocator.allocate<FunctionParam>()) FunctionParam(allocate_view(allocator, id->value), TypeLoc(ref_to_linked, loc_single(id)), index, nullptr, true, parent_node, loc(ampersand, id));
+                    if(is_distinct_param) param->set_is_distinct(true);
 #ifdef LSP_BUILD
                     id->linked = param;
 #endif
@@ -369,6 +387,7 @@ bool Parser::parseParameterList(
                 if(type) {
                     if(variadicParam && consumeToken(TokenType::TripleDotSym)) {
                         auto param = new (allocator.allocate<FunctionParam>()) FunctionParam(allocate_view(allocator, id->value), typeLoc, index, nullptr, false, parent_node, loc_single(id));
+                        if(is_distinct_param) param->set_is_distinct(true);
                         parameters.emplace_back(param);
 #ifdef LSP_BUILD
                         id->linked = param;
@@ -388,6 +407,7 @@ bool Parser::parseParameterList(
                         }
                     }
                     auto param = new (allocator.allocate<FunctionParam>()) FunctionParam(allocate_view(allocator, id->value), typeLoc, index, defValue, false, parent_node, loc_single(id));
+                    if(is_distinct_param) param->set_is_distinct(true);
                     parameters.emplace_back(param);
 #ifdef LSP_BUILD
                     id->linked = param;
@@ -399,6 +419,7 @@ bool Parser::parseParameterList(
             } else {
                 if(optionalTypes) {
                     auto param = new (allocator.allocate<FunctionParam>()) FunctionParam(allocate_view(allocator, id->value), nullptr, index, nullptr, false, parent_node, loc_single(id));
+                    if(is_distinct_param) param->set_is_distinct(true);
                     parameters.emplace_back(param);
 #ifdef LSP_BUILD
                     id->linked = param;

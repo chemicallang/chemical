@@ -3972,6 +3972,24 @@ static bool test_wrapper_summary() {
     return true;
 }
 
+static bool test_parallel_loop_metadata() {
+    MIRFunction fn;
+    CHECK(fn.parallel_loops.empty());
+    MIRParallelLoop pl;
+    pl.header = 1;
+    pl.latch = 2;
+    pl.kind = MIRLoopExec::ParSimd;
+    pl.checkfree_bulk = true;
+    fn.parallel_loops.push_back(pl);
+    CHECK(fn.parallel_loops.size() == 1);
+    CHECK(fn.parallel_loops[0].latch == 2);
+    CHECK(fn.parallel_loops[0].kind == MIRLoopExec::ParSimd);
+    CHECK(fn.parallel_loops[0].checkfree_bulk);
+    fn.clear();
+    CHECK(fn.parallel_loops.empty());
+    return true;
+}
+
 int main() {
     bool ok = true;
     ok &= test_arena();
@@ -4003,6 +4021,7 @@ int main() {
     ok &= test_const_expr_printer();
     ok &= test_decl_list_printer();
     ok &= test_vtable_def_printer();
+    ok &= test_parallel_loop_metadata();
     if (run_mir_range_tests(g_checks) != 0) ok = false;
     if (run_mir_check_tests(g_checks) != 0) ok = false;
     if (run_mir_alias_tests(g_checks) != 0) ok = false;

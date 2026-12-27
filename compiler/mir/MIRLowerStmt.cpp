@@ -491,7 +491,8 @@ bool MIRLowerer::lower_stmt(ASTNode* node, std::string& error) {
                 maybe_register_call_temp(io->parent_val, base);
                 MIRExprResult idx = lower_expr(io->idx, error);
                 if (!idx.ok()) return false;
-                emit_array_index_bounds_check(base, idx);
+                if (!parallel_skip_array_bounds_check(io->parent_val, io->idx))
+                    emit_array_index_bounds_check(base, idx);
                 // A bare local array of destructible elements has a drop flag
                 // per element. For a compile-time index the old element is
                 // destroyed only when that flag is live, then the flag is armed.
@@ -2743,6 +2744,11 @@ bool MIRLowerer::lower_do_while(DoWhileLoop* loop, std::string& error) {
     return true;
 }
 
+bool MIRLowerer::parallel_skip_array_bounds_check(Value* base, Value* index) const {
+    if (active_simd_counted_.empty()) return false;
+    return parallel_counted_access_checkfree(active_simd_counted_.back(), base, index);
+}
+
 bool MIRLowerer::lower_for(ForLoop* loop, std::string& error) {
     if (loop->initializer) {
         if (!lower_stmt(loop->initializer, error)) return false;
@@ -2752,6 +2758,22 @@ bool MIRLowerer::lower_for(ForLoop* loop, std::string& error) {
     const BlockId body_b = builder_->create_block();
     const BlockId step_b = builder_->create_block();
     const BlockId exit_b = builder_->create_block();
+
+    // A1.17: record par/simd loop metadata; ordinary loops add nothing.
+    if (loop->exec_kind != ForExecKind::Sequential) {
+        MIRParallelLoop pl;
+        pl.header = cond_b;
+        pl.latch = step_b;
+        switch (loop->exec_kind) {
+            case ForExecKind::Simd: pl.kind = MIRLoopExec::Simd; break;
+            case ForExecKind::Par: pl.kind = MIRLoopExec::Par; break;
+            case ForExecKind::ParSimd: pl.kind = MIRLoopExec::ParSimd; break;
+            default: break;
+        }
+        pl.loop_id = static_cast<uint32_t>(builder_->function().parallel_loops.size());
+        pl.checkfree_bulk = for_exec_is_simd(loop->exec_kind);
+        builder_->function().parallel_loops.push_back(pl);
+    }
 
     builder_->br(cond_b);
     builder_->set_block(cond_b);
@@ -2769,7 +2791,10 @@ bool MIRLowerer::lower_for(ForLoop* loop, std::string& error) {
     loop_destructible_marks_.push_back(destructibles_.size());
     break_value_dests_.push_back(MIR_INVALID_ID);
     break_value_types_.push_back(MIR_INVALID_ID);
+    const bool track_simd = for_exec_is_simd(loop->exec_kind);
+    if (track_simd) active_simd_counted_.push_back(loop);
     if (!lower_scope(loop->body, error)) {
+        if (track_simd) active_simd_counted_.pop_back();
         break_targets_.pop_back();
         continue_targets_.pop_back();
         loop_destructible_marks_.pop_back();
@@ -2777,6 +2802,7 @@ bool MIRLowerer::lower_for(ForLoop* loop, std::string& error) {
         break_value_types_.pop_back();
         return false;
     }
+    if (track_simd) active_simd_counted_.pop_back();
     if (!builder_->current_block_terminated()) builder_->br(step_b);
     break_targets_.pop_back();
     continue_targets_.pop_back();
@@ -2936,6 +2962,20 @@ bool MIRLowerer::lower_for_in(ForInLoop* loop, std::string& error) {
         const BlockId body_b = builder_->create_block();
         const BlockId step_b = builder_->create_block();
         const BlockId exit_b = builder_->create_block();
+        if (loop->exec_kind() != ForExecKind::Sequential) {
+            MIRParallelLoop pl;
+            pl.header = cond_b;
+            pl.latch = step_b;
+            switch (loop->exec_kind()) {
+                case ForExecKind::Simd: pl.kind = MIRLoopExec::Simd; break;
+                case ForExecKind::Par: pl.kind = MIRLoopExec::Par; break;
+                case ForExecKind::ParSimd: pl.kind = MIRLoopExec::ParSimd; break;
+                default: break;
+            }
+            pl.loop_id = static_cast<uint32_t>(builder_->function().parallel_loops.size());
+            pl.checkfree_bulk = for_exec_is_simd(loop->exec_kind());
+            builder_->function().parallel_loops.push_back(pl);
+        }
         builder_->br(cond_b);
         builder_->set_block(cond_b);
         if (!emit_cond(body_b, exit_b)) return false;

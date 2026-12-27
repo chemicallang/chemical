@@ -11,6 +11,7 @@
 #include "Scope.h"
 #include "ast/statements/VarInit.h"
 #include "ast/types/ReferenceType.h"
+#include "ast/structures/ForExecKind.h"
 #include <cstdint>
 #include <string>
 
@@ -21,6 +22,12 @@ struct ForInLoopAttributes {
     bool reversed_counter = false;
 
     bool is_reference = false;
+
+    /** `&mut x in a` (new modified-loop binding form, A1.17). */
+    bool is_mut_reference = false;
+
+    /** `par for` / `simd for` / `par simd for` execution kind. */
+    ForExecKind exec_kind = ForExecKind::Sequential;
 
 };
 
@@ -85,7 +92,24 @@ public:
 
     bool is_reference_mutable() const noexcept {
         // when is_reference is true, we attach a reference type to elem_type, which contains whether its mutable
-        return is_reference() && elem_type->as_reference_type_unsafe()->is_mutable;
+        return is_reference() &&
+               (attrs.is_mut_reference || elem_type->as_reference_type_unsafe()->is_mutable);
+    }
+
+    bool is_mut_reference_binding() const noexcept {
+        return attrs.is_mut_reference;
+    }
+
+    void set_mut_reference_binding(bool value) noexcept {
+        attrs.is_mut_reference = value;
+    }
+
+    ForExecKind exec_kind() const noexcept {
+        return attrs.exec_kind;
+    }
+
+    void set_exec_kind(ForExecKind kind) noexcept {
+        attrs.exec_kind = kind;
     }
 
     inline BaseType* known_type() const noexcept {

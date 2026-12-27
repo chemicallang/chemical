@@ -32,9 +32,21 @@ corpus 13 matched + 1 expected additive `07_origin_inference_default` mismatch,
 deterministic 0 compared-field mismatches, layout/ABI byte parity, API
 snapshots 30/30 synced/additive-only, 0 public removed/changed, restored
 gzip/body_check confirmed source+emitted C, 66-symbol undefined set unchanged —
-TCC-only, not sign-off); full LLVM suites/audit, ASAN/UBSAN/TSAN, benchmark
-runtime re-audit, exhaustive pre-A corpus and final audit artifact remain
-pending); all
+TCC-only, not sign-off); the **final LLVM verification matrix** is now also
+recorded in `docs/memory-safety-release-a-final-audit-llvm.md` (setup
+`65c6422`; debug-only one incremental build exit 0 4:42.29, 371,962,968 B debug
+binary sha256 `37e7cbeb…9ab6c33`, 13,523 warning lines/0 errors; safety
+**284/284**, libs **1040/1041** with deterministic LLVM-only
+`test_bcrypt_known_answer_cross_compat` failure under investigation/uncommitted,
+API **4/4**, targeted new-feature negative **151/151** + smoke/removed
+**44/44**, **full LLVM negative NOT run** (~48 min estimate > 15–20 min
+threshold), 3 limited generated-program ASAN/UBSAN probes clean with leak
+detection disabled and compiler not instrumented, SIMD IR vectorize.enable
+metadata verified, known moved-payload lambda probes still reproduce; release
+LLVM size still 0/stale/unmeasured); remaining full LLVM negative, full
+ASAN/UBSAN/TSAN matrices, LLVM API/layout/ABI recheck, benchmark runtime
+re-audit, exhaustive pre-A corpus and final audit artifact remain
+pending; all
 Phase A owner-approved implementation is in place except A1.15
 M1b deferred and A1.17 M3 OD-08-gated; A1.23/B remain owner-gated; the
 committed `docs/memory-safety-release-a-audit-preliminary.md` is preliminary
@@ -51,11 +63,11 @@ published; wait for fresh claim-grade receipts, final audit and owner review),
 A1.27 wrapper escape summaries/trusted annotations are **implemented and
 committed** in chemical `6d344d80f` (report
 `docs/memory-safety-a1.27-wrapper-summaries.md`; targeted TCC at task time,
-full TCC matrix verified 2026-12-28; LLVM/frozen evidence pending), A1.13
+full TCC matrix verified 2026-12-28; frozen TCC and final debug LLVM matrix recorded with LLVM libs/negative/sanitizer caveats), A1.13
 optional `caps` manifests/enforcement are **implemented and
 committed** in chemical `ee35a18c9` (report
 `docs/memory-safety-a1.13-caps.md`; targeted TCC at task time, full TCC matrix
-verified 2026-12-28; LLVM/frozen evidence pending; no B7
+verified 2026-12-28; frozen TCC and final debug LLVM matrix recorded with LLVM libs/negative/sanitizer caveats; no B7
 default-deny, no transitive capability summaries; design
 `docs/memory-safety-a1.13-caps-design.md` is historical/implemented), **A1.15
 M1a** (whole-job `--check` content-addressed cache, `build.lab.o` content key/
@@ -70,7 +82,7 @@ implemented and committed** in chemical `9b7c2f5e1` (report
 `simd for`/`par simd for`, `distinct`, static `SAFE-PAR-*` checker,
 deterministic sequential lowering, check-free fixed-array simd + LLVM
 vectorize metadata, additive `parallel.ch` chunk facade; targeted TCC at task
-time, full TCC matrix verified 2026-12-28; LLVM evidence pending; **M3
+time, full TCC matrix verified 2026-12-28; final debug LLVM matrix recorded with LLVM libs/negative/sanitizer caveats; **M3
 real-thread `par for` deferred/OD-08-gated**, sequential fallback,
 no speedup claim; report header "no commit created" stale). Pre-A compatibility corpus
 preparation is committed in chemical `9a4de02d7` (report
@@ -660,6 +672,45 @@ signed off.** A1.15 M1b/A1.17 M3 OD-08 remain deferred; A1.20
 exploratory/no-claim; A1.23/B owner-gated; C6 not published; DRAFT/NOT RELEASED
 status and all owner gates remain; historical addenda above preserved.
 
+**Dated status addendum (2026-12-28, final LLVM verification matrix recorded; debug-only with known gaps, final audit artifact pending):**
+The final LLVM verification matrix report
+`docs/memory-safety-release-a-final-audit-llvm.md` (setup `65c6422`) is
+recorded on clean chemical head `f7cb6d600` (mid-audit docs/bench commits
+`deea5764c`/`a09a673e1`/`73fca67c6`; no source/test/baseline edits; final
+worktree clean). One incremental debug LLVM build
+(`cmake --build cmake-build-debug --target Compiler -j 2`): exit **0**,
+elapsed **4:42.29**, max RSS ~1.51 GiB, **13,523 warning lines / 0 errors**;
+fresh `cmake-build-debug/Compiler` **371,962,968 B**, sha256
+`37e7cbeb5add463015603d8634ad6c71fff49af014d7a490fe4c8e3659ab6c33` (debug
+binary; no release LLVM compiler exists and release LLVM remains
+**0/stale/unmeasured**, so the 4 MB goal/5 MB ceiling does not apply to this
+372 MB debug binary). Controlled direct `--skip-sequential --jobs 2` suites:
+safety **284/284 pass** (10:16.47); libs **1040/1041** (~10 s, exit 1) with
+deterministic LLVM-only failure `test_bcrypt_known_answer_cross_compat`
+(known Python hash mismatch; TCC passes same test; failed twice full + 3/3
+isolated; **investigation in progress/uncommitted — do not mark fixed**); API
+**4/4 pass**. **Full 1169-test LLVM negative suite NOT run** (est ~48 min from
+151-test/2.48 s per test rate, above the 15–20 min threshold); targeted
+new-feature negative **151/151 pass** (6:14.54) plus representative
+smoke/removed subset **44/44 pass** (0:44.70) = 195 executions / 0 failures.
+Sanitizer probes are limited to 3 generated programs (`linear`,
+`trusted_wrapper`, `parallel`) compiled `--sanitize=address,undefined` and
+exited 0; compiler itself not instrumented, leak detection disabled
+(`detect_leaks=0`), `safety-asan.sh` not run. SIMD IR: `--out-ll-all`
+fixed-array `simd for` has `!llvm.loop !0` with
+`llvm.loop.vectorize.enable = true` and runtime exit 0; no width/interleave
+metadata; `--out-ll <path>` alone produced no file. Known pre-existing LLVM
+moved-payload lambda probes still reproduce (named-function passes; TCC lambda
+translation failure recorded); no controlled flakiness; temp logs cleaned;
+builds/runners left in place. **Still pending:** bcrypt LLVM libs
+investigation/fix, full LLVM negative, full ASAN/UBSAN/TSAN matrices, LLVM
+API/layout/ABI recheck, benchmark runtime re-audit, exhaustive pre-A corpus,
+fresh release TCC+LLVM size gate, and final
+`docs/memory-safety-release-a-audit.md` (A1.21b artifact not created/signed
+off). A1.15 M1b/A1.17 M3 OD-08 remain deferred; A1.20 exploratory/no-claim;
+A1.23/B owner-gated; C6 not published; **0 claim-grade receipts**; DRAFT/NOT
+RELEASED and all owner gates remain; historical addenda above preserved.
+
 ### Changed (internal/non-breaking)
 
 - Range analysis facts and post-CFG check elision are internal, gated and only
@@ -736,17 +787,20 @@ status and all owner gates remain; historical addenda above preserved.
   binaries identical 66-symbol undefined set/no new hidden runtime symbols
   (benchmark runtime audit referenced, not rerun); report header chemical HEAD
   `f7cb6d600` vs result JSON `deea5764c` binding discrepancy noted.
-  **Still pending:** full LLVM suite/final audit, LLVM API/layout/ABI recheck,
-  ASAN/UBSAN/TSAN final matrices, benchmark runtime re-audit, exhaustive pre-A
-  corpus, fresh TCC+LLVM size gate and final `docs/memory-safety-release-a-audit.md`
-  (not created/signed off). Full TCC safety/libs/API/negative and frozen TCC
-  compatibility results are now verified; LLVM and final sign-off remain
-  pending.
+  **Still pending:** full LLVM negative suite (not run; final LLVM matrix
+  recorded debug-only targeted 151/151 + smoke 44/44 with deterministic
+  LLVM-only bcrypt libs failure under investigation), LLVM API/layout/ABI
+  recheck, full ASAN/UBSAN/TSAN matrices, benchmark runtime re-audit,
+  exhaustive pre-A corpus, fresh TCC+LLVM release size gate and final
+  `docs/memory-safety-release-a-audit.md` (not created/signed off). Full TCC
+  safety/libs/API/negative, frozen TCC compatibility and final debug LLVM
+  matrix results are now recorded; final sign-off remains pending.
 - **Verification state (full vs targeted):** historical last recorded full-suite totals on
   `main` before the final TCC matrix (A1.11/A1.19-era baseline; **not** rerun after
   A1.12/A1.13/A1.15 M1a/A1.17/A1.22/A1.25/A1.27): TCC/LLVM safety 269/269, TCC negative
   1036/1036, TCC libs 1040/1040, API 4/4, TLS 610/610 (TCC counts superseded by
-  the final TCC matrix above; LLVM remains at the old A1.11-era count). Current MIRTests:
+  the final TCC matrix above; LLVM safety superseded by the debug-only final
+  LLVM matrix above with libs/negative/sanitizer caveats). Current MIRTests:
   **5817 checks** (+6 A1.17 M1+M2; 5811 at A1.15 M1a/A1.13/A1.27; A1.22 +20
   then 5787; A1.25 unchanged at 5787 task time). Targeted-only / historical per-task: A1.12 effect
   negative 82/82, effect safety probes 3/3 (full totals 1072/270 not run);

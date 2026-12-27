@@ -47,8 +47,14 @@ implementation is in progress/uncommitted** (not complete; design `fb7601b`; do
 not claim A1.17 features). Pre-A compatibility corpus
 preparation is committed in chemical `9a4de02d7` (report
 `docs/memory-safety-compat-corpus.md`): exploratory 14/14 current-TCC
-compile/run + repeat-match only; baseline-vs-current parity remains pending
-final audit. Latest recorded release gate is release TCC **4,763,968 B /
+compile/run + repeat-match. A **preliminary** pre-A baseline build and
+baseline-vs-current TCC corpus comparison is recorded in
+`docs/memory-safety-pre-a-baseline-results.md` (setup `35f1a52`; JSON
+chemical `fc53b58b6`: baseline `6d2e95dd6` Release/TCC binary 13/14
+compile+run with 1 known `07_origin_inference_default` compile-failure
+exception vs current 14/14, 13 matched/1 mismatch/`claim=false`, current arm
+predates A1.17/used live main stdlib); final frozen baseline-vs-current
+TCC+LLVM parity remains pending final audit. Latest recorded release gate is release TCC **4,763,968 B /
 5,000,000 B PASS** (A1.15 M1a main integration gate; **763,968 B over the 4 MB
 goal**; +233,920 B vs prior A1.13 4,530,048 B; sample compile 575 ms /
 57,976 KiB max RSS); release LLVM remains **0/stale**; committed `metrics.json`
@@ -97,8 +103,13 @@ linear types `1ed64e057`, A1.25 parser-only call-site markers `82a325ded`,
 A1.27 wrapper escape summaries/trusted annotations `6d344d80f`, A1.13 optional
 capability manifests/enforcement `ee35a18c9`, A1.15 M1a incremental check cache
 `56a32aabf` (M1b deferred) and pre-A compatibility corpus preparation
-`9a4de02d7`; A1.17 M1/M2 implementation is in progress/uncommitted, not
-complete).
+`9a4de02d7`, plus preliminary pre-A baseline build/baseline-vs-current TCC
+corpus result (report `docs/memory-safety-pre-a-baseline-results.md`, setup
+`35f1a52`; JSON chemical `fc53b58b6`, baseline 13/14 with 1 known
+`07_origin_inference_default` compile-failure exception vs current 14/14,
+`claim=false`, current arm predates A1.17/used live main stdlib; final frozen
+TCC+LLVM rerun still pending); A1.17 M1/M2 implementation is
+in progress/uncommitted, not complete).
 Independent final no-breaking-leak audit and release gate (A1.21b), remaining
 Phase A tasks (A1.15 M1b deferred / A1.17 in progress/uncommitted), OD-13/
 OD-22/OD-17, and final audit rechecks remain pending;
@@ -362,8 +373,14 @@ default, caps default-deny, call-mode enforcement, closure default rejection).
   pre-A compatibility corpus preparation committed in `9a4de02d7` (report
   `docs/memory-safety-compat-corpus.md`; `bench/competitive/compat-corpus/`
   runner + 14 programs; current TCC at `6d344d80f` 14/14 compile+run and repeat
-  match 14/14, 0 mismatches/0 exceptions, `claim=false`; **baseline-vs-current
-  parity still pending final audit with a pre-A compiler binary**; report "no
+  match 14/14, 0 mismatches/0 exceptions, `claim=false`); **preliminary pre-A
+  baseline build + baseline-vs-current TCC comparison** recorded in
+  `docs/memory-safety-pre-a-baseline-results.md` (setup `35f1a52`; JSON chemical
+  `fc53b58b6`; baseline `6d2e95dd6` Release/TCC binary 13/14 with 1 known
+  `07_origin_inference_default` compile-failure exception vs current 14/14,
+  13 matched/1 mismatch/`claim=false`; current arm predates A1.17/live main
+  stdlib); **final frozen baseline-vs-current TCC+LLVM parity still pending
+  final audit**; report "no
   commit" header stale); A1.15 cache design spec
   (`docs/memory-safety-a1.15-cache-design.md`) is historical while **A1.15 M1a
   is implemented/committed in `56a32aabf`** (report
@@ -429,6 +446,43 @@ OD-08 M3 owner-gated). A1.13/A1.27/API-compat/compat-corpus statuses,
 DRAFT/NOT RELEASED status and all owner gates remain in force; historical
 notes/addenda above remain as history.
 
+**Dated status addendum (2026-12-27, preliminary pre-A baseline build + compatibility corpus):**
+Pre-A baseline compiler build and preliminary baseline-vs-current
+compatibility-corpus results are recorded in
+`docs/memory-safety-pre-a-baseline-results.md` (setup `35f1a52`; JSON chemical
+`fc53b58b6`: `chemical/bench/competitive/compat-corpus/results/baseline-vs-current-preliminary.json`).
+Baseline worktree `/home/wakaztahir/work/Chemical/chemical-baseline-pre-a`
+detached `6d2e95dd6bb3d7d72a4b3d6ee660b29dc5e7526a`
+(`v0.6.10-21-g6d2e95dd6`) built Release/TCC-only at
+`/var/tmp/chem-baseline-build/TCCCompiler` in 3:22.28 wall (max RSS 835,088
+KiB): 4,017,976 B, sha256
+`2b21c007cf13cd76e4a21e0fb6ee89bc5bec6b082cc0098dbf3e2d22d7bc06b2`; build log
+retained (600,812 B, sha256
+`c6fa1c8d5be3c907c4814b236a67b379f39259e2c21dae27ffe2eb8b7e2bdbf6`); runtime
+`libs`/`packages/tcc` symlinks added to the build dir (no source/compiler
+changes). Current arm snapshot was main release `cmake-build-release/TCCCompiler`
+(HEAD `c74e0801535d8e9bc25a4c09644dd3c034f2ac74`, active/uncommitted changes;
+4,763,968 B, sha256
+`9a3eb95cc4c7c2753bfbe77d87e035eaf1e44c0ebe8c43a7b66b671acdbb0540`; **predates
+A1.17** and used live main stdlib). Corpus 14 programs sequential
+`--mode debug_quick --no-cache`: baseline **13/14** compile+run with 1 compile
+failure (`07_origin_inference_default`, baseline rejects omitted output
+lifetime with multiple input lifetimes at `src/main.ch:7:6`/`:11:6`; expected
+additive A1.2 acceptance difference, not a runtime output mismatch) vs current
+**14/14** compile+run; comparison `matched=13`/`mismatched=1`/
+`programs_with_exceptions=1`/`ok=false`; deterministic repeat identical except
+`generated_at`. JSON 32,017 B, sha256
+`f8e272a5c7d25a7768d403ff1cbb8e0ba0c64d5a0a8578d1a4f2b9a45581dde2`, schema
+`chemical.compat-corpus.comparison.v1`, `claim=false`, generated
+`2026-12-27T18:36:50Z`. Baseline worktree/build retained for final audit; temp
+work dir removed. This is **preliminary/exploratory evidence only, not
+claim-grade and not final A1.21b certification**: current arm predates final
+A1.17 and used live stdlib, no LLVM arm was built, and the final frozen
+baseline-vs-current TCC+LLVM rerun with frozen binaries/resources remains
+required after A1.17/owner release. A1.15 M1a/M1b, A1.17
+in-progress/uncommitted, A1.13/A1.27/API-compat statuses, all owner gates and
+DRAFT/NOT RELEASED remain unchanged; historical notes remain preserved.
+
 ### Changed (internal/non-breaking)
 
 - Range analysis facts and post-CFG check elision are internal, gated and only
@@ -479,9 +533,15 @@ notes/addenda above remain as history.
   origin/borrow smoke negative 154/154 + safety 22/22, raw-surface unchanged
   276 pre-existing with no `borrow_bridge.ch` entry, API snapshot +2 additive
   lines, TCC-only (no LLVM/ASAN/UBSAN/full TCC suite/compile-time 5% sample).
-  Pre-A compatibility corpus preparation (`9a4de02d7`) is exploratory only:
+  Pre-A compatibility corpus preparation (`9a4de02d7`) is exploratory:
   current TCC 14/14 compile+run, repeat comparison 14/14 matched/0 mismatches/0
-  exceptions, `claim=false`; baseline-vs-current parity still pending final
+  exceptions, `claim=false`; a preliminary pre-A baseline build and
+  baseline-vs-current TCC run is recorded (`35f1a52`,
+  `memory-safety-pre-a-baseline-results.md`; JSON chemical `fc53b58b6`: baseline
+  `6d2e95dd6` 13/14 compile+run with 1 known `07_origin_inference_default`
+  compile-failure exception vs current 14/14, 13 matched/1 mismatch, `claim=false`,
+  deterministic repeat; current arm predates A1.17/used live main stdlib), and
+  final frozen baseline-vs-current TCC+LLVM parity is still pending final
   audit; no LLVM arm. A1.17 M1/M2 implementation is in progress/uncommitted
   (not complete; no committed test/receipt evidence). Full TCC+LLVM suite
   reruns, sanitizers and fresh final size gate remain pending after remaining
@@ -520,7 +580,13 @@ notes/addenda above remain as history.
   Pre-A compatibility
   corpus preparation (`bench/competitive/compat-corpus/`) adds 14 programs +
   runner + exploratory result (`claim=false`); not compiled into release
-  receipts and not part of test suites.
+  receipts and not part of test suites. Preliminary pre-A baseline build and
+  baseline-vs-current TCC corpus result (`35f1a52`, `memory-safety-pre-a-baseline-results.md`;
+  JSON chemical `fc53b58b6`: baseline 13/14 with 1 known
+  `07_origin_inference_default` compile-failure exception vs current 14/14,
+  13 matched/1 mismatch, deterministic repeat, `claim=false`; current arm
+  predates A1.17/live main stdlib) is exploratory evidence only, not final audit
+  evidence; final frozen TCC+LLVM rerun still required.
 - Sanitizer/TSAN evidence: closure, arena, compact, alias, construct-dest,
   scope and layout probes clean where recorded (ASAN/UBSAN); A1.16 allocator
   unit tests clean plain/TSAN/ASAN+UBSAN, compiler TSAN reports **370
@@ -550,7 +616,7 @@ notes/addenda above remain as history.
 | Size gate | per-task release TCC build (`safety-sharpen-metrics.sh`) | per-task reports; `docs/memory-safety-progress.md` | PASS vs 5,000,000 B ceiling; latest recorded release gate **4,763,968 B** (A1.15 M1a main integration gate; +233,920 B vs prior A1.13 4,530,048 B; sample compile 575 ms / 57,976 KiB max RSS; release LLVM 0/stale) = **763,968 B over 4 MB goal**; committed `metrics.json` stale at 3,989,304 B, final TCC+LLVM size gate pending |
 | Caps manifests/enforcement (A1.13, tests only) | `caps-test.sh` + negative caps + size | `docs/memory-safety-a1.13-caps.md`; `scripts/caps-test.sh` | Targeted TCC only: 44 checks/0 failed; 25/25 targeted negative; MIRTests 5811 unchanged; release TCC **4,530,048 B PASS** at A1.13 (+36,864 B vs 4,493,184 B A1.27; 530,048 B over 4 MB goal; now superseded by A1.15 M1a 4,763,968 B), sample compile 582 ms/57,040 KiB, release LLVM 0/stale; no LLVM/full suites/ASAN/UBSAN; no perf claim |
 | Incremental check cache M1a (A1.15, commit `56a32aabf`; M1b deferred) | small 50 pkgs / 21k LOC, debug TCC, ABBA 4/arm | `chemical/bench/competitive/results/a1.15-cache/`; `docs/memory-safety-a1.15-cache.md` | **Exploratory/no claim** (`claim=false`, shared host not CPU-pinned, not medium/large/LLVM): warm no-op check **850.3 → 46.2 ms (18.4×)**, RSS **35.9 → 13.8 MiB**, raw parity; cold overhead **+4.9% median / +5.1% mean**; comment/leaf/mid edits full-job misses (~1.2–2.9% slower); signature replay byte-identical (`formatted=0`); **M1b per-module/lazy reuse deferred** (no unrelated-module reuse or 60/60/35/20 ms target claim); targeted tests only (`CacheTests` 299, python 87, MIRTests 5811, LLVM `process_job_gen` syntax-only); rollback `CHEM_DISABLE_INCREMENTAL_CACHE=1`/`--no-cache`; compiler identity fingerprint not full binary SHA-256; GC advisory-lock caveat |
-| Pre-A compatibility corpus prep (A1.21b) | 14 programs, current TCC | `docs/memory-safety-compat-corpus.md`; `chemical/bench/competitive/compat-corpus/` | Exploratory/preparation only (`claim=false`): 14/14 compile+run, repeat 14/14 matched/0 mismatches/0 exceptions; baseline-vs-current parity pending final audit; no LLVM arm; not final audit evidence |
+| Pre-A compatibility corpus prep + preliminary baseline run (A1.21b) | 14 programs, current TCC + preliminary pre-A TCC baseline | `docs/memory-safety-compat-corpus.md`; `docs/memory-safety-pre-a-baseline-results.md` (setup `35f1a52`); `chemical/bench/competitive/compat-corpus/` (`9a4de02d7`; JSON `fc53b58b6`) | Exploratory/preliminary only (`claim=false`): current TCC 14/14 compile+run, repeat 14/14 matched/0 mismatches/0 exceptions; preliminary baseline `6d2e95dd6` Release/TCC binary 13/14 compile+run with 1 known `07_origin_inference_default` compile-failure exception vs current 14/14, comparison 13 matched/1 mismatch/1 baseline exception, deterministic repeat; baseline binary 4,017,976 B sha256 `2b21c007…c06b2`; JSON 32,017 B sha256 `f8e272a5…1dde2`; current arm predates A1.17/live main stdlib; final frozen baseline-vs-current TCC+LLVM parity still pending final audit; no LLVM arm; not final audit evidence |
 | CLBG local baseline (P0.7) | 5 safe kernels | `chemical/bench/competitive/results/local-baseline-run/`; `docs/memory-safety-progress.md` | Exploratory; Chemical/C geomean 1.4549× slower (checked 1.5009×) vs ≤0.95× target **FAIL**; stripped size bars missed; clang-21 not 23; load gate failed |
 | Compile-scale baseline (P0.8) | 1,045,000 LOC / 50 pkgs | `chemical/bench/competitive/results/compile-baseline/`; `docs/memory-safety-progress.md` | Exploratory; `--check` ~25.7 s vs 60 ms target **FAIL** (no persistent check cache at P0.8; A1.15 M1a committed `56a32aabf` but small exploratory only with M1b deferred — no 60 ms/unrelated-module-reuse claim); cold release 190.5 s LLVM vs 31.6 s Cargo; Blood/Go unavailable |
 | Origin-inference compile latency (A1.5) | 5,000 functions, ABBA | `chemical/bench/competitive/results/origin-inference/`; `docs/memory-safety-a1.5-origin-integration.md` | Exploratory; inferred/explicit **1.2269×** check, **1.2243×** full compile; target ≤0.85× **FAIL**; load gate failed |
@@ -725,8 +791,13 @@ notes/addenda above remain as history.
   syntax-only and no medium/large/LLVM cache benchmark; A1.13/A1.27 also lack
   ASAN/UBSAN and A1.27 lacks compile-time 5% sample); pre-A compatibility corpus
   preparation (`9a4de02d7`) is exploratory 14/14 current-TCC compile/run +
-  repeat match only — **baseline-vs-current parity still pending final audit**
-  (no LLVM arm); A1.13/A1.15/A1.27 report headers still show no-commit/
+  repeat match; preliminary pre-A baseline build/baseline-vs-current TCC run
+  (`35f1a52`, `memory-safety-pre-a-baseline-results.md`; JSON chemical
+  `fc53b58b6`) records baseline 13/14 with 1 known `07_origin_inference_default`
+  compile-failure exception vs current 14/14, 13 matched/1 mismatch/`claim=false`,
+  deterministic repeat (current arm predates A1.17/live main stdlib) —
+  **final frozen TCC+LLVM baseline-vs-current parity still pending final
+  audit** (no LLVM arm); A1.13/A1.15/A1.27 report headers still show no-commit/
   unchecked bookkeeping while `ee35a18c9`/`56a32aabf`/`6d344d80f` exist; A1.17
   M1/M2 implementation is in progress/uncommitted (not complete).
 - **Not yet shipped:** A1.15 M1a incremental whole-job cache is committed

@@ -36,7 +36,7 @@ committed** in chemical `ee35a18c9` (report
 `docs/memory-safety-a1.13-caps.md`; targeted TCC verification only; no B7
 default-deny, no transitive capability summaries; design
 `docs/memory-safety-a1.13-caps-design.md` is historical/implemented), and
-A1.15/A1.17 remain design-only/unimplemented. Pre-A compatibility corpus
+A1.15 implementation is in progress/uncommitted (not complete or shipped; design spec `d06bb4b`) and A1.17 remains design-only/unimplemented. Pre-A compatibility corpus
 preparation is committed in chemical `9a4de02d7` (report
 `docs/memory-safety-compat-corpus.md`): exploratory 14/14 current-TCC
 compile/run + repeat-match only; baseline-vs-current parity remains pending
@@ -289,8 +289,10 @@ default, caps default-deny, call-mode enforcement, closure default rejection).
 - **Tooling/evidence infrastructure:** competitive harness/receipt schema/
   gates (P0.3/P0.4); deletion-gate + usage-audit tooling (A1.24, verdict
   **NOT READY**); exploratory A1.20 ports for JSON (11), zlib+LZ4 (8),
-  image (7 measured: 3 PNG + baseline JPEG 4:2:0 decode/encode + WebP VP8L
-  decode/encode; 1 unavailable: lossy VP8 decode), Goose/evaluations (20).
+  image (**8/8 measured**: 3 PNG + baseline JPEG 4:2:0 decode/encode + WebP
+  VP8L decode/encode + safe-tier WebP VP8 lossy baseline keyframe decode exact
+  RGB parity vs pinned Pillow/libwebp 1.5.0 oracle, chemical `1709fb4cc`; no
+  unavailable workload), Goose/evaluations (20).
   Reports:
   `docs/memory-safety-a1.24-deletion-gate.md`,
   `docs/memory-safety-a1.20-json.md`,
@@ -315,13 +317,35 @@ default, caps default-deny, call-mode enforcement, closure default rejection).
   runner + 14 programs; current TCC at `6d344d80f` 14/14 compile+run and repeat
   match 14/14, 0 mismatches/0 exceptions, `claim=false`; **baseline-vs-current
   parity still pending final audit with a pre-A compiler binary**; report "no
-  commit" header stale); design-only specs for A1.15 cache
-  (`docs/memory-safety-a1.15-cache-design.md`) and A1.17 parallel/SIMD loops
-  (`docs/memory-safety-a1.17-parallel-design.md`) — not implemented; A1.27
+  commit" header stale); A1.15 cache design spec
+  (`docs/memory-safety-a1.15-cache-design.md`) is historical while its
+  implementation is **in progress/uncommitted — not complete/shipped** (no
+  cache feature claim); A1.17 parallel/SIMD design spec
+  (`docs/memory-safety-a1.17-parallel-design.md`) remains design-only/not
+  implemented; A1.27
   wrapper summaries (`6d344d80f`) and A1.13 optional caps (`ee35a18c9`;
   design `docs/memory-safety-a1.13-caps-design.md` now historical/implemented)
   were subsequently implemented/committed (see Added bullets above, targeted
   TCC evidence only; no B7 default-deny/transitive summaries).
+
+**Dated status addendum (2026-12-27, image VP8 decoder 8/8 + A1.15 WIP):**
+The A1.20 image suite is now **8/8 measured** exploratory safe-tier workloads
+(no unavailable workloads; report `docs/memory-safety-a1.20-image.md` updated
+setup `d66fd1d`; chemical implementation `1709fb4cc`). New
+`webp-vp8-decode` baseline keyframe 8-bit 4:2:0 lossy VP8 decoder achieves
+**exact RGB parity** vs pinned Pillow/libwebp 1.5.0 oracle on 3840x2160
+`photo.webp`: `max_diff=0`/`mean_abs=0`/`diff_bytes=0`, raw decoded sha256
+`ca7c3da5…c0956`; exploratory 5-run median ~3396 ms vs 380 ms bar, RSS
+39.86 MiB, compile 1538 ms, and **stripped size 1115.2 KiB > 1024 KiB gate
+(honest loss)**. Existing 7 image rows preserved; `webp-vp8l-decode` still
+misses the 1024 KiB gate at **1060.0 KiB**; all 8 rows miss their ms bars
+(synthetic 4K fixtures, not comparable); all exploratory/no-claim
+(`targets_met=false`, `claim=false`, hosts load/comparable=false), rivals
+unavailable (Pillow oracle only). A1.15 implementation is **in progress/
+uncommitted** (not complete/shipped), A1.17 stays design-only, A1.13 remains
+implemented/committed `ee35a18c9`, A1.21b final audit pending, C6 not
+published, owner-gated items unchanged. Historical notes above remain as
+history.
 
 ### Changed (internal/non-breaking)
 
@@ -427,7 +451,7 @@ default, caps default-deny, call-mode enforcement, closure default rejection).
 | Caps manifests/enforcement (A1.13, tests only) | `caps-test.sh` + negative caps + size | `docs/memory-safety-a1.13-caps.md`; `scripts/caps-test.sh` | Targeted TCC only: 44 checks/0 failed; 25/25 targeted negative; MIRTests 5811 unchanged; release TCC **4,530,048 B PASS** (+36,864 B vs 4,493,184 B A1.27; 530,048 B over 4 MB goal), sample compile 582 ms/57,040 KiB, release LLVM 0/stale; no LLVM/full suites/ASAN/UBSAN; no perf claim |
 | Pre-A compatibility corpus prep (A1.21b) | 14 programs, current TCC | `docs/memory-safety-compat-corpus.md`; `chemical/bench/competitive/compat-corpus/` | Exploratory/preparation only (`claim=false`): 14/14 compile+run, repeat 14/14 matched/0 mismatches/0 exceptions; baseline-vs-current parity pending final audit; no LLVM arm; not final audit evidence |
 | CLBG local baseline (P0.7) | 5 safe kernels | `chemical/bench/competitive/results/local-baseline-run/`; `docs/memory-safety-progress.md` | Exploratory; Chemical/C geomean 1.4549× slower (checked 1.5009×) vs ≤0.95× target **FAIL**; stripped size bars missed; clang-21 not 23; load gate failed |
-| Compile-scale baseline (P0.8) | 1,045,000 LOC / 50 pkgs | `chemical/bench/competitive/results/compile-baseline/`; `docs/memory-safety-progress.md` | Exploratory; `--check` ~25.7 s vs 60 ms target **FAIL** (no persistent cache; A1.15 pending); cold release 190.5 s LLVM vs 31.6 s Cargo; Blood/Go unavailable |
+| Compile-scale baseline (P0.8) | 1,045,000 LOC / 50 pkgs | `chemical/bench/competitive/results/compile-baseline/`; `docs/memory-safety-progress.md` | Exploratory; `--check` ~25.7 s vs 60 ms target **FAIL** (no persistent cache; A1.15 in progress/uncommitted, not complete); cold release 190.5 s LLVM vs 31.6 s Cargo; Blood/Go unavailable |
 | Origin-inference compile latency (A1.5) | 5,000 functions, ABBA | `chemical/bench/competitive/results/origin-inference/`; `docs/memory-safety-a1.5-origin-integration.md` | Exploratory; inferred/explicit **1.2269×** check, **1.2243×** full compile; target ≤0.85× **FAIL**; load gate failed |
 | Check-elision micro (A1.4) | 8-check accumulate | `chemical/bench/competitive/results/check-elision-micro/`; `docs/memory-safety-a1.4-check-elision.md` | Exploratory; 8/8 eliminated, emitted-C fail calls 8→0, branches 10→2; runtime ratio 0.9915 (noise/load failed); default path 0.97×, forced report path **1.67×** |
 | Arena micro (A1.6) | 1M GenArena/Arena ops | `chemical/bench/competitive/results/arena-micro/`; `docs/memory-safety-a1.6-arena.md` | Exploratory; parity ok; GenArena ~141 ns/cycle, Arena ~147 ns/cycle, empty reset 5.8 ns; load failed |
@@ -439,7 +463,7 @@ default, caps default-deny, call-mode enforcement, closure default rejection).
 | Allocator micro/compile-scale (A1.16) | 8-thread alloc + compile-scale | `chemical/bench/competitive/results/allocator-micro/`; `docs/memory-safety-a1.16-parallel-allocator.md` | Exploratory; 8-thread slowest alloc 1023.6→25.8 ns/op (39.6×), process wall 601→90 ms; medium cold-check 1.378× @jobs8; RSS +≤1.3%; jobs1 byte-identical; 370 pre-existing TSAN races; no claim |
 | JSON suites (A1.20) | 11 workloads | `chemical/bench/competitive/results/a1.20-json/`; `docs/memory-safety-a1.20-json.md` | Exploratory/no claim; validated exploratory receipts; 11/11 exact parity Chemical==C-ref==Python oracle; `targets_met=null`; claim gate fails closed; synthetic fixtures; Blood/yyjson/simdjson **unavailable**; clang-21; load failed; C-ref not rival |
 | zlib+LZ4 suites (A1.20) | 8 workloads | `chemical/bench/competitive/results/a1.20-compression/`; `docs/memory-safety-a1.20-compression.md` | Exploratory/no claim; 8/8 exact format/codec parity; synthetic 512 KiB fixture (not Silesia-12); rivals **unavailable**; stripped sizes **miss** (zlib ~994–1091 KiB vs 340 KiB; lz4 ~997–998 KiB vs 200 KiB); `targets_met=false`; load failed |
-| Image suite (A1.20) | 7 measured + 1 unavailable | `chemical/bench/competitive/results/a1.20-image/`; `docs/memory-safety-a1.20-image.md` | Exploratory/no claim; 7/8 measured: PNG decode/encode + VP8L decode/encode exact lossless parity, baseline JPEG 4:2:0 decode/encode **tolerance-based, not byte-exact** (decode max_diff≤4/mean_abs≤0.25; encode PSNR≥40 dB/mean_abs≤2.0/max_diff≤64); all 7 ms bars **missed** (synthetic 4K fixtures not comparable); RSS passes all 7; stripped size 6/7 pass, **VP8L decode loss 1060.0 KiB > 1024 KiB**; only `webp-vp8-decode` (lossy VP8) **unavailable**; rivals unavailable; load failed; `targets_met=false` |
+| Image suite (A1.20) | 8/8 measured (none unavailable) | `chemical/bench/competitive/results/a1.20-image/`; `docs/memory-safety-a1.20-image.md` | Exploratory/no claim; PNG decode/encode + VP8L decode/encode exact lossless parity, baseline JPEG 4:2:0 decode/encode **tolerance-based, not byte-exact** (decode max_diff≤4/mean_abs≤0.25; encode PSNR≥40 dB/mean_abs≤2.0/max_diff≤64), new `webp-vp8-decode` lossy VP8 baseline keyframe 8-bit 4:2:0 decoder (chemical `1709fb4cc`) **exact RGB parity** vs pinned Pillow/libwebp 1.5.0 oracle (`max_diff=0`/`mean_abs=0`/`diff_bytes=0`, raw sha256 `ca7c3da5…c0956`); all 8 ms bars **missed** (synthetic 4K fixtures not comparable; VP8 median ~3396 ms vs 380 ms bar, compile 1538 ms); RSS ≤80 MiB passes all 8 (VP8 39.86 MiB); stripped size 6/8 pass with **two losses: VP8 1115.2 KiB > 1024 KiB and VP8L 1060.0 KiB > 1024 KiB**; rivals unavailable (Pillow oracle only); host load/comparable=false; `targets_met=false` |
 | Goose suites (A1.20) | 16 + 4 workloads | `chemical/bench/competitive/results/a1.20-goose/`; `docs/memory-safety-a1.20-goose.md` | Exploratory/no claim; 20/20 exact stdout parity against Python oracle; 3 runs+1 warmup; synthetic fixtures; Goose v2026.6/expert rivals **unavailable**; load failed; `targets_met=false` |
 | Deletion gate (A1.24) | usage audit + gate | `docs/memory-safety-a1.24-deletion-gate.md`; `chemical/scripts/feature-usage-audit.py` | **NOT READY** (exit 1); 35,546 legacy lifetime uses in 60 files; OD-19/20/21 pending; evidence dir missing; 19 self-tests pass |
 
@@ -511,10 +535,11 @@ default, caps default-deny, call-mode enforcement, closure default rejection).
 - **Target misses/losses:** CLBG geomean 1.4549× slower vs ≤0.95×; stripped
   binary bars missed; origin-inference compile latency ~1.22× slower vs ≤0.85×
   (explicit honest loss); compile-scale `--check` ~25.7 s vs 60 ms (A1.15
-  pending); all 7 measured image ms bars missed and only 1/8
-  (`webp-vp8-decode`, lossy VP8) unavailable; JPEG parity is tolerance-based,
-  not byte-exact; VP8L decode stripped size 1060.0 KiB misses the 1024 KiB bar;
-  zlib/LZ4 stripped size bars missed; Goose/compression/image `targets_met=false`
+  in progress/uncommitted, not complete); all 8 measured image ms bars missed
+  (not comparable; synthetic fixtures), JPEG parity is tolerance-based not
+  byte-exact (PNG/VP8L/VP8 exact `max_diff=0`), both VP8 (1115.2 KiB) and VP8L
+  (1060.0 KiB) decode stripped sizes miss the 1024 KiB bar, rivals unavailable
+  (Pillow oracle only); zlib/LZ4 stripped size bars missed; Goose/compression/image `targets_met=false`
   and JSON `targets_met=null` (claim gate fails closed).
 - **Compiler size:** 5 MB hard ceiling PASS (latest recorded release gate
   **4,530,048 B** at A1.13, +36,864 B vs prior A1.27 4,493,184 B; sample
@@ -584,7 +609,7 @@ default, caps default-deny, call-mode enforcement, closure default rejection).
   repeat match only — **baseline-vs-current parity still pending final audit**
   (no LLVM arm); A1.13 and A1.27 report headers still say no commits while
   `ee35a18c9`/`6d344d80f` exist (bookkeeping drift).
-- **Not yet shipped:** A1.15 incremental cache (design only), A1.17 `par`/`simd`
+- **Not yet shipped:** A1.15 incremental cache (**in progress/uncommitted — not complete or shipped**), A1.17 `par`/`simd`
   loops (design only; OD-08 for real threads), A1.25 enforcement/B3 call modes
   (`--deny-legacy-modes`; parser markers only shipped), A1.23
   migration (owner-gated), A1.21b final independent audit/release gate; OD-01

@@ -22,8 +22,19 @@ now in progress** (final `docs/memory-safety-release-a-audit.md` still
 pending; the final TCC-only verification matrix is recorded in
 `docs/memory-safety-release-a-final-audit-tcc.md`, setup `945fc08`, on
 chemical `728aa1529`/docs `f7cb6d600`: controlled `--jobs 2` TCC safety
-**284/284**, libs **1041/1041**, API **4/4**, negative **1169/1169**; full LLVM
-suites/audit and frozen compatibility/API/layout audits remain pending); all
+**284/284**, libs **1041/1041**, API **4/4**, negative **1169/1169**; the frozen
+TCC compatibility/API/layout audit is now also recorded in
+`docs/memory-safety-release-a-compat-layout-api.md` (setup `7d0ed39`; result
+JSON `chemical/bench/competitive/compat-corpus/results/baseline-vs-current-final.json`,
+chemical `deea5764c`, sha256
+`fd1c8f60872fd2283e6b64b0d4e57a6d68e5b0029795c2a08ac63635a0e59405`: 14-program
+corpus 13 matched + 1 expected additive `07_origin_inference_default` mismatch,
+deterministic 0 compared-field mismatches, layout/ABI byte parity, API
+snapshots 30/30 synced/additive-only, 0 public removed/changed, restored
+gzip/body_check confirmed source+emitted C, 66-symbol undefined set unchanged —
+TCC-only, not sign-off); full LLVM suites/audit, ASAN/UBSAN/TSAN, benchmark
+runtime re-audit, exhaustive pre-A corpus and final audit artifact remain
+pending); all
 Phase A owner-approved implementation is in place except A1.15
 M1b deferred and A1.17 M3 OD-08-gated; A1.23/B remain owner-gated; the
 committed `docs/memory-safety-release-a-audit-preliminary.md` is preliminary
@@ -71,7 +82,13 @@ chemical `fc53b58b6`: baseline `6d2e95dd6` Release/TCC binary 13/14
 compile+run with 1 known `07_origin_inference_default` compile-failure
 exception vs current 14/14, 13 matched/1 mismatch/`claim=false`, current arm
 predates A1.17/used live main stdlib); final frozen baseline-vs-current
-TCC+LLVM parity remains pending final audit. Latest recorded release gate is release TCC **4,817,216 B /
+TCC+LLVM parity remains pending final audit; the **frozen TCC audit** is now
+recorded in `docs/memory-safety-release-a-compat-layout-api.md` (setup
+`7d0ed39`; result JSON chemical `deea5764c`, sha256 `fd1c8f60…9405`: 13 matched
++ 1 expected additive mismatch, deterministic 0 compared-field mismatches,
+layout/ABI parity, API snapshots 30/30 in sync/additive-only with 0 public
+removed/changed, restored gzip/body_check source+emitted C; TCC-only, not final
+sign-off; LLVM/exhaustive pre-A corpus/final artifact still pending). Latest recorded release gate is release TCC **4,817,216 B /
 5,000,000 B PASS** (final TCC matrix 2026-12-28; sample compile **917 ms /
 58,812 KiB**; prior A1.17 gate sample 465 ms / 58,236 KiB; **817,216 B over
 the 4 MB goal**; +53,248 B vs prior A1.15 4,763,968 B); release LLVM remains
@@ -583,7 +600,7 @@ except A1.15 M1b deferred/A1.17 M3 OD-08-gated; A1.21b final audit in progress;
 A1.23/B owner-gated; C6 not published; **0 claim-grade receipts**; all owner
 gates and DRAFT/NOT RELEASED remain. Historical addenda above are preserved.
 
-**Dated status addendum (2026-12-28, final TCC verification matrix recorded; LLVM/frozen compat pending):**
+**Dated status addendum (2026-12-28, final TCC verification matrix + frozen TCC compatibility/API/layout audit recorded; LLVM/sanitizers/benchmark/final artifact pending):**
 The TCC-only final verification matrix report
 `docs/memory-safety-release-a-final-audit-tcc.md` (setup `945fc08`) is
 recorded on chemical `728aa1529`/docs `f7cb6d600` (compiler binary unchanged):
@@ -602,13 +619,46 @@ deletion-gate `--feature lifetimes --root .. --dry-run --json` exit 1 NOT READY
 **35,630 legacy uses / 64 files** (OD-19/20/21 pending, evidence absent; bare
 gate exit 2 needs `--feature`); release TCC size gate **PASS 4,817,216 B**
 (sample **917 ms / 58,812 KiB**); committed `metrics.json` stale at
-3,989,304 B. **Full TCC safety/libs/API/negative are now verified; full LLVM
-final audit and frozen compatibility/API/layout audits remain
-pending/in progress/uncommitted.** A1.15 M1b/A1.17 M3 OD-08 remain deferred;
-A1.20 exploratory/no-claim; A1.23/B owner-gated; C6 not published; final
-`docs/memory-safety-release-a-audit.md` (A1.21b) **not created/signed off**.
-DRAFT/NOT RELEASED status and all owner gates remain; historical addenda above
-preserved.
+3,989,304 B.
+
+**Frozen TCC compatibility/API/layout audit now recorded**
+(`docs/memory-safety-release-a-compat-layout-api.md`, setup `7d0ed39`; result
+JSON `chemical/bench/competitive/compat-corpus/results/baseline-vs-current-final.json`,
+chemical `deea5764c`, 32,007 B, sha256
+`fd1c8f60872fd2283e6b64b0d4e57a6d68e5b0029795c2a08ac63635a0e59405`): release TCC
+sha256 `69388f122ca481f57aa3cdb2fd93c2d58b8c5446d2771374b64602148f36c61f`
+(4,817,216 B) vs baseline `6d2e95dd6` TCC sha256
+`2b21c007cf13cd76e4a21e0fb6ee89bc5bec6b082cc0098dbf3e2d22d7bc06b2` (4,017,976 B).
+14-program corpus: **13 matched observables**, 1 expected additive mismatch
+`07_origin_inference_default` (baseline compile fail rc1; current compiles/runs
+rc0); deterministic second run/compare **0 compared-field mismatches** (only
+path-bearing compiler stdout/stderr digests/timestamps varied). `09_layout_abi`
+stdout byte-identical; direct probe values identical (`Option<&int>` 16/8,
+string 32/8, function 80/16, enum 4/4, variant 12/4, `HasVariant` 20/4 offsets
+shape 4/tail 16, `@repr("C")` `CRepr` 12/4 offsets 0/4/8, `[4]int` 16/4, vector
+24/8, `Option<string>` 40/8). API snapshots: current **30/30 in sync**;
+baseline tracked snapshots had pre-existing drift (16 stale files + missing
+`universal_cbi.txt`); fresh baseline→current normalized diff additive only
+(`std` **+216/0 removals**, `compression` +2 public `try_gz_*` with 3 private
+helpers `void`→`bool`, `tls` +public unsafe `build_client_hello` same signature,
+`universal_cbi` +4 internal helpers with public 7-arg `body_check` unchanged,
+`lab` +`Module.setCapabilities`, `dom` body-only; **public removed/changed =
+0**); restored void gzip and 7-arg `body_check` confirmed in source and emitted
+C symbols/prototypes. Probe binaries had identical 66-symbol undefined set and
+only `libc`/`ld-linux`/`vdso`; no new hidden runtime symbols (benchmark runtime
+audit referenced, not rerun). Pre-existing red gates unchanged: API sharpen
+audit rc1 **276 raw** + 2 `*_safe` + partial `universal_cbi` (baseline drift
+pre-existing); raw-surface **276**; safety-audit OD-22 **96 modules / 64 growth
+entries**; deletion gate **35,630/64 NOT READY**. Caveats: **TCC-only, not
+final sign-off**; report header records chemical HEAD `f7cb6d600` vs result JSON
+chemical `deea5764c` (binding discrepancy; release compiler hash `69388f…`
+unchanged); `universal_cbi` remains omitted from API/unsafe-map scripts. **Full
+LLVM final audit, ASAN/UBSAN/TSAN matrices, benchmark runtime re-audit,
+exhaustive pre-A corpus, fresh TCC+LLVM size gate and final
+`docs/memory-safety-release-a-audit.md` (A1.21b) remain pending/not created or
+signed off.** A1.15 M1b/A1.17 M3 OD-08 remain deferred; A1.20
+exploratory/no-claim; A1.23/B owner-gated; C6 not published; DRAFT/NOT RELEASED
+status and all owner gates remain; historical addenda above preserved.
 
 ### Changed (internal/non-breaking)
 
@@ -665,11 +715,33 @@ preserved.
   legacy uses / 64 files** (OD-19/20/21 pending, evidence absent; bare gate
   exits 2 requiring `--feature`); release TCC size gate **PASS 4,817,216 B**
   (sample **917 ms / 58,812 KiB**); committed `metrics.json` stale at
-  3,989,304 B. **Still pending:** full LLVM suite/final audit, frozen
-  compat/API/layout audits, ASAN/UBSAN/TSAN final matrices, and final
-  `docs/memory-safety-release-a-audit.md` (not created/signed off). Full TCC
-  safety/libs/API/negative are now verified; LLVM and frozen compatibility
-  results remain pending.
+  3,989,304 B.
+- **Frozen TCC compatibility/API/layout audit (2026-12-28, report
+  `docs/memory-safety-release-a-compat-layout-api.md`, setup `7d0ed39`; result
+  JSON chemical `deea5764c`, sha256 `fd1c8f60…9405`, TCC-only, not final
+  sign-off):** 14-program baseline-vs-current corpus 13 matched + 1 expected
+  additive mismatch `07_origin_inference_default` (baseline compile fail rc1;
+  current compiles/runs rc0), deterministic second run/compare 0 compared-field
+  mismatches; `09_layout_abi` byte-identical + direct probe layout values
+  identical (Option<&int> 16/8, string 32/8, function 80/16, enum 4/4, variant
+  12/4, HasVariant 20/4 offsets shape 4/tail 16, `@repr("C")` CRepr 12/4 offsets
+  0/4/8, `[4]int` 16/4, vector 24/8, Option<string> 40/8); current API
+  snapshots **30/30 in sync**, baseline tracked drift 16/29 + missing
+  `universal_cbi.txt` pre-existing, fresh baseline→current normalized diff
+  additive-only (`std` +216/0 removals, `compression` +2 public `try_gz_*`/3
+  private helpers `void`→`bool`, `tls` +public unsafe `build_client_hello` same
+  signature, `universal_cbi` +4 internal/public 7-arg `body_check` unchanged,
+  `lab` +`Module.setCapabilities`, `dom` body-only; public removed/changed 0),
+  restored void gzip/7-arg `body_check` confirmed source+emitted C, probe
+  binaries identical 66-symbol undefined set/no new hidden runtime symbols
+  (benchmark runtime audit referenced, not rerun); report header chemical HEAD
+  `f7cb6d600` vs result JSON `deea5764c` binding discrepancy noted.
+  **Still pending:** full LLVM suite/final audit, LLVM API/layout/ABI recheck,
+  ASAN/UBSAN/TSAN final matrices, benchmark runtime re-audit, exhaustive pre-A
+  corpus, fresh TCC+LLVM size gate and final `docs/memory-safety-release-a-audit.md`
+  (not created/signed off). Full TCC safety/libs/API/negative and frozen TCC
+  compatibility results are now verified; LLVM and final sign-off remain
+  pending.
 - **Verification state (full vs targeted):** historical last recorded full-suite totals on
   `main` before the final TCC matrix (A1.11/A1.19-era baseline; **not** rerun after
   A1.12/A1.13/A1.15 M1a/A1.17/A1.22/A1.25/A1.27): TCC/LLVM safety 269/269, TCC negative
@@ -711,8 +783,15 @@ preserved.
   0/stale); **no LLVM suites, no LLVM IR execution** (CodegenMir LLVM metadata
   syntax-checked only), no TSAN/ASAN/UBSAN; **M3 real-thread `par for`
   deferred/OD-08-gated** (`par` deterministic sequential fallback, no speedup
-  claim). Full LLVM suites, frozen compat/API/layout audits, sanitizers and
-  final A1.21b audit/sign-off remain pending. See
+  claim). Frozen TCC compatibility/API/layout audit is now recorded (report
+  `docs/memory-safety-release-a-compat-layout-api.md`, setup `7d0ed39`; result
+  JSON chemical `deea5764c`, sha256 `fd1c8f60…9405`; TCC-only, no sign-off:
+  13 matched + 1 expected additive mismatch, deterministic 0 compared-field
+  mismatches, layout/ABI parity, API snapshots 30/30 sync/additive-only, 0
+  public removed/changed, restored gzip/body_check source+emitted C, 66-symbol
+  undefined set unchanged). Full LLVM suites/audit, LLVM API/layout/ABI recheck,
+  sanitizers, benchmark runtime re-audit, exhaustive pre-A corpus and final
+  A1.21b audit/sign-off remain pending. See
   `docs/memory-safety-progress.md` and per-task reports. Latest recorded release
   size gate **4,817,216 B** (final TCC matrix sample 917 ms / 58,812 KiB max
   RSS; prior A1.17 main integration gate sample 465 ms / 58,236 KiB; +53,248 B
@@ -763,7 +842,11 @@ preserved.
   `07_origin_inference_default` compile-failure exception vs current 14/14,
   13 matched/1 mismatch, deterministic repeat, `claim=false`; current arm
   predates A1.17/live main stdlib) is exploratory evidence only, not final audit
-  evidence; final frozen TCC+LLVM rerun still required.
+  evidence; the frozen TCC audit (`memory-safety-release-a-compat-layout-api.md`,
+  setup `7d0ed39`; result JSON chemical `deea5764c`) records 13 matched + 1
+  expected additive mismatch, deterministic 0 compared-field mismatches,
+  layout/ABI parity and additive-only API snapshots (TCC-only, no sign-off);
+  final frozen TCC+LLVM rerun and exhaustive pre-A corpus still required.
 - Sanitizer/TSAN evidence: closure, arena, compact, alias, construct-dest,
   scope and layout probes clean where recorded (ASAN/UBSAN); A1.16 allocator
   unit tests clean plain/TSAN/ASAN+UBSAN, compiler TSAN reports **370
@@ -798,7 +881,7 @@ preserved.
 | Parallel/SIMD loops + `distinct` probes (A1.17 M1+M2, tests only) | targeted TCC probes/tests + size + final TCC matrix | `docs/memory-safety-a1.17-parallel.md`; `docs/memory-safety-release-a-final-audit-tcc.md`; `chemical/bench/competitive/results/a1.17-parallel/` | **Exploratory/targeted at task time; final TCC matrix verified 2026-12-28, no perf claim:** MIRTests **5817**; extracted positive **5/5** exit 0; negative **31/31** expected `SAFE-PAR-*` codes; emit-C bounds-fail refs **2 plain vs 0 simd**; runtime audits ordinary/simd/par `ok=true`, zero pthread/forbidden symbols/libs only `libc/libm/ld-linux/vdso`; final controlled TCC safety **284/284**, libs **1041/1041**, API **4/4**, negative **1169/1169**; release TCC **4,817,216 B PASS** (sample **917 ms / 58,812 KiB**; release LLVM 0/stale); **no LLVM suites, no LLVM IR execution, no TSAN/ASAN/UBSAN; M3 real-thread `par for` deferred/OD-08-gated (`par` sequential fallback, no speedup claim)**; limitations: reductions/captured mutable/body calls limited, generic/comptime/async/lambda modified loops rejected, span captures not `Sync` for `par`, `mut_span` checks retained, `parallel.ch` API snapshot pending; report header "no commit created" stale |
 | Caps manifests/enforcement (A1.13, tests only) | `caps-test.sh` + negative caps + size + final TCC matrix | `docs/memory-safety-a1.13-caps.md`; `docs/memory-safety-release-a-final-audit-tcc.md`; `scripts/caps-test.sh` | Targeted TCC at task time; final TCC matrix 2026-12-28 verified `caps-test.sh` **44/44**, MIRTests **5817**, targeted negative 25/25, full controlled TCC safety **284/284**, libs **1041/1041**, API **4/4**, negative **1169/1169**; release TCC **4,817,216 B PASS** (sample **917 ms / 58,812 KiB**; release LLVM 0/stale); no LLVM/ASAN/UBSAN; no perf claim |
 | Incremental check cache M1a (A1.15, commit `56a32aabf`; M1b deferred) | small 50 pkgs / 21k LOC, debug TCC, ABBA 4/arm | `chemical/bench/competitive/results/a1.15-cache/`; `docs/memory-safety-a1.15-cache.md` | **Exploratory/no claim** (`claim=false`, shared host not CPU-pinned, not medium/large/LLVM): warm no-op check **850.3 → 46.2 ms (18.4×)**, RSS **35.9 → 13.8 MiB**, raw parity; cold overhead **+4.9% median / +5.1% mean**; comment/leaf/mid edits full-job misses (~1.2–2.9% slower); signature replay byte-identical (`formatted=0`); **M1b per-module/lazy reuse deferred** (no unrelated-module reuse or 60/60/35/20 ms target claim); targeted tests only (`CacheTests` 299, python 87, MIRTests 5811, LLVM `process_job_gen` syntax-only); rollback `CHEM_DISABLE_INCREMENTAL_CACHE=1`/`--no-cache`; compiler identity fingerprint not full binary SHA-256; GC advisory-lock caveat |
-| Pre-A compatibility corpus prep + preliminary baseline run (A1.21b) | 14 programs, current TCC + preliminary pre-A TCC baseline | `docs/memory-safety-compat-corpus.md`; `docs/memory-safety-pre-a-baseline-results.md` (setup `35f1a52`); `chemical/bench/competitive/compat-corpus/` (`9a4de02d7`; JSON `fc53b58b6`) | Exploratory/preliminary only (`claim=false`): current TCC 14/14 compile+run, repeat 14/14 matched/0 mismatches/0 exceptions; preliminary baseline `6d2e95dd6` Release/TCC binary 13/14 compile+run with 1 known `07_origin_inference_default` compile-failure exception vs current 14/14, comparison 13 matched/1 mismatch/1 baseline exception, deterministic repeat; baseline binary 4,017,976 B sha256 `2b21c007…c06b2`; JSON 32,017 B sha256 `f8e272a5…1dde2`; current arm predates A1.17/live main stdlib; final frozen baseline-vs-current TCC+LLVM parity still pending final audit; no LLVM arm; not final audit evidence |
+| Pre-A compatibility corpus + frozen TCC audit (A1.21b) | 14 programs, frozen release TCC `69388f…` vs baseline `6d2e95dd6` `2b21c0…` (+ earlier preliminary TCC) | `docs/memory-safety-compat-corpus.md`; `docs/memory-safety-pre-a-baseline-results.md` (`35f1a52`); `docs/memory-safety-release-a-compat-layout-api.md` (`7d0ed39`); `chemical/bench/competitive/compat-corpus/` (`9a4de02d7`; JSON `fc53b58b6` preliminary; `baseline-vs-current-final.json` chemical `deea5764c`, 32,007 B, sha256 `fd1c8f60872fd2283e6b64b0d4e57a6d68e5b0029795c2a08ac63635a0e59405`) | **Frozen TCC audit recorded — TCC-only, not final audit/claim-grade:** release TCC 4,817,216 B vs baseline 4,017,976 B; 14-program corpus **13 matched observables + 1 expected additive mismatch** `07_origin_inference_default` (baseline compile fail rc1; current compiles/runs rc0); deterministic second run/compare **0 compared-field mismatches** (only path-bearing compiler stdout/stderr varied); `09_layout_abi` byte-identical + direct probe layout values identical (Option<&int> 16/8, string 32/8, function 80/16, enum 4/4, variant 12/4, HasVariant 20/4 offsets shape 4/tail 16, `@repr("C")` CRepr 12/4 offsets 0/4/8, `[4]int` 16/4, vector 24/8, Option<string> 40/8); API snapshots 30/30 in sync/additive-only (baseline drift 16/29 + missing `universal_cbi.txt` pre-existing; public removed/changed 0); restored void gzip/7-arg `body_check` confirmed source+emitted C; 66-symbol undefined set unchanged/no new hidden runtime symbols (benchmark runtime audit referenced, not rerun); report header chemical HEAD `f7cb6d600` vs JSON `deea5764c` discrepancy noted; **LLVM arm, exhaustive pre-A corpus, ASAN/UBSAN/TSAN, benchmark runtime re-audit, fresh size gate and final audit pending**; earlier prelim JSON 32,017 B sha256 `f8e272a5…1dde2` baseline 13/14 vs current 14/14 |
 | CLBG local baseline (P0.7) | 5 safe kernels | `chemical/bench/competitive/results/local-baseline-run/`; `docs/memory-safety-progress.md` | Exploratory; Chemical/C geomean 1.4549× slower (checked 1.5009×) vs ≤0.95× target **FAIL**; stripped size bars missed; clang-21 not 23; load gate failed |
 | Compile-scale baseline (P0.8) | 1,045,000 LOC / 50 pkgs | `chemical/bench/competitive/results/compile-baseline/`; `docs/memory-safety-progress.md` | Exploratory; `--check` ~25.7 s vs 60 ms target **FAIL** (no persistent check cache at P0.8; A1.15 M1a committed `56a32aabf` but small exploratory only with M1b deferred — no 60 ms/unrelated-module-reuse claim); cold release 190.5 s LLVM vs 31.6 s Cargo; Blood/Go unavailable |
 | Origin-inference compile latency (A1.5) | 5,000 functions, ABBA | `chemical/bench/competitive/results/origin-inference/`; `docs/memory-safety-a1.5-origin-integration.md` | Exploratory; inferred/explicit **1.2269×** check, **1.2243×** full compile; target ≤0.85× **FAIL**; load gate failed |
@@ -870,15 +953,21 @@ preserved.
   deletion gate reports **NOT READY** (final TCC matrix dry-run **35,630
   legacy lifetime uses in 64 files**; earlier A1.24 35,546/60; OD-19/20/21
   pending; evidence absent). Release B migration scaffolding remains pending.
-- **Compatibility item fixed additively:** preliminary A1.21b audit flagged
-  two non-std public signature changes from Phase 0 fixes (gzip
-  `gz_build_lengths`/`gz_assign_codes` void→bool; `universal_cbi::body_check`
-  added resolver param); commit `c315a1406` restored the pre-A void wrappers
-  over `try_gz_*` and the 7-arg `body_check` wrapper over
-  `body_check_with_resolver`, with updated compression/universal_cbi snapshots
-  and targeted tests. Legacy void gzip callers still cannot observe OOM;
-  WEB-BODY-009 stays active on the compiler path. Final audit must recheck;
-  full LLVM/suite evidence is still pending.
+- **Compatibility item fixed additively (confirmed by frozen TCC audit):**
+  preliminary A1.21b audit flagged two non-std public signature changes from
+  Phase 0 fixes (gzip `gz_build_lengths`/`gz_assign_codes` void→bool;
+  `universal_cbi::body_check` added resolver param); commit `c315a1406`
+  restored the pre-A void wrappers over `try_gz_*` and the 7-arg `body_check`
+  wrapper over `body_check_with_resolver`, with updated
+  compression/universal_cbi snapshots and targeted tests. Frozen TCC audit
+  (`memory-safety-release-a-compat-layout-api.md`, setup `7d0ed39`; result JSON
+  chemical `deea5764c`) confirms exact prototypes/symbols in baseline/current
+  emitted C, normalized public API removed/changed 0, current snapshots 30/30
+  in sync/additive-only (`std` +216/0; baseline drift pre-existing), 14-program
+  corpus 13 matched + 1 expected additive mismatch, deterministic 0
+  compared-field mismatches, layout/ABI parity — TCC-only, not final sign-off.
+  Legacy void gzip callers still cannot observe OOM; WEB-BODY-009 stays active
+  on the compiler path. Final LLVM/ABI/full-suite recheck remains pending.
 
 ### Honest gaps/losses
 
@@ -988,7 +1077,13 @@ preserved.
   `safety-audit.sh` baseline stale/red (final TCC matrix: **96 modules / 64
   growth entries**; earlier 63/11; not re-baselined); raw-surface 276
   pre-existing offenders; API sharpen audit 276 raw + 2 `*_safe` names with
-  partial `universal_cbi`; `--tcc --plugins` 1324/1328 pre-existing failures;
+  partial `universal_cbi` (frozen TCC audit confirms current snapshots 30/30 in
+  sync/additive-only, baseline drift 16/29 + missing `universal_cbi.txt`
+  pre-existing, public removed/changed 0, 14-program corpus 13 matched + 1
+  expected additive mismatch with deterministic 0 compared-field mismatches,
+  layout/ABI byte parity, 66-symbol undefined set unchanged; TCC-only, no final
+  sign-off; header chemical HEAD `f7cb6d600` vs result JSON `deea5764c` noted);
+  `--tcc --plugins` 1324/1328 pre-existing failures;
   stale web-component-typing baseline; pre-existing parallel
   symres/typecheck/MIR races (370 TSAN reports) and `--jobs >1` emitted
   C/binary not byte-reproducible; committed `metrics.json` stale (3,989,304 B
@@ -1001,7 +1096,15 @@ preserved.
   `process_job_gen` syntax-only and no medium/large/LLVM cache benchmark; A1.17
   no LLVM IR execution and M3 deferred/OD-08-gated, `parallel.ch` API snapshot
   pending; A1.13/A1.17/A1.27 also lack ASAN/UBSAN and A1.27 lacks compile-time
-  5% sample; frozen compat/API/layout audits pending/uncommitted); pre-A compatibility corpus
+  5% sample; frozen TCC compat/API/layout audit recorded
+  (`memory-safety-release-a-compat-layout-api.md`, setup `7d0ed39`; JSON
+  chemical `deea5764c`: 13 matched + 1 expected additive mismatch, deterministic
+  0 compared-field mismatches, layout/ABI parity, API snapshots 30/30 in
+  sync/additive-only, public removed/changed 0, restored gzip/body_check
+  source+emitted C, 66-symbol undefined set unchanged — TCC-only/no sign-off;
+  header chemical HEAD `f7cb6d600` vs JSON `deea5764c` noted); LLVM API/layout/
+  ABI/full-suite recheck, benchmark runtime re-audit and exhaustive pre-A
+  corpus remain pending); pre-A compatibility corpus
   preparation (`9a4de02d7`) is exploratory 14/14 current-TCC compile/run +
   repeat match; preliminary pre-A baseline build/baseline-vs-current TCC run
   (`35f1a52`, `memory-safety-pre-a-baseline-results.md`; JSON chemical
@@ -1010,7 +1113,8 @@ preserved.
   deterministic repeat (current arm predates A1.17 `9b7c2f5e1`/live main
   stdlib) —
   **final frozen TCC+LLVM baseline-vs-current parity still pending final
-  audit** (no LLVM arm); A1.13/A1.15/A1.17/A1.27 report headers still show
+  audit** (no LLVM arm; frozen TCC arm now recorded separately); A1.13/A1.15/
+  A1.17/A1.27 report headers still show
   no-commit/unchecked bookkeeping while
   `ee35a18c9`/`56a32aabf`/`9b7c2f5e1`/`6d344d80f` exist.
 - **Not yet shipped:** A1.15 M1a incremental whole-job cache is committed

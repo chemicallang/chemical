@@ -787,7 +787,9 @@ bool BasicParser::parseCFileStmt(ASTAllocator& allocator, ModuleFileData& data) 
     data.c_files.emplace_back();
     auto& c_file = data.c_files.back();
 
+    const SourceLocation path_location = loc_single(token);
     auto path = parseString(allocator);
+    c_file.location = path_location;
     if(path.has_value()) {
         c_file.path = path.value();
     } else {

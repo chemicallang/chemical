@@ -78,6 +78,7 @@ const std::pair<chem::string_view, void*> BuildContextSymMap[] = {
         { "lab_ModulegetAsmPath", (void*) ModulegetAsmPath },
         { "lab_ModulesetAsmPath", (void*) ModulesetAsmPath },
         { "lab_ModuleaddIndexer", (void*) ModuleaddIndexer },
+        { "lab_ModulesetCapabilities", (void*) ModulesetCapabilities },
 
         // LabJob functions
         { "lab_LabJobgetType", (void*) LabJobgetType },

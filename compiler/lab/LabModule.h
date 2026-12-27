@@ -13,6 +13,7 @@
 #include "import_model/ModuleDependency.h"
 #include "PackageKind.h"
 #include "LabModuleOptions.h"
+#include "ModuleCapabilities.h"
 
 struct LabModule {
 
@@ -107,6 +108,27 @@ struct LabModule {
      * ModuleOptions in lang/libs/lab/src/lab.ch. Keep them in sync.
      */
     LabModuleOptions options;
+
+    /**
+     * Optional capability policy parsed from `caps { ... }` in chemical.mod
+     * (or set by build.lab through Module.setCapabilities). Kept outside
+     * LabModuleOptions so the ModuleOptions CBI struct layout is unchanged.
+     * Absent policy (capabilities_declared == false) means unrestricted.
+     */
+    uint32_t capabilities = 0;
+    bool capabilities_declared = false;
+
+    inline bool declares_capabilities() const noexcept {
+        return capabilities_declared;
+    }
+
+    inline bool has_capability(ModuleCapability cap) const noexcept {
+        return (capabilities & capability_bit(cap)) != 0;
+    }
+
+    inline bool has_all_capabilities() const noexcept {
+        return (capabilities & kAllCapabilities) == kAllCapabilities;
+    }
 
     /**
      * Per-job: this module is included for its declarations/types only (its

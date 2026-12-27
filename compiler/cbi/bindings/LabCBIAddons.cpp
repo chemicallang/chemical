@@ -2,6 +2,7 @@
 
 #include "LabCBIAddons.h"
 #include "compiler/lab/LabModule.h"
+#include "compiler/lab/ModuleCapabilities.h"
 #include "compiler/lab/LabJob.h"
 
 extern "C" {
@@ -60,6 +61,13 @@ extern "C" {
 
     void ModuleaddIndexer(LabModule* self, chem::string_view* name) {
         self->indexers.emplace_back(*name);
+    }
+
+    void ModulesetCapabilities(LabModule* self, chem::string_view* caps) {
+        self->capabilities = caps ? parse_capability_list(*caps) : 0;
+        // setCapabilities always declares caps, even for an empty list; unknown
+        // tokens are ignored by the parser and therefore never grant a bit.
+        self->capabilities_declared = true;
     }
 
     int LabJobgetType(LabJob* self) {

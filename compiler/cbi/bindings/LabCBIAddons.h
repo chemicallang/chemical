@@ -34,6 +34,9 @@ extern "C" {
     // copies the indexer name into the module
     void ModuleaddIndexer(LabModule* self, chem::string_view* name);
 
+    // parses and copies a capability list into the module (declared = true)
+    void ModulesetCapabilities(LabModule* self, chem::string_view* caps);
+
     // LabJob getters
     int LabJobgetType(LabJob* self);
     void LabJobgetName(chem::string_view* view, LabJob* self);

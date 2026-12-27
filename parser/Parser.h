@@ -233,6 +233,14 @@ public:
     bool parseIndexWithStmt(ASTAllocator& allocator, ModuleFileData& data);
 
     /**
+     * parses a caps statement in a .mod file.
+     * The syntax is: caps { fs, net, env, process, unsafe, ffi } ;
+     * The statement is optional, not repeatable, and declares an enforced
+     * capability policy for the module. An empty block declares no grants.
+     */
+    bool parseCapsStmt(ASTAllocator& allocator, ModuleFileData& data);
+
+    /**
      * a module file is a .mod file that defines which modules are imported
      * by a single module, and it's scope and module declaration
      */

@@ -86,6 +86,7 @@ static void ct_stat_decl(const char* tag, FunctionDeclaration* d) {
 #include "ast/base/GlobalInterpretScope.h"
 #include "preprocess/ImportPathHandler.h"
 #include "compiler/lab/mod_conv/ModToLabConverter.h"
+#include "compiler/typeverify/CapabilityCheck.h"
 #include "ast/statements/Import.h"
 #include "compiler/symres/NodeSymbolDeclarer.h"
 #include "compiler/symres/GenericInstantiatorPassAPI.h"
@@ -990,6 +991,19 @@ TypeVerifyFileResult type_verify_file_task(
 
     // run verification
     type_verify(processor->resolver->implsIndex, processor->resolver->coreNodes, diagnoser, processor->file_allocator, processor->resolver->comptime_scope.target_data, file->unit.scope.body.nodes);
+
+    // Opt-in module capability enforcement (A1.13). Skip when type
+    // verification already failed to avoid cascading diagnostics; uncapped
+    // modules take a pointer-only fast path inside capability_check.
+    if (!diagnoser.has_errors()) {
+        LabModule* file_module = nullptr;
+        if (file->module) file_module = file->module->container;
+        if (file_module == nullptr) {
+            auto* scope = file->unit.scope.parent();
+            if (scope) file_module = scope->container;
+        }
+        capability_check(file->unit.scope.body.nodes, file_module, diagnoser);
+    }
 
     result.has_errors = diagnoser.has_errors();
     result.diagnostics = std::move(diagnoser.diagnostics);

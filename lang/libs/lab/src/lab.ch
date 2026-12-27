@@ -56,6 +56,12 @@ public interface Module {
     // adds an indexer (a compiler plugin that indexes this module's public
     // surface). The name is copied into the module, so the caller's view may die.
     func addIndexer(&self, name : &std::string_view)
+
+    // sets the optional capability policy (comma/space separated names:
+    // fs, net, env, process, unsafe, ffi). The string is parsed into a copied
+    // mask and the module is marked as declaring caps; unknown tokens never
+    // grant a capability. Appended at the end to preserve the CBI ABI.
+    func setCapabilities(&self, caps : &std::string_view)
 }
 
 public enum LabJobType {

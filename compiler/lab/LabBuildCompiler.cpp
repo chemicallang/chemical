@@ -2972,6 +2972,11 @@ LabModule* LabBuildCompiler::build_module_from_mod_file(
         module->indexers.emplace_back(indexer);
     }
 
+    // copy the optional capability policy into the module record (side-channel
+    // metadata; LabModuleOptions / the CBI ModuleOptions layout are untouched)
+    module->capabilities = modFileData.caps_mask;
+    module->capabilities_declared = modFileData.caps_declared;
+
     // get all the sources
     for(auto& src : modFileData.sources_list) {
         auto resolved = resolve_target_condition_nullable(job->target_data, src.if_cond);

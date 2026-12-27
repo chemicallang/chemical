@@ -13,6 +13,7 @@
 #include "ast/base/TypeBuilder.h"
 #include "ast/values/NullValue.h"
 #include "compiler/cbi/model/CompilerBinder.h"
+#include "compiler/lab/ModuleCapabilities.h"
 
 Parser::Parser(
         unsigned int file_id,
@@ -203,6 +204,12 @@ void BasicParser::parseModuleFile(ASTAllocator& allocator, ModuleFileData& data)
                             goto loop_break;
                         }
                         break;
+                    case hash_fn("caps"):
+                        if(!parseCapsStmt(allocator, data)) {
+                            error("couldn't parse a caps statement");
+                            goto loop_break;
+                        }
+                        break;
                     case hash_fn("include"): {
                         token++;
                         data.include_dirs.emplace_back();
@@ -258,5 +265,17 @@ void BasicParser::parseModuleFile(ASTAllocator& allocator, ModuleFileData& data)
         consumeToken(TokenType::SemiColonSym);
     }
     loop_break:
+        // Cross-field manifest validation: C source files are an FFI surface.
+        // Validate once both `caps` and `link c` / `c_files` are known.
+        if (!has_errors() && data.caps_declared &&
+            (data.caps_mask & capability_bit(ModuleCapability::Ffi)) == 0 &&
+            !data.c_files.empty()) {
+            for (const auto& cfile : data.c_files) {
+                const SourceLocation loc = cfile.location.isValid() ? cfile.location : data.caps_location;
+                error(loc).with_code("SAFE-CAP-006")
+                    << "module declares caps without 'ffi', but includes C source file '"
+                    << cfile.path << "'; add 'ffi' to caps { ... } in chemical.mod";
+            }
+        }
         return;
 }

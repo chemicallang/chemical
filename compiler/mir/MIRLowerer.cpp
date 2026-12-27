@@ -6,6 +6,9 @@
 #include "MIRABI.h"
 #include "MIRPrototype.h"
 #include "MIRCheckElision.h"
+#include "compiler/lab/LabModule.h"
+#include "compiler/lab/ModuleCapabilities.h"
+#include "ast/structures/ModuleScope.h"
 #include "preprocess/visitors/RecursiveVisitor.h"
 
 #include <cstdlib>
@@ -1132,6 +1135,39 @@ static bool check_function_effects(const MIRModule& module,
 }
 
 /**
+ * A1.13 opt-in capability fail-closed MIR guard. This catches indirect /
+ * dynamic dispatch shapes the AST checker cannot prove (including
+ * plugin-generated bodies). It is independent of the [no_*] effect attributes
+ * and short-circuits immediately for modules that do not declare caps. A
+ * capped module may only make indirect/dynamic calls when every capability is
+ * granted.
+ */
+static bool check_capability_indirect_calls(const MIRModule& /*module*/,
+                                            const MIRFunction& fn,
+                                            FunctionDeclaration* decl,
+                                            std::string& error) {
+    if (decl == nullptr) return true;
+    ModuleScope* scope = decl->get_mod_scope();
+    LabModule* mod = scope != nullptr ? scope->container : nullptr;
+    if (mod == nullptr || !mod->capabilities_declared) return true;
+    if ((mod->capabilities & kAllCapabilities) == kAllCapabilities) return true;
+    for (const MIRInstruction& inst : fn.instructions) {
+        const MIROpcode op = inst.opcode();
+        if (op != MIROpcode::CallIndirect && op != MIROpcode::DynamicCall) continue;
+        error = "SAFE-CAP-007: module '";
+        error += mod->format(':');
+        error += "' ";
+        error += op == MIROpcode::CallIndirect
+                ? "calls through a function pointer"
+                : "uses dynamic dispatch";
+        error += "; capability set cannot be proven; avoid indirect calls, or add all "
+                 "capabilities 'fs, net, env, process, unsafe, ffi' to caps { ... } in chemical.mod";
+        return false;
+    }
+    return true;
+}
+
+/**
  * A call instruction whose callee never returns normally. Callee symbols carry
  * `[noreturn]` / `@no_return`, so a `[noreturn]` body may end with `panic(...)`
  * (which lowers to a call to `raw_panic`/`__chc_panic`) without the lowerer
@@ -1683,6 +1719,9 @@ bool MIRLowerer::lower_function(FunctionDeclaration* decl, MIRArena& arena,
         error.append(decl->name_view().data(), decl->name_view().size());
         error += "' can return normally; remove the return or end every path with "
                  "a diverging call (panic/unreachable or another [noreturn] function)";
+        return false;
+    }
+    if (!check_capability_indirect_calls(module_, func, decl, error)) {
         return false;
     }
     if ((decl->attrs.forbids_panic || decl->attrs.forbids_alloc ||

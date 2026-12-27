@@ -74,6 +74,9 @@ struct ModFileCFile {
 
     std::vector<ModFileIncludeDir> include_dirs;
 
+    /// location of the C file path (used by cap/ffi manifest diagnostics)
+    SourceLocation location = 0;
+
 };
 
 class ModuleFileData {
@@ -146,6 +149,15 @@ public:
     std::vector<ModFileOption> options;
 
     /**
+     * Optional capability grant parsed from a top-level `caps { ... }`
+     * statement. `caps_declared` is separate from the mask because an empty
+     * block (`caps {}`) is an explicit empty grant set, not "no cap policy".
+     */
+    uint32_t caps_mask = 0;
+    bool caps_declared = false;
+    SourceLocation caps_location = 0;
+
+    /**
      * this is not empty if a ready error occurred
      */
     std::string read_error;
@@ -185,6 +197,9 @@ public:
         compiler_interfaces.clear();
         indexers.clear();
         options.clear();
+        caps_mask = 0;
+        caps_declared = false;
+        caps_location = 0;
         read_error.clear();
         lex_diagnostics.clear();
         parse_diagnostics.clear();

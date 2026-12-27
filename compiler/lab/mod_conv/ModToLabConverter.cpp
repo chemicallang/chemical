@@ -2,6 +2,7 @@
 
 #include "ModToLabConverter.h"
 #include "compiler/processor/ModuleFileData.h"
+#include "compiler/lab/ModuleCapabilities.h"
 #include "ast/statements/Import.h"
 #include "std/except.h"
 
@@ -494,6 +495,11 @@ void convertToBuildLab(const ModuleFileData& data, std::ostream& output) {
         for(const auto indexer : data.indexers) {
             output << "\tmod.addIndexer(\"" << indexer << "\");\n";
         }
+    }
+    if(data.caps_declared) {
+        // Optional capability policy. `setCapabilities` takes a copied value
+        // (not a retained view); an empty grant set is emitted as "".
+        output << "\tmod.setCapabilities(\"" << format_capability_list(data.caps_mask) << "\");\n";
     }
     output << "\treturn mod;\n";
     output << "\t}\n";

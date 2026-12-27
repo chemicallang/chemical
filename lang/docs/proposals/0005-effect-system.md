@@ -161,8 +161,33 @@ Implemented for synchronous functions:
   effect; extern/interface declarations are never defaulted.
 - Library sample: `Option`/`Result` predicates are `[no_panic]`.
 
+A1.12 completion audit (2026-12-27):
+
+- Module policy now walks parsed container members, so struct/impl/interface
+  methods and generic master methods inherit `chemical.mod` defaults just like
+  top-level functions; positive declarations override one effect at a time.
+- Effect checks cover `[no_panic]`, `[no_alloc]`, `[no_unsafe]`,
+  `[no_blocking]` and `[pure]` across generics, methods, interface default/static
+  methods, extern declarations and function-pointer/dynamic calls (fail-closed).
+  Explicit positive declarations (`[panic]`, `[alloc]`, `[unsafe]`,
+  `[blocking]`) are never trusted by a restricted caller; unannotated or
+  positively declared `@extern` callees fail closed, while explicit `[no_*]`
+  contracts are honored. Inline assembly is rejected fail-closed by
+  `[no_alloc]`/`[no_blocking]` in addition to its unsafe classification.
+- Async effect annotations remain rejected fail-closed, now with per-effect
+  diagnostics (`SAFE-PANIC-001`/`SAFE-ALLOC-001` frame allocation + OOM abort,
+  `SAFE-UNSAFE-004` generated frame deallocation, `SAFE-BLOCKING-001` generated
+  poll/await protocol). The MIR checker classifies `AsyncFrameAlloc` as
+  alloc+panic and `AsyncAwait`/inline assembly fail-closed when the gate is
+  lifted.
+- Effect matrix/tests: `lang/tests/negative/src/effects.ch` (82 tests) and
+  `lang/tests/safety/src/no_panic_sample.ch` (3 tests), plus
+  `lang/docs/safety-sharpen/NO_PANIC_MATRIX.md`.
+
 Deferred (recorded in `lang/docs/safety-sharpen/NONBREAKING_DEFERRED.md`):
-async-function effect propagation, module defaults on compiler-plugin-generated
-functions, and `[no_panic]` on the generic `vector::try_*` family (allocator,
-div-zero guard, and generic destructor effects are not provable yet).
+async-function effect propagation (blocked on the fallible coroutine-frame
+allocation contract and an effect-carrying FutureHandle/poll protocol), module
+defaults on compiler-plugin/macro-generated functions (fail-closed for now), and
+`[no_panic]` on the generic `vector::try_*` family (allocator, div-zero guard,
+and generic destructor effects are not provable yet).
 

@@ -1478,32 +1478,75 @@ struct ModuleEffectDefaultVisitor : RecursiveVisitor<ModuleEffectDefaultVisitor>
         RecursiveVisitor<ModuleEffectDefaultVisitor>::VisitFunctionDecl(decl);
     }
 
+    // A parsed container keeps its member declarations in `nodes` until symbol
+    // resolution builds `evaluated_nodes`. Module defaults run right after
+    // parsing (before resolution), so the evaluated list is still empty for
+    // struct/union/variant/interface/impl methods and generic masters. Walk the
+    // parsed nodes (and any already-evaluated nodes for programmatically built
+    // ASTs) or methods would silently escape the module policy.
+    void VisitParsedMembers(MembersContainer* container) {
+        if (container == nullptr) return;
+        const auto& parsed = container->get_parsed_nodes_container();
+        for (ASTNode* node : parsed) {
+            if (node) visit_it(node);
+        }
+        for (ASTNode* node : container->evaluated_nodes()) {
+            if (!node) continue;
+            bool in_parsed = false;
+            for (ASTNode* candidate : parsed) {
+                if (candidate == node) {
+                    in_parsed = true;
+                    break;
+                }
+            }
+            if (!in_parsed) visit_it(node);
+        }
+    }
+
+    void VisitStructDecl(StructDefinition* def) {
+        VisitParsedMembers(def);
+    }
+    void VisitVariantDecl(VariantDefinition* def) {
+        VisitParsedMembers(def);
+    }
+    void VisitUnionDecl(UnionDef* def) {
+        VisitParsedMembers(def);
+    }
+    void VisitInterfaceDecl(InterfaceDefinition* def) {
+        VisitParsedMembers(def);
+    }
+    void VisitImplDecl(ImplDefinition* def) {
+        VisitParsedMembers(def);
+    }
+
     // Generic declarations keep their bodies on the master implementation. At
     // parse time `instantiations` is still empty; the concrete copies inherit
     // `attrs` via `FunctionDeclaration::shallow_copy`, so defaulting the master
-    // propagates the restriction to every instantiation.
+    // propagates the restriction to every instantiation. The master's methods
+    // also live in parsed members, not only in `evaluated_nodes`, so recurse
+    // through the container visitor rather than applying to the node alone.
     void VisitGenericFuncDecl(GenericFuncDecl* node) {
-        if (node->master_impl) defaults.apply(node->master_impl);
+        if (node->master_impl) VisitFunctionDecl(node->master_impl);
         RecursiveVisitor<ModuleEffectDefaultVisitor>::VisitGenericFuncDecl(node);
     }
     void VisitGenericStructDecl(GenericStructDecl* node) {
-        if (node->master_impl) NonRecursiveVisitor<ModuleEffectDefaultVisitor>::visit(node->master_impl);
+        if (node->master_impl) VisitStructDecl(node->master_impl);
         RecursiveVisitor<ModuleEffectDefaultVisitor>::VisitGenericStructDecl(node);
     }
     void VisitGenericVariantDecl(GenericVariantDecl* node) {
-        if (node->master_impl) NonRecursiveVisitor<ModuleEffectDefaultVisitor>::visit(node->master_impl);
+        if (node->master_impl) VisitVariantDecl(node->master_impl);
         RecursiveVisitor<ModuleEffectDefaultVisitor>::VisitGenericVariantDecl(node);
     }
     void VisitGenericUnionDecl(GenericUnionDecl* node) {
-        if (node->master_impl) NonRecursiveVisitor<ModuleEffectDefaultVisitor>::visit(node->master_impl);
+        if (node->master_impl) VisitUnionDecl(node->master_impl);
         RecursiveVisitor<ModuleEffectDefaultVisitor>::VisitGenericUnionDecl(node);
     }
     void VisitGenericInterfaceDecl(GenericInterfaceDecl* node) {
-        if (node->master_impl) NonRecursiveVisitor<ModuleEffectDefaultVisitor>::visit(node->master_impl);
+        if (node->master_impl) VisitInterfaceDecl(node->master_impl);
         RecursiveVisitor<ModuleEffectDefaultVisitor>::VisitGenericInterfaceDecl(node);
     }
     void VisitGenericImplDecl(GenericImplDecl* node) {
-        if (node->master_impl) NonRecursiveVisitor<ModuleEffectDefaultVisitor>::visit(node->master_impl);
+        if (node->master_impl) VisitImplDecl(node->master_impl);
         RecursiveVisitor<ModuleEffectDefaultVisitor>::VisitGenericImplDecl(node);
     }
 };

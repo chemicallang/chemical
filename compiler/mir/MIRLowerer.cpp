@@ -1062,6 +1062,14 @@ static bool check_function_effects(const MIRModule& module,
                     error.append(decl->name_view().data(), decl->name_view().size());
                     error += "' uses dynamic dispatch; the effect set cannot be proven";
                     return false;
+                case MIROpcode::AsyncAwait:
+                    error = effect_code(effect);
+                    error += ": function '";
+                    error.append(decl->name_view().data(), decl->name_view().size());
+                    error += "' awaits a coroutine; the effect set of the awaited future "
+                             "cannot be proven under ";
+                    error += effect_spelling(effect);
+                    return false;
                 case MIROpcode::Throw:
                     error = effect_code(effect);
                     error += ": function '";
@@ -1072,7 +1080,10 @@ static bool check_function_effects(const MIRModule& module,
                     break;
             }
         }
-        // A coroutine frame allocation is a direct heap allocation.
+        // A coroutine frame allocation is a direct heap allocation, and the
+        // runtime allocator aborts/panics when it fails (see
+        // `chemical_async_frame_alloc`). Both effects are therefore present on
+        // every async ramp.
         if (op == MIROpcode::AsyncFrameAlloc &&
             (decl->attrs.forbids_alloc || decl->attrs.forbids_pure)) {
             error = effect_code(MIRRestrictedEffect::Alloc);
@@ -1081,12 +1092,39 @@ static bool check_function_effects(const MIRModule& module,
             error += "' allocates a coroutine frame but is declared [no_alloc]";
             return false;
         }
+        if (op == MIROpcode::AsyncFrameAlloc &&
+            (decl->attrs.forbids_panic || decl->attrs.forbids_pure)) {
+            error = effect_code(MIRRestrictedEffect::Panic);
+            error += ": function '";
+            error.append(decl->name_view().data(), decl->name_view().size());
+            error += "' allocates a coroutine frame whose allocation failure aborts "
+                     "but is declared [no_panic]";
+            return false;
+        }
         if (op == MIROpcode::InlineAsm &&
             (decl->attrs.forbids_unsafe || decl->attrs.forbids_pure)) {
             error = effect_code(MIRRestrictedEffect::Unsafe);
             error += ": function '";
             error.append(decl->name_view().data(), decl->name_view().size());
             error += "' contains inline assembly but is declared [no_unsafe]";
+            return false;
+        }
+        // Arbitrary inline assembly can allocate or issue a blocking syscall;
+        // fail closed for those guarantees too (traps/assembly are classified
+        // as unsafe rather than panic per proposal 0005 decision 5).
+        if (op == MIROpcode::InlineAsm && !decl->attrs.forbids_pure &&
+            (decl->attrs.forbids_alloc || decl->attrs.forbids_blocking)) {
+            if (decl->attrs.forbids_alloc) {
+                error = effect_code(MIRRestrictedEffect::Alloc);
+                error += ": function '";
+                error.append(decl->name_view().data(), decl->name_view().size());
+                error += "' contains inline assembly whose allocation effect cannot be proven";
+                return false;
+            }
+            error = effect_code(MIRRestrictedEffect::Blocking);
+            error += ": function '";
+            error.append(decl->name_view().data(), decl->name_view().size());
+            error += "' contains inline assembly whose blocking effect cannot be proven";
             return false;
         }
     }
@@ -1294,10 +1332,52 @@ bool MIRLowerer::lower_function(FunctionDeclaration* decl, MIRArena& arena,
                     "(an async function returns a FutureHandle)";
             return false;
         }
-        if (decl->attrs.forbids_panic || decl->attrs.forbids_alloc ||
-            decl->attrs.forbids_unsafe || decl->attrs.forbids_blocking ||
-            decl->attrs.forbids_pure) {
-            error = "SAFE-PANIC-001: effect restrictions on async functions are not supported yet";
+        // An async function lowers to a ramp plus generated poll/drop bodies.
+        // The ramp always allocates a coroutine frame, whose OOM path aborts,
+        // and the generated drop frees that frame through the runtime/FFI.
+        // Awaits dispatch through the erasing FutureHandle/poll protocol, which
+        // has no effect bits. Until the coroutine-specific effect model and a
+        // fallible frame-allocation contract exist, keep annotations rejected
+        // (fail-closed) with the diagnostic for the requested effect rather
+        // than a single generic error. The MIR checks below still classify
+        // AsyncFrameAlloc/AsyncAwait if this gate is lifted.
+        const bool restricted = decl->attrs.forbids_panic || decl->attrs.forbids_alloc ||
+                                decl->attrs.forbids_unsafe || decl->attrs.forbids_blocking ||
+                                decl->attrs.forbids_pure;
+        if (restricted) {
+            auto append_name = [&](std::string& msg) {
+                msg += "function '";
+                msg.append(decl->name_view().data(), decl->name_view().size());
+                msg += "' ";
+            };
+            if (decl->attrs.forbids_panic || decl->attrs.forbids_pure) {
+                error = effect_code(MIRRestrictedEffect::Panic);
+                error += ": ";
+                append_name(error);
+                error += "is declared [no_panic], but its coroutine frame allocation "
+                         "aborts on failure; async effect propagation is not supported yet";
+                return false;
+            }
+            if (decl->attrs.forbids_alloc) {
+                error = effect_code(MIRRestrictedEffect::Alloc);
+                error += ": ";
+                append_name(error);
+                error += "is declared [no_alloc], but it allocates a coroutine frame";
+                return false;
+            }
+            if (decl->attrs.forbids_unsafe) {
+                error = effect_code(MIRRestrictedEffect::Unsafe);
+                error += ": ";
+                append_name(error);
+                error += "is declared [no_unsafe], but coroutine lowering uses runtime "
+                         "frame deallocation; async effect propagation is not supported yet";
+                return false;
+            }
+            error = effect_code(MIRRestrictedEffect::Blocking);
+            error += ": ";
+            append_name(error);
+            error += "is declared [no_blocking], but async effect propagation on the "
+                     "generated poll/drop protocol is not supported yet";
             return false;
         }
         lambda_scope_tag_ = sanitized_symbol_tag(intern_function(decl));

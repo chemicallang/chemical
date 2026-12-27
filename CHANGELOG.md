@@ -11,8 +11,9 @@ and never delete a loss or unavailable-rival note.
 **Status of this file (2026-12-27): Release A is a DRAFT, not released.**
 The Release A entry below was populated from completed, committed Phase A tasks
 for documentation review (A1.21a) and updated for the committed A1.22 opt-in
-linear types, A1.25 parser-only call-site markers, A1.20 benchmark suites and
-preliminary A1.21b audit notes; it is **not** an announcement, version bump,
+linear types, A1.25 parser-only call-site markers, A1.27 wrapper escape
+summaries/trusted annotations, A1.20 benchmark suites and preliminary A1.21b
+audit notes; it is **not** an announcement, version bump,
 tag, claim-grade benchmark report or release sign-off. Independent final audit
 and release gate (A1.21b) plus several Phase A tasks are still pending; the
 committed `docs/memory-safety-release-a-audit-preliminary.md` is preliminary
@@ -26,8 +27,12 @@ committed `docs/memory-safety-release-a-evidence-map.md` is an inventory only
 DRAFT/not signed off with only 4 evidence boxes checked (Release B
 unchecked), `docs/memory-safety-c6-blog-prep.md` is preparation only (not
 published; wait for fresh claim-grade receipts, final audit and owner review),
-and `docs/memory-safety-a1.13-caps-design.md` is design only/not implemented
-(A1.27 implementation is uncommitted/in progress, not merged). Release B
+A1.27 wrapper escape summaries/trusted annotations are **implemented and
+committed** in chemical `6d344d80f` (report
+`docs/memory-safety-a1.27-wrapper-summaries.md`; targeted TCC verification
+only), `docs/memory-safety-a1.13-caps-design.md` is design only/not implemented
+with implementation now in progress/uncommitted (not complete/shipped), and
+A1.15/A1.17 remain design-only/unimplemented. Release B
 remains a template with explicit placeholders. Nothing below is approved or released unless a checked item
 links a merged change and a validated receipt; per-feature micro receipts are
 exploratory unless stated otherwise. Owner decisions remain pending in the
@@ -68,7 +73,8 @@ program; not a new safety/performance claim.
 version-bumped, not audited/signed off.** This entry reconciles the P0.9
 Release A placeholder template with committed work on `chemical` `main` as of
 2026-12-27 (A1.21a documentation pass, A1.20 bounded sync, committed A1.22
-linear types `1ed64e057` and A1.25 parser-only call-site markers `82a325ded`).
+linear types `1ed64e057`, A1.25 parser-only call-site markers `82a325ded` and
+A1.27 wrapper escape summaries/trusted annotations `6d344d80f`).
 Independent final no-breaking-leak audit and release gate (A1.21b), remaining
 Phase A tasks, OD-13/OD-22/OD-17, and final audit rechecks remain pending;
 the initial API compatibility signature exceptions were fixed additively in
@@ -194,6 +200,43 @@ default, caps default-deny, call-mode enforcement, closure default rejection).
   `docs/memory-safety-a1.11-construct-in-dest.md`,
   `docs/memory-safety-a1.26-layout-facts.md`,
   `docs/memory-safety-a1.16-parallel-allocator.md`.
+- **Wrapper escape summaries + narrow audit-gated annotations (A1.27, commit
+  `6d344d80f`):** additive opt-in `@trusted_wrapper` (parameterless marker
+  accepted only from committed embedded allowlist
+  `compiler/frontend/TrustedWrapperAudit.h` keyed by module/path/qualified
+  function name; no env/config/CLI fallback), `@noescape(param, ...)` and
+  `@returns_scope(param, ...)`; metadata
+  `ast/structures/WrapperEscapeMetadata.h` (`@returns_scope` populates existing
+  A1.1/A1.2 `ExplicitFrom` origin metadata); TypeVerify body contract rejects
+  escaping/storing/casting/forwarding classified parameters outside allowed
+  callback/`@noescape` forwarding (`SAFE-TRUSTED-003`); MIR
+  `MIRRegionSignature` carries the summary and `MIRBorrowCheck` consults it only
+  when present (unannotated signatures keep exact pre-A1.27 hash/
+  serialization/paths); new stable diagnostics `SAFE-TRUSTED-001..004`;
+  `@trusted_wrapper` never changes `is_unsafe`/call-safety (annotated
+  `unsafe func` still requires `unsafe`, `SAFE-UNSAFE-002`). New additive std
+  API `std::with_borrowed_mut<T>` in `lang/libs/std/src/borrow_bridge.ch`
+  backed by internal audit-listed `@retained @trusted_wrapper
+  @noescape(ptr, callback) raw_invoke_mut<T>`; `std.txt` snapshot adds exactly
+  2 additive lines, no existing std API changed. Targeted TCC verification
+  only: MIRTests **5811** (+24), targeted new safety **3/3**, targeted new
+  negative **29/29**, existing origin/borrow smoke negative 154/154 + safety
+  22/22, raw-surface unchanged 276 pre-existing with no `borrow_bridge.ch`
+  entry; release TCC size gate PASS **4,493,184 B** (+143,360 B vs prior
+  4,349,824 B cumulative A1.22/A1.25/A1.27; 493,184 B over 4 MB goal), sample
+  compile 924 ms / 58,936 KiB. **Not verified:** no LLVM build/tests, no
+  ASAN/UBSAN, no full TCC safety/negative rerun, no pre-change compiler for a
+  5% compile-time sample; `audit-baseline.json` untouched/stale (OD-22) and
+  isolated `borrow_bridge` delta source-counted only. Limitations: reviewed
+  allowlist is the promise (no arbitrary raw-pointer provenance/global-write
+  analysis); no methods/extension/closure/extern/bodyless/async/variadic/
+  explicit-lifetime/public-raw signatures; no function-pointer/indirect/extern
+  summary propagation; conservative syntactic body contract; no runtime/env
+  rollback toggle. Rollback: remove `borrow_bridge.ch` + its two allowlist
+  entries, revert two additive `std.txt` lines and A1.27 frontend/typeverify/
+  MIR hunks/tests; unannotated paths unchanged. Report:
+  `docs/memory-safety-a1.27-wrapper-summaries.md` (design
+  `docs/memory-safety-a1.27-wrapper-design.md`, `63e93ab`).
 - **Tooling/evidence infrastructure:** competitive harness/receipt schema/
   gates (P0.3/P0.4); deletion-gate + usage-audit tooling (A1.24, verdict
   **NOT READY**); exploratory A1.20 ports for JSON (11), zlib+LZ4 (8),
@@ -222,11 +265,12 @@ default, caps default-deny, call-mode enforcement, closure default rejection).
   (`docs/memory-safety-a1.13-caps-design.md`, optional
   `caps { fs, net, env, process, unsafe, ffi }` + opt-in enforcement;
   metadata side-channel preserving `ModuleOptions` CBI layout; TypeVerify
-  `CapabilityCheck` + MIR fail-closed guard; no B7 default-deny), A1.15 cache
-  (`docs/memory-safety-a1.15-cache-design.md`), A1.17 parallel/SIMD loops
-  (`docs/memory-safety-a1.17-parallel-design.md`) and A1.27 wrapper summaries
-  (`docs/memory-safety-a1.27-wrapper-design.md`) — none implemented (A1.27
-  implementation is uncommitted/in progress, not merged).
+  `CapabilityCheck` + MIR fail-closed guard; no B7 default-deny; design exists
+  and implementation now in progress/uncommitted, not complete/shipped),
+  A1.15 cache (`docs/memory-safety-a1.15-cache-design.md`) and A1.17
+  parallel/SIMD loops (`docs/memory-safety-a1.17-parallel-design.md`) — not
+  implemented; A1.27 wrapper summaries were subsequently implemented/committed
+  in `6d344d80f` (see Added bullet above, targeted TCC evidence only).
 
 ### Changed (internal/non-breaking)
 
@@ -241,37 +285,51 @@ default, caps default-deny, call-mode enforcement, closure default rejection).
 - Module-policy effect fixes apply only to modules explicitly opting into
   policies; async effect annotations remain rejected fail-closed; no std
   resources retagged.
-- **Linear types and call-site markers are opt-in/no-op by default:** A1.22
-  linear metadata/checking affects only declarations using `linear` and changes
-  no layout/ABI/runtime; A1.25 markers are stripped parser-only acceptance with
-  no enforcement/default change (markers emit no metadata for future B3).
+- **Linear types, call-site markers and wrapper annotations are opt-in/no-op by
+  default:** A1.22 linear metadata/checking affects only declarations using
+  `linear` and changes no layout/ABI/runtime; A1.25 markers are stripped
+  parser-only acceptance with no enforcement/default change (markers emit no
+  metadata for future B3); A1.27 `@trusted_wrapper`/`@noescape`/
+  `@returns_scope` and `std::with_borrowed_mut` are additive/opt-in with
+  unannotated signatures on exact pre-A1.27 paths and no hidden runtime change.
 - **Verification state (full vs targeted):** last recorded full-suite totals on
-  `main` (A1.11/A1.19-era baseline; **not** rerun after A1.12/A1.22/A1.25):
-  TCC/LLVM safety 269/269, TCC negative 1036/1036, TCC libs 1040/1040, API 4/4,
-  TLS 610/610. Current MIRTests: **5787 checks** (A1.22 +20; A1.25 unchanged).
+  `main` (A1.11/A1.19-era baseline; **not** rerun after
+  A1.12/A1.22/A1.25/A1.27): TCC/LLVM safety 269/269, TCC negative 1036/1036,
+  TCC libs 1040/1040, API 4/4, TLS 610/610. Current MIRTests: **5811 checks**
+  (A1.27 +24; A1.22 +20 then 5787; A1.25 unchanged at 5787 task time).
   Targeted-only: A1.12 effect negative 82/82, effect safety probes 3/3 (full
   totals 1072/270 not run); A1.22 linear safety 6/6 incl. 3 new/3 smoke (new
   linear 3/3), negative 26/26 incl. 21 new/5 smoke (new linear 21/21); A1.25
   safety 6/6 incl. 3 new/3 smoke, negative 17/17 new, emit-C plain-vs-marked
-  byte-identical. Full TCC+LLVM suite reruns, sanitizers and fresh final size
-  gate remain pending after remaining tasks/before final audit. See
-  `docs/memory-safety-progress.md` and per-task reports. Latest recorded size
-  gate 4,349,824 B (A1.11; A1.12 delta 0; A1.22 reports unchanged; A1.25 not
-  remeasured).
+  byte-identical; A1.27 targeted new safety 3/3, targeted new negative 29/29,
+  existing origin/borrow smoke negative 154/154 + safety 22/22, raw-surface
+  unchanged 276 pre-existing with no `borrow_bridge.ch` entry, API snapshot +2
+  additive lines, TCC-only (no LLVM/ASAN/UBSAN/full TCC suite/compile-time 5%
+  sample). Full TCC+LLVM suite reruns, sanitizers and fresh final size gate
+  remain pending after remaining tasks/before final audit. See
+  `docs/memory-safety-progress.md` and per-task reports. Latest recorded release
+  size gate **4,493,184 B** (A1.27 main integration gate: +143,360 B vs prior
+  4,349,824 B cumulative A1.22/A1.25/A1.27; 493,184 B over 4 MB goal; sample
+  compile 924 ms / 58,936 KiB max RSS; prior 4,349,824 B was A1.11-A1.22/A1.25
+  era; A1.25/API compat had no fresh gate). Committed `metrics.json` remains
+  stale at 3,989,304 B.
 
 ### Safety rules/tests
 
 - New stable diagnostic families added by completed work: `SAFE-ORIGIN-001..009`
   (A1.2/A1.1/A1.5), `SAFE-CHECKFREE-001..003` (A1.4), `SAFE-LINEAR-001..003`
-  (A1.22), `SAFE-CALLMODE-001..004` (A1.25); existing
+  (A1.22), `SAFE-CALLMODE-001..004` (A1.25), `SAFE-TRUSTED-001..004` (A1.27);
+  existing
   `SAFE-BORROW-*`/`SAFE-LIFE-*`/`SAFE-SEND-*`/`SAFE-VIS-*` and effect codes
   are exercised by new positive/negative tests. No invented codes.
 - Added safety/negative/lib/API tests across A1.1–A1.12/A1.14/A1.16/A1.18/
-  A1.19/A1.22/A1.25/A1.26 plus P0.5/P0.7/baseline/security fixes; no existing
-  test/baseline deleted/relaxed. A1.22 added 3 safety + 21 negative linear tests
-  (targeted TCC pass; full rerun pending); A1.25 added 3 safety + 17 negative
-  call-mode tests (targeted TCC pass; full rerun pending). See per-task reports
-  for exact commands/counts.
+  A1.19/A1.22/A1.25/A1.26/A1.27 plus P0.5/P0.7/baseline/security fixes; no
+  existing test/baseline deleted/relaxed. A1.22 added 3 safety + 21 negative
+  linear tests (targeted TCC pass; full rerun pending); A1.25 added 3 safety +
+  17 negative call-mode tests (targeted TCC pass; full rerun pending); A1.27
+  added 3 safety + 29 negative trusted-wrapper tests (targeted TCC pass; full
+  rerun pending; reported full expectation ~279 safety / ~1141 negative not
+  run). See per-task reports for exact commands/counts.
 - Sanitizer/TSAN evidence: closure, arena, compact, alias, construct-dest,
   scope and layout probes clean where recorded (ASAN/UBSAN); A1.16 allocator
   unit tests clean plain/TSAN/ASAN+UBSAN, compiler TSAN reports **370
@@ -279,10 +337,13 @@ default, caps default-deny, call-mode enforcement, closure default rejection).
   snapshots ASAN/UBSAN clean.
 - Audit/baseline status (honest): `safety-audit.sh` exits 1 on stale
   `audit-baseline.json` growth (63 entries/11 modules; OD-22 pending, baseline
-  not updated); raw-surface audit reports 276 pre-existing offenders (0 in
-  std/new files after A1.19 fix); API audit exits 1 on pre-existing baseline;
-  `--tcc --plugins` 1324/1328 pre-existing failures; stale
-  `web-component-typing` baseline unfixed.
+  not updated; A1.27 `borrow_bridge.ch` additive delta source-counted only
+  because report walker/cache did not reflect standalone file); raw-surface
+  audit reports 276 pre-existing offenders (0 in std/new files after A1.19 fix;
+  no `borrow_bridge.ch` entry at A1.27); API audit exits 1 on pre-existing
+  baseline (A1.27 `std.txt` snapshot adds 2 additive lines); `--tcc --plugins`
+  1324/1328 pre-existing failures; stale `web-component-typing` baseline
+  unfixed.
 
 ### Performance (receipt links)
 
@@ -294,7 +355,7 @@ default, caps default-deny, call-mode enforcement, closure default rejection).
 
 | Claim / evidence | Suite / workload | Receipt / report | Status |
 |---|---|---|---|
-| Size gate | per-task release TCC build (`safety-sharpen-metrics.sh`) | per-task reports; `docs/memory-safety-progress.md` | PASS vs 5,000,000 B ceiling; latest recorded 4,349,824 B (A1.11/A1.12 delta 0; A1.22 reports unchanged; A1.25 not remeasured) = 349,824 B over 4 MB goal; committed `metrics.json` stale, final size gate pending |
+| Size gate | per-task release TCC build (`safety-sharpen-metrics.sh`) | per-task reports; `docs/memory-safety-progress.md` | PASS vs 5,000,000 B ceiling; latest recorded release gate **4,493,184 B** (A1.27 main integration gate; +143,360 B vs prior 4,349,824 B cumulative A1.22/A1.25/A1.27; sample compile 924 ms / 58,936 KiB max RSS) = **493,184 B over 4 MB goal**; committed `metrics.json` stale at 3,989,304 B, final TCC+LLVM size gate pending |
 | CLBG local baseline (P0.7) | 5 safe kernels | `chemical/bench/competitive/results/local-baseline-run/`; `docs/memory-safety-progress.md` | Exploratory; Chemical/C geomean 1.4549× slower (checked 1.5009×) vs ≤0.95× target **FAIL**; stripped size bars missed; clang-21 not 23; load gate failed |
 | Compile-scale baseline (P0.8) | 1,045,000 LOC / 50 pkgs | `chemical/bench/competitive/results/compile-baseline/`; `docs/memory-safety-progress.md` | Exploratory; `--check` ~25.7 s vs 60 ms target **FAIL** (no persistent cache; A1.15 pending); cold release 190.5 s LLVM vs 31.6 s Cargo; Blood/Go unavailable |
 | Origin-inference compile latency (A1.5) | 5,000 functions, ABBA | `chemical/bench/competitive/results/origin-inference/`; `docs/memory-safety-a1.5-origin-integration.md` | Exploratory; inferred/explicit **1.2269×** check, **1.2243×** full compile; target ≤0.85× **FAIL**; load gate failed |
@@ -353,7 +414,8 @@ default, caps default-deny, call-mode enforcement, closure default rejection).
   explicit lifetime syntax, legacy release defaults and existing std APIs
   remain accepted and unchanged. A1.22 `linear` and A1.25 `move`/`mut` markers
   are opt-in (no existing source needs changes; no std retagging; no call-mode
-  enforcement).
+  enforcement); A1.27 wrapper annotations and `std::with_borrowed_mut` are new
+  opt-in/additive names, no existing source needs changes.
 - No removal, migration tool or strict legacy-deny flag exists yet. A1.23
   migration and A1.24 evidence bundle are not started/owner-gated; the
   deletion gate reports **NOT READY** (35,546 legacy lifetime uses in 60 files;
@@ -381,8 +443,10 @@ default, caps default-deny, call-mode enforcement, closure default rejection).
   not byte-exact; VP8L decode stripped size 1060.0 KiB misses the 1024 KiB bar;
   zlib/LZ4 stripped size bars missed; Goose/compression/image `targets_met=false`
   and JSON `targets_met=null` (claim gate fails closed).
-- **Compiler size:** 5 MB hard ceiling PASS (4,349,824 B) but 349,824 B over
-  the 4 MB goal.
+- **Compiler size:** 5 MB hard ceiling PASS (latest recorded release gate
+  **4,493,184 B** at A1.27, +143,360 B vs prior 4,349,824 B cumulative
+  A1.22/A1.25/A1.27; sample compile 924 ms / 58,936 KiB max RSS) but
+  **493,184 B over the 4 MB goal**.
 - **A1.4 gating cost:** ordinary builds do not elide checks unless opted in;
   forced report/elision path ~1.67× compile overhead on the sample; range
   analysis lacks cross-function/mixed-width/>64-bit/float precision.
@@ -406,8 +470,15 @@ default, caps default-deny, call-mode enforcement, closure default rejection).
   (`Box`/`vector`/spans), exempts/conservatively handles frozen std `Option`
   helper bodies (`is_some`/`is_none`), and has no std resource retagging; A1.25
   markers are parser-only/no-enforcement, drop metadata, do not synthesize
-  `&mut`, and reject ambiguous `f(mut *p)`; LLVM debug miscompile of moved
-  destructor payloads through `Option.map`/`result_or_else` is
+  `&mut`, and reject ambiguous `f(mut *p)`; A1.27 wrapper summaries/trusted
+  annotations verify only the reviewed allowlist's promise (no arbitrary
+  raw-pointer provenance/global-write analysis), reject methods/extensions/
+  closures/extern/bodyless/async/variadic/explicit-lifetime/public-raw shapes,
+  do not propagate summaries through function pointers/indirect/extern calls,
+  use a conservative syntactic body contract, and have targeted TCC evidence
+  only (no LLVM/ASAN/UBSAN/full suite/compile-time 5% sample; stale OD-22 audit
+  baseline and source-counted `borrow_bridge` delta); LLVM debug miscompile of
+  moved destructor payloads through `Option.map`/`result_or_else` is
   pre-existing/unfixed.
 - **Process/audit gaps:** OD-13, OD-22 and OD-17 pending; only preliminary
   A1.21b audit exists (not sign-off); evidence map is inventory only;
@@ -419,14 +490,15 @@ default, caps default-deny, call-mode enforcement, closure default rejection).
   failures; `--tcc --plugins` 1324/1328 pre-existing failures; stale
   web-component-typing baseline; pre-existing parallel symres/typecheck/MIR
   races (370 TSAN reports) and `--jobs >1` emitted C/binary not
-  byte-reproducible; committed `metrics.json` stale (3,989,304 B vs per-task
-  4,349,824 B); A1.22 and A1.25 got targeted TCC + MIRTests verification only
-  (LLVM and full TCC safety/negative suites pending).
-- **Not yet shipped:** A1.13 caps (design only), A1.15 incremental cache
+  byte-reproducible; committed `metrics.json` stale (3,989,304 B vs latest
+  recorded release gate 4,493,184 B at A1.27); A1.22, A1.25 and A1.27 got
+  targeted TCC + MIRTests verification only (LLVM and full TCC safety/negative
+  suites pending; A1.27 also lacks ASAN/UBSAN and compile-time 5% sample).
+- **Not yet shipped:** A1.13 caps (design committed `a5ef0d8`; implementation
+  in progress/uncommitted, not complete), A1.15 incremental cache
   (design only), A1.17 `par`/`simd` loops (design only; OD-08 for real
-  threads), A1.27 wrapper summaries/trusted annotations (design only;
-  implementation uncommitted/in progress, not merged), A1.25 enforcement/B3
-  call modes (`--deny-legacy-modes`; parser markers only shipped), A1.23
+  threads), A1.25 enforcement/B3 call modes (`--deny-legacy-modes`; parser
+  markers only shipped), A1.23
   migration (owner-gated), A1.21b final independent audit/release gate; OD-01
   version/tag and all Release B items (B1–B10) remain pending/not started; C6
   blog preparation committed (not published), final receipts not started.

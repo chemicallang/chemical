@@ -533,6 +533,20 @@ public:
     FunctionCall* parseFunctionCall(ASTAllocator& allocator, std::vector<Value*>& values);
 
     /**
+     * Parses a single function-call argument. An optional contextual `move`
+     * or `mut` call-mode marker is accepted at the start of a call argument
+     * and stripped, producing the same AST as the unmarked argument. Markers
+     * outside call arguments, malformed/combined markers and unsupported
+     * targets are rejected with stable SAFE-CALLMODE-* diagnostics.
+     */
+    Value* parseCallArgumentValue(ASTAllocator& allocator);
+
+    /**
+     * Reports a coded parser diagnostic at the given token.
+     */
+    void reportCallModeError(Token* at, const char* code, const char* message);
+
+    /**
      * parsees a keyword access specifier public, private, internal & (if protect is true, then protected)
      */
     std::optional<AccessSpecifier> parseAccessSpecifier();

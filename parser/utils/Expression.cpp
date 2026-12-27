@@ -190,7 +190,7 @@ static Value* parseAccessChainAfterValue(Parser* parser, ASTAllocator& allocator
             if (parser->token->type != TokenType::RParen) {
                 do {
                     parser->consumeNewLines();
-                    auto expr = parser->parseExpressionOrArrayOrStruct(allocator);
+                    auto expr = parser->parseCallArgumentValue(allocator);
                     if (expr) {
                         call->values.emplace_back(expr);
                     } else {

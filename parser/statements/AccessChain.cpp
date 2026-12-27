@@ -25,6 +25,215 @@
 #include "ast/values/DereferenceValue.h"
 #include "ast/values/SizeOfValue.h"
 
+namespace {
+
+/**
+ * `move` is not a keyword token and `mut` is; both are accepted as ordinary
+ * identifiers by consumeIdentifierOrKeyword in non-call contexts. Call-mode
+ * markers are therefore recognised strictly contextually at the start of a
+ * call argument.
+ */
+bool isCallModeMarkerToken(const Token* token) {
+    if (!token) return false;
+    return token->type == TokenType::MutKw ||
+           (token->type == TokenType::Identifier &&
+            token->value == chem::string_view("move"));
+}
+
+Token* skipCallModeNewLines(Token* token) {
+    while (token && token->type == TokenType::NewLine) token++;
+    return token;
+}
+
+/**
+ * Token types that can begin an unambiguous marker operand. Postfix and
+ * binary continuations (`.`, `::`, `[`, `(`, `{`, `<`, arithmetic/bitwise
+ * operators, `as`/`is`/`in`, ...) are deliberately excluded so ordinary
+ * expressions using identifiers named `move`/`mut` keep parsing unchanged.
+ */
+bool isCallModeOperandStart(TokenType type) {
+    switch (type) {
+        case TokenType::Identifier:
+        case TokenType::TrueKw:
+        case TokenType::FalseKw:
+        case TokenType::NullKw:
+        case TokenType::SelfKw:
+        case TokenType::ThisKw:
+        case TokenType::Number:
+        case TokenType::Char:
+        case TokenType::String:
+        case TokenType::MultilineString:
+        case TokenType::BacktickString:
+        case TokenType::StringExprStart:
+        case TokenType::UnsafeKw:
+        case TokenType::ComptimeKw:
+        case TokenType::SizeOfKw:
+        case TokenType::AlignOfKw:
+        case TokenType::OffsetOfKw:
+        case TokenType::ZeroedKw:
+        case TokenType::NewKw:
+        case TokenType::AwaitKw:
+        case TokenType::AsyncKw:
+        case TokenType::MutKw:
+        case TokenType::NotSym:
+        case TokenType::BitNotSym:
+            return true;
+        default:
+            return false;
+    }
+}
+
+bool isCallModeMissingExpressionToken(TokenType type) {
+    switch (type) {
+        case TokenType::SemiColonSym:
+        case TokenType::ColonSym:
+        case TokenType::EqualSym:
+        case TokenType::LambdaSym:
+            return true;
+        default:
+            return false;
+    }
+}
+
+bool isCallModeReferenceStart(Token* next) {
+    if (!next || next->type != TokenType::AmpersandSym) return false;
+    Token* after = next + 1;
+    return after->type == TokenType::MutKw || after->type == TokenType::RawKw;
+}
+
+/**
+ * Same-line lookahead for a marker-like sequence surviving into ordinary
+ * value parsing. Newlines are not skipped because outside a call argument a
+ * newline terminates the expression (`var move = 1` followed by `x` on the
+ * next line is two statements, not a marker).
+ */
+bool isUnexpectedCallModeMarker(Token* token) {
+    if (!isCallModeMarkerToken(token)) return false;
+    Token* next = token + 1;
+    if (isCallModeMarkerToken(next)) return true;
+    if (isCallModeOperandStart(next->type)) return true;
+    return isCallModeReferenceStart(next);
+}
+
+/**
+ * Accepted call-mode targets are place expressions only: identifiers, field
+ * access chains, indexing and dereferences. Literals, references, calls,
+ * struct/array literals and compound expressions are rejected.
+ */
+bool isCallModePlaceTarget(Value* value) {
+    if (!value) return false;
+    switch (value->val_kind()) {
+        case ValueKind::Identifier:
+        case ValueKind::GenericInstIdentifier:
+            return true;
+        case ValueKind::AccessChain: {
+            auto* chain = value->as_access_chain_unsafe();
+            if (chain->values.empty()) return false;
+            for (auto* item : chain->values) {
+                if (!item) return false;
+                const auto kind = item->val_kind();
+                if (kind == ValueKind::Identifier || kind == ValueKind::GenericInstIdentifier) {
+                    continue;
+                }
+                if (kind == ValueKind::IndexOperator || kind == ValueKind::DereferenceValue) {
+                    if (!isCallModePlaceTarget(item)) return false;
+                    continue;
+                }
+                // A function call or literal constructor in the chain is a
+                // temporary/call result, not an existing place.
+                return false;
+            }
+            return true;
+        }
+        case ValueKind::IndexOperator: {
+            auto* op = value->as_index_op();
+            return op && isCallModePlaceTarget(op->parent_val);
+        }
+        case ValueKind::DereferenceValue: {
+            auto* deref = value->as_deref_value();
+            return deref && isCallModePlaceTarget(deref->getValue());
+        }
+        default:
+            return false;
+    }
+}
+
+} // namespace
+
+void Parser::reportCallModeError(Token* at, const char* code, const char* message) {
+    if (suppress_errors) return;
+    error(loc_single(at)).with_code(code) << message;
+}
+
+Value* Parser::parseCallArgumentValue(ASTAllocator& allocator) {
+    consumeNewLines();
+    if (isCallModeMarkerToken(token)) {
+        Token* marker = token;
+        Token* next = skipCallModeNewLines(marker + 1);
+
+        // `mut *p` is lexically ambiguous with multiplication by an ordinary
+        // identifier named `mut`; reject the marker attempt with a clear
+        // diagnostic instead of guessing. `move *p` remains an ordinary
+        // expression because `move` is a normal identifier.
+        if (marker->type == TokenType::MutKw && next->type == TokenType::MultiplySym) {
+            reportCallModeError(marker, "SAFE-CALLMODE-004",
+                "ambiguous call-mode marker 'mut' before '*': could be "
+                "multiplication by an identifier named 'mut'; write the "
+                "expression without the marker or use a named place target");
+            token = next;
+            return parseExpressionOrArrayOrStruct(allocator);
+        }
+
+        const bool referenceTarget = isCallModeReferenceStart(next);
+        if (isCallModeOperandStart(next->type) || referenceTarget) {
+            if (isCallModeMarkerToken(next)) {
+                reportCallModeError(marker, "SAFE-CALLMODE-003",
+                    "duplicate or combined call-mode markers ('move mut', "
+                    "'mut move', 'move move', 'mut mut') are not allowed; "
+                    "use a single marker");
+                token = next;
+                while (isCallModeMarkerToken(token)) {
+                    token++;
+                    consumeNewLines();
+                }
+                if (isCallModeOperandStart(token->type) ||
+                    token->type == TokenType::AmpersandSym) {
+                    return parseExpressionOrArrayOrStruct(allocator);
+                }
+                return nullptr;
+            }
+
+            token++;
+            consumeNewLines();
+            auto expr = parseExpressionOrArrayOrStruct(allocator);
+            if (!expr) {
+                reportCallModeError(marker, "SAFE-CALLMODE-002",
+                    "expected an expression after the call-mode marker "
+                    "('move' or 'mut')");
+                return nullptr;
+            }
+            if (!isCallModePlaceTarget(expr)) {
+                reportCallModeError(marker, "SAFE-CALLMODE-004",
+                    "call-mode marker ('move' or 'mut') requires a simple place "
+                    "target (variable, field, index, or dereference); literals, "
+                    "constants, references, call results and compound "
+                    "expressions are not supported");
+            }
+            return expr;
+        }
+
+        if (isCallModeMissingExpressionToken(next->type)) {
+            reportCallModeError(marker, "SAFE-CALLMODE-002",
+                "expected an expression after the call-mode marker "
+                "('move' or 'mut')");
+            token++;
+            consumeNewLines();
+            return nullptr;
+        }
+    }
+    return parseExpressionOrArrayOrStruct(allocator);
+}
+
 Value* Parser::parseAccessChainOrKwValue(ASTAllocator& allocator, bool parseStruct) {
     switch(token->type) {
         case TokenType::NullKw: {
@@ -48,6 +257,21 @@ Value* Parser::parseAccessChainOrKwValue(ASTAllocator& allocator, bool parseStru
 }
 
 void Parser::parseAccessChain(ASTAllocator& allocator, std::vector<Value*>& values) {
+
+    if (isUnexpectedCallModeMarker(token)) {
+        Token* marker = token;
+        reportCallModeError(marker, "SAFE-CALLMODE-001",
+            "call-mode marker ('move' or 'mut') is only allowed at the start "
+            "of a call argument expression");
+        token++;
+        while (isCallModeMarkerToken(token)) {
+            reportCallModeError(token, "SAFE-CALLMODE-003",
+                "duplicate or combined call-mode markers ('move mut', "
+                "'mut move', 'move move', 'mut mut') are not allowed; use a "
+                "single marker");
+            token++;
+        }
+    }
 
     auto id = consumeIdentifierOrKeyword();
     if(id == nullptr) {
@@ -75,6 +299,22 @@ Value* Parser::singlify_chain(AccessChain* chain) {
 }
 
 Value* Parser::parseAccessChain(ASTAllocator& allocator, bool parseStruct) {
+
+    if (isUnexpectedCallModeMarker(token)) {
+        Token* marker = token;
+        reportCallModeError(marker, "SAFE-CALLMODE-001",
+            "call-mode marker ('move' or 'mut') is only allowed at the start "
+            "of a call argument expression");
+        token++;
+        while (isCallModeMarkerToken(token)) {
+            reportCallModeError(token, "SAFE-CALLMODE-003",
+                "duplicate or combined call-mode markers ('move mut', "
+                "'mut move', 'move move', 'mut mut') are not allowed; use a "
+                "single marker");
+            token++;
+        }
+        return parseAccessChain(allocator, parseStruct);
+    }
 
     auto id = consumeIdentifierOrKeyword();
     if(id == nullptr) {
@@ -285,7 +525,7 @@ FunctionCall* Parser::parseFunctionCall(ASTAllocator& allocator, std::vector<Val
         token++;
         do {
             consumeNewLines();
-            auto expr = parseExpressionOrArrayOrStruct(allocator);
+            auto expr = parseCallArgumentValue(allocator);
             if(expr) {
                 call->values.emplace_back(expr);
             } else {

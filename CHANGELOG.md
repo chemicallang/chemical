@@ -17,13 +17,14 @@ A1.15 M1a whole-job incremental check cache, A1.17 M1+M2 parallel/SIMD loops +
 `distinct`, pre-A compatibility corpus
 preparation, A1.20 benchmark suites and preliminary A1.21b audit notes; it is
 **not** an announcement, version bump,
-tag, claim-grade benchmark report or release sign-off. **A1.21b final audit is
-now in progress** (final `docs/memory-safety-release-a-audit.md` still
-pending; the final TCC-only verification matrix is recorded in
+tag, claim-grade benchmark report or release sign-off. **A1.21b final audit
+artifact is being written / in progress** (final
+`docs/memory-safety-release-a-audit.md` not finalized/signed off; the final
+TCC-only verification matrix is recorded in
 `docs/memory-safety-release-a-final-audit-tcc.md`, setup `945fc08`, on
 chemical `728aa1529`/docs `f7cb6d600`: controlled `--jobs 2` TCC safety
 **284/284**, libs **1041/1041**, API **4/4**, negative **1169/1169**; the frozen
-TCC compatibility/API/layout audit is now also recorded in
+TCC compatibility/API/layout audit is recorded in
 `docs/memory-safety-release-a-compat-layout-api.md` (setup `7d0ed39`; result
 JSON `chemical/bench/competitive/compat-corpus/results/baseline-vs-current-final.json`,
 chemical `deea5764c`, sha256
@@ -32,20 +33,31 @@ corpus 13 matched + 1 expected additive `07_origin_inference_default` mismatch,
 deterministic 0 compared-field mismatches, layout/ABI byte parity, API
 snapshots 30/30 synced/additive-only, 0 public removed/changed, restored
 gzip/body_check confirmed source+emitted C, 66-symbol undefined set unchanged —
-TCC-only, not sign-off); the **final LLVM verification matrix** is now also
-recorded in `docs/memory-safety-release-a-final-audit-llvm.md` (setup
-`65c6422`; debug-only one incremental build exit 0 4:42.29, 371,962,968 B debug
-binary sha256 `37e7cbeb…9ab6c33`, 13,523 warning lines/0 errors; safety
-**284/284**, libs **1040/1041** with deterministic LLVM-only
-`test_bcrypt_known_answer_cross_compat` failure under investigation/uncommitted,
+TCC-only, not sign-off); the pre-fix LLVM verification matrix is preserved in
+`docs/memory-safety-release-a-final-audit-llvm.md` (setup `65c6422`;
+debug-only 371,962,968 B binary, safety **284/284**, libs **1040/1041** with
+then-deterministic LLVM-only `test_bcrypt_known_answer_cross_compat` failure,
 API **4/4**, targeted new-feature negative **151/151** + smoke/removed
-**44/44**, **full LLVM negative NOT run** (~48 min estimate > 15–20 min
-threshold), 3 limited generated-program ASAN/UBSAN probes clean with leak
-detection disabled and compiler not instrumented, SIMD IR vectorize.enable
-metadata verified, known moved-payload lambda probes still reproduce; release
-LLVM size still 0/stale/unmeasured); remaining full LLVM negative, full
+**44/44**, full LLVM negative NOT run, 3 limited generated-program ASAN/UBSAN
+probes with leak detection disabled/compiler not instrumented, SIMD IR
+vectorize-enable metadata verified, known moved-payload lambda probes still
+reproduce; release LLVM size still 0/stale/unmeasured). **Bcrypt LLVM libs
+failure fixed:** LLVM-only array-row indexing miscompile introduced in
+`063ca495a`; `CodegenMir::resolve_addr` double-indexed decayed `[M][N]T` row
+pointers; fix `ed609b464` (`compiler/CodegenMir.cpp` only; report
+`docs/memory-safety-bcrypt-cross-compat.md`, setup `168f689`) passes expected
+pointee type so inside-array GEP applies only to `&[N]T`, restoring whole-row
+stride; no test/library change (16/16 bcrypt TCC+LLVM, array probe pass,
+MIRTests **5817**, release TCC rebuild unchanged **4,817,216 B PASS**, sample
+**902 ms / 58,480 KiB**). Post-fix debug LLVM verification report
+`docs/memory-safety-bcrypt-postfix-llvm.md` (setup `1082192`; debug Compiler
+371,963,208 B sha256 `453263be…785878` newer than fix) records **full LLVM libs
+1041/1041** (9.59 s), **full LLVM safety 284/284** (611.4 s), 0 flakes, 16/16
+bcrypt isolated, identical array probe; read-only size gate PASS 4,817,216 B
+(report sample 911 ms / 58,428 KiB). Remaining full LLVM negative (~48 min;
+prior targeted runs not rerun post-fix), post-fix API/other LLVM suites, full
 ASAN/UBSAN/TSAN matrices, LLVM API/layout/ABI recheck, benchmark runtime
-re-audit, exhaustive pre-A corpus and final audit artifact remain
+re-audit, exhaustive pre-A corpus and final audit artifact/sign-off remain
 pending; all
 Phase A owner-approved implementation is in place except A1.15
 M1b deferred and A1.17 M3 OD-08-gated; A1.23/B remain owner-gated; the
@@ -158,8 +170,9 @@ corpus result (report `docs/memory-safety-pre-a-baseline-results.md`, setup
 final frozen TCC+LLVM rerun still pending); A1.17 M1+M2 is implemented and
 committed (`9b7c2f5e1`, targeted TCC evidence only; M3 real-thread `par for`
 deferred/OD-08-gated — deterministic sequential fallback, no speedup claim)).
-Independent final no-breaking-leak audit and release gate (A1.21b) is **in
-progress** (final artifact pending); Phase A owner-approved implementation is
+Independent final no-breaking-leak audit and release gate (A1.21b) **artifact
+is being written / in progress** (final artifact not finalized/signed off);
+Phase A owner-approved implementation is
 in place except A1.15 M1b deferred/A1.17 M3 deferred/OD-08-gated; OD-13/
 OD-22/OD-17, A1.23/B and final audit rechecks remain pending;
 the initial API compatibility signature exceptions were fixed additively in
@@ -305,7 +318,10 @@ default, caps default-deny, call-mode enforcement, closure default rejection).
   checks OK**, MIRTests **5811** unchanged, LLVM `process_job_gen`
   **syntax-checked only**; final TCC matrix 2026-12-28 verified CacheTests 299,
   incremental cache 87 and full controlled TCC safety 284/284, libs 1041/1041,
-  API 4/4, negative 1169/1169; no LLVM suites or sanitizers. Small
+  API 4/4, negative 1169/1169; post-fix debug LLVM verification later passed
+  full LLVM safety 284/284 and libs 1041/1041 (`docs/memory-safety-bcrypt-postfix-llvm.md`,
+  setup `1082192`; fix `ed609b464`), but cache-specific LLVM runtime and full
+  LLVM negative/sanitizer evidence remain not run. Small
   exploratory receipts (`bench/competitive/results/a1.15-cache/`, 50 pkgs/21k
   LOC, ABBA 4/arm, shared host, **`claim=false`**): warm no-op check **850.3 →
   46.2 ms (18.4×)**, RSS **35.9 → 13.8 MiB**, cold overhead **+4.9% median /
@@ -711,6 +727,39 @@ off). A1.15 M1b/A1.17 M3 OD-08 remain deferred; A1.20 exploratory/no-claim;
 A1.23/B owner-gated; C6 not published; **0 claim-grade receipts**; DRAFT/NOT
 RELEASED and all owner gates remain; historical addenda above preserved.
 
+**Dated status addendum (2026-12-28, bcrypt LLVM array-row-stride miscompile fixed; post-fix debug LLVM verification recorded libs 1041/1041 and safety 284/284; final A1.21b artifact being written):**
+The pre-fix deterministic LLVM libs failure `test_bcrypt_known_answer_cross_compat`
+is **root-caused and fixed**. It was an **LLVM-only** array-row indexing
+miscompile introduced in `063ca495a`: `CodegenMir::resolve_addr` double-indexed
+decayed `[M][N]T` row pointers. The fix (chemical commit `ed609b464`,
+`compiler/CodegenMir.cpp` only; report
+`docs/memory-safety-bcrypt-cross-compat.md`, setup `168f689`) passes the
+expected pointee type so the inside-array GEP applies only to `&[N]T`,
+restoring whole-row stride; **no test or library change**. Fix-time checks:
+**16/16** bcrypt tests pass on TCC+LLVM, array-reference parity probe passes,
+MIRTests **5817**, release TCC rebuild unchanged **4,817,216 B PASS** (sample
+**902 ms / 58,480 KiB**). The post-fix verification report
+`docs/memory-safety-bcrypt-postfix-llvm.md` (setup `1082192`) records debug
+`cmake-build-debug/Compiler` **371,963,208 B** sha256
+`453263be4efd9c98cb4c11ba64c245f9b0dd8b269cb80aca0acf9c985d785878` newer than
+the fix/object: **full LLVM libs 1041/1041 pass** (9.59 s), **full LLVM safety
+284/284 pass** (611.4 s), **0 flakes**, **16/16 bcrypt isolated**, identical
+array-reference probe; read-only size gate PASS 4,817,216 B (report sample
+911 ms / 58,428 KiB). This supersedes the pre-fix LLVM libs **1040/1041**
+failure/"investigation in progress" status and prior final LLVM verification
+results; the pre-fix report remains historical evidence. **Limits/pending:**
+full LLVM negative suite (~48 min extrapolated; prior targeted 151/151 + 44/44
+runs were not rerun post-fix and remain historical), post-fix API/negative/
+other LLVM runners were not rebuilt/rerun post-fix, TCC suites were unchanged/
+not rerun (prior full TCC pass stands), sanitizer matrices remain limited/not
+full, and LLVM verification is **debug-only** (no release LLVM binary; release
+LLVM remains **0/stale/unmeasured**) with no release sign-off. Final A1.21b
+artifact `docs/memory-safety-release-a-audit.md` is **being written / in
+progress** (not finalized/signed off); DRAFT/NOT RELEASED, **0 claim-grade
+receipts**, OD-13/17/22/01/19/20/21 and B gates, A1.15 M1b/A1.17 M3 OD-08
+deferrals, C6 unpublished and stale `metrics.json` (3,989,304 B) remain.
+Historical addenda above preserved.
+
 ### Changed (internal/non-breaking)
 
 - Range analysis facts and post-CFG check elision are internal, gated and only
@@ -787,20 +836,32 @@ RELEASED and all owner gates remain; historical addenda above preserved.
   binaries identical 66-symbol undefined set/no new hidden runtime symbols
   (benchmark runtime audit referenced, not rerun); report header chemical HEAD
   `f7cb6d600` vs result JSON `deea5764c` binding discrepancy noted.
-  **Still pending:** full LLVM negative suite (not run; final LLVM matrix
-  recorded debug-only targeted 151/151 + smoke 44/44 with deterministic
-  LLVM-only bcrypt libs failure under investigation), LLVM API/layout/ABI
-  recheck, full ASAN/UBSAN/TSAN matrices, benchmark runtime re-audit,
-  exhaustive pre-A corpus, fresh TCC+LLVM release size gate and final
-  `docs/memory-safety-release-a-audit.md` (not created/signed off). Full TCC
-  safety/libs/API/negative, frozen TCC compatibility and final debug LLVM
-  matrix results are now recorded; final sign-off remains pending.
+  **Bcrypt LLVM libs failure fixed:** LLVM-only array-row indexing miscompile
+  introduced in `063ca495a` (`CodegenMir::resolve_addr` double-indexed decayed
+  `[M][N]T` row pointers); fix `ed609b464` (`compiler/CodegenMir.cpp` only;
+  report `docs/memory-safety-bcrypt-cross-compat.md`, setup `168f689`) passes
+  expected pointee type so inside-array GEP applies only to `&[N]T`, restoring
+  whole-row stride; no test/library change (16/16 bcrypt TCC+LLVM, array probe
+  pass, MIRTests 5817, release TCC rebuild unchanged **4,817,216 B PASS**,
+  sample 902 ms/58,480 KiB). Post-fix debug LLVM report
+  `docs/memory-safety-bcrypt-postfix-llvm.md` (setup `1082192`) records **full
+  LLVM libs 1041/1041** (9.59 s), **full LLVM safety 284/284** (611.4 s), 0
+  flakes, 16/16 bcrypt isolated, identical array probe; debug-only/no release
+  LLVM; **full LLVM negative suite not run** (~48 min; prior targeted 151/151
+  + smoke 44/44 not rerun post-fix). **Still pending:** full LLVM negative,
+  post-fix API/other LLVM suites, LLVM API/layout/ABI recheck, full
+  ASAN/UBSAN/TSAN matrices, benchmark runtime re-audit, exhaustive pre-A corpus,
+  fresh TCC+LLVM release size gate and final `docs/memory-safety-release-a-audit.md`
+  (being written/in progress, not finalized/signed off). Full TCC
+  safety/libs/API/negative and frozen TCC compatibility are recorded; final
+  sign-off remains pending.
 - **Verification state (full vs targeted):** historical last recorded full-suite totals on
   `main` before the final TCC matrix (A1.11/A1.19-era baseline; **not** rerun after
   A1.12/A1.13/A1.15 M1a/A1.17/A1.22/A1.25/A1.27): TCC/LLVM safety 269/269, TCC negative
   1036/1036, TCC libs 1040/1040, API 4/4, TLS 610/610 (TCC counts superseded by
-  the final TCC matrix above; LLVM safety superseded by the debug-only final
-  LLVM matrix above with libs/negative/sanitizer caveats). Current MIRTests:
+  the final TCC matrix above; LLVM safety/libs superseded by the post-fix
+  debug-only LLVM verification above, with full LLVM negative/API/other-suite/
+  sanitizer caveats). Current MIRTests:
   **5817 checks** (+6 A1.17 M1+M2; 5811 at A1.15 M1a/A1.13/A1.27; A1.22 +20
   then 5787; A1.25 unchanged at 5787 task time). Targeted-only / historical per-task: A1.12 effect
   negative 82/82, effect safety probes 3/3 (full totals 1072/270 not run);
@@ -816,7 +877,8 @@ RELEASED and all owner gates remain; historical addenda above preserved.
   A1.27 targeted new safety 3/3, targeted new negative 29/29, existing
   origin/borrow smoke negative 154/154 + safety 22/22, raw-surface unchanged
   276 pre-existing with no `borrow_bridge.ch` entry, API snapshot +2 additive
-  lines, TCC-only (no LLVM/ASAN/UBSAN/full TCC suite/compile-time 5% sample).
+  lines, at task time TCC-only (post-fix debug LLVM safety/libs later passed;
+  no full LLVM negative/ASAN/UBSAN/full TCC suite/compile-time 5% sample).
   Pre-A compatibility corpus preparation (`9a4de02d7`) is exploratory:
   current TCC 14/14 compile+run, repeat comparison 14/14 matched/0 mismatches/0
   exceptions, `claim=false`; a preliminary pre-A baseline build and
@@ -834,8 +896,10 @@ RELEASED and all owner gates remain; historical addenda above preserved.
   ordinary/simd/par runtime audits `ok=true`, zero pthread/forbidden
   symbols/libs only `libc/libm/ld-linux/vdso`; release TCC **4,817,216 B
   PASS** (final TCC matrix sample **917 ms / 58,812 KiB**; release LLVM
-  0/stale); **no LLVM suites, no LLVM IR execution** (CodegenMir LLVM metadata
-  syntax-checked only), no TSAN/ASAN/UBSAN; **M3 real-thread `par for`
+  0/stale); **post-fix debug LLVM verification later passed full LLVM safety
+  284/284 and libs 1041/1041** (`docs/memory-safety-bcrypt-postfix-llvm.md`,
+  setup `1082192`; fix `ed609b464`), but no dedicated LLVM IR optimizer
+  execution, full LLVM negative, or TSAN/ASAN/UBSAN; **M3 real-thread `par for`
   deferred/OD-08-gated** (`par` deterministic sequential fallback, no speedup
   claim). Frozen TCC compatibility/API/layout audit is now recorded (report
   `docs/memory-safety-release-a-compat-layout-api.md`, setup `7d0ed39`; result
@@ -843,9 +907,10 @@ RELEASED and all owner gates remain; historical addenda above preserved.
   13 matched + 1 expected additive mismatch, deterministic 0 compared-field
   mismatches, layout/ABI parity, API snapshots 30/30 sync/additive-only, 0
   public removed/changed, restored gzip/body_check source+emitted C, 66-symbol
-  undefined set unchanged). Full LLVM suites/audit, LLVM API/layout/ABI recheck,
-  sanitizers, benchmark runtime re-audit, exhaustive pre-A corpus and final
-  A1.21b audit/sign-off remain pending. See
+  undefined set unchanged). Post-fix debug LLVM libs/safety verified; full LLVM
+  negative/API/other suites, LLVM API/layout/ABI recheck, sanitizers, benchmark
+  runtime re-audit, exhaustive pre-A corpus and final A1.21b audit artifact
+  (being written/in progress, not finalized/signed off) remain pending. See
   `docs/memory-safety-progress.md` and per-task reports. Latest recorded release
   size gate **4,817,216 B** (final TCC matrix sample 917 ms / 58,812 KiB max
   RSS; prior A1.17 main integration gate sample 465 ms / 58,236 KiB; +53,248 B
@@ -872,12 +937,16 @@ RELEASED and all owner gates remain; historical addenda above preserved.
   caps.ch` (25 targeted negative tests) + two dependency fixtures +
   `scripts/caps-test.sh` (44 checks) + `lang/docs/capabilities.md` (targeted
   TCC at task time; full TCC matrix 2026-12-28 verified safety 284/284, libs
-  1041/1041, API 4/4, negative 1169/1169; LLVM pending); A1.22 added 3 safety
+  1041/1041, API 4/4, negative 1169/1169; post-fix debug LLVM safety/libs
+  verified, full LLVM negative pending); A1.22 added 3 safety
   + 21 negative linear tests (targeted TCC at task time; full TCC matrix
-  verified, LLVM pending); A1.25 added 3 safety + 17 negative call-mode tests
-  (targeted TCC at task time; full TCC matrix verified, LLVM pending); A1.27
+  verified and post-fix debug LLVM safety/libs verified, full LLVM negative
+  pending); A1.25 added 3 safety + 17 negative call-mode tests (targeted TCC at
+  task time; full TCC matrix verified and post-fix debug LLVM safety/libs
+  verified, full LLVM negative pending); A1.27
   added 3 safety + 29 negative trusted-wrapper tests (targeted TCC at task
-  time; full TCC matrix verified, LLVM pending); A1.17 M1+M2 added 5 safety
+  time; full TCC matrix verified and post-fix debug LLVM safety/libs verified,
+  full LLVM negative pending); A1.17 M1+M2 added 5 safety
   tests (`parallel_loops.ch` 3, `parallel_loops_chunk.ch` 1, `distinct.ch` 1;
   extracted positive 5/5 exit 0) and 31 negative cases (`parallel_loops.ch` 22,
   `distinct.ch` 9; 31/31 expected `SAFE-PAR-*` codes) plus probes/receipts in
@@ -932,8 +1001,8 @@ RELEASED and all owner gates remain; historical addenda above preserved.
 | Claim / evidence | Suite / workload | Receipt / report | Status |
 |---|---|---|---|
 | Size gate | per-task release TCC build (`safety-sharpen-metrics.sh`) | per-task reports; `docs/memory-safety-progress.md`; `docs/memory-safety-release-a-final-audit-tcc.md` | PASS vs 5,000,000 B ceiling; final TCC matrix gate **4,817,216 B** (sample compile **917 ms / 58,812 KiB** max RSS; release LLVM 0/stale) = **817,216 B over 4 MB goal**; prior A1.17 main integration gate 4,817,216 B (sample 465 ms / 58,236 KiB; +53,248 B vs A1.15 4,763,968 B); committed `metrics.json` stale at 3,989,304 B; final TCC+LLVM size gate/LLVM arm pending |
-| Parallel/SIMD loops + `distinct` probes (A1.17 M1+M2, tests only) | targeted TCC probes/tests + size + final TCC matrix | `docs/memory-safety-a1.17-parallel.md`; `docs/memory-safety-release-a-final-audit-tcc.md`; `chemical/bench/competitive/results/a1.17-parallel/` | **Exploratory/targeted at task time; final TCC matrix verified 2026-12-28, no perf claim:** MIRTests **5817**; extracted positive **5/5** exit 0; negative **31/31** expected `SAFE-PAR-*` codes; emit-C bounds-fail refs **2 plain vs 0 simd**; runtime audits ordinary/simd/par `ok=true`, zero pthread/forbidden symbols/libs only `libc/libm/ld-linux/vdso`; final controlled TCC safety **284/284**, libs **1041/1041**, API **4/4**, negative **1169/1169**; release TCC **4,817,216 B PASS** (sample **917 ms / 58,812 KiB**; release LLVM 0/stale); **no LLVM suites, no LLVM IR execution, no TSAN/ASAN/UBSAN; M3 real-thread `par for` deferred/OD-08-gated (`par` sequential fallback, no speedup claim)**; limitations: reductions/captured mutable/body calls limited, generic/comptime/async/lambda modified loops rejected, span captures not `Sync` for `par`, `mut_span` checks retained, `parallel.ch` API snapshot pending; report header "no commit created" stale |
-| Caps manifests/enforcement (A1.13, tests only) | `caps-test.sh` + negative caps + size + final TCC matrix | `docs/memory-safety-a1.13-caps.md`; `docs/memory-safety-release-a-final-audit-tcc.md`; `scripts/caps-test.sh` | Targeted TCC at task time; final TCC matrix 2026-12-28 verified `caps-test.sh` **44/44**, MIRTests **5817**, targeted negative 25/25, full controlled TCC safety **284/284**, libs **1041/1041**, API **4/4**, negative **1169/1169**; release TCC **4,817,216 B PASS** (sample **917 ms / 58,812 KiB**; release LLVM 0/stale); no LLVM/ASAN/UBSAN; no perf claim |
+| Parallel/SIMD loops + `distinct` probes (A1.17 M1+M2, tests only) | targeted TCC probes/tests + size + final TCC matrix + post-fix debug LLVM | `docs/memory-safety-a1.17-parallel.md`; `docs/memory-safety-release-a-final-audit-tcc.md`; `docs/memory-safety-bcrypt-postfix-llvm.md`; `chemical/bench/competitive/results/a1.17-parallel/` | **Exploratory/targeted at task time; final TCC matrix verified 2026-12-28, no perf claim:** MIRTests **5817**; extracted positive **5/5** exit 0; negative **31/31** expected `SAFE-PAR-*` codes; emit-C bounds-fail refs **2 plain vs 0 simd**; runtime audits ordinary/simd/par `ok=true`, zero pthread/forbidden symbols/libs only `libc/libm/ld-linux/vdso`; final controlled TCC safety **284/284**, libs **1041/1041**, API **4/4**, negative **1169/1169**; post-fix debug LLVM verification passed full LLVM safety **284/284** and libs **1041/1041** (`memory-safety-bcrypt-postfix-llvm.md`, setup `1082192`; fix `ed609b464`); release TCC **4,817,216 B PASS** (sample **917 ms / 58,812 KiB**; fix-time rebuild sample 902 ms/58,480 KiB; release LLVM 0/stale); **no dedicated LLVM IR optimizer execution, full LLVM negative, or TSAN/ASAN/UBSAN; M3 real-thread `par for` deferred/OD-08-gated (`par` sequential fallback, no speedup claim)**; limitations: reductions/captured mutable/body calls limited, generic/comptime/async/lambda modified loops rejected, span captures not `Sync` for `par`, `mut_span` checks retained, `parallel.ch` API snapshot pending; report header "no commit created" stale |
+| Caps manifests/enforcement (A1.13, tests only) | `caps-test.sh` + negative caps + size + final TCC matrix + post-fix debug LLVM | `docs/memory-safety-a1.13-caps.md`; `docs/memory-safety-release-a-final-audit-tcc.md`; `docs/memory-safety-bcrypt-postfix-llvm.md`; `scripts/caps-test.sh` | Targeted TCC at task time; final TCC matrix 2026-12-28 verified `caps-test.sh` **44/44**, MIRTests **5817**, targeted negative 25/25, full controlled TCC safety **284/284**, libs **1041/1041**, API **4/4**, negative **1169/1169**; post-fix debug LLVM verification passed full LLVM safety **284/284** and libs **1041/1041** (`memory-safety-bcrypt-postfix-llvm.md`, setup `1082192`; fix `ed609b464`); release TCC **4,817,216 B PASS** (sample **917 ms / 58,812 KiB**; fix-time rebuild sample 902 ms/58,480 KiB; release LLVM 0/stale); no full LLVM negative/ASAN/UBSAN; no perf claim |
 | Incremental check cache M1a (A1.15, commit `56a32aabf`; M1b deferred) | small 50 pkgs / 21k LOC, debug TCC, ABBA 4/arm | `chemical/bench/competitive/results/a1.15-cache/`; `docs/memory-safety-a1.15-cache.md` | **Exploratory/no claim** (`claim=false`, shared host not CPU-pinned, not medium/large/LLVM): warm no-op check **850.3 → 46.2 ms (18.4×)**, RSS **35.9 → 13.8 MiB**, raw parity; cold overhead **+4.9% median / +5.1% mean**; comment/leaf/mid edits full-job misses (~1.2–2.9% slower); signature replay byte-identical (`formatted=0`); **M1b per-module/lazy reuse deferred** (no unrelated-module reuse or 60/60/35/20 ms target claim); targeted tests only (`CacheTests` 299, python 87, MIRTests 5811, LLVM `process_job_gen` syntax-only); rollback `CHEM_DISABLE_INCREMENTAL_CACHE=1`/`--no-cache`; compiler identity fingerprint not full binary SHA-256; GC advisory-lock caveat |
 | Pre-A compatibility corpus + frozen TCC audit (A1.21b) | 14 programs, frozen release TCC `69388f…` vs baseline `6d2e95dd6` `2b21c0…` (+ earlier preliminary TCC) | `docs/memory-safety-compat-corpus.md`; `docs/memory-safety-pre-a-baseline-results.md` (`35f1a52`); `docs/memory-safety-release-a-compat-layout-api.md` (`7d0ed39`); `chemical/bench/competitive/compat-corpus/` (`9a4de02d7`; JSON `fc53b58b6` preliminary; `baseline-vs-current-final.json` chemical `deea5764c`, 32,007 B, sha256 `fd1c8f60872fd2283e6b64b0d4e57a6d68e5b0029795c2a08ac63635a0e59405`) | **Frozen TCC audit recorded — TCC-only, not final audit/claim-grade:** release TCC 4,817,216 B vs baseline 4,017,976 B; 14-program corpus **13 matched observables + 1 expected additive mismatch** `07_origin_inference_default` (baseline compile fail rc1; current compiles/runs rc0); deterministic second run/compare **0 compared-field mismatches** (only path-bearing compiler stdout/stderr varied); `09_layout_abi` byte-identical + direct probe layout values identical (Option<&int> 16/8, string 32/8, function 80/16, enum 4/4, variant 12/4, HasVariant 20/4 offsets shape 4/tail 16, `@repr("C")` CRepr 12/4 offsets 0/4/8, `[4]int` 16/4, vector 24/8, Option<string> 40/8); API snapshots 30/30 in sync/additive-only (baseline drift 16/29 + missing `universal_cbi.txt` pre-existing; public removed/changed 0); restored void gzip/7-arg `body_check` confirmed source+emitted C; 66-symbol undefined set unchanged/no new hidden runtime symbols (benchmark runtime audit referenced, not rerun); report header chemical HEAD `f7cb6d600` vs JSON `deea5764c` discrepancy noted; **LLVM arm, exhaustive pre-A corpus, ASAN/UBSAN/TSAN, benchmark runtime re-audit, fresh size gate and final audit pending**; earlier prelim JSON 32,017 B sha256 `f8e272a5…1dde2` baseline 13/14 vs current 14/14 |
 | CLBG local baseline (P0.7) | 5 safe kernels | `chemical/bench/competitive/results/local-baseline-run/`; `docs/memory-safety-progress.md` | Exploratory; Chemical/C geomean 1.4549× slower (checked 1.5009×) vs ≤0.95× target **FAIL**; stripped size bars missed; clang-21 not 23; load gate failed |
@@ -986,6 +1055,20 @@ RELEASED and all owner gates remain; historical addenda above preserved.
 - **A1.25 parser hole fix:** `var y = move x` previously silently dropped `x`;
   now rejected with `SAFE-CALLMODE-001` as part of optional call-site marker
   parsing.
+- **LLVM array-row-stride miscompile (fixed `ed609b464`):** LLVM-only
+  regression introduced in `063ca495a` where `CodegenMir::resolve_addr`
+  double-indexed decayed `[M][N]T` row pointers; expected-pointee fix applies
+  the inside-array GEP only to `&[N]T`, restoring whole-row stride (no test/
+  library change; 16/16 bcrypt tests pass on TCC+LLVM, array-reference parity
+  probe passes, MIRTests 5817, release TCC rebuild unchanged 4,817,216 B PASS
+  sample 902 ms/58,480 KiB; report
+  `docs/memory-safety-bcrypt-cross-compat.md`, setup `168f689`). Post-fix
+  debug LLVM verification (`docs/memory-safety-bcrypt-postfix-llvm.md`, setup
+  `1082192`) records full LLVM libs **1041/1041** (9.59 s), full LLVM safety
+  **284/284** (611.4 s), 0 flakes, 16/16 bcrypt isolated, identical array
+  probe; debug-only/no release LLVM; full LLVM negative not run (~48 min;
+  prior 151/151 + 44/44 not rerun post-fix); API/negative/other LLVM runners
+  not rebuilt/rerun post-fix; TCC suites unchanged/prior full pass.
 
 ### Migration
 
@@ -1106,8 +1189,9 @@ RELEASED and all owner gates remain; historical addenda above preserved.
   resolved/syntactic type-based pointer detection (not whole-program
   provenance), skips capability checks when ordinary type verification already
   fails, keeps `intrinsics::embed_file` conservative under `fs`, adds no B7
-  default-deny, and has targeted TCC evidence only (no LLVM/full suites/ASAN/
-  UBSAN; report header "No commits" stale); A1.22 `linear`
+  default-deny, and has targeted TCC evidence plus post-fix debug LLVM
+  safety/libs verification (debug-only; no full LLVM negative/ASAN/UBSAN;
+  report header "No commits" stale); A1.22 `linear`
   rejects `linear enum`, rejects linear arguments to non-inline containers
   (`Box`/`vector`/spans), exempts/conservatively handles frozen std `Option`
   helper bodies (`is_some`/`is_none`), and has no std resource retagging; A1.25
@@ -1118,13 +1202,15 @@ RELEASED and all owner gates remain; historical addenda above preserved.
   closures/extern/bodyless/async/variadic/explicit-lifetime/public-raw shapes,
   do not propagate summaries through function pointers/indirect/extern calls,
   use a conservative syntactic body contract, and have targeted TCC evidence
-  only (no LLVM/ASAN/UBSAN/full suite/compile-time 5% sample; stale OD-22 audit
-  baseline and source-counted `borrow_bridge` delta); LLVM debug miscompile of
-  moved destructor payloads through `Option.map`/`result_or_else` is
+  plus post-fix debug LLVM safety/libs verification (debug-only; no full LLVM
+  negative/ASAN/UBSAN/compile-time 5% sample; stale OD-22 audit baseline and
+  source-counted `borrow_bridge` delta); LLVM debug miscompile of moved
+  destructor payloads through `Option.map`/`result_or_else` is
   pre-existing/unfixed.
 - **Process/audit gaps:** OD-13, OD-22 and OD-17 pending; **A1.21b final audit
-  is in progress** but only preliminary audit exists (not sign-off) and final
-  `docs/memory-safety-release-a-audit.md` is not created; evidence map is inventory only;
+  artifact is being written / in progress** but only preliminary audit exists
+  (not sign-off) and final `docs/memory-safety-release-a-audit.md` is not
+  finalized/signed off; evidence map is inventory only;
   checklist is DRAFT/not signed off with only 4 evidence boxes checked (Release
   B unchecked); its two non-std signature exceptions
   were restored additively in `c315a1406` pending final audit recheck;

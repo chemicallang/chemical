@@ -158,7 +158,9 @@ default, caps default-deny, call-mode enforcement, closure default rejection).
 - **Tooling/evidence infrastructure:** competitive harness/receipt schema/
   gates (P0.3/P0.4); deletion-gate + usage-audit tooling (A1.24, verdict
   **NOT READY**); exploratory A1.20 ports for JSON (11), zlib+LZ4 (8),
-  image (3 PNG measured + 5 unavailable), Goose/evaluations (20). Reports:
+  image (7 measured: 3 PNG + baseline JPEG 4:2:0 decode/encode + WebP VP8L
+  decode/encode; 1 unavailable: lossy VP8 decode), Goose/evaluations (20).
+  Reports:
   `docs/memory-safety-a1.24-deletion-gate.md`,
   `docs/memory-safety-a1.20-json.md`,
   `docs/memory-safety-a1.20-compression.md`,
@@ -229,10 +231,10 @@ default, caps default-deny, call-mode enforcement, closure default rejection).
 | Construct-in-dest micro (A1.11) | struct/vector/Box | `chemical/bench/competitive/results/construct-dest-micro/`; `docs/memory-safety-a1.11-construct-in-dest.md` | Exploratory; `move_init` 28→0, spills 3→0, C assignments 524→351, `memset` +42; wall 0.922×, struct 0.648×; load failed; no claim |
 | Scope concurrency micro/probes (A1.14) | 500 two-worker scopes | `chemical/bench/competitive/results/scope-micro/`; `docs/memory-safety-a1.14-scoped-concurrency.md` | Exploratory ~32.1 ms vs ~48.0 ms; TSAN/ASAN/UBSAN probes clean; runtime symbol diff empty; load failed; no claim |
 | Allocator micro/compile-scale (A1.16) | 8-thread alloc + compile-scale | `chemical/bench/competitive/results/allocator-micro/`; `docs/memory-safety-a1.16-parallel-allocator.md` | Exploratory; 8-thread slowest alloc 1023.6→25.8 ns/op (39.6×), process wall 601→90 ms; medium cold-check 1.378× @jobs8; RSS +≤1.3%; jobs1 byte-identical; 370 pre-existing TSAN races; no claim |
-| JSON suites (A1.20) | 11 workloads | `chemical/bench/competitive/results/a1.20-json/`; `docs/memory-safety-a1.20-json.md` | Exploratory/no claim; 11/11 exact parity; synthetic fixtures; Blood/yyjson/simdjson **unavailable**; clang-21; load failed; C-ref not rival |
-| zlib+LZ4 suites (A1.20) | 8 workloads | `chemical/bench/competitive/results/a1.20-compression/`; `docs/memory-safety-a1.20-compression.md` | Exploratory/no claim; 8/8 parity; synthetic 512 KiB fixture; rivals **unavailable**; stripped sizes **miss** (zlib ~994–1091 KiB vs 340 KiB; lz4 ~997–998 KiB vs 200 KiB) |
-| Image suite (A1.20) | 3 PNG + 5 unavailable | `chemical/bench/competitive/results/a1.20-image/`; `docs/memory-safety-a1.20-image.md` | Exploratory/no claim; 3/8 PNG exact parity but ms bars **missed** (3640.9/1585.2/5302.1 ms vs 250/112/280); **5/8 unavailable** (JPEG 4:2:0, WebP VP8/VP8L); rivals unavailable; synthetic fixtures |
-| Goose suites (A1.20) | 16 + 4 workloads | `chemical/bench/competitive/results/a1.20-goose/`; `docs/memory-safety-a1.20-goose.md` | Exploratory/no claim; 20/20 exact stdout parity; 3 runs+1 warmup; synthetic fixtures; Goose v2026.6/expert rivals **unavailable**; load failed |
+| JSON suites (A1.20) | 11 workloads | `chemical/bench/competitive/results/a1.20-json/`; `docs/memory-safety-a1.20-json.md` | Exploratory/no claim; validated exploratory receipts; 11/11 exact parity Chemical==C-ref==Python oracle; `targets_met=null`; claim gate fails closed; synthetic fixtures; Blood/yyjson/simdjson **unavailable**; clang-21; load failed; C-ref not rival |
+| zlib+LZ4 suites (A1.20) | 8 workloads | `chemical/bench/competitive/results/a1.20-compression/`; `docs/memory-safety-a1.20-compression.md` | Exploratory/no claim; 8/8 exact format/codec parity; synthetic 512 KiB fixture (not Silesia-12); rivals **unavailable**; stripped sizes **miss** (zlib ~994–1091 KiB vs 340 KiB; lz4 ~997–998 KiB vs 200 KiB); `targets_met=false`; load failed |
+| Image suite (A1.20) | 7 measured + 1 unavailable | `chemical/bench/competitive/results/a1.20-image/`; `docs/memory-safety-a1.20-image.md` | Exploratory/no claim; 7/8 measured: PNG decode/encode + VP8L decode/encode exact lossless parity, baseline JPEG 4:2:0 decode/encode **tolerance-based, not byte-exact** (decode max_diff≤4/mean_abs≤0.25; encode PSNR≥40 dB/mean_abs≤2.0/max_diff≤64); all 7 ms bars **missed** (synthetic 4K fixtures not comparable); RSS passes all 7; stripped size 6/7 pass, **VP8L decode loss 1060.0 KiB > 1024 KiB**; only `webp-vp8-decode` (lossy VP8) **unavailable**; rivals unavailable; load failed; `targets_met=false` |
+| Goose suites (A1.20) | 16 + 4 workloads | `chemical/bench/competitive/results/a1.20-goose/`; `docs/memory-safety-a1.20-goose.md` | Exploratory/no claim; 20/20 exact stdout parity against Python oracle; 3 runs+1 warmup; synthetic fixtures; Goose v2026.6/expert rivals **unavailable**; load failed; `targets_met=false` |
 | Deletion gate (A1.24) | usage audit + gate | `docs/memory-safety-a1.24-deletion-gate.md`; `chemical/scripts/feature-usage-audit.py` | **NOT READY** (exit 1); 35,546 legacy lifetime uses in 60 files; OD-19/20/21 pending; evidence dir missing; 19 self-tests pass |
 
 ### Bug fixes
@@ -285,8 +287,11 @@ default, caps default-deny, call-mode enforcement, closure default rejection).
 - **Target misses/losses:** CLBG geomean 1.4549× slower vs ≤0.95×; stripped
   binary bars missed; origin-inference compile latency ~1.22× slower vs ≤0.85×
   (explicit honest loss); compile-scale `--check` ~25.7 s vs 60 ms (A1.15
-  pending); image 5/8 unavailable and measured PNG ms bars missed; zlib/LZ4
-  stripped size bars missed; JSON/Goose/compression targets_met=false.
+  pending); all 7 measured image ms bars missed and only 1/8
+  (`webp-vp8-decode`, lossy VP8) unavailable; JPEG parity is tolerance-based,
+  not byte-exact; VP8L decode stripped size 1060.0 KiB misses the 1024 KiB bar;
+  zlib/LZ4 stripped size bars missed; Goose/compression/image `targets_met=false`
+  and JSON `targets_met=null` (claim gate fails closed).
 - **Compiler size:** 5 MB hard ceiling PASS (4,349,824 B) but 349,824 B over
   the 4 MB goal.
 - **A1.4 gating cost:** ordinary builds do not elide checks unless opted in;

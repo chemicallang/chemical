@@ -46,6 +46,7 @@ struct MIRMovePathNode {
 inline bool type_needs_move_path(const MIRTypeTable& types, TypeId type) {
     if (type == MIR_INVALID_ID || type >= types.types.size()) return false;
     const MIRTypeRecord& rec = types.types[type];
+    if (rec.is_linear || rec.contains_linear) return true;
     if (rec.flags & TF_HAS_DESTRUCTOR) return true;
     switch (rec.kind) {
         case MIRTypeKind::Array:

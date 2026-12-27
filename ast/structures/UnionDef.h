@@ -30,6 +30,9 @@ struct UnionDeclAttributes {
      */
     bool packed = false;
 
+    /** Opt-in linear (must-consume exactly once) type modifier. */
+    bool is_linear = false;
+
 };
 
 class UnionDef : public ExtendableMembersContainerNode {
@@ -106,6 +109,14 @@ public:
 
     inline void set_packed(bool value) noexcept {
         attrs.packed = value;
+    }
+
+    inline bool is_linear() const noexcept {
+        return attrs.is_linear;
+    }
+
+    inline void set_linear(bool value) noexcept {
+        attrs.is_linear = value;
     }
 
     UnionDef* shallow_copy(ASTAllocator& allocator) {

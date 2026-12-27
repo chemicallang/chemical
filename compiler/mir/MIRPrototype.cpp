@@ -90,6 +90,61 @@ TypeId mir_function_signature(MIRTypeBuilder& types, MIRModule& module,
     return types.function_signature(sret ? types.void_type() : ret, ptypes, decl->isVariadic());
 }
 
+uint64_t mir_by_value_aggregate_mask(MIRTypeBuilder& types, MIRModule& module,
+                                     FunctionDeclaration* decl) {
+    if (decl == nullptr) return 0;
+    uint64_t mask = 0;
+    uint32_t index = 0;
+    auto is_by_value_aggregate = [](FunctionParam* p) -> bool {
+        if (p == nullptr || p->type == nullptr) return false;
+        BaseType* canon = p->type->canonical();
+        if (canon == nullptr) return false;
+        switch (canon->kind()) {
+            case BaseTypeKind::Reference:
+            case BaseTypeKind::Pointer:
+            case BaseTypeKind::Array:
+                return false;
+            case BaseTypeKind::Struct:
+            case BaseTypeKind::Union:
+                return true;
+            default:
+                break;
+        }
+        ASTNode* linked = canon->get_direct_linked_canonical_node();
+        return linked != nullptr &&
+               (linked->kind() == ASTNodeKind::StructDecl ||
+                linked->kind() == ASTNodeKind::UnionDecl ||
+                linked->kind() == ASTNodeKind::VariantDecl);
+    };
+    const TypeId ret = decl->returnType ? types.map(decl->returnType) : types.void_type();
+    const bool sret = abi::needs_sret(module, ret);
+    if (sret) ++index; // hidden sret pointer is bit 0
+    FunctionParam* self_param = decl->has_self_param() ? decl->get_self_param() : nullptr;
+    bool self_in_params = false;
+    for (FunctionParam* p : decl->params) {
+        if (p == self_param) {
+            self_in_params = true;
+            break;
+        }
+    }
+    if (self_in_params) self_param = nullptr;
+    if (self_param != nullptr) {
+        if (is_by_value_aggregate(self_param) && index < 64) {
+            mask |= uint64_t(1) << index;
+        }
+        ++index;
+    }
+    for (size_t i = 0; i < decl->params.size(); ++i) {
+        if (decl->isVariadic() && i + 1 == decl->params.size()) break;
+        FunctionParam* p = decl->params[i];
+        if (is_by_value_aggregate(p) && index < 64) {
+            mask |= uint64_t(1) << index;
+        }
+        ++index;
+    }
+    return mask;
+}
+
 static bool c_abi_by_value_type(BaseType* type) {
     if (type == nullptr) return false;
     BaseType* canonical = type->canonical();

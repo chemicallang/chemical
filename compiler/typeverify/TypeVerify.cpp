@@ -4512,6 +4512,48 @@ void type_verify(ImplementationsIndex& index, CoreNodes& coreNodes, ASTDiagnoser
     }
 }
 
+// A1.22: an opt-in `linear` declaration/container is never Copy.
+static bool linear_container(ASTNode* node) {
+    if (node == nullptr) return false;
+    switch (node->kind()) {
+        case ASTNodeKind::StructDecl:
+            return node->as_struct_def_unsafe()->is_linear();
+        case ASTNodeKind::VariantDecl:
+            return node->as_variant_def_unsafe()->is_linear();
+        case ASTNodeKind::UnionDecl:
+            return node->as_union_def_unsafe()->is_linear();
+        case ASTNodeKind::EnumDecl:
+            return node->as_enum_decl()->is_linear();
+        default:
+            return false;
+    }
+}
+
+static bool linear_linked_type(BaseType* type) {
+    if (type == nullptr) return false;
+    BaseType* canonical = type->canonical();
+    if (canonical == nullptr) return false;
+    switch (canonical->kind()) {
+        case BaseTypeKind::Array:
+            return linear_linked_type(
+                const_cast<BaseType*>(canonical->as_array_type_unsafe()->elem_type.getType()));
+        case BaseTypeKind::Pointer:
+        case BaseTypeKind::Reference:
+            return false;
+        case BaseTypeKind::Generic: {
+            auto* gen = canonical->as_generic_type_unsafe();
+            if (gen && gen->referenced && gen->referenced->linked &&
+                linear_container(gen->referenced->linked)) return true;
+            return false;
+        }
+        default:
+            break;
+    }
+    ASTNode* linked = type->get_direct_linked_canonical_node();
+    if (linked != nullptr && linear_container(linked)) return true;
+    return linear_container(canonical->get_direct_linked_canonical_node());
+}
+
 // A field is Copy when it is a scalar/pointer/reference/function, an array of
 // Copy, or a user type that opted in with `impl Copy` and has no destructor.
 static bool is_copy_field_type(
@@ -4546,11 +4588,13 @@ static bool is_copy_field_type(
         // match them by name for the common `impl<T> ... for Wrapper<T>` form.
         return copy_params.count(linked->as_generic_type_param_unsafe()->identifier) != 0;
     }
+    if (linear_linked_type(type)) return false;
     auto* container = type->get_members_container();
     if(container == nullptr) {
         // primitives and other non-container types
         return true;
     }
+    if(linear_container(container)) return false;
     if(container->has_destructor() || container->any_member_has_destructor()) {
         return false;
     }
@@ -4577,6 +4621,13 @@ static void verify_copy_impl(
     }
     if(container == nullptr) {
         // primitive/pointer targets are built-in Copy; nothing to validate
+        return;
+    }
+    if (linear_container(container) ||
+        (target_type != nullptr && linear_linked_type(target_type))) {
+        verifier.diagnoser.error(impl).with_code("SAFE-LINEAR-003")
+            << "linear type '" << target_type->representation()
+            << "' cannot implement Copy; linear values must be consumed explicitly";
         return;
     }
     if(container->has_destructor() || container->any_member_has_destructor()) {

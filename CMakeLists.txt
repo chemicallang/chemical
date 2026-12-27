@@ -687,6 +687,7 @@ set(COMMON_SOURCES
         compiler/mir/MIRDump.cpp
         compiler/mir/MIRVerifier.cpp
         compiler/mir/MIRMoveCheck.cpp
+        compiler/mir/MIRLinearCheck.cpp
         compiler/mir/MIRBorrowCheck.cpp
         compiler/mir/MIRRegionSignature.cpp
         compiler/mir/MIRFacts.cpp
@@ -1029,6 +1030,7 @@ add_executable(MIRTests
         compiler/mir/MIRDump.cpp
         compiler/mir/MIRVerifier.cpp
         compiler/mir/MIRMoveCheck.cpp
+        compiler/mir/MIRLinearCheck.cpp
         compiler/mir/MIRBorrowCheck.cpp
         compiler/mir/MIRRegionSignature.cpp
         compiler/mir/MIREmitter.cpp

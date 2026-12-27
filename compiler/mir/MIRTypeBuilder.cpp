@@ -24,6 +24,7 @@
 #include "ast/structures/StructDefinition.h"
 #include "ast/structures/UnionDef.h"
 #include "ast/structures/VariantDefinition.h"
+#include "ast/structures/EnumDeclaration.h"
 #include "ast/structures/VariantMember.h"
 #include "ast/structures/VariantMemberParam.h"
 #include "ast/structures/UnnamedStruct.h"
@@ -326,6 +327,31 @@ void MIRTypeBuilder::ensure_inline_struct_name(TypeId id, BaseType* struct_type)
     module_.types.set_name(id, name.data(), static_cast<uint32_t>(name.size()));
 }
 
+static bool ast_decl_is_linear(const void* decl, BaseType* type) {
+    if (decl != nullptr) {
+        auto* node = static_cast<ASTNode*>(const_cast<void*>(decl));
+        switch (node->kind()) {
+            case ASTNodeKind::StructDecl:
+                return node->as_struct_def_unsafe()->is_linear();
+            case ASTNodeKind::VariantDecl:
+                return node->as_variant_def_unsafe()->is_linear();
+            case ASTNodeKind::UnionDecl:
+                return node->as_union_def_unsafe()->is_linear();
+            case ASTNodeKind::EnumDecl:
+                return node->as_enum_decl()->is_linear();
+            default:
+                break;
+        }
+    }
+    if (type != nullptr) {
+        if (auto* s = type->get_direct_linked_struct())
+            return s->is_linear();
+        if (auto* v = type->get_direct_linked_variant())
+            return v->is_linear();
+    }
+    return false;
+}
+
 TypeId MIRTypeBuilder::aggregate_type(MIRTypeKind kind, const void* decl, BaseType* type) {
     // Keyed by (declaration node, aggregate kind): the AST arena reuses addresses
     // after a file allocator reset, so keying on the bare pointer would collide a
@@ -354,9 +380,13 @@ TypeId MIRTypeBuilder::aggregate_type(MIRTypeKind kind, const void* decl, BaseTy
         if (type->requires_moving()) flags |= TF_NONE; // moves tracked via contract later
     }
     r.flags = flags;
+    const bool decl_linear = ast_decl_is_linear(decl, type);
+    r.is_linear = decl_linear;
+    r.contains_linear = decl_linear;
     // Copy is an explicit, validated source marker. A destructor-bearing type
-    // can never be Copy, even if a malformed impl reached lowering.
-    r.copy = copy_resolver_ && type && !type->requires_destructor() &&
+    // can never be Copy, even if a malformed impl reached lowering. Linear
+    // types are never Copy.
+    r.copy = !decl_linear && copy_resolver_ && type && !type->requires_destructor() &&
              copy_resolver_(type);
 
     if (kind == MIRTypeKind::Int) {
@@ -397,6 +427,7 @@ TypeId MIRTypeBuilder::tuple_type(StructType* type) {
     bool copy = true;
     bool contains_future = false;
     bool contains_view = false;
+    bool contains_linear = false;
     for (TypeId element : elements) {
         if (element >= module_.types.size()) continue;
         const MIRTypeRecord& er = module_.types.get(element);
@@ -405,11 +436,13 @@ TypeId MIRTypeBuilder::tuple_type(StructType* type) {
         if (!mir_type_is_copy(module_.types, element)) copy = false;
         contains_future = contains_future || er.contains_future_handle;
         contains_view = contains_view || er.contains_borrow_view;
+        contains_linear = contains_linear || er.is_linear || er.contains_linear;
     }
     r.flags = flags;
     r.copy = copy;
     r.contains_future_handle = contains_future;
     r.contains_borrow_view = contains_view;
+    r.contains_linear = contains_linear;
 
     std::vector<MIRFieldInfo> fields;
     fields.reserve(elements.size());
@@ -556,6 +589,7 @@ void MIRTypeBuilder::fill_aggregate_fields(TypeId id, MIRTypeKind kind, ASTNode*
             // build the case payload struct type
             std::vector<MIRFieldInfo> case_fields;
             uint32_t ci = 0;
+            bool case_contains_linear = false;
             for (auto& entry : member->values) {
                 VariantMemberParam* param = entry.second;
                 if (!param) continue;
@@ -563,6 +597,9 @@ void MIRTypeBuilder::fill_aggregate_fields(TypeId id, MIRTypeKind kind, ASTNode*
                 fi.type = param->type ? map(param->type) : opaque_type();
                 fi.kind = static_cast<uint8_t>(MIRFieldKind::VariantParam);
                 fi.index = ci++;
+                if (mir_type_contains_linear(module_.types, fi.type)) {
+                    case_contains_linear = true;
+                }
                 const chem::string_view pn = param->name;
                 fi.name_offset = module_.types.append_field_name(pn.data(), static_cast<uint32_t>(pn.size()));
                 fi.name_length = static_cast<uint32_t>(pn.size());
@@ -570,6 +607,7 @@ void MIRTypeBuilder::fill_aggregate_fields(TypeId id, MIRTypeKind kind, ASTNode*
             }
             MIRTypeRecord cr;
             cr.kind = MIRTypeKind::Struct;
+            cr.contains_linear = case_contains_linear;
             cr.data_count = static_cast<uint32_t>(case_fields.size());
             cr.field_index = module_.types.append_fields(case_fields);
             const TypeId case_id = module_.types.push(cr);
@@ -606,12 +644,20 @@ void MIRTypeBuilder::fill_aggregate_fields(TypeId id, MIRTypeKind kind, ASTNode*
     } else if (decl && decl->kind() == ASTNodeKind::UnionDecl) {
         packed = decl->as_union_def_unsafe()->is_packed();
     }
+    bool contains_linear = false;
+    for (const MIRFieldInfo& fi : fs) {
+        if (mir_type_contains_linear(module_.types, fi.type)) {
+            contains_linear = true;
+            break;
+        }
+    }
     module_.types.update(id, [&](MIRTypeRecord& rec) {
         rec.data_count = static_cast<uint32_t>(fs.size());
         rec.field_index = fidx;
         rec.explicit_alignment = explicit_align;
         rec.packed = packed;
         rec.transparent = transparent;
+        rec.contains_linear = rec.is_linear || contains_linear;
     });
     compute_aggregate_layout(module_.types, id, explicit_align);
     // The ImplementationsIndex answer is only the nominal `impl Copy`; a
@@ -858,6 +904,7 @@ TypeId MIRTypeBuilder::map(BaseType* type) {
             r.size = static_cast<uint32_t>(elem.size * len);
             r.alignment = elem.alignment;
             r.data_count = static_cast<uint32_t>(len);
+            r.contains_linear = elem.is_linear || elem.contains_linear;
             id = intern(r);
             break;
         }

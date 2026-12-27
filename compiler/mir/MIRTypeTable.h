@@ -118,6 +118,19 @@ struct MIRTypeRecord {
 
     /** Function type: source requested the Windows x86 stdcall convention. */
     bool std_call = false;
+
+    /**
+     * A1.22: the source declaration was explicitly marked `linear`. Linear
+     * values have no implicit scope drop and must be consumed exactly once.
+     */
+    bool is_linear = false;
+
+    /**
+     * A1.22: this type owns a linear value directly or through an owned field,
+     * array element, or variant payload. Pointer/reference fields do not
+     * propagate linearity. Computed by MIRTypeBuilder for MIR-visible types.
+     */
+    bool contains_linear = false;
 };
 
 /**
@@ -434,6 +447,8 @@ struct MIRTypeTable {
         mix(r.transparent ? 1u : 0u);
         mix(r.contains_future_handle ? 1u : 0u);
         mix(r.contains_borrow_view ? 1u : 0u);
+        mix(r.is_linear ? 1u : 0u);
+        mix(r.contains_linear ? 1u : 0u);
         if (r.kind == MIRTypeKind::Function) {
             for (uint32_t i = 0; i < r.data_count; ++i) {
                 const uint32_t idx = r.data_offset + i;
@@ -459,6 +474,8 @@ struct MIRTypeTable {
             a.copy != b.copy || a.transparent != b.transparent ||
             a.contains_future_handle != b.contains_future_handle ||
             a.contains_borrow_view != b.contains_borrow_view ||
+            a.is_linear != b.is_linear ||
+            a.contains_linear != b.contains_linear ||
             a.std_call != b.std_call) {
             return false;
         }
@@ -487,9 +504,22 @@ private:
  * built-in Copy; arrays are Copy when their element is; user aggregates must
  * carry the checked `impl Copy` marker recorded by `MIRTypeBuilder`.
  */
+inline bool mir_type_is_linear(const MIRTypeTable& types, TypeId id) {
+    if (id == MIR_INVALID_ID || id >= types.types.size()) return false;
+    return types.types[id].is_linear;
+}
+
+inline bool mir_type_contains_linear(const MIRTypeTable& types, TypeId id) {
+    if (id == MIR_INVALID_ID || id >= types.types.size()) return false;
+    const MIRTypeRecord& r = types.types[id];
+    return r.is_linear || r.contains_linear;
+}
+
 inline bool mir_type_is_copy(const MIRTypeTable& types, TypeId id) {
     if (id == MIR_INVALID_ID || id >= types.types.size()) return false;
     const MIRTypeRecord& r = types.types[id];
+    // A linear type is never Copy, even if a malformed `impl Copy` reached MIR.
+    if (r.is_linear || r.contains_linear) return false;
     switch (r.kind) {
         case MIRTypeKind::Bool:
         case MIRTypeKind::Int:

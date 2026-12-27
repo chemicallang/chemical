@@ -90,6 +90,12 @@ struct StructDeclAttributes {
      */
     bool is_tuple_struct = false;
 
+    /**
+     * Opt-in linear (must-consume exactly once) type modifier. Off by default;
+     * no existing declaration or std type is retagged.
+     */
+    bool is_linear = false;
+
 };
 
 class StructDefinition : public ExtendableMembersContainerNode {
@@ -239,6 +245,14 @@ public:
 
     inline void set_tuple_struct(bool value) noexcept {
         attrs.is_tuple_struct = value;
+    }
+
+    inline bool is_linear() const noexcept {
+        return attrs.is_linear;
+    }
+
+    inline void set_linear(bool value) noexcept {
+        attrs.is_linear = value;
     }
 
     /**

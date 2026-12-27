@@ -23,6 +23,9 @@ struct EnumDeclAttributes {
 
     bool deprecated;
 
+    /** Opt-in linear modifier (parsed for a stable diagnostic; enums are not supported). */
+    bool is_linear = false;
+
 };
 
 class EnumDeclaration : public ASTNode {
@@ -83,6 +86,14 @@ public:
         attrs.specifier = specifier;
     }
 
+    inline bool is_linear() const noexcept {
+        return attrs.is_linear;
+    }
+
+    inline void set_linear(bool value) noexcept {
+        attrs.is_linear = value;
+    }
+
     /**
      * Returns the underlying integer type of this enum.
      *
@@ -134,6 +145,7 @@ public:
             encoded_location(),
             specifier()
         );
+        decl->attrs = attrs;
         for(auto& member : members) {
             decl->members[member.first] = member.second->copy(allocator);
         }

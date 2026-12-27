@@ -8,6 +8,8 @@
 #include "compiler/generics/InstantiationsContainer.h"
 
 class BaseType;
+class GenericMembersDecl;
+class ASTDiagnoser;
 
 /**
  * get iteration for given generic args, if it exists, otherwise returns -1
@@ -123,3 +125,20 @@ bool type_mentions_generic_param(const BaseType* type);
  *    instantiation's signature is finalized, see `register_generic_args`).
  */
 uint64_t instantiation_mangle_hash(ASTNode* owner, const std::vector<TypeLoc>& args);
+
+/**
+ * A1.22: generic containers that only store a linear type argument behind a
+ * pointer/reference (for example Box<T> and vector<T>) have no linear-aware
+ * ownership surface. Reject using a linear type as such a type argument. The
+ * check emits SAFE-LINEAR-003 and returns false when rejected; the caller may
+ * continue so diagnostics are reported normally.
+ */
+bool check_generic_container_linear_args(
+        GenericMembersDecl* generic_decl,
+        const std::vector<TypeLoc>& args,
+        ASTDiagnoser& diagnoser
+);
+
+/** Parser bookkeeping: true once any `linear` type declaration was parsed. */
+void note_parsed_linear_declaration();
+bool any_parsed_linear_declaration();

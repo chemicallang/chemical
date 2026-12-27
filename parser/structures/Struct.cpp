@@ -7,12 +7,16 @@
 #include "parser/Parser.h"
 #include "ast/structures/StructDefinition.h"
 #include "ast/structures/GenericStructDecl.h"
+#include "ast/structures/GenericVariantDecl.h"
+#include "ast/structures/GenericUnionDecl.h"
+#include "ast/structures/EnumDeclaration.h"
 #include "ast/structures/GenericFuncDecl.h"
 #include "ast/base/TypeBuilder.h"
 #include "ast/structures/UnnamedUnion.h"
 #include "ast/structures/UnnamedStruct.h"
 #include "ast/structures/UnsafeBlock.h"
 #include "ast/structures/If.h"
+#include "ast/utils/GenericUtils.h"
 
 StructMember* Parser::parseStructMember(ASTAllocator& allocator, AccessSpecifier specifier) {
 
@@ -97,6 +101,10 @@ UnnamedStruct* Parser::parseUnnamedStruct(ASTAllocator& allocator, AccessSpecifi
 IfStatement* parseMemberIfStatement(Parser& parser, ASTAllocator& allocator, ASTAllocator& body_allocator, AccessSpecifier specifier);
 
 ASTNode* parseAccessSpecifiedMemberStmt(Parser& parser, ASTAllocator& allocator, ASTAllocator& body_allocator, AccessSpecifier specifier, bool comptime) {
+    if(parser.token->type == TokenType::Identifier &&
+       parser.token->value == chem::string_view("linear")) {
+        return parser.parseLinearModifiedTypeDecl(allocator, specifier);
+    }
     switch(parser.token->type) {
         case TokenType::VarKw:
         case TokenType::ConstKw:
@@ -144,6 +152,10 @@ ASTNode* parseAccessSpecifiedMemberStmt(Parser& parser, ASTAllocator& allocator,
 
 ASTNode* parseMemberStmt(Parser& parser, ASTAllocator& allocator, ASTAllocator& body_allocator, AccessSpecifier specifier, bool comptime) {
     const auto tokenType = parser.token->type;
+    if(tokenType == TokenType::Identifier &&
+       parser.token->value == chem::string_view("linear")) {
+        return parser.parseLinearModifiedTypeDecl(allocator, specifier);
+    }
     switch(tokenType) {
         case TokenType::VarKw:
         case TokenType::ConstKw:
@@ -376,6 +388,86 @@ IfStatement* parseMemberIfStatement(Parser& parser, ASTAllocator& allocator, AST
 
     return statement;
 
+}
+
+void Parser::markParsedDeclarationLinear(ASTNode* node) {
+    if (node == nullptr) return;
+    bool marked = false;
+    switch (node->kind()) {
+        case ASTNodeKind::StructDecl:
+            node->as_struct_def_unsafe()->set_linear(true);
+            marked = true;
+            break;
+        case ASTNodeKind::VariantDecl:
+            node->as_variant_def_unsafe()->set_linear(true);
+            marked = true;
+            break;
+        case ASTNodeKind::UnionDecl:
+            node->as_union_def_unsafe()->set_linear(true);
+            marked = true;
+            break;
+        case ASTNodeKind::GenericStructDecl:
+            if (auto* g = node->as_gen_struct_def_unsafe(); g && g->master_impl) {
+                g->master_impl->set_linear(true);
+                marked = true;
+            }
+            break;
+        case ASTNodeKind::GenericVariantDecl:
+            if (auto* g = node->as_gen_variant_decl_unsafe(); g && g->master_impl) {
+                g->master_impl->set_linear(true);
+                marked = true;
+            }
+            break;
+        case ASTNodeKind::GenericUnionDecl:
+            if (auto* g = node->as_gen_union_decl_unsafe(); g && g->master_impl) {
+                g->master_impl->set_linear(true);
+                marked = true;
+            }
+            break;
+        default:
+            break;
+    }
+    if (marked) note_parsed_linear_declaration();
+}
+
+ASTNode* Parser::parseLinearModifiedTypeDecl(ASTAllocator& allocator, AccessSpecifier specifier) {
+    if (token->type != TokenType::Identifier ||
+        token->value != chem::string_view("linear")) {
+        return nullptr;
+    }
+    token++; // consume contextual `linear`
+    consumeNewLines();
+    while (token->type == TokenType::Annotation) {
+        if (!parseAnnotation(allocator)) break;
+        consumeNewLines();
+    }
+    ASTNode* decl = nullptr;
+    switch (token->type) {
+        case TokenType::StructKw:
+            decl = parseStructStructureTokens(allocator, specifier);
+            break;
+        case TokenType::VariantKw:
+            decl = parseVariantStructureTokens(allocator, specifier);
+            break;
+        case TokenType::UnionKw:
+            decl = parseUnionStructureTokens(allocator, specifier);
+            break;
+        case TokenType::EnumKw: {
+            // Enum values are scalar integers with copy semantics; linear
+            // enums are not supported in A1.22. Parse the declaration so the
+            // diagnostic is attached to the modifier and fail closed.
+            decl = parseEnumStructureTokens(allocator, specifier);
+            error("SAFE-LINEAR-003: 'linear' is not supported on enum declarations "
+                  "(linear modifier supports struct, variant and union declarations)");
+            return decl;
+        }
+        default:
+            error("SAFE-LINEAR-003: 'linear' modifier can only be applied to a type "
+                  "declaration (struct, variant, union, or enum)");
+            return nullptr;
+    }
+    markParsedDeclarationLinear(decl);
+    return decl;
 }
 
 ASTNode* Parser::parseStructStructureTokens(ASTAllocator& allocator, AccessSpecifier specifier) {

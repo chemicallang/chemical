@@ -58,6 +58,14 @@ struct MIRSymbolRecord {
     /** The source declaration is `@stdcall`; codegen must honor it. */
     bool stdcall = false;
     TypeId type = MIR_INVALID_ID;
+    /**
+     * A1.22 metadata: bit i is set when the i-th function-type parameter
+     * (including the hidden sret pointer at bit 0 when present) was declared as
+     * a by-value aggregate in source. A by-value aggregate parameter uses the
+     * pointer ABI internally, so this bit distinguishes consuming a linear
+     * value from passing a raw pointer/reference to it.
+     */
+    uint64_t by_value_aggregate_mask = 0;
     // For an `@extern` function whose C ABI differs from the internal prototype
     // ABI (aggregate parameters/returns), the by-value C signature. Call
     // lowering still uses `type`; emitters use this only at the C boundary.

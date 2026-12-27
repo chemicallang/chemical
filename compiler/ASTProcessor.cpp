@@ -112,6 +112,7 @@ static void ct_stat_decl(const char* tag, FunctionDeclaration* d) {
 #include "compiler/mir/MIRTaskContext.h"
 #include "compiler/mir/MIRVerifier.h"
 #include "compiler/mir/MIRMoveCheck.h"
+#include "compiler/mir/MIRLinearCheck.h"
 #include "compiler/mir/MIRBorrowCheck.h"
 #include "compiler/mir/MIRPrototype.h"
 #include "compiler/mir/MIRMangleBuffer.h"
@@ -2380,6 +2381,17 @@ static bool mir_lower_and_emit_into(mir::MIRTaskContext& task, mir::MIRModule& m
             error = std::move(borrow_error);
             return false;
         }
+        const auto linears = mir::check_function_linear(module, check);
+        if (!linears.ok()) {
+            const mir::MIRLinearDiagnostic& d = linears.diagnostics.front();
+            error = std::string(d.code ? d.code : "SAFE-LINEAR-001") + ": " + d.message;
+            if (d.has_loc && d.loc.file < module.source_files.size()) {
+                error += " at " + module.source_files[d.loc.file] + ":" +
+                         std::to_string(d.loc.line) + ":" +
+                         std::to_string(d.loc.column);
+            }
+            return false;
+        }
         const auto moves = mir::check_function_moves(module, check);
         if (!moves.ok()) {
             const mir::MIRMoveDiagnostic& d = moves.diagnostics.front();
@@ -2674,6 +2686,7 @@ bool mir_translate_after_declaration(
         rec.noreturn = decl->attrs.noreturn || decl->attrs.is_noReturn;
         rec.stdcall = decl->is_std_call();
         rec.type = mir::mir_function_signature(types, module, decl);
+        rec.by_value_aggregate_mask = mir::mir_by_value_aggregate_mask(types, module, decl);
         mir::SymbolId sym = module.symbols.add(
             rec, name.data(), static_cast<uint32_t>(name.size()),
             name.data(), static_cast<uint32_t>(name.size()));

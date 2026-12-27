@@ -1024,6 +1024,14 @@ public:
     /**
      * parses a struct block
      */
+    /**
+     * Contextual `linear` modifier on a type declaration. Lookahead accepts
+     * `linear [annotations] struct|variant|union|enum`; `linear` remains a
+     * normal identifier everywhere else.
+     */
+    ASTNode* parseLinearModifiedTypeDecl(ASTAllocator& allocator, AccessSpecifier specifier);
+    void markParsedDeclarationLinear(ASTNode* node);
+
     ASTNode* parseStructStructureTokens(ASTAllocator& allocator, AccessSpecifier specifier);
 
     /**

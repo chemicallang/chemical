@@ -77,6 +77,10 @@ VariantDefinition* GenericVariantDecl::register_generic_args(
         return existing;
     }
 
+    // A1.22: reject linear type arguments to containers that store T only
+    // behind a pointer/reference instead of owning it inline.
+    check_generic_container_linear_args(this, generic_args, diagnoser);
+
     const auto impl = master_impl->shallow_copy(allocator);
 
     if(itr.first != instantiations.size()) {

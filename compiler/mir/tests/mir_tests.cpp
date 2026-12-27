@@ -13,6 +13,7 @@
 #include "compiler/mir/MIRFacts.h"
 #include "compiler/mir/MIRInterpreter.h"
 #include "compiler/mir/MIRMoveCheck.h"
+#include "compiler/mir/MIRLinearCheck.h"
 #include "compiler/mir/MIRBorrowCheck.h"
 #include "compiler/mir/MIRTraversal.h"
 
@@ -2885,6 +2886,238 @@ static bool test_move_check() {
     return true;
 }
 
+// ── A1.22 linear must-consume analysis ─────────────────────────────────────
+static TypeId void_type_for_test(MIRModule& module) {
+    MIRTypeRecord r;
+    r.kind = MIRTypeKind::Void;
+    r.size = 0;
+    r.alignment = 1;
+    return module.types.intern(r);
+}
+
+static bool test_linear_check() {
+    MIRModule module;
+    MIRTypeRecord ir;
+    ir.kind = MIRTypeKind::Int;
+    ir.flags = TF_SIGNED;
+    ir.size = 4;
+    ir.alignment = 4;
+    const TypeId i32 = module.types.intern(ir);
+    MIRTypeRecord br;
+    br.kind = MIRTypeKind::Bool;
+    br.size = 1;
+    br.alignment = 1;
+    const TypeId bool_t = module.types.intern(br);
+
+    MIRTypeRecord rec;
+    rec.kind = MIRTypeKind::Struct;
+    rec.size = 4;
+    rec.alignment = 4;
+    rec.is_linear = true;
+    rec.contains_linear = true;
+    const TypeId linear_id = module.types.push(rec);
+    CHECK(mir_type_is_linear(module.types, linear_id));
+    CHECK(mir_type_contains_linear(module.types, linear_id));
+    CHECK(!mir_type_is_copy(module.types, linear_id));
+    CHECK(type_needs_move_path(module.types, linear_id));
+
+    MIRSymbolRecord crec;
+    crec.kind = MIRSymbolKind::Function;
+    const SymbolId ctor = module.symbols.add(crec, "linear_ctor", 11,
+                                             "linear_ctor", 11);
+
+    MIRArena arena;
+    auto build = [&](MIRFunction& fn, auto&& body) {
+        fn.function_type = void_type_for_test(module);
+        MIRBuilder b(arena, module, fn);
+        const BlockId entry = b.create_block();
+        fn.entry_block = entry;
+        b.set_block(entry);
+        body(b);
+        if (!b.current_block_terminated()) b.ret_void();
+    };
+
+    {
+        // A local linear value left live at return is rejected.
+        MIRFunction fn;
+        build(fn, [&](MIRBuilder& b) {
+            const PlaceId a = b.alloc_place(linear_id, MIRStorageClass::Local);
+            b.init(a, ctor, nullptr, 0);
+        });
+        const MIRLinearCheckResult r = check_function_linear(module, fn);
+        CHECK(!r.ok());
+        CHECK(r.diagnostics[0].code != nullptr);
+        CHECK(std::string(r.diagnostics[0].code) == "SAFE-LINEAR-001");
+    }
+
+    {
+        // Explicit move out consumes it exactly once.
+        MIRFunction fn;
+        build(fn, [&](MIRBuilder& b) {
+            const PlaceId a = b.alloc_place(linear_id, MIRStorageClass::Local);
+            b.init(a, ctor, nullptr, 0);
+            b.emit(MIROpcode::MoveOut, MIR_NULL,
+                   {MIROperand::place(a, linear_id)});
+        });
+        CHECK(check_function_linear(module, fn).ok());
+    }
+
+    {
+        // Moving twice is a double consume.
+        MIRFunction fn;
+        build(fn, [&](MIRBuilder& b) {
+            const PlaceId a = b.alloc_place(linear_id, MIRStorageClass::Local);
+            b.init(a, ctor, nullptr, 0);
+            b.emit(MIROpcode::MoveOut, MIR_NULL,
+                   {MIROperand::place(a, linear_id)});
+            b.emit(MIROpcode::MoveOut, MIR_NULL,
+                   {MIROperand::place(a, linear_id)});
+        });
+        const MIRLinearCheckResult r = check_function_linear(module, fn);
+        CHECK(!r.ok());
+        CHECK(r.diagnostics[0].code != nullptr);
+        CHECK(std::string(r.diagnostics[0].code) == "SAFE-LINEAR-002");
+    }
+
+    {
+        // Branch-only consumption leaks on the other path.
+        MIRFunction fn;
+        build(fn, [&](MIRBuilder& b) {
+            const PlaceId a = b.alloc_place(linear_id, MIRStorageClass::Local);
+            b.init(a, ctor, nullptr, 0);
+            const ValueId cond_v = b.param(bool_t);
+            const BlockId then_b = b.create_block();
+            const BlockId else_b = b.create_block();
+            const BlockId merge_b = b.create_block();
+            b.cond_br(cond_v, then_b, else_b);
+            b.set_block(then_b);
+            b.emit(MIROpcode::MoveOut, MIR_NULL,
+                   {MIROperand::place(a, linear_id)});
+            b.br(merge_b);
+            b.set_block(else_b);
+            b.br(merge_b);
+            b.set_block(merge_b);
+        });
+        const MIRLinearCheckResult r = check_function_linear(module, fn);
+        CHECK(!r.ok());
+        CHECK(std::string(r.diagnostics[0].code) == "SAFE-LINEAR-001");
+    }
+
+    {
+        // Both branches consuming is accepted.
+        MIRFunction fn;
+        build(fn, [&](MIRBuilder& b) {
+            const PlaceId a = b.alloc_place(linear_id, MIRStorageClass::Local);
+            b.init(a, ctor, nullptr, 0);
+            const ValueId cond_v = b.param(bool_t);
+            const BlockId then_b = b.create_block();
+            const BlockId else_b = b.create_block();
+            const BlockId merge_b = b.create_block();
+            b.cond_br(cond_v, then_b, else_b);
+            b.set_block(then_b);
+            b.emit(MIROpcode::MoveOut, MIR_NULL,
+                   {MIROperand::place(a, linear_id)});
+            b.br(merge_b);
+            b.set_block(else_b);
+            b.emit(MIROpcode::MoveOut, MIR_NULL,
+                   {MIROperand::place(a, linear_id)});
+            b.br(merge_b);
+            b.set_block(merge_b);
+        });
+        CHECK(check_function_linear(module, fn).ok());
+    }
+
+    // Conditional variant (Option-like): Some owns linear payload, None does not.
+    MIRTypeRecord payload;
+    payload.kind = MIRTypeKind::Struct;
+    payload.size = 4;
+    payload.alignment = 4;
+    payload.contains_linear = true;
+    const TypeId payload_id = module.types.push(payload);
+    MIRTypeRecord none_payload;
+    none_payload.kind = MIRTypeKind::Struct;
+    none_payload.size = 0;
+    none_payload.alignment = 1;
+    const TypeId none_payload_id = module.types.push(none_payload);
+    MIRTypeRecord opt;
+    opt.kind = MIRTypeKind::Variant;
+    opt.size = 8;
+    opt.alignment = 4;
+    opt.contains_linear = true;
+    std::vector<MIRFieldInfo> opt_fields(3);
+    opt_fields[0].type = i32;
+    opt_fields[0].kind = static_cast<uint8_t>(MIRFieldKind::VariantTag);
+    opt_fields[0].name_offset = module.types.append_field_name("__chx__vt_621827", 16);
+    opt_fields[0].name_length = 16;
+    opt_fields[1].type = payload_id;
+    opt_fields[1].kind = static_cast<uint8_t>(MIRFieldKind::VariantCase);
+    opt_fields[1].name_offset = module.types.append_field_name("Some", 4);
+    opt_fields[1].name_length = 4;
+    opt_fields[2].type = none_payload_id;
+    opt_fields[2].kind = static_cast<uint8_t>(MIRFieldKind::VariantCase);
+    opt_fields[2].name_offset = module.types.append_field_name("None", 4);
+    opt_fields[2].name_length = 4;
+    const uint32_t opt_field_index = module.types.append_fields(opt_fields);
+    opt.data_count = 3;
+    opt.field_index = opt_field_index;
+    const TypeId opt_id = module.types.push(opt);
+    const ConstantId tag_name = module.constants.add_string(
+        MIR_INVALID_ID, "__chx__vt_621827", 16);
+    const ConstantId tag_some = module.constants.add_int(i32, 0);
+    const ConstantId tag_none = module.constants.add_int(i32, 1);
+
+    auto build_opt = [&](MIRFunction& fn, uint64_t tag_value, bool consume) {
+        build(fn, [&](MIRBuilder& b) {
+            const PlaceId o = b.alloc_place(opt_id, MIRStorageClass::Local);
+            b.zero_init(o);
+            const ValueId tv = b.const_int(i32, tag_value == 0 ? tag_some : tag_none);
+            b.field_store(o, tag_name, tv);
+            if (consume) {
+                b.emit(MIROpcode::MoveOut, MIR_NULL,
+                       {MIROperand::place(o, opt_id)});
+            }
+        });
+    };
+
+    {
+        MIRFunction fn;
+        build_opt(fn, 0, true);
+        CHECK(check_function_linear(module, fn).ok());
+    }
+    {
+        MIRFunction fn;
+        build_opt(fn, 1, false); // None needs no consumption.
+        CHECK(check_function_linear(module, fn).ok());
+    }
+    {
+        MIRFunction fn;
+        build_opt(fn, 0, false); // Some payload unconsumed.
+        const MIRLinearCheckResult r = check_function_linear(module, fn);
+        CHECK(!r.ok());
+        CHECK(std::string(r.diagnostics[0].code) == "SAFE-LINEAR-001");
+    }
+    {
+        MIRFunction fn;
+        build_opt(fn, 0, true);
+        // Consume twice is rejected.
+        MIRFunction fn2;
+        fn2 = MIRFunction();
+        build(fn2, [&](MIRBuilder& b) {
+            const PlaceId o = b.alloc_place(opt_id, MIRStorageClass::Local);
+            b.zero_init(o);
+            const ValueId tv = b.const_int(i32, tag_some);
+            b.field_store(o, tag_name, tv);
+            b.emit(MIROpcode::MoveOut, MIR_NULL, {MIROperand::place(o, opt_id)});
+            b.emit(MIROpcode::MoveOut, MIR_NULL, {MIROperand::place(o, opt_id)});
+        });
+        const MIRLinearCheckResult r = check_function_linear(module, fn2);
+        CHECK(!r.ok());
+        CHECK(std::string(r.diagnostics[0].code) == "SAFE-LINEAR-002");
+    }
+
+    return true;
+}
+
 // ── target-aware C aggregate ABI ───────────────────────────────────────────
 static bool test_c_abi_classifier() {
     MIRModule m;
@@ -3596,6 +3829,7 @@ int main() {
     ok &= test_interpreter_roundtrip();
     ok &= test_move_paths();
     ok &= test_move_check();
+    ok &= test_linear_check();
     ok &= test_region_signature();
     ok &= test_origin_masks();
     ok &= test_borrow_opcodes();

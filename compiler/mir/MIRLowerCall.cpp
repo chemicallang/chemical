@@ -5,6 +5,7 @@
 // AST-aware: this is the front-end lowering boundary, never a backend.
 
 #include "MIRLowererHelpers.h"
+#include "MIRPrototype.h"
 #include <functional>
 #include "compiler/safety/Variance.h"
 #include "ast/structures/GenericStructDecl.h"
@@ -10042,6 +10043,7 @@ SymbolId MIRLowerer::intern_function(FunctionDeclaration* decl) {
     rec.noreturn = decl->attrs.noreturn || decl->attrs.is_noReturn;
     rec.stdcall = decl->is_std_call();
     rec.type = ftype;
+    rec.by_value_aggregate_mask = mir_by_value_aggregate_mask(types_, module_, decl);
     if (mir_needs_c_abi(decl)) {
         rec.c_abi_type = mir_c_function_signature(types_, module_, decl);
     }

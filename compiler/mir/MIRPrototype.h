@@ -47,6 +47,14 @@ struct MIRPrototype {
 TypeId mir_function_signature(MIRTypeBuilder& types, MIRModule& module,
                               FunctionDeclaration* decl);
 
+/**
+ * A1.22: bit mask aligned with mir_function_signature's parameter list (bit 0
+ * is the hidden sret pointer when present). A set bit marks a source parameter
+ * declared as a by-value struct/union/variant aggregate.
+ */
+uint64_t mir_by_value_aggregate_mask(MIRTypeBuilder& types, MIRModule& module,
+                                     FunctionDeclaration* decl);
+
 /** The by-value C ABI signature of `decl` (no hidden sret/pointer conversion). */
 TypeId mir_c_function_signature(MIRTypeBuilder& types, MIRModule& module,
                                 FunctionDeclaration* decl);

@@ -9,6 +9,10 @@
 #include "ast/values/VariableIdentifier.h"
 #include "ast/structures/FunctionDeclaration.h"
 #include "ast/structures/StructDefinition.h"
+#include "ast/structures/GenericStructDecl.h"
+#include "ast/structures/GenericVariantDecl.h"
+#include "ast/structures/GenericUnionDecl.h"
+#include "ast/structures/GenericMembersDecl.h"
 #include "ast/structures/VariantDefinition.h"
 #include "ast/structures/VariantMember.h"
 #include "ast/statements/Typealias.h"
@@ -32,6 +36,7 @@
 #include "GenericUtils.h"
 #include "compiler/SymbolResolver.h"
 #include <cstdint>
+#include <atomic>
 
 bool has_function_call_before(Value* value) {
     switch(value->val_kind()) {
@@ -785,4 +790,313 @@ uint64_t instantiation_mangle_hash(ASTNode* owner, const std::vector<TypeLoc>& a
     // 0 means "no content hash" to the mangler (it falls back to the position),
     // so a degenerate hash must not be spelled as one
     return hash == 0 ? 1 : hash;
+}
+// ── A1.22 opt-in linear type helpers ────────────────────────────────────────
+namespace {
+
+bool linear_decl_node(ASTNode* node) {
+    if (node == nullptr) return false;
+    switch (node->kind()) {
+        case ASTNodeKind::StructDecl:
+            return node->as_struct_def_unsafe()->is_linear();
+        case ASTNodeKind::VariantDecl:
+            return node->as_variant_def_unsafe()->is_linear();
+        case ASTNodeKind::UnionDecl:
+            return node->as_union_def_unsafe()->is_linear();
+        case ASTNodeKind::EnumDecl:
+            return node->as_enum_decl()->is_linear();
+        case ASTNodeKind::GenericStructDecl:
+            return node->as_gen_struct_def_unsafe()->master_impl &&
+                   node->as_gen_struct_def_unsafe()->master_impl->is_linear();
+        case ASTNodeKind::GenericVariantDecl:
+            return node->as_gen_variant_decl_unsafe()->master_impl &&
+                   node->as_gen_variant_decl_unsafe()->master_impl->is_linear();
+        case ASTNodeKind::GenericUnionDecl:
+            return node->as_gen_union_decl_unsafe()->master_impl &&
+                   node->as_gen_union_decl_unsafe()->master_impl->is_linear();
+        default:
+            return false;
+    }
+}
+
+GenericMembersDecl* generic_members_node(ASTNode* node) {
+    if (node == nullptr) return nullptr;
+    switch (node->kind()) {
+        case ASTNodeKind::GenericStructDecl:
+            return node->as_gen_struct_def_unsafe();
+        case ASTNodeKind::GenericVariantDecl:
+            return node->as_gen_variant_decl_unsafe();
+        case ASTNodeKind::GenericUnionDecl:
+            return node->as_gen_union_decl_unsafe();
+        default:
+            return nullptr;
+    }
+}
+
+bool type_uses_param_inline(BaseType* type, GenericTypeParameter* param,
+                            std::unordered_set<const BaseType*>& visiting, int depth);
+bool generic_param_is_inline(GenericMembersDecl* gd, unsigned index,
+                             std::unordered_set<const BaseType*>& visiting, int depth);
+
+bool generic_param_is_inline(GenericMembersDecl* gd, unsigned index,
+                             std::unordered_set<const BaseType*>& visiting, int depth) {
+    if (gd == nullptr || depth > 16 || index >= gd->generic_params.size()) return false;
+    GenericTypeParameter* param = gd->generic_params[index];
+    if (param == nullptr) return false;
+    ASTNode* master = nullptr;
+    switch (gd->kind()) {
+        case ASTNodeKind::GenericStructDecl:
+            master = gd->as_gen_struct_def_unsafe()->master_impl;
+            break;
+        case ASTNodeKind::GenericVariantDecl:
+            master = gd->as_gen_variant_decl_unsafe()->master_impl;
+            break;
+        case ASTNodeKind::GenericUnionDecl:
+            master = gd->as_gen_union_decl_unsafe()->master_impl;
+            break;
+        default:
+            return false;
+    }
+    if (master == nullptr) return false;
+    if (master->kind() == ASTNodeKind::VariantDecl) {
+        auto* vd = master->as_variant_def_unsafe();
+        for (auto* var : vd->variables()) {
+            if (var == nullptr) continue;
+            auto* member = var->as_variant_member_unsafe();
+            if (!member) continue;
+            for (auto& entry : member->values) {
+                VariantMemberParam* p = entry.second;
+                if (p && p->type &&
+                    type_uses_param_inline(const_cast<BaseType*>(p->type.getType()),
+                                           param, visiting, depth + 1)) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+    auto* vc = master->get_members_container();
+    if (vc == nullptr) return false;
+    for (auto* var : vc->variables()) {
+        if (var == nullptr) continue;
+        BaseType* ft = var->known_type();
+        if (ft && type_uses_param_inline(ft, param, visiting, depth + 1)) return true;
+    }
+    for (auto& inh : vc->inherited) {
+        if (inh.type && type_uses_param_inline(const_cast<BaseType*>(inh.type.getType()),
+                                               param, visiting, depth + 1)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+bool type_uses_param_inline(BaseType* type, GenericTypeParameter* param,
+                            std::unordered_set<const BaseType*>& visiting, int depth) {
+    if (type == nullptr || param == nullptr || depth > 16) return false;
+    if (!visiting.insert(type).second) return false;
+    const auto kind = type->kind();
+    if (kind == BaseTypeKind::Pointer || kind == BaseTypeKind::Reference ||
+        kind == BaseTypeKind::Function || kind == BaseTypeKind::CapturingFunction ||
+        kind == BaseTypeKind::Dynamic || kind == BaseTypeKind::Runtime) {
+        return false;
+    }
+    if (kind == BaseTypeKind::Array) {
+        return type_uses_param_inline(
+            const_cast<BaseType*>(type->as_array_type_unsafe()->elem_type.getType()),
+            param, visiting, depth + 1);
+    }
+    if (kind == BaseTypeKind::Linked) {
+        ASTNode* linked = type->as_linked_type_unsafe()->linked;
+        if (linked && linked->kind() == ASTNodeKind::GenericTypeParam) {
+            auto* tp = linked->as_generic_type_param_unsafe();
+            return tp == param || tp->identifier == param->identifier;
+        }
+        return false;
+    }
+    if (kind == BaseTypeKind::Generic) {
+        auto* gen = type->as_generic_type_unsafe();
+        ASTNode* ref = gen && gen->referenced ? gen->referenced->linked : nullptr;
+        GenericMembersDecl* inner = generic_members_node(ref);
+        if (inner == nullptr) return false;
+        if (linear_decl_node(ref)) {
+            for (auto& arg : gen->types) {
+                if (type_uses_param_inline(const_cast<BaseType*>(arg.getType()),
+                                           param, visiting, depth + 1)) return true;
+            }
+            return false;
+        }
+        for (size_t i = 0; i < gen->types.size(); ++i) {
+            if (type_uses_param_inline(const_cast<BaseType*>(gen->types[i].getType()),
+                                       param, visiting, depth + 1) &&
+                generic_param_is_inline(inner, static_cast<unsigned>(i), visiting, depth + 1)) {
+                return true;
+            }
+        }
+        return false;
+    }
+    return false;
+}
+
+bool decl_contains_linear(ASTNode* node, std::unordered_set<const BaseType*>& visiting) {
+    if (node == nullptr) return false;
+    if (linear_decl_node(node)) return true;
+    if (node->kind() == ASTNodeKind::VariantDecl) {
+        auto* vd = node->as_variant_def_unsafe();
+        for (auto* var : vd->variables()) {
+            if (!var) continue;
+            auto* member = var->as_variant_member_unsafe();
+            if (!member) continue;
+            for (auto& entry : member->values) {
+                VariantMemberParam* p = entry.second;
+                if (p && p->type) {
+                    BaseType* t = const_cast<BaseType*>(p->type.getType());
+                    if (t->kind() == BaseTypeKind::Pointer ||
+                        t->kind() == BaseTypeKind::Reference) continue;
+                    if (decl_contains_linear(t->get_direct_linked_canonical_node(), visiting) ||
+                        decl_contains_linear(t->get_direct_linked_node(), visiting)) return true;
+                    // Generic payloads are checked by the generic branch.
+                    if (t->kind() == BaseTypeKind::Generic) {
+                        auto* gen = t->as_generic_type_unsafe();
+                        ASTNode* ref = gen && gen->referenced ? gen->referenced->linked : nullptr;
+                        if (linear_decl_node(ref)) return true;
+                        for (auto& arg : gen->types) {
+                            BaseType* at = const_cast<BaseType*>(arg.getType());
+                            if ((at->kind() == BaseTypeKind::Pointer ||
+                                 at->kind() == BaseTypeKind::Reference)) continue;
+                            if (decl_contains_linear(at->get_direct_linked_canonical_node(), visiting) ||
+                                decl_contains_linear(at->get_direct_linked_node(), visiting)) {
+                                return true;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        return false;
+    }
+    auto* vc = node->get_members_container();
+    if (vc == nullptr) return false;
+    for (auto* var : vc->variables()) {
+        if (!var) continue;
+        BaseType* t = var->known_type();
+        if (!t) continue;
+        if (t->kind() == BaseTypeKind::Pointer || t->kind() == BaseTypeKind::Reference) continue;
+        if (t->kind() == BaseTypeKind::Generic) {
+            auto* gen = t->as_generic_type_unsafe();
+            ASTNode* ref = gen && gen->referenced ? gen->referenced->linked : nullptr;
+            if (linear_decl_node(ref)) return true;
+            for (auto& arg : gen->types) {
+                BaseType* at = const_cast<BaseType*>(arg.getType());
+                if (at->kind() == BaseTypeKind::Pointer ||
+                    at->kind() == BaseTypeKind::Reference) continue;
+                if (decl_contains_linear(at->get_direct_linked_canonical_node(), visiting) ||
+                    decl_contains_linear(at->get_direct_linked_node(), visiting)) {
+                    return true;
+                }
+            }
+            continue;
+        }
+        if (decl_contains_linear(t->get_direct_linked_canonical_node(), visiting) ||
+            decl_contains_linear(t->get_direct_linked_node(), visiting)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+bool ast_type_contains_linear(BaseType* type, std::unordered_set<const BaseType*>& visiting) {
+    if (type == nullptr) return false;
+    if (!visiting.insert(type).second) return false;
+    switch (type->kind()) {
+        case BaseTypeKind::Pointer:
+        case BaseTypeKind::Reference:
+        case BaseTypeKind::Function:
+        case BaseTypeKind::CapturingFunction:
+        case BaseTypeKind::Dynamic:
+        case BaseTypeKind::Runtime:
+            return false;
+        case BaseTypeKind::Array:
+            return ast_type_contains_linear(
+                const_cast<BaseType*>(type->as_array_type_unsafe()->elem_type.getType()),
+                visiting);
+        case BaseTypeKind::Generic: {
+            auto* gen = type->as_generic_type_unsafe();
+            ASTNode* ref = gen && gen->referenced ? gen->referenced->linked : nullptr;
+            if (linear_decl_node(ref)) return true;
+            GenericMembersDecl* gd = generic_members_node(ref);
+            if (gd != nullptr) {
+                for (size_t i = 0; i < gen->types.size(); ++i) {
+                    BaseType* arg = const_cast<BaseType*>(gen->types[i].getType());
+                    if (arg == nullptr) continue;
+                    if (ast_type_contains_linear(arg, visiting) &&
+                        generic_param_is_inline(gd, static_cast<unsigned>(i), visiting, 0)) {
+                        return true;
+                    }
+                }
+            }
+            ASTNode* linked = type->get_direct_linked_node();
+            if (linked != nullptr && decl_contains_linear(linked, visiting)) return true;
+            return false;
+        }
+        default: {
+            ASTNode* linked = type->get_direct_linked_node();
+            if (linked != nullptr && decl_contains_linear(linked, visiting)) return true;
+            ASTNode* canon = type->canonical() ? type->canonical()->get_direct_linked_node() : nullptr;
+            if (canon != nullptr && decl_contains_linear(canon, visiting)) return true;
+            return false;
+        }
+    }
+}
+
+} // namespace
+
+static std::atomic<uint32_t> g_parsed_linear_declarations{0};
+
+void note_parsed_linear_declaration() {
+    g_parsed_linear_declarations.fetch_add(1, std::memory_order_relaxed);
+}
+
+bool any_parsed_linear_declaration() {
+    return g_parsed_linear_declarations.load(std::memory_order_relaxed) != 0;
+}
+
+bool check_generic_container_linear_args(
+        GenericMembersDecl* generic_decl,
+        const std::vector<TypeLoc>& args,
+        ASTDiagnoser& diagnoser
+) {
+    if (generic_decl == nullptr) return true;
+    if (!any_parsed_linear_declaration()) return true;
+    for (size_t i = 0; i < args.size(); ++i) {
+        BaseType* arg = const_cast<BaseType*>(args[i].getType());
+        if (arg == nullptr) continue;
+        std::unordered_set<const BaseType*> visiting;
+        if (!ast_type_contains_linear(arg, visiting)) continue;
+        std::unordered_set<const BaseType*> pvisiting;
+        if (generic_param_is_inline(generic_decl, static_cast<unsigned>(i), pvisiting, 0)) {
+            continue;
+        }
+        ASTNode* owner = nullptr;
+        switch (generic_decl->kind()) {
+            case ASTNodeKind::GenericStructDecl:
+                owner = generic_decl->as_gen_struct_def_unsafe()->master_impl; break;
+            case ASTNodeKind::GenericVariantDecl:
+                owner = generic_decl->as_gen_variant_decl_unsafe()->master_impl; break;
+            case ASTNodeKind::GenericUnionDecl:
+                owner = generic_decl->as_gen_union_decl_unsafe()->master_impl; break;
+            default:
+                owner = generic_decl;
+                break;
+        }
+        std::string msg = "linear type '";
+        msg += arg->representation();
+        msg += "' cannot be used as a generic argument here because the container "
+               "does not own the parameter inline (no linear-aware container API)";
+        (void)owner;
+        diagnoser.error(args[i].getLocation()).with_code("SAFE-LINEAR-003")
+            << msg.c_str();
+        return false;
+    }
+    return true;
 }

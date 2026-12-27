@@ -40,6 +40,9 @@ ASTNode* Parser::parseTopLevelAccessSpecifiedDecl(ASTAllocator& allocator, Acces
     if(token->type == TokenType::Identifier && token->value == chem::string_view("static")) {
         return parseStaticDeclaration(allocator, spec, comptime);
     }
+    if(token->type == TokenType::Identifier && token->value == chem::string_view("linear")) {
+        return parseLinearModifiedTypeDecl(allocator, spec);
+    }
     switch (token->type) {
         case TokenType::FuncKw:
         case TokenType::AsyncKw:
@@ -98,6 +101,9 @@ ASTNode* Parser::parseTopLevelAccessSpecifiedDecl(ASTAllocator& allocator, Acces
 ASTNode* Parser::parseTopLevelStatement(ASTAllocator& allocator, bool comptime) {
     if(token->type == TokenType::Identifier && token->value == chem::string_view("static")) {
         return parseStaticDeclaration(allocator, AccessSpecifier::Internal, comptime);
+    }
+    if(token->type == TokenType::Identifier && token->value == chem::string_view("linear")) {
+        return parseLinearModifiedTypeDecl(allocator, AccessSpecifier::Internal);
     }
     const auto tokenType = token->type;
     switch(tokenType) {
@@ -204,6 +210,23 @@ ASTNode* parseBlockStmt(Parser& parser, ASTAllocator& allocator) {
 }
 
 ASTNode* Parser::parseNestedLevelStatementTokens(ASTAllocator& allocator, bool is_value, bool parse_value_node) {
+    if(token->type == TokenType::Identifier && token->value == chem::string_view("linear")) {
+        Token* t = token + 1;
+        while(t != nullptr && t->type == TokenType::NewLine) t++;
+        if(t != nullptr &&
+           (t->type == TokenType::VarKw || t->type == TokenType::ConstKw ||
+            t->type == TokenType::StructKw || t->type == TokenType::VariantKw ||
+            t->type == TokenType::UnionKw || t->type == TokenType::EnumKw ||
+            t->type == TokenType::FuncKw || t->type == TokenType::AsyncKw ||
+            t->type == TokenType::UnsafeKw || t->type == TokenType::ComptimeKw ||
+            t->type == TokenType::PublicKw || t->type == TokenType::PrivateKw ||
+            t->type == TokenType::InternalKw || t->type == TokenType::ProtectedKw ||
+            t->type == TokenType::ImplKw)) {
+            error("SAFE-LINEAR-003: 'linear' modifier can only be applied to a type "
+                  "declaration (struct, variant, union, or enum)");
+            return nullptr;
+        }
+    }
     switch(token->type) {
         case TokenType::VarKw:
         case TokenType::ConstKw:

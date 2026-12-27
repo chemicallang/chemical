@@ -30,6 +30,16 @@ class BaseType;
  */
 void resolve_function_origin_metadata(Parser* parser, FunctionDeclaration* decl);
 
+/**
+ * Resolve and validate the A1.27 `@trusted_wrapper`, `@noescape(...)` and
+ * `@returns_scope(...)` metadata after a function signature (including any
+ * trailing annotation) has been parsed. Fail-closed: the summary is only
+ * accepted when the declaration matches the committed allowlist in
+ * `TrustedWrapperAudit.h` and passes structural validation. Never changes
+ * `is_unsafe` and rejects public raw-pointer surfaces.
+ */
+void resolve_function_wrapper_metadata(Parser* parser, FunctionDeclaration* decl);
+
 enum class AnnotationDefType {
     /**
      * the annotation has a handler that is invoked

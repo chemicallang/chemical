@@ -137,6 +137,8 @@ lang/libs/std/src/arena.ch:53:    public func is_present(&self) : bool [no_panic
 lang/libs/std/src/arena.ch:57:    public func is_absent(&self) : bool [no_panic] {
 lang/libs/std/src/arena.ch:66:public struct arena_slot<T> {
 lang/libs/std/src/arena.ch:94:public struct Arena<T> {
+lang/libs/std/src/borrow_bridge.ch:16:public func <T> with_borrowed_mut(
+lang/libs/std/src/borrow_bridge.ch:34:func <T> raw_invoke_mut(
 lang/libs/std/src/box.ch:112:public unsafe func <T> box_unchecked(ptr : *mut T) : Box<T> {
 lang/libs/std/src/box.ch:127:func <T> drop_erased(p : *mut void) {
 lang/libs/std/src/box.ch:145:public struct DynBox<I> {

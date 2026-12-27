@@ -3816,6 +3816,162 @@ static bool test_origin_masks() {
     return true;
 }
 
+// ── A1.27 wrapper escape summary ───────────────────────────────────────────
+static bool test_wrapper_summary() {
+    using namespace mir;
+
+    MIRRegionSignature plain = make_region_signature(
+        {}, {"elided", "elided"}, "", {});
+    CHECK(!plain.trusted_wrapper);
+    CHECK(plain.wrapper_param_escape.empty());
+    CHECK(!plain.has_wrapper_summary());
+    CHECK(!plain.param_is_noescape(0));
+    CHECK(plain.serialize_wrapper_summary().empty());
+
+    MIRRegionSignature wrapped = plain;
+    wrapped.trusted_wrapper = true;
+    wrapped.wrapper_param_escape = {
+        static_cast<uint8_t>(MIRParamEscape::ReturnsScope),
+        static_cast<uint8_t>(MIRParamEscape::NoEscape),
+    };
+    CHECK(wrapped.has_wrapper_summary());
+    CHECK(wrapped.param_is_noescape(0));
+    CHECK(wrapped.param_is_noescape(1));
+    CHECK(!wrapped.param_is_noescape(2));
+    CHECK(wrapped.has_regions());
+    // The new fields are additive; origin-word bytes stay identical.
+    CHECK(wrapped.serialize_origin_words() == plain.serialize_origin_words());
+    CHECK(wrapped.summary_hash() != plain.summary_hash());
+    CHECK(wrapped.serialize_wrapper_summary() !=
+          plain.serialize_wrapper_summary());
+    CHECK(wrapped.serialize_wrapper_summary().size() >= 4);
+
+    MIRRegionSignature wrapped_copy = wrapped;
+    CHECK(wrapped_copy.summary_hash() == wrapped.summary_hash());
+    CHECK(wrapped_copy.serialize_wrapper_summary() ==
+          wrapped.serialize_wrapper_summary());
+    wrapped_copy.wrapper_param_escape[1] =
+        static_cast<uint8_t>(MIRParamEscape::Unspecified);
+    CHECK(wrapped_copy.summary_hash() != wrapped.summary_hash());
+    CHECK(wrapped_copy.serialize_wrapper_summary() !=
+          wrapped.serialize_wrapper_summary());
+
+    // Call-site behavior: an unannotated multi-reference void callee keeps the
+    // conservative escape mark; a summary with @noescape removes it so the
+    // borrow conflict is observed; a @returns_scope parameter not selected by
+    // result mapping stays conservative.
+    auto has_borrow_conflict = [&](bool with_summary, uint8_t p0, uint8_t p1,
+                                   bool new_borrow_x) -> bool {
+        MIRModule module;
+        MIRTypeRecord ir;
+        ir.kind = MIRTypeKind::Int;
+        ir.flags = TF_SIGNED;
+        ir.size = 4;
+        ir.alignment = 4;
+        const TypeId i32 = module.types.intern(ir);
+        MIRTypeRecord pr;
+        pr.kind = MIRTypeKind::Pointer;
+        pr.element = i32;
+        pr.size = 8;
+        pr.alignment = 8;
+        const TypeId ptr_t = module.types.intern(pr);
+        MIRTypeRecord rr;
+        rr.kind = MIRTypeKind::Reference;
+        rr.element = i32;
+        rr.size = 8;
+        rr.alignment = 8;
+        const TypeId ref_t = module.types.intern(rr);
+        MIRTypeRecord vr;
+        vr.kind = MIRTypeKind::Void;
+        const TypeId void_t = module.types.intern(vr);
+        MIRTypeRecord ftr;
+        ftr.kind = MIRTypeKind::Function;
+        ftr.element = void_t;
+        ftr.size = 8;
+        ftr.alignment = 8;
+        const TypeId ftype = module.types.intern(ftr);
+
+        MIRSymbolRecord rec;
+        rec.kind = MIRSymbolKind::Function;
+        rec.has_body = true;
+        rec.type = ftype;
+        const SymbolId callee = module.symbols.add(
+            rec, "wrapper_callee", 14, "wrapper_callee", 14);
+        MIRRegionSignature callee_sig = make_region_signature(
+            {}, {"elided", "elided"}, "", {});
+        if (with_summary) {
+            callee_sig.trusted_wrapper = true;
+            callee_sig.wrapper_param_escape = {p0, p1};
+        }
+        module.set_symbol_region_signature(
+            callee, module.add_region_signature(std::move(callee_sig)));
+
+        MIRFunction caller;
+        MIRArena arena;
+        caller.function_type = void_t;
+        MIRBuilder b(arena, module, caller);
+        const BlockId entry = b.create_block();
+        caller.entry_block = entry;
+        b.set_block(entry);
+        const PlaceId x = b.alloc_place(i32);
+        const PlaceId y = b.alloc_place(i32);
+        b.store(x, b.const_int(i32, module.constants.add_int(i32, 1)));
+        b.store(y, b.const_int(i32, module.constants.add_int(i32, 2)));
+        const ConstantId region = module.constants.add_int(i32, 0);
+        const ValueId ax = b.address_of(x, ptr_t);
+        const ValueId bx = b.borrow(ax, region, ref_t, true);
+        const ValueId ay = b.address_of(y, ptr_t);
+        const ValueId by = b.borrow(ay, region, ref_t, true);
+        MIROperand args[2] = {
+            MIROperand::value(bx, ref_t),
+            MIROperand::value(by, ref_t),
+        };
+        (void) b.call_scalar(callee, void_t, args, 2);
+        const PlaceId target = new_borrow_x ? x : y;
+        const ValueId at = b.address_of(target, ptr_t);
+        const ValueId fresh = b.borrow(at, region, ref_t, true);
+        // Store the earlier borrow values after the fresh borrow so their
+        // loans are live across it.
+        const PlaceId keep_x = b.alloc_place(ref_t);
+        const PlaceId keep_y = b.alloc_place(ref_t);
+        b.store(keep_x, bx);
+        b.store(keep_y, by);
+        const PlaceId keep_fresh = b.alloc_place(ref_t);
+        b.store(keep_fresh, fresh);
+        b.ret_void();
+        const MIRBorrowCheckResult r =
+            check_function_borrows(module, caller);
+        for (const auto& d : r.diagnostics) {
+            if (d.code != nullptr &&
+                std::string(d.code) == "SAFE-BORROW-001") {
+                return true;
+            }
+        }
+        return false;
+    };
+
+    // Unannotated: both argument loans are conservatively escaped.
+    CHECK(!has_borrow_conflict(false, 0, 0, true));
+    CHECK(!has_borrow_conflict(false, 0, 0, false));
+    // @noescape on both parameters: neither loan escapes, so both fresh
+    // mutable borrows conflict with the still-live argument loans.
+    CHECK(has_borrow_conflict(true,
+        static_cast<uint8_t>(MIRParamEscape::NoEscape),
+        static_cast<uint8_t>(MIRParamEscape::NoEscape), true));
+    CHECK(has_borrow_conflict(true,
+        static_cast<uint8_t>(MIRParamEscape::NoEscape),
+        static_cast<uint8_t>(MIRParamEscape::NoEscape), false));
+    // @returns_scope on param 1 is conservative when the void call result did
+    // not map it: param 0 (@noescape) conflicts, param 1 keeps the escape mark.
+    CHECK(has_borrow_conflict(true,
+        static_cast<uint8_t>(MIRParamEscape::NoEscape),
+        static_cast<uint8_t>(MIRParamEscape::ReturnsScope), true));
+    CHECK(!has_borrow_conflict(true,
+        static_cast<uint8_t>(MIRParamEscape::NoEscape),
+        static_cast<uint8_t>(MIRParamEscape::ReturnsScope), false));
+    return true;
+}
+
 int main() {
     bool ok = true;
     ok &= test_arena();
@@ -3832,6 +3988,7 @@ int main() {
     ok &= test_linear_check();
     ok &= test_region_signature();
     ok &= test_origin_masks();
+    ok &= test_wrapper_summary();
     ok &= test_borrow_opcodes();
     ok &= test_borrow_check();
     ok &= test_control_flow_emitter();

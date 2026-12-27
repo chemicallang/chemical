@@ -20,6 +20,7 @@
 #include "GenericTypeParameter.h"
 #include "ast/structures/WhereClause.h"
 #include "ast/structures/OriginMetadata.h"
+#include "ast/structures/WrapperEscapeMetadata.h"
 #include <unordered_map>
 
 class ExtendableMembersContainerNode;
@@ -294,6 +295,12 @@ public:
      * `@from(...)` populate this handoff for the MIR origin-mask pass.
      */
     FunctionOriginMetadata return_origin;
+    /**
+     * Additive A1.27 wrapper escape summary metadata (`@trusted_wrapper`,
+     * `@noescape`, `@returns_scope`). Copied across generic instantiations
+     * exactly like `return_origin`; ignored by unannotated declarations.
+     */
+    WrapperEscapeMetadata wrapper_escape;
     /**
      * if this function an instantiation of a generic function, this field is set to the
      * generic decl, of which function this is instantiation of, which field helps us
@@ -630,6 +637,7 @@ public:
         decl->attrs = attrs;
         decl->where_clause = where_clause;
         decl->return_origin = return_origin;
+        decl->wrapper_escape = wrapper_escape;
         return decl;
     }
 
@@ -654,6 +662,7 @@ public:
         }
         decl->attrs = attrs;
         decl->return_origin = return_origin;
+        decl->wrapper_escape = wrapper_escape;
         return decl;
     }
 

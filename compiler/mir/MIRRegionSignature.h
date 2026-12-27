@@ -92,6 +92,15 @@ private:
     std::vector<uint64_t> words_;
 };
 
+/** Per-parameter escape summary for audit-gated trusted wrappers (A1.27). */
+enum class MIRParamEscape : uint8_t {
+    Unspecified = 0,
+    /** The parameter is not retained past the call. */
+    NoEscape = 1,
+    /** The parameter may escape only through the returned reference. */
+    ReturnsScope = 2,
+};
+
 /** Source of the additive origin-mask summary (A1.2 metadata / legacy regions). */
 enum class MIROriginContract : uint8_t {
     /** No origin-mask summary (synthetic/legacy signature path). */
@@ -190,12 +199,31 @@ struct MIRRegionSignature {
     MIROriginMask return_origin_mask;
     MIROriginMask local_origin_mask;
 
+    /**
+     * A1.27 audit-gated wrapper escape summary. Additive and empty for every
+     * unannotated declaration / synthetic signature; call-site handling only
+     * changes behaviour when `has_wrapper_summary()` is true.
+     */
+    bool trusted_wrapper = false;
+    std::vector<uint8_t> wrapper_param_escape;
+
+    bool has_wrapper_summary() const {
+        return trusted_wrapper && !wrapper_param_escape.empty();
+    }
+
+    /** True when operand/parameter `i` exists and is classified at all. */
+    bool param_is_noescape(uint32_t i) const {
+        return i < wrapper_param_escape.size() &&
+               wrapper_param_escape[i] !=
+                   static_cast<uint8_t>(MIRParamEscape::Unspecified);
+    }
+
     bool has_regions() const {
         return lifetime_param_count != 0 || return_region != MIR_INVALID_ID ||
                !param_regions.empty() || !outlives.empty() ||
                !param_field_regions.empty() || !param_may_retain.empty() ||
                !param_retain_regions.empty() || !hrtb_binders.empty() ||
-               has_origin_masks();
+               has_origin_masks() || has_wrapper_summary();
     }
 
     /** True when this signature carries an origin summary/contract. */
@@ -250,6 +278,12 @@ struct MIRRegionSignature {
     uint64_t summary_hash() const;
     /** Stable origin-mask word serialization (contract + masks, header words). */
     std::vector<uint64_t> serialize_origin_words() const;
+    /**
+     * Stable wrapper-summary serialization (independent version header). Empty
+     * for signatures without a wrapper summary so existing origin-word bytes
+     * are unchanged.
+     */
+    std::vector<uint64_t> serialize_wrapper_summary() const;
 };
 
 /**

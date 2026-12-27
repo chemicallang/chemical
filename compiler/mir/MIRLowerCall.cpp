@@ -11253,6 +11253,15 @@ uint32_t MIRLowerer::intern_region_signature(FunctionDeclaration* decl) {
         }
         populate_origin_masks(sig, origin_config);
     }
+    // A1.27 audit-gated wrapper escape summary. Attached only after the
+    // frontend resolver accepted the declaration (allowlist + structure), so
+    // unannotated/failed declarations leave the signature bit-identical.
+    if (decl->wrapper_escape.resolved && decl->wrapper_escape.trusted_accepted &&
+        !decl->wrapper_escape.param_escape.empty() &&
+        decl->wrapper_escape.param_escape.size() == decl->params.size()) {
+        sig.trusted_wrapper = true;
+        sig.wrapper_param_escape = decl->wrapper_escape.param_escape;
+    }
     return module_.add_region_signature(std::move(sig));
 }
 

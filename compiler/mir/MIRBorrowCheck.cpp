@@ -3251,6 +3251,44 @@ MIRBorrowCheckResult check_function_borrows(const MIRModule& module,
                     }
                 }
 
+                // A1.27 audit-gated wrapper escape summary. Only consulted when
+                // the callee carries an accepted trusted-wrapper summary; every
+                // unannotated/extern/indirect call takes the exact old path.
+                // NoEscape suppresses the conservative "argument may escape"
+                // mark for that parameter. ReturnsScope suppresses it only when
+                // the A1.1 result-loan mapping actually selected that
+                // parameter's loan; otherwise the conservative escape stays.
+                const bool trusted_summary =
+                    callee_sig != nullptr && callee_sig->has_wrapper_summary();
+                auto summary_suppresses_escape = [&](uint16_t op_index) -> bool {
+                    if (!trusted_summary) return false;
+                    const uint32_t pi =
+                        op_index >= first
+                            ? static_cast<uint32_t>(op_index - first)
+                            : MIR_INVALID_ID;
+                    if (pi == MIR_INVALID_ID ||
+                        pi >= callee_sig->wrapper_param_escape.size()) {
+                        return false;
+                    }
+                    const auto kind = static_cast<MIRParamEscape>(
+                        callee_sig->wrapper_param_escape[pi]);
+                    if (kind == MIRParamEscape::NoEscape) return true;
+                    if (kind == MIRParamEscape::ReturnsScope) {
+                        if (mapped_loan == MIR_INVALID_ID) return false;
+                        for (const RefArg& ra : ref_args) {
+                            if (ra.param_index != pi) continue;
+                            if (ra.loan == mapped_loan) return true;
+                            if (std::find(ambiguous_loans.begin(),
+                                          ambiguous_loans.end(), ra.loan) !=
+                                ambiguous_loans.end()) {
+                                return true;
+                            }
+                        }
+                        return false;
+                    }
+                    return false;
+                };
+
                 if (mapped_loan != MIR_INVALID_ID && returns_reference) {
                     // A free-lifetime callback can retain an alias even while
                     // it also returns one argument; keep the conservative
@@ -3258,7 +3296,8 @@ MIRBorrowCheckResult check_function_borrows(const MIRModule& module,
                     const bool escaped =
                         has_callsite_sig && !callsite_hrtb;
                     for (uint16_t i = first; i < inst.operand_count; ++i) {
-                        use_value(ops[i], lin, escaped);
+                        use_value(ops[i], lin,
+                                  escaped && !summary_suppresses_escape(i));
                     }
                     value_loans[inst.result_or_place] = mapped_loan;
                     loans[mapped_loan].end = lin;
@@ -3292,8 +3331,12 @@ MIRBorrowCheckResult check_function_borrows(const MIRModule& module,
                 } else {
                     // Unknown/extern callee, or an ambiguous multi-reference
                     // result: interprocedural escape is not modeled yet.
+                    // An audited wrapper summary suppresses the conservative
+                    // escape mark only for parameters it classifies (NoEscape,
+                    // or ReturnsScope selected by result-loan mapping above).
                     for (uint16_t i = first; i < inst.operand_count; ++i) {
-                        use_value(ops[i], lin, true);
+                        use_value(ops[i], lin,
+                                  !summary_suppresses_escape(i));
                     }
                 }
                 break;

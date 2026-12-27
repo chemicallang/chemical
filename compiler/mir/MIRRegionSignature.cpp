@@ -313,6 +313,14 @@ uint64_t MIRRegionSignature::summary_hash() const {
     for (const MIROriginMask& mask : param_origin_masks) hash_mix_mask(hash, mask);
     hash_mix_mask(hash, return_origin_mask);
     hash_mix_mask(hash, local_origin_mask);
+    // A1.27: only mix the wrapper summary when present, so unannotated
+    // signatures keep their exact pre-A1.27 summary hash.
+    if (has_wrapper_summary()) {
+        mix(0xA127575241505745ull);
+        mix(trusted_wrapper ? 1ull : 0ull);
+        mix_u32(static_cast<uint32_t>(wrapper_param_escape.size()));
+        for (uint8_t byte : wrapper_param_escape) mix(byte);
+    }
     return hash;
 }
 
@@ -331,6 +339,24 @@ std::vector<uint64_t> MIRRegionSignature::serialize_origin_words() const {
     return_origin_mask.serialize_words(words);
     words.push_back(static_cast<uint64_t>(local_origin_mask.word_count()));
     local_origin_mask.serialize_words(words);
+    return words;
+}
+
+std::vector<uint64_t> MIRRegionSignature::serialize_wrapper_summary() const {
+    std::vector<uint64_t> words;
+    if (!has_wrapper_summary()) return words;
+    // Header: version, trusted flag, per-param byte count, then bytes packed
+    // in declaration order (one byte per parameter; padded to a word).
+    words.push_back(1);
+    words.push_back(trusted_wrapper ? 1ull : 0ull);
+    words.push_back(static_cast<uint64_t>(wrapper_param_escape.size()));
+    for (size_t i = 0; i < wrapper_param_escape.size(); i += 8) {
+        uint64_t pack = 0;
+        for (size_t j = 0; j < 8 && i + j < wrapper_param_escape.size(); ++j) {
+            pack |= static_cast<uint64_t>(wrapper_param_escape[i + j]) << (j * 8);
+        }
+        words.push_back(pack);
+    }
     return words;
 }
 

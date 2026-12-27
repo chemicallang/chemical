@@ -33,8 +33,14 @@
 #include "ast/types/PointerType.h"
 #include "ast/types/DynamicType.h"
 #include "ast/types/FunctionType.h"
+#include "ast/types/CapturingFunctionType.h"
+#include "ast/structures/Namespace.h"
+#include "ast/structures/ModuleScope.h"
+#include "ast/structures/FileScope.h"
+#include "compiler/frontend/TrustedWrapperAudit.h"
 #include <algorithm>
 #include <unordered_set>
+#include <string>
 
 void annot_handler_inline(Parser* parser, ASTNode* node, std::vector<Value*>& args) {
     auto func = node->as_function();
@@ -953,6 +959,609 @@ void resolve_function_origin_metadata(Parser* parser, FunctionDeclaration* decl)
     meta.raw_from_args.clear();
 }
 
+// -------- A1.27 trusted wrapper audit / escape summaries --------
+
+static void annot_handler_trusted_wrapper(Parser* parser, ASTNode* node, std::vector<Value*>& args) {
+    auto* func = node != nullptr ? node->as_function() : nullptr;
+    if (func == nullptr) {
+        parser->error().with_code("SAFE-TRUSTED-002")
+            << "@trusted_wrapper can only be applied to a function";
+        return;
+    }
+    auto& meta = func->wrapper_escape;
+    if (meta.trusted_annotation) {
+        parser->error().with_code("SAFE-TRUSTED-002")
+            << "duplicate @trusted_wrapper annotation on the same function";
+        meta.annotation_had_error = true;
+        return;
+    }
+    meta.trusted_annotation = true;
+    if (!args.empty()) {
+        parser->error().with_code("SAFE-TRUSTED-002")
+            << "@trusted_wrapper does not take arguments";
+        meta.annotation_had_error = true;
+    }
+}
+
+static void annot_handler_noescape(Parser* parser, ASTNode* node, std::vector<Value*>& args) {
+    auto* func = node != nullptr ? node->as_function() : nullptr;
+    if (func == nullptr) {
+        parser->error().with_code("SAFE-TRUSTED-002")
+            << "@noescape can only be applied to a function";
+        return;
+    }
+    auto& meta = func->wrapper_escape;
+    if (meta.noescape_annotation_seen) {
+        parser->error().with_code("SAFE-TRUSTED-002")
+            << "duplicate @noescape annotation on the same function";
+        meta.annotation_had_error = true;
+        return;
+    }
+    meta.noescape_annotation_seen = true;
+    if (args.empty()) {
+        parser->error().with_code("SAFE-TRUSTED-002")
+            << "@noescape requires at least one parameter name";
+        meta.annotation_had_error = true;
+        return;
+    }
+    for (Value* arg : args) {
+        chem::string_view name;
+        if (!extract_from_argument_name(arg, name) || name.empty()) {
+            parser->error().with_code("SAFE-TRUSTED-002")
+                << "@noescape arguments must be parameter names "
+                   "(for example @noescape(ptr) or @noescape(\"ptr\"))";
+            meta.annotation_had_error = true;
+            continue;
+        }
+        meta.raw_noescape.push_back(
+            parser->allocate_view(parser->mod_allocator, name));
+    }
+}
+
+static void annot_handler_returns_scope(Parser* parser, ASTNode* node, std::vector<Value*>& args) {
+    auto* func = node != nullptr ? node->as_function() : nullptr;
+    if (func == nullptr) {
+        parser->error().with_code("SAFE-TRUSTED-002")
+            << "@returns_scope can only be applied to a function";
+        return;
+    }
+    auto& meta = func->wrapper_escape;
+    if (meta.returns_scope_annotation_seen) {
+        parser->error().with_code("SAFE-TRUSTED-002")
+            << "duplicate @returns_scope annotation on the same function";
+        meta.annotation_had_error = true;
+        return;
+    }
+    meta.returns_scope_annotation_seen = true;
+    if (args.empty()) {
+        parser->error().with_code("SAFE-TRUSTED-002")
+            << "@returns_scope requires at least one parameter name";
+        meta.annotation_had_error = true;
+        return;
+    }
+    for (Value* arg : args) {
+        chem::string_view name;
+        if (!extract_from_argument_name(arg, name) || name.empty()) {
+            parser->error().with_code("SAFE-TRUSTED-002")
+                << "@returns_scope arguments must be parameter names "
+                   "(for example @returns_scope(state))";
+            meta.annotation_had_error = true;
+            continue;
+        }
+        meta.raw_returns_scope.push_back(
+            parser->allocate_view(parser->mod_allocator, name));
+    }
+}
+
+static bool wrapper_named_type_name(BaseType* type, chem::string_view& name) {
+    if (type == nullptr || type->kind() != BaseTypeKind::Linked) return false;
+    auto* linked = type->as_linked_type_unsafe();
+    if (linked->linked != nullptr &&
+        linked->linked->kind() == ASTNodeKind::GenericTypeParam) {
+        name = linked->linked->as_generic_type_param_unsafe()->identifier;
+        return true;
+    }
+    if (linked->is_named()) {
+        name = static_cast<NamedLinkedType*>(linked)->debug_link_name();
+        return true;
+    }
+    if (linked->is_value()) {
+        auto* value_type = static_cast<LinkedValueType*>(linked);
+        Value* value = value_type->value;
+        if (value != nullptr && value->val_kind() == ValueKind::AccessChain) {
+            auto& parts = value->as_access_chain_unsafe()->values;
+            if (!parts.empty() && parts.back() != nullptr &&
+                parts.back()->val_kind() == ValueKind::Identifier) {
+                name = parts.back()->as_identifier_unsafe()->value;
+                return true;
+            }
+        } else if (value != nullptr && value->val_kind() == ValueKind::Identifier) {
+            name = value->as_identifier_unsafe()->value;
+            return true;
+        }
+    }
+    return false;
+}
+
+static bool wrapper_is_bare_generic_param(BaseType* type, FunctionDeclaration* decl) {
+    if (type == nullptr || decl == nullptr || decl->generic_parent == nullptr) {
+        return false;
+    }
+    chem::string_view written;
+    if (!wrapper_named_type_name(type, written)) return false;
+    for (GenericTypeParameter* gp : decl->generic_parent->generic_params) {
+        if (gp != nullptr && gp->identifier == written) return true;
+    }
+    return false;
+}
+
+static bool wrapper_param_type_eligible(BaseType* type, FunctionDeclaration* decl) {
+    if (type == nullptr) return false;
+    switch (type->kind()) {
+        case BaseTypeKind::Reference:
+        case BaseTypeKind::Pointer:
+        case BaseTypeKind::Function:
+        case BaseTypeKind::CapturingFunction:
+        case BaseTypeKind::Dynamic:
+            return true;
+        case BaseTypeKind::Linked: {
+            if (wrapper_is_bare_generic_param(type, decl)) return true;
+            if (origin_type_carries_borrow(type)) return true;
+            auto* linked = type->as_linked_type_unsafe();
+            if (linked->linked != nullptr &&
+                linked->linked->kind() == ASTNodeKind::GenericTypeParam) {
+                return true;
+            }
+            return false;
+        }
+        default:
+            return origin_type_carries_borrow(type);
+    }
+}
+
+static bool wrapper_type_contains_pointer_impl(
+        BaseType* type,
+        std::unordered_set<BaseType*>& seen,
+        unsigned depth) {
+    if (type == nullptr || depth > 16) return false;
+    if (!seen.insert(type).second) return false;
+    switch (type->kind()) {
+        case BaseTypeKind::Pointer:
+            return true;
+        case BaseTypeKind::Reference:
+            return wrapper_type_contains_pointer_impl(
+                type->as_reference_type_unsafe()->type, seen, depth + 1);
+        case BaseTypeKind::Array:
+            return wrapper_type_contains_pointer_impl(
+                const_cast<BaseType*>(
+                    type->as_array_type_unsafe()->elem_type.getType()),
+                seen, depth + 1);
+        case BaseTypeKind::Generic: {
+            auto* gen = type->as_generic_type_unsafe();
+            for (auto& arg : gen->types) {
+                if (wrapper_type_contains_pointer_impl(
+                        const_cast<BaseType*>(arg.getType()), seen, depth + 1)) {
+                    return true;
+                }
+            }
+            return false;
+        }
+        case BaseTypeKind::Function: {
+            auto* fn = type->as_function_type_unsafe();
+            for (FunctionParam* param : fn->params) {
+                if (param != nullptr &&
+                    wrapper_type_contains_pointer_impl(
+                        const_cast<BaseType*>(param->type.getType()), seen,
+                        depth + 1)) {
+                    return true;
+                }
+            }
+            return wrapper_type_contains_pointer_impl(
+                const_cast<BaseType*>(fn->returnType.getType()), seen,
+                depth + 1);
+        }
+        case BaseTypeKind::CapturingFunction: {
+            auto* fn = type->as_capturing_func_type_unsafe();
+            if (wrapper_type_contains_pointer_impl(
+                    const_cast<BaseType*>(fn->func_type.getType()), seen,
+                    depth + 1)) {
+                return true;
+            }
+            if (wrapper_type_contains_pointer_impl(
+                    const_cast<BaseType*>(fn->instance_type.getType()), seen,
+                    depth + 1)) {
+                return true;
+            }
+            return fn->capture_env &&
+                   wrapper_type_contains_pointer_impl(
+                       const_cast<BaseType*>(fn->capture_env.getType()), seen,
+                       depth + 1);
+        }
+        case BaseTypeKind::Dynamic:
+            return wrapper_type_contains_pointer_impl(
+                type->as_dynamic_type_unsafe()->referenced, seen, depth + 1);
+        case BaseTypeKind::Linked: {
+            auto* linked = type->as_linked_type_unsafe();
+            if (linked->linked != nullptr &&
+                linked->linked->kind() == ASTNodeKind::TypealiasStmt) {
+                return wrapper_type_contains_pointer_impl(
+                    const_cast<BaseType*>(
+                        linked->linked->as_typealias_unsafe()->actual_type.getType()),
+                    seen, depth + 1);
+            }
+            BaseType* canonical = type->canonical();
+            if (canonical != nullptr && canonical != type) {
+                return wrapper_type_contains_pointer_impl(canonical, seen,
+                                                          depth + 1);
+            }
+            return false;
+        }
+        default: {
+            BaseType* canonical = type->canonical();
+            if (canonical != nullptr && canonical != type) {
+                return wrapper_type_contains_pointer_impl(canonical, seen,
+                                                          depth + 1);
+            }
+            return false;
+        }
+    }
+}
+
+static bool wrapper_signature_contains_raw_pointer(FunctionDeclaration* decl) {
+    if (decl == nullptr) return false;
+    std::unordered_set<BaseType*> seen;
+    if (wrapper_type_contains_pointer_impl(
+            const_cast<BaseType*>(decl->returnType.getType()), seen, 0)) {
+        return true;
+    }
+    for (FunctionParam* param : decl->params) {
+        if (param == nullptr) continue;
+        if (wrapper_type_contains_pointer_impl(
+                const_cast<BaseType*>(param->type.getType()), seen, 0)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+static bool wrapper_type_supported_for_escape(BaseType* type, unsigned depth) {
+    if (type == nullptr || depth > 16) return false;
+    switch (type->kind()) {
+        case BaseTypeKind::Reference:
+            return wrapper_type_supported_for_escape(
+                type->as_reference_type_unsafe()->type, depth + 1);
+        case BaseTypeKind::Pointer:
+            return wrapper_type_supported_for_escape(
+                type->as_pointer_type_unsafe()->type, depth + 1);
+        case BaseTypeKind::Array:
+            return wrapper_type_supported_for_escape(
+                const_cast<BaseType*>(
+                    type->as_array_type_unsafe()->elem_type.getType()),
+                depth + 1);
+        case BaseTypeKind::Function: {
+            auto* fn = type->as_function_type_unsafe();
+            if (fn->isAsync() || fn->requiresUnsafe() || fn->isCapturing() ||
+                fn->isVariadic()) {
+                return false;
+            }
+            if (origin_type_carries_borrow(
+                    const_cast<BaseType*>(fn->returnType.getType()))) {
+                return false;
+            }
+            for (FunctionParam* param : fn->params) {
+                if (param != nullptr &&
+                    !wrapper_type_supported_for_escape(
+                        const_cast<BaseType*>(param->type.getType()),
+                        depth + 1)) {
+                    return false;
+                }
+            }
+            if (fn->returnType) {
+                BaseType* ret = const_cast<BaseType*>(fn->returnType.getType());
+                if (ret != nullptr && ret->kind() != BaseTypeKind::Void &&
+                    !wrapper_type_supported_for_escape(ret, depth + 1)) {
+                    return false;
+                }
+            }
+            return true;
+        }
+        case BaseTypeKind::CapturingFunction:
+        case BaseTypeKind::Dynamic:
+            return false;
+        case BaseTypeKind::Generic: {
+            auto* gen = type->as_generic_type_unsafe();
+            for (auto& arg : gen->types) {
+                if (!wrapper_type_supported_for_escape(
+                        const_cast<BaseType*>(arg.getType()), depth + 1)) {
+                    return false;
+                }
+            }
+            // Borrow views (`str`, `span`, `mut_span`, `string_view`) carry a
+            // lifetime/borrow summary implicitly; their arguments are checked
+            // above. Other generic types are allowed for pass-through wrappers.
+            return true;
+        }
+        case BaseTypeKind::Linked: {
+            auto* linked = type->as_linked_type_unsafe();
+            if (linked->linked != nullptr &&
+                linked->linked->kind() == ASTNodeKind::TypealiasStmt) {
+                return wrapper_type_supported_for_escape(
+                    const_cast<BaseType*>(
+                        linked->linked->as_typealias_unsafe()->actual_type.getType()),
+                    depth + 1);
+            }
+            return true;
+        }
+        default:
+            return true;
+    }
+}
+
+static bool wrapper_object_is_namespace_or_file(ASTNode* node) {
+    ASTNode* current = node;
+    while (current != nullptr) {
+        switch (current->kind()) {
+            case ASTNodeKind::NamespaceDecl:
+                current = current->parent();
+                continue;
+            case ASTNodeKind::FileScope:
+            case ASTNodeKind::ModuleScope:
+                return true;
+            default:
+                return false;
+        }
+    }
+    return false;
+}
+
+static bool wrapper_derive_qualified_name(FunctionDeclaration* decl, std::string& out) {
+    if (decl == nullptr || decl->name_view().empty()) return false;
+    std::vector<std::string> parts;
+    ASTNode* current = decl->parent();
+    while (current != nullptr) {
+        switch (current->kind()) {
+            case ASTNodeKind::NamespaceDecl: {
+                auto* ns = current->as_namespace_unsafe();
+                if (ns->identifier.empty()) return false;
+                parts.emplace_back(ns->identifier.data(), ns->identifier.size());
+                current = current->parent();
+                continue;
+            }
+            case ASTNodeKind::FileScope:
+            case ASTNodeKind::ModuleScope:
+                current = nullptr;
+                continue;
+            default:
+                return false;
+        }
+    }
+    std::reverse(parts.begin(), parts.end());
+    out.clear();
+    for (const std::string& part : parts) {
+        if (!out.empty()) out += "::";
+        out += part;
+    }
+    if (!out.empty()) out += "::";
+    out.append(decl->name_view().data(), decl->name_view().size());
+    return true;
+}
+
+void resolve_function_wrapper_metadata(Parser* parser, FunctionDeclaration* decl) {
+    if (parser == nullptr || decl == nullptr) return;
+    auto& meta = decl->wrapper_escape;
+    const bool annotated =
+        meta.trusted_annotation || meta.noescape_annotation_seen ||
+        meta.returns_scope_annotation_seen;
+    if (!annotated) return;
+    meta.resolved = true;
+    meta.summary_annotation =
+        meta.noescape_annotation_seen || meta.returns_scope_annotation_seen;
+    if (meta.annotation_had_error) {
+        meta.raw_noescape.clear();
+        meta.raw_returns_scope.clear();
+        return;
+    }
+
+    bool had_error = false;
+    auto fail = [&](const chem::string_view& message) {
+        parser->error(decl->get_location()).with_code("SAFE-TRUSTED-002")
+            << message;
+        had_error = true;
+    };
+
+    if (!meta.trusted_annotation && meta.summary_annotation) {
+        fail("@noescape/@returns_scope require @trusted_wrapper on the same function");
+    }
+    if (decl->is_extern()) {
+        fail("@trusted_wrapper wrapper declarations cannot be @extern/bodyless");
+    }
+    if (decl->isVariadic()) {
+        fail("@trusted_wrapper wrapper declarations cannot be variadic");
+    }
+    if (decl->is_async()) {
+        fail("@trusted_wrapper wrapper declarations cannot be async");
+    }
+    if (decl->return_origin.from_annotation) {
+        fail("@trusted_wrapper cannot be combined with @from on the same function");
+    }
+    if (!decl->return_lifetime.empty() ||
+        (decl->generic_parent != nullptr &&
+         !decl->generic_parent->lifetime_params.empty())) {
+        fail("@trusted_wrapper does not support declaration-level explicit lifetime parameters");
+    }
+    if (decl->isExtensionFn() || decl->has_self_param() ||
+        !wrapper_object_is_namespace_or_file(decl->parent())) {
+        fail("@trusted_wrapper is only supported on free functions in a file or namespace (not methods/containers)");
+    }
+
+    const size_t param_count = decl->params.size();
+    std::vector<uint8_t> classification(param_count,
+                                        static_cast<uint8_t>(WrapperParamEscape::Unspecified));
+    std::vector<uint32_t> returns_scope_indices;
+
+    auto apply_names = [&](const std::vector<chem::string_view>& raw,
+                           WrapperParamEscape kind,
+                           const char* annotation_name) {
+        for (chem::string_view raw_name : raw) {
+            int found = -1;
+            for (size_t i = 0; i < decl->params.size(); ++i) {
+                FunctionParam* param = decl->params[i];
+                if (param != nullptr && param->name_view() == raw_name) {
+                    found = static_cast<int>(i);
+                    break;
+                }
+            }
+            if (found < 0) {
+                parser->error(decl->get_location())
+                        .with_code("SAFE-TRUSTED-002")
+                    << "unknown @" << annotation_name << " parameter '"
+                    << raw_name << "'";
+                had_error = true;
+                continue;
+            }
+            const uint32_t index = static_cast<uint32_t>(found);
+            const uint8_t byte = static_cast<uint8_t>(kind);
+            if (classification[index] == byte) {
+                parser->error(decl->get_location())
+                        .with_code("SAFE-TRUSTED-002")
+                    << "duplicate @" << annotation_name << " parameter '"
+                    << raw_name << "'";
+                had_error = true;
+                continue;
+            }
+            if (classification[index] !=
+                static_cast<uint8_t>(WrapperParamEscape::Unspecified)) {
+                parser->error(decl->get_location())
+                        .with_code("SAFE-TRUSTED-002")
+                    << "parameter '" << raw_name
+                    << "' cannot be both @noescape and @returns_scope";
+                had_error = true;
+                continue;
+            }
+            classification[index] = byte;
+            if (kind == WrapperParamEscape::ReturnsScope) {
+                returns_scope_indices.push_back(index);
+            }
+        }
+    };
+    apply_names(meta.raw_noescape, WrapperParamEscape::NoEscape, "noescape");
+    apply_names(meta.raw_returns_scope, WrapperParamEscape::ReturnsScope,
+                "returns_scope");
+
+    for (size_t i = 0; i < decl->params.size(); ++i) {
+        FunctionParam* param = decl->params[i];
+        BaseType* type =
+            param != nullptr && param->type
+                ? const_cast<BaseType*>(param->type.getType())
+                : nullptr;
+        const bool eligible = wrapper_param_type_eligible(type, decl);
+        const uint8_t cls = classification[i];
+        if (cls == static_cast<uint8_t>(WrapperParamEscape::Unspecified)) {
+            if ((meta.trusted_annotation || meta.summary_annotation) &&
+                eligible) {
+                parser->error(decl->get_location())
+                        .with_code("SAFE-TRUSTED-002")
+                    << "eligible parameter '"
+                    << (param ? param->name_view() : chem::string_view())
+                    << "' must be classified with @noescape or @returns_scope";
+                had_error = true;
+            }
+            continue;
+        }
+        if (!eligible) {
+            parser->error(decl->get_location())
+                    .with_code("SAFE-TRUSTED-002")
+                << "parameter '"
+                << (param ? param->name_view() : chem::string_view())
+                << "' is not a borrow/pointer/callback eligible parameter";
+            had_error = true;
+            continue;
+        }
+        if (!wrapper_type_supported_for_escape(type, 0)) {
+            parser->error(decl->get_location())
+                    .with_code("SAFE-TRUSTED-002")
+                << "parameter '"
+                << (param ? param->name_view() : chem::string_view())
+                << "' uses an unsupported dynamic/closure/unsafe/async or "
+                   "borrow-returning callback type for a trusted wrapper summary";
+            had_error = true;
+            continue;
+        }
+        if (cls == static_cast<uint8_t>(WrapperParamEscape::ReturnsScope) &&
+            !origin_type_carries_borrow(type)) {
+            parser->error(decl->get_location())
+                    .with_code("SAFE-TRUSTED-002")
+                << "@returns_scope parameter '"
+                << (param ? param->name_view() : chem::string_view())
+                << "' must carry a reference or borrow origin";
+            had_error = true;
+        }
+    }
+
+    if (!returns_scope_indices.empty() &&
+        !origin_type_carries_borrow(
+            const_cast<BaseType*>(decl->returnType.getType()))) {
+        parser->error(decl->get_location()).with_code("SAFE-TRUSTED-002")
+            << "@returns_scope requires a function whose return type carries "
+               "a reference or borrow origin";
+        had_error = true;
+    }
+    std::sort(returns_scope_indices.begin(), returns_scope_indices.end());
+    returns_scope_indices.erase(
+        std::unique(returns_scope_indices.begin(), returns_scope_indices.end()),
+        returns_scope_indices.end());
+
+    if (meta.trusted_annotation && decl->is_linkage_public() &&
+        wrapper_signature_contains_raw_pointer(decl)) {
+        parser->error(decl->get_location()).with_code("SAFE-TRUSTED-004")
+            << "@trusted_wrapper cannot be applied to a public function whose "
+               "signature contains a raw pointer";
+        had_error = true;
+    }
+
+    if (meta.trusted_annotation) {
+        ModuleScope* module_scope = decl->get_mod_scope();
+        std::string module_name;
+        if (module_scope != nullptr) {
+            module_name.assign(module_scope->module_name.data(),
+                               module_scope->module_name.size());
+        }
+        std::string qualified_name;
+        const bool has_qualified =
+            wrapper_derive_qualified_name(decl, qualified_name);
+        const std::string_view file_path = parser->file_path();
+        if (!has_qualified ||
+            !is_trusted_wrapper_listed(module_name, file_path,
+                                       qualified_name)) {
+            parser->error(decl->get_location()).with_code("SAFE-TRUSTED-001")
+                << "@trusted_wrapper declaration is not present in the "
+                   "committed audit allowlist";
+            had_error = true;
+        }
+    }
+
+    meta.raw_noescape.clear();
+    meta.raw_returns_scope.clear();
+    if (had_error) {
+        meta.trusted_accepted = false;
+        meta.param_escape.clear();
+        return;
+    }
+
+    meta.trusted_accepted = meta.trusted_annotation;
+    meta.param_escape = std::move(classification);
+    if (!returns_scope_indices.empty() ||
+        origin_type_carries_borrow(
+            const_cast<BaseType*>(decl->returnType.getType()))) {
+        auto& origin = decl->return_origin;
+        origin.kind = ReturnOriginKind::ExplicitFrom;
+        origin.from_annotation = false;
+        origin.resolved = true;
+        origin.source_param_indices = std::move(returns_scope_indices);
+        origin.includes_static = true;
+    }
+}
+
 void annot_handler_no_drop(Parser* parser, ASTNode* node, std::vector<Value*>& args) {
     const auto container = node->get_master_members_container();
     if (container) {
@@ -1036,6 +1645,9 @@ void AnnotationController::initialize() {
             { "overflow", { annot_handler_overflow, "overflow", AnnotationDefType::Handler } },
             { "checkfree", { annot_handler_checkfree, "checkfree", AnnotationDefType::Handler } },
             { "from", { annot_handler_from, "from", AnnotationDefType::Handler } },
+            { "trusted_wrapper", { annot_handler_trusted_wrapper, "trusted_wrapper", AnnotationDefType::Handler } },
+            { "noescape", { annot_handler_noescape, "noescape", AnnotationDefType::Handler } },
+            { "returns_scope", { annot_handler_returns_scope, "returns_scope", AnnotationDefType::Handler } },
             // A marker for typed `#universal` props: the field is omitted from the client
             // payload and the SSR attributes when the caller does not pass it, so the body
             // sees the prop as absent (the runtime props object has no key) instead of a

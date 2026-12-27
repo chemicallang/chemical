@@ -27,6 +27,7 @@
 #include "ast/values/IndexOperator.h"
 #include "ast/structures/WhereClause.h"
 #include "ast/structures/GenericStructDecl.h"
+#include "ast/structures/GenericFuncDecl.h"
 #include "ast/structures/GenericImplDecl.h"
 #include "ast/types/GenericType.h"
 #include "ast/values/VariableIdentifier.h"
@@ -40,6 +41,7 @@
 #include "ast/structures/EnumDeclaration.h"
 #include "ast/structures/EnumMember.h"
 #include "ast/values/AwaitExpression.h"
+#include "ast/values/MultipleValue.h"
 #include "ast/statements/VarInit.h"
 #include "ast/statements/ValueWrapperNode.h"
 #include "ast/statements/AccessChainNode.h"
@@ -3640,6 +3642,18 @@ void TypeVerifier::VisitFunctionCall(FunctionCall* call) {
                         break;
                     }
                     if (!is_linkage_public(last_linked->as_function_unsafe()->specifier())) {
+                        auto* callee_fn = last_linked->as_function_unsafe();
+                        // A1.27: an audit-gated @retained internal wrapper
+                        // helper is intentionally callable from an allowlisted
+                        // public generic wrapper. The body is retained for
+                        // instantiation and is checked by the trusted-wrapper
+                        // body contract; every other non-public callee keeps
+                        // the existing retention error.
+                        if (callee_fn->is_body_retained() &&
+                            callee_fn->wrapper_escape.resolved &&
+                            callee_fn->wrapper_escape.trusted_accepted) {
+                            break;
+                        }
                         diagnoser.error(call) << NonRetainedDeclCallError;
                         diagnoser.info(last_linked) << NonRetainedDeclError;
                     }
@@ -3650,6 +3664,13 @@ void TypeVerifier::VisitFunctionCall(FunctionCall* call) {
                         break;
                     }
                     if (!is_linkage_public(last_linked->as_gen_func_decl_unsafe()->master_impl->specifier())) {
+                        auto* callee_master =
+                            last_linked->as_gen_func_decl_unsafe()->master_impl;
+                        if (callee_master->is_body_retained() &&
+                            callee_master->wrapper_escape.resolved &&
+                            callee_master->wrapper_escape.trusted_accepted) {
+                            break;
+                        }
                         diagnoser.error(call) << NonRetainedDeclCallError;
                         diagnoser.info(last_linked) << NonRetainedDeclError;
                     }
@@ -6452,6 +6473,771 @@ static void verify_scoped_callback_contract(TypeVerifier& verifier,
     }
 }
 
+// -------- A1.27 trusted wrapper escape summary body contract --------
+
+using WrapperEscapeMap =
+    std::unordered_map<ASTNode*, WrapperParamEscape>;
+
+static ASTNode* trusted_wrapper_follow_captures(ASTNode* node) {
+    unsigned hops = 0;
+    while (node != nullptr && node->kind() == ASTNodeKind::CapturedVariable &&
+           hops < 4) {
+        node = node->as_captured_var_unsafe()->linked;
+        ++hops;
+    }
+    return node;
+}
+
+static FunctionParam* trusted_wrapper_linked_param(
+        ASTNode* linked,
+        const WrapperEscapeMap& classified) {
+    linked = trusted_wrapper_follow_captures(linked);
+    if (linked == nullptr || linked->kind() != ASTNodeKind::FunctionParam) {
+        return nullptr;
+    }
+    if (classified.find(linked) == classified.end()) return nullptr;
+    return linked->as_func_param_unsafe();
+}
+
+static Value* trusted_wrapper_unwrap_transparent(Value* value) {
+    while (value != nullptr) {
+        switch (value->val_kind()) {
+            case ValueKind::UnsafeValue:
+                value = static_cast<UnsafeValue*>(value)->getValue();
+                continue;
+            case ValueKind::ComptimeValue:
+                value = static_cast<ComptimeValue*>(value)->getValue();
+                continue;
+            case ValueKind::AccessChain: {
+                auto* chain = value->as_access_chain_unsafe();
+                if (chain != nullptr && chain->values.size() == 1) {
+                    value = chain->values[0];
+                    continue;
+                }
+                return value;
+            }
+            default:
+                return value;
+        }
+    }
+    return nullptr;
+}
+
+static FunctionParam* trusted_wrapper_direct_param(
+        Value* value,
+        const WrapperEscapeMap& classified) {
+    Value* unwrapped = trusted_wrapper_unwrap_transparent(value);
+    if (unwrapped == nullptr) return nullptr;
+    if (unwrapped->val_kind() != ValueKind::Identifier &&
+        unwrapped->val_kind() != ValueKind::GenericInstIdentifier) {
+        return nullptr;
+    }
+    auto* id = unwrapped->as_identifier_unsafe();
+    return trusted_wrapper_linked_param(id ? id->linked : nullptr, classified);
+}
+
+static bool trusted_wrapper_mentions_impl(
+        Value* value,
+        const WrapperEscapeMap& classified,
+        unsigned depth) {
+    if (value == nullptr) return false;
+    if (depth > 32) return true; // fail closed on pathological nesting
+    if (trusted_wrapper_direct_param(value, classified) != nullptr) return true;
+    switch (value->val_kind()) {
+        // Leaf values: cannot mention a parameter.
+        case ValueKind::IntN:
+        case ValueKind::Float:
+        case ValueKind::Double:
+        case ValueKind::Bool:
+        case ValueKind::String:
+        case ValueKind::NullValue:
+        case ValueKind::RawLiteral:
+        case ValueKind::PointerValue:
+        case ValueKind::RetStructParamValue:
+        case ValueKind::SizeOfValue:
+        case ValueKind::AlignOfValue:
+        case ValueKind::OffsetOfValue:
+        case ValueKind::TypeInsideValue:
+        case ValueKind::NewTypedValue:
+        case ValueKind::ZeroedValue:
+        case ValueKind::VariantCase:
+        case ValueKind::GenericInstIdentifier:
+            return false;
+        case ValueKind::Identifier:
+            return false; // direct param handled above
+        case ValueKind::Expression: {
+            auto* e = value->as_expression_unsafe();
+            return (e && trusted_wrapper_mentions_impl(e->firstValue, classified, depth + 1)) ||
+                   (e && trusted_wrapper_mentions_impl(e->secondValue, classified, depth + 1));
+        }
+        case ValueKind::ArrayValue: {
+            auto* arr = value->as_array_value_unsafe();
+            if (!arr) return true;
+            for (Value* element : arr->values) {
+                if (trusted_wrapper_mentions_impl(element, classified, depth + 1)) return true;
+            }
+            return false;
+        }
+        case ValueKind::StructValue: {
+            auto* sv = value->as_struct_value_unsafe();
+            if (!sv) return true;
+            for (auto& entry : sv->values) {
+                if (trusted_wrapper_mentions_impl(entry.second.value, classified, depth + 1)) return true;
+            }
+            return false;
+        }
+        case ValueKind::LambdaFunc: {
+            auto* lambda = value->as_lambda_func_unsafe();
+            if (!lambda) return true;
+            for (CapturedVariable* cap : lambda->captureList) {
+                if (cap != nullptr &&
+                    trusted_wrapper_linked_param(cap->linked, classified) != nullptr) {
+                    return true;
+                }
+            }
+            return false;
+        }
+        case ValueKind::AccessChain: {
+            auto* chain = value->as_access_chain_unsafe();
+            if (!chain) return true;
+            for (Value* part : chain->values) {
+                if (trusted_wrapper_mentions_impl(part, classified, depth + 1)) return true;
+            }
+            return false;
+        }
+        case ValueKind::CastedValue: {
+            auto* casted = value->as_casted_value_unsafe();
+            return !casted || trusted_wrapper_mentions_impl(casted->value, classified, depth + 1);
+        }
+        case ValueKind::IndexOperator: {
+            auto* index = value->as_index_op_unsafe();
+            return !index ||
+                   trusted_wrapper_mentions_impl(index->parent_val, classified, depth + 1) ||
+                   trusted_wrapper_mentions_impl(index->idx, classified, depth + 1);
+        }
+        case ValueKind::FunctionCall: {
+            auto* call = value->as_func_call_unsafe();
+            if (!call) return true;
+            if (trusted_wrapper_mentions_impl(call->parent_val, classified, depth + 1)) return true;
+            for (Value* arg : call->values) {
+                if (trusted_wrapper_mentions_impl(arg, classified, depth + 1)) return true;
+            }
+            return false;
+        }
+        case ValueKind::DereferenceValue: {
+            auto* deref = value->as_dereference_value_unsafe();
+            return !deref || trusted_wrapper_mentions_impl(deref->getValue(), classified, depth + 1);
+        }
+        case ValueKind::AddrOfValue: {
+            auto* addr = value->as_addr_of_value_unsafe();
+            return !addr || trusted_wrapper_mentions_impl(addr->value, classified, depth + 1);
+        }
+        case ValueKind::ReferenceOfValue: {
+            auto* ref = value->as_reference_of_value_unsafe();
+            return !ref || trusted_wrapper_mentions_impl(ref->value, classified, depth + 1);
+        }
+        case ValueKind::UnsafeValue: {
+            auto* unsafe_value = static_cast<UnsafeValue*>(value);
+            return trusted_wrapper_mentions_impl(unsafe_value->getValue(), classified, depth + 1);
+        }
+        case ValueKind::ComptimeValue: {
+            auto* comptime = static_cast<ComptimeValue*>(value);
+            return trusted_wrapper_mentions_impl(comptime->getValue(), classified, depth + 1);
+        }
+        case ValueKind::NegativeValue:
+            return trusted_wrapper_mentions_impl(
+                static_cast<NegativeValue*>(value)->getValue(), classified, depth + 1);
+        case ValueKind::NotValue:
+            return trusted_wrapper_mentions_impl(
+                static_cast<NotValue*>(value)->getValue(), classified, depth + 1);
+        case ValueKind::BitwiseNot:
+            return trusted_wrapper_mentions_impl(
+                static_cast<BitwiseNot*>(value)->getValue(), classified, depth + 1);
+        case ValueKind::IncDecValue:
+            return trusted_wrapper_mentions_impl(
+                static_cast<IncDecValue*>(value)->getValue(), classified, depth + 1);
+        case ValueKind::NewValue:
+            return trusted_wrapper_mentions_impl(
+                static_cast<NewValue*>(value)->value, classified, depth + 1);
+        case ValueKind::PlacementNewValue: {
+            auto* pn = static_cast<PlacementNewValue*>(value);
+            return trusted_wrapper_mentions_impl(pn->pointer, classified, depth + 1) ||
+                   trusted_wrapper_mentions_impl(pn->value, classified, depth + 1);
+        }
+        case ValueKind::IsValue:
+            return trusted_wrapper_mentions_impl(
+                static_cast<IsValue*>(value)->value, classified, depth + 1);
+        case ValueKind::InValue: {
+            auto* in = static_cast<InValue*>(value);
+            if (trusted_wrapper_mentions_impl(in->value, classified, depth + 1)) return true;
+            for (Value* item : in->values) {
+                if (trusted_wrapper_mentions_impl(item, classified, depth + 1)) return true;
+            }
+            return false;
+        }
+        case ValueKind::Multiple: {
+            auto* multi = static_cast<MultipleValue*>(value);
+            for (Value* item : multi->values) {
+                if (trusted_wrapper_mentions_impl(item, classified, depth + 1)) return true;
+            }
+            return false;
+        }
+        case ValueKind::ExtractionValue: {
+            auto* extraction = static_cast<ExtractionValue*>(value);
+            return trusted_wrapper_mentions_impl(extraction->value, classified, depth + 1);
+        }
+        case ValueKind::ExpressiveString: {
+            auto* expressive = static_cast<ExpressiveString*>(value);
+            for (Value* item : expressive->values) {
+                if (trusted_wrapper_mentions_impl(item, classified, depth + 1)) return true;
+            }
+            return false;
+        }
+        case ValueKind::DynamicValue: {
+            auto* dyn = static_cast<DynamicValue*>(value);
+            return trusted_wrapper_mentions_impl(dyn->value, classified, depth + 1);
+        }
+        case ValueKind::AwaitExpr: {
+            auto* await = static_cast<AwaitExpression*>(value);
+            return trusted_wrapper_mentions_impl(await->getInner(), classified, depth + 1);
+        }
+        case ValueKind::EmbeddedValue: {
+            auto* embedded = static_cast<EmbeddedValue*>(value);
+            for (Value* item : embedded->chemical_values) {
+                if (trusted_wrapper_mentions_impl(item, classified, depth + 1)) return true;
+            }
+            return !embedded->chemical_nodes.empty();
+        }
+        // Control-flow/block expressions cannot be inspected reliably by this
+        // bounded syntactic contract; treat them as tainted (fail closed).
+        case ValueKind::IfValue:
+        case ValueKind::SwitchValue:
+        case ValueKind::LoopValue:
+        case ValueKind::BlockValue:
+        case ValueKind::PatternMatchExpr:
+            return true;
+        default:
+            return true; // unknown expression shape: fail closed
+    }
+}
+
+static bool trusted_wrapper_mentions(
+        Value* value,
+        const WrapperEscapeMap& classified) {
+    return trusted_wrapper_mentions_impl(value, classified, 0);
+}
+
+// A forwarding expression may only derive from a classified parameter through
+// reads/derefs/field/index/address-of/cast wrappers; it may not contain a call,
+// closure, aggregate construction, control flow, etc.
+static bool trusted_wrapper_forwardable_shape_impl(
+        Value* value,
+        const WrapperEscapeMap& classified,
+        unsigned depth) {
+    if (value == nullptr) return false;
+    if (depth > 32) return false;
+    if (trusted_wrapper_direct_param(value, classified) != nullptr) return true;
+    switch (value->val_kind()) {
+        case ValueKind::AccessChain: {
+            auto* chain = value->as_access_chain_unsafe();
+            if (!chain || chain->values.empty()) return false;
+            for (Value* part : chain->values) {
+                if (part == nullptr) return false;
+                if (!trusted_wrapper_forwardable_shape_impl(part, classified, depth + 1)) {
+                    // A member/field identifier in the chain is not itself
+                    // tainted; allow plain identifiers that are not params.
+                    if (part->val_kind() != ValueKind::Identifier &&
+                        part->val_kind() != ValueKind::GenericInstIdentifier) {
+                        return false;
+                    }
+                }
+            }
+            return true;
+        }
+        case ValueKind::CastedValue: {
+            auto* casted = value->as_casted_value_unsafe();
+            return casted &&
+                   trusted_wrapper_forwardable_shape_impl(casted->value, classified, depth + 1);
+        }
+        case ValueKind::AddrOfValue: {
+            auto* addr = value->as_addr_of_value_unsafe();
+            return addr &&
+                   trusted_wrapper_forwardable_shape_impl(addr->value, classified, depth + 1);
+        }
+        case ValueKind::ReferenceOfValue: {
+            auto* ref = value->as_reference_of_value_unsafe();
+            return ref &&
+                   trusted_wrapper_forwardable_shape_impl(ref->value, classified, depth + 1);
+        }
+        case ValueKind::DereferenceValue: {
+            auto* deref = value->as_dereference_value_unsafe();
+            return deref &&
+                   trusted_wrapper_forwardable_shape_impl(deref->getValue(), classified, depth + 1);
+        }
+        case ValueKind::IndexOperator: {
+            auto* index = value->as_index_op_unsafe();
+            return index &&
+                   trusted_wrapper_forwardable_shape_impl(index->parent_val, classified, depth + 1) &&
+                   !trusted_wrapper_mentions(index->idx, classified);
+        }
+        case ValueKind::UnsafeValue:
+            return trusted_wrapper_forwardable_shape_impl(
+                static_cast<UnsafeValue*>(value)->getValue(), classified, depth + 1);
+        case ValueKind::ComptimeValue:
+            return trusted_wrapper_forwardable_shape_impl(
+                static_cast<ComptimeValue*>(value)->getValue(), classified, depth + 1);
+        case ValueKind::Expression: {
+            auto* e = value->as_expression_unsafe();
+            if (!e) return false;
+            // Pure arithmetic/offset expression rooted at classified params is
+            // accepted only if both operands are forwardable/clean.
+            const bool first_mentions =
+                trusted_wrapper_mentions(e->firstValue, classified);
+            const bool second_mentions =
+                trusted_wrapper_mentions(e->secondValue, classified);
+            if (!first_mentions && !second_mentions) return false;
+            if (first_mentions &&
+                !trusted_wrapper_forwardable_shape_impl(e->firstValue, classified, depth + 1)) {
+                return false;
+            }
+            if (second_mentions &&
+                !trusted_wrapper_forwardable_shape_impl(e->secondValue, classified, depth + 1)) {
+                return false;
+            }
+            return true;
+        }
+        default:
+            return false;
+    }
+}
+
+static bool trusted_wrapper_forwardable_shape(
+        Value* value,
+        const WrapperEscapeMap& classified) {
+    return trusted_wrapper_mentions(value, classified) &&
+           trusted_wrapper_forwardable_shape_impl(value, classified, 0);
+}
+
+static FunctionDeclaration* trusted_wrapper_resolve_callee(FunctionCall* call) {
+    if (call == nullptr) return nullptr;
+    if (FunctionDeclaration* func = call->safe_linked_func()) return func;
+    if (call->parent_val != nullptr) {
+        ASTNode* linked = call->parent_val->linked_node();
+        if (linked != nullptr) {
+            if (linked->kind() == ASTNodeKind::FunctionDecl) {
+                return linked->as_function_unsafe();
+            }
+            if (linked->kind() == ASTNodeKind::GenericFuncDecl) {
+                return linked->as_gen_func_decl_unsafe()->master_impl;
+            }
+        }
+    }
+    return nullptr;
+}
+
+class TrustedWrapperContract final : public RecursiveVisitor<TrustedWrapperContract> {
+public:
+    TypeVerifier& verifier;
+    FunctionDeclaration* decl;
+    const WrapperEscapeMap& classified;
+    bool reported = false;
+    bool inside_lambda = false;
+
+    TrustedWrapperContract(TypeVerifier& verifier, FunctionDeclaration* decl,
+                           const WrapperEscapeMap& classified)
+        : verifier(verifier), decl(decl), classified(classified) {}
+
+    void report_node(ASTNode* node, const char* message) {
+        if (reported) return;
+        reported = true;
+        verifier.diagnoser.error(node).with_code("SAFE-TRUSTED-003")
+            << message;
+    }
+
+    void report_value(Value* value, const char* message) {
+        if (reported) return;
+        reported = true;
+        verifier.diagnoser.error(value).with_code("SAFE-TRUSTED-003")
+            << message;
+    }
+
+    FunctionParam* callback_callee(Value* callee_expr) {
+        Value* unwrapped = trusted_wrapper_unwrap_transparent(callee_expr);
+        return trusted_wrapper_direct_param(unwrapped, classified);
+    }
+
+    void VisitReturnStmt(ReturnStatement* stmt) {
+        if (reported) return;
+        if (stmt != nullptr && stmt->value != nullptr &&
+            trusted_wrapper_mentions(stmt->value, classified)) {
+            FunctionParam* direct =
+                trusted_wrapper_direct_param(stmt->value, classified);
+            const bool allowed_direct_scope =
+                direct != nullptr &&
+                classified.at(direct) == WrapperParamEscape::ReturnsScope;
+            if (!allowed_direct_scope) {
+                report_value(stmt->value,
+                    "a @trusted_wrapper body may not return a @noescape or "
+                    "undeclared-scope/derived classified parameter");
+                return;
+            }
+        }
+        RecursiveVisitor<TrustedWrapperContract>::VisitReturnStmt(stmt);
+    }
+
+    void VisitVarInitStmt(VarInitStatement* init) {
+        if (reported) return;
+        if (init != nullptr && init->value != nullptr &&
+            trusted_wrapper_mentions(init->value, classified)) {
+            report_value(init->value,
+                "a @trusted_wrapper body may not store or alias a classified "
+                "parameter into a variable");
+            return;
+        }
+        RecursiveVisitor<TrustedWrapperContract>::VisitVarInitStmt(init);
+    }
+
+    void VisitAssignmentStmt(AssignStatement* assign) {
+        if (reported) return;
+        if (assign != nullptr) {
+            if (assign->value != nullptr &&
+                trusted_wrapper_mentions(assign->value, classified)) {
+                report_value(assign->value,
+                    "a @trusted_wrapper body may not store a classified "
+                    "parameter through an assignment");
+                return;
+            }
+            if (trusted_wrapper_direct_param(assign->lhs, classified) != nullptr) {
+                report_value(assign->lhs,
+                    "a @trusted_wrapper body may not assign to a classified "
+                    "parameter binding");
+                return;
+            }
+        }
+        RecursiveVisitor<TrustedWrapperContract>::VisitAssignmentStmt(assign);
+    }
+
+    void VisitCastedValue(CastedValue* casted) {
+        if (reported) return;
+        if (casted != nullptr &&
+            trusted_wrapper_mentions(casted->value, classified)) {
+            report_value(casted,
+                "a @trusted_wrapper body may not cast a classified parameter "
+                "outside an allowed forwarding argument");
+            return;
+        }
+        if (casted != nullptr) visit_it(casted->value);
+    }
+
+    void VisitAddrOfValue(AddrOfValue* value) {
+        if (reported) return;
+        if (value != nullptr &&
+            trusted_wrapper_mentions(value->value, classified)) {
+            report_value(value,
+                "a @trusted_wrapper body may not take the address of a "
+                "classified parameter outside an allowed forwarding/callback "
+                "argument");
+            return;
+        }
+        if (value != nullptr) visit_it(value->value);
+    }
+
+    void VisitReferenceOfValue(ReferenceOfValue* value) {
+        if (reported) return;
+        if (value != nullptr &&
+            trusted_wrapper_mentions(value->value, classified)) {
+            report_value(value,
+                "a @trusted_wrapper body may not borrow a classified parameter "
+                "outside an allowed forwarding/callback argument");
+            return;
+        }
+        if (value != nullptr) visit_it(value->value);
+    }
+
+    void VisitNewValue(NewValue* value) {
+        if (reported) return;
+        if (value != nullptr &&
+            trusted_wrapper_mentions(value->value, classified)) {
+            report_value(value,
+                "a @trusted_wrapper body may not store a classified parameter "
+                "in a heap allocation");
+            return;
+        }
+        if (value != nullptr) visit_it(value->value);
+    }
+
+    void VisitPlacementNewValue(PlacementNewValue* value) {
+        if (reported) return;
+        if (value != nullptr &&
+            (trusted_wrapper_mentions(value->pointer, classified) ||
+             trusted_wrapper_mentions(value->value, classified))) {
+            report_value(value,
+                "a @trusted_wrapper body may not store a classified parameter "
+                "through placement new");
+            return;
+        }
+        RecursiveVisitor<TrustedWrapperContract>::VisitPlacementNewValue(value);
+    }
+
+    void VisitInlineAsmStmt(InlineAsmStatement* stmt) {
+        if (reported) return;
+        if (stmt != nullptr) {
+            for (auto& op : stmt->output_operands) {
+                if (trusted_wrapper_mentions(op.expr, classified)) {
+                    report_value(op.expr,
+                        "a @trusted_wrapper body may not pass a classified "
+                        "parameter to inline assembly");
+                    return;
+                }
+            }
+            for (auto& op : stmt->input_operands) {
+                if (trusted_wrapper_mentions(op.expr, classified)) {
+                    report_value(op.expr,
+                        "a @trusted_wrapper body may not pass a classified "
+                        "parameter to inline assembly");
+                    return;
+                }
+            }
+        }
+    }
+
+    void VisitLambdaFunction(LambdaFunction* lambda) {
+        if (reported) return;
+        const bool previous = inside_lambda;
+        inside_lambda = true;
+        RecursiveVisitor<TrustedWrapperContract>::VisitLambdaFunction(lambda);
+        inside_lambda = previous;
+    }
+
+    void VisitCapturedVariable(CapturedVariable* var) {
+        if (reported) return;
+        if (inside_lambda && var != nullptr &&
+            trusted_wrapper_linked_param(var->linked, classified) != nullptr) {
+            report_node(var,
+                "a @trusted_wrapper body may not capture a classified "
+                "parameter in a closure");
+        }
+    }
+
+    void VisitVariableIdentifier(VariableIdentifier* id) {
+        if (reported) return;
+        if (inside_lambda && id != nullptr &&
+            trusted_wrapper_linked_param(id->linked, classified) != nullptr) {
+            report_value(id,
+                "a @trusted_wrapper body may not capture or reference a "
+                "classified parameter inside a closure");
+        }
+    }
+
+    void VisitFunctionCall(FunctionCall* call) {
+        if (reported || call == nullptr) return;
+
+        // Direct invocation of a classified callback parameter is allowed; its
+        // arguments may derive from other classified noescape parameters only
+        // through read/deref/address-of expressions.
+        if (callback_callee(call->parent_val) != nullptr) {
+            for (Value* arg : call->values) {
+                if (arg == nullptr) continue;
+                if (trusted_wrapper_mentions(arg, classified)) {
+                    if (!trusted_wrapper_forwardable_shape(arg, classified)) {
+                        report_value(arg,
+                            "a classified callback parameter may only be "
+                            "invoked with read/borrow-derived arguments");
+                        return;
+                    }
+                    // allowed argument; do not recurse (casts/address-of here
+                    // are the allowed synchronous-call forms)
+                } else {
+                    visit_it(arg);
+                }
+            }
+            return;
+        }
+
+        // Method calls / call receivers derived from a classified parameter
+        // are rejected in this bounded subset.
+        if (call->parent_val != nullptr &&
+            trusted_wrapper_mentions(call->parent_val, classified)) {
+            report_value(call,
+                "a @trusted_wrapper body may not call a method through a "
+                "classified parameter receiver");
+            return;
+        }
+
+        FunctionDeclaration* callee =
+            trusted_wrapper_resolve_callee(call);
+        const bool callee_has_summary =
+            callee != nullptr && callee->wrapper_escape.resolved &&
+            callee->wrapper_escape.trusted_accepted &&
+            callee->wrapper_escape.summary_annotation &&
+            !callee->wrapper_escape.param_escape.empty();
+        for (size_t i = 0; i < call->values.size(); ++i) {
+            Value* arg = call->values[i];
+            if (arg == nullptr) continue;
+            if (trusted_wrapper_mentions(arg, classified)) {
+                const bool allowed_forward =
+                    callee_has_summary &&
+                    i < callee->wrapper_escape.param_escape.size() &&
+                    callee->wrapper_escape.param_escape[i] ==
+                        static_cast<uint8_t>(WrapperParamEscape::NoEscape) &&
+                    trusted_wrapper_forwardable_shape(arg, classified);
+                if (!allowed_forward) {
+                    report_value(arg,
+                        "a @trusted_wrapper body may only forward a classified "
+                        "parameter to an audit-listed wrapper parameter marked "
+                        "@noescape; storing, capturing, raw-casting, or "
+                        "forwarding to an untrusted callee is rejected");
+                    return;
+                }
+                // Allowed forwarding argument; do not recurse into the cast /
+                // address-of expression itself.
+            } else {
+                visit_it(arg);
+            }
+        }
+        if (call->parent_val != nullptr) visit_it(call->parent_val);
+    }
+};
+
+static bool trusted_wrapper_type_contains_pointer(
+        BaseType* type,
+        std::unordered_set<BaseType*>& seen,
+        unsigned depth) {
+    if (type == nullptr || depth > 16) return false;
+    if (!seen.insert(type).second) return false;
+    switch (type->kind()) {
+        case BaseTypeKind::Pointer:
+            return true;
+        case BaseTypeKind::Reference:
+            return trusted_wrapper_type_contains_pointer(
+                type->as_reference_type_unsafe()->type, seen, depth + 1);
+        case BaseTypeKind::Array:
+            return trusted_wrapper_type_contains_pointer(
+                const_cast<BaseType*>(
+                    type->as_array_type_unsafe()->elem_type.getType()),
+                seen, depth + 1);
+        case BaseTypeKind::Generic: {
+            auto* gen = type->as_generic_type_unsafe();
+            for (auto& arg : gen->types) {
+                if (trusted_wrapper_type_contains_pointer(
+                        const_cast<BaseType*>(arg.getType()), seen, depth + 1)) {
+                    return true;
+                }
+            }
+            return false;
+        }
+        case BaseTypeKind::Function: {
+            auto* fn = type->as_function_type_unsafe();
+            for (FunctionParam* param : fn->params) {
+                if (param != nullptr &&
+                    trusted_wrapper_type_contains_pointer(
+                        const_cast<BaseType*>(param->type.getType()), seen,
+                        depth + 1)) {
+                    return true;
+                }
+            }
+            return trusted_wrapper_type_contains_pointer(
+                const_cast<BaseType*>(fn->returnType.getType()), seen,
+                depth + 1);
+        }
+        case BaseTypeKind::CapturingFunction: {
+            auto* fn = type->as_capturing_func_type_unsafe();
+            return trusted_wrapper_type_contains_pointer(
+                       const_cast<BaseType*>(fn->func_type.getType()), seen,
+                       depth + 1) ||
+                   trusted_wrapper_type_contains_pointer(
+                       const_cast<BaseType*>(fn->instance_type.getType()), seen,
+                       depth + 1);
+        }
+        case BaseTypeKind::Dynamic:
+            return trusted_wrapper_type_contains_pointer(
+                type->as_dynamic_type_unsafe()->referenced, seen, depth + 1);
+        case BaseTypeKind::Linked: {
+            auto* linked = type->as_linked_type_unsafe();
+            if (linked->linked != nullptr &&
+                linked->linked->kind() == ASTNodeKind::TypealiasStmt) {
+                return trusted_wrapper_type_contains_pointer(
+                    const_cast<BaseType*>(
+                        linked->linked->as_typealias_unsafe()->actual_type.getType()),
+                    seen, depth + 1);
+            }
+            BaseType* canonical = type->canonical();
+            if (canonical != nullptr && canonical != type) {
+                return trusted_wrapper_type_contains_pointer(canonical, seen,
+                                                             depth + 1);
+            }
+            return false;
+        }
+        default: {
+            BaseType* canonical = type->canonical();
+            if (canonical != nullptr && canonical != type) {
+                return trusted_wrapper_type_contains_pointer(canonical, seen,
+                                                             depth + 1);
+            }
+            return false;
+        }
+    }
+}
+
+static bool trusted_wrapper_signature_contains_pointer(FunctionDeclaration* decl) {
+    if (decl == nullptr) return false;
+    std::unordered_set<BaseType*> seen;
+    if (trusted_wrapper_type_contains_pointer(
+            const_cast<BaseType*>(decl->returnType.getType()), seen, 0)) {
+        return true;
+    }
+    for (FunctionParam* param : decl->params) {
+        if (param == nullptr) continue;
+        if (trusted_wrapper_type_contains_pointer(
+                const_cast<BaseType*>(param->type.getType()), seen, 0)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+static void verify_trusted_wrapper_contract(TypeVerifier& verifier,
+                                            FunctionDeclaration* decl) {
+    if (decl == nullptr || !decl->wrapper_escape.resolved) return;
+    auto& meta = decl->wrapper_escape;
+    if (!meta.trusted_accepted) return; // parser/allowlist errors already reported
+    if (!decl->body.has_value() || decl->is_extern() || decl->is_async() ||
+        decl->isVariadic()) {
+        verifier.diagnoser.error(decl).with_code("SAFE-TRUSTED-002")
+            << "a @trusted_wrapper requires a visible, non-extern, non-async, "
+               "non-variadic body";
+        return;
+    }
+    if (meta.param_escape.size() != decl->params.size()) {
+        verifier.diagnoser.error(decl).with_code("SAFE-TRUSTED-002")
+            << "@trusted_wrapper escape classification does not match the "
+               "function parameter list";
+        return;
+    }
+    if (decl->is_linkage_public() &&
+        trusted_wrapper_signature_contains_pointer(decl)) {
+        verifier.diagnoser.error(decl).with_code("SAFE-TRUSTED-004")
+            << "@trusted_wrapper cannot be applied to a public function whose "
+               "signature contains a raw pointer";
+        return;
+    }
+    WrapperEscapeMap classified;
+    for (size_t i = 0; i < decl->params.size(); ++i) {
+        FunctionParam* param = decl->params[i];
+        if (param == nullptr) continue;
+        const auto byte = meta.param_escape[i];
+        if (byte == static_cast<uint8_t>(WrapperParamEscape::NoEscape)) {
+            classified[param] = WrapperParamEscape::NoEscape;
+        } else if (byte ==
+                   static_cast<uint8_t>(WrapperParamEscape::ReturnsScope)) {
+            classified[param] = WrapperParamEscape::ReturnsScope;
+        }
+    }
+    if (classified.empty()) return;
+    TrustedWrapperContract contract(verifier, decl, classified);
+    contract.VisitScope(&*decl->body);
+}
+
 void TypeVerifier::VisitFunctionDecl(FunctionDeclaration *decl) {
     apply_signature_lifetime_elision(decl, diagnoser);
     if(decl->where_clause) {
@@ -6556,6 +7342,7 @@ void TypeVerifier::VisitFunctionDecl(FunctionDeclaration *decl) {
     is_public_comptime_context = prev_pub_comptime;
 
     verify_scoped_callback_contract(*this, decl);
+    verify_trusted_wrapper_contract(*this, decl);
 }
 
 void TypeVerifier::VisitLambdaFunction(LambdaFunction *func) {

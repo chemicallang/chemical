@@ -778,10 +778,12 @@ ASTNode* Parser::parseFunctionStructureTokens(ASTAllocator& allocator, ASTAlloca
         annotate(decl);
     }
 
-    // `@from(...)` arguments are stored raw because annotations are applied
-    // before the parameter list is parsed; resolve them now that params and
-    // their types exist, and record explicit-lifetime syntax on the metadata.
+    // `@from(...)` and wrapper annotations are stored raw because annotations
+    // are applied before the parameter list is parsed; resolve them now that
+    // params and their types exist, and record explicit-lifetime syntax on the
+    // metadata.
     resolve_function_origin_metadata(this, decl);
+    resolve_function_wrapper_metadata(this, decl);
 
     // HARD_RULE:
     // the body of a comptime function and generic function is allocated on the job allocator

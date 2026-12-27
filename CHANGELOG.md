@@ -8,11 +8,18 @@ under `bench/competitive/results/<version>/` and a generated report
 unmeasured rival numbers, never include Bend in runtime/RSS/binary-size rows,
 and never delete a loss or unavailable-rival note.
 
-**Status of this file (2026-12-25): scaffolding only.** Sections for Release A
-and Release B are templates with explicit placeholders. Nothing below is
-implemented, measured, approved, or released unless a checked item links a
-merged change and a validated receipt. Owner decisions remain pending in the
-workspace ledger `docs/memory-safety-owner-decisions.md`.
+**Status of this file (2026-12-27): Release A is a DRAFT, not released.**
+The Release A entry below was populated from completed, committed Phase A tasks
+for documentation review (A1.21a); it is **not** an announcement, version bump,
+tag, claim-grade benchmark report or release sign-off. Independent audit and
+release gate (A1.21b) plus several Phase A tasks are still pending. Release B
+remains a template with explicit placeholders. Nothing below is approved or
+released unless a checked item links a merged change and a validated receipt;
+per-feature micro receipts are exploratory unless stated otherwise. Owner
+decisions remain pending in the workspace ledger
+`docs/memory-safety-owner-decisions.md` (OD-23 is a narrow standing approval
+for additive/non-breaking work only; OD-13, OD-22 and all B decisions are
+pending).
 
 Format per release: `Breaking`, `Added (opt-in)`, `Safety rules/tests`,
 `Performance (receipt links)`, `Bug fixes`, `Migration`, `Honest gaps/losses`.
@@ -41,104 +48,281 @@ program; not a new safety/performance claim.
 
 ---
 
-## v0.7.0 — Release A (template — PLACEHOLDER, not released)
+## Unreleased / Release A (draft; v0.7.0 proposed — NOT RELEASED)
 
-**Status:** **PLACEHOLDER — pending implementation, validation, and release.**
+**Status:** **DRAFT from completed Phase A tasks — not released, not
+version-bumped, not audited/signed off.** This entry reconciles the P0.9
+Release A placeholder template with committed work on `chemical` `main` as of
+2026-12-27 (A1.21a documentation pass). Independent no-breaking-leak audit and
+release gate (A1.21b), remaining Phase A tasks, and OD-13/OD-22 remain pending.
+`v0.7.0` is a proposed label only (OD-01 pending); no tag or release claim is
+made. Feature guide:
+`docs/memory-safety-release-a-features.md`; reports under `docs/memory-safety-*.md`;
+receipts under `chemical/bench/competitive/results/`.
+
 Release A is strictly **non-breaking**: additive/opt-in features, internal
-improvements, and documented bug fixes only. Existing valid source must keep
+improvements, and documented bug fixes only. Existing valid source keeps
 compiling with the same observable semantics except explicitly listed bug fixes;
 legacy release defaults (`release_fast`/current default), public APIs, and
-ABI/layout for existing code remain unchanged. No Release B item may slip in
+ABI/layout for existing code remain unchanged. No Release B item landed
 (lifetime removal, checked-default, linear std resources, public layout/niche
 default, caps default-deny, call-mode enforcement, closure default rejection).
 
+### Breaking
+
+- None. Legacy defaults, explicit lifetime syntax, existing APIs/layouts/ABI,
+  `@repr("C")`/FFI layouts and `release_fast` behavior are preserved. Only
+  documented bug fixes and fixes to explicitly opted-in policies change
+  behavior (see Bug fixes); OD-13 (`[no_panic]` strictness) and OD-22
+  (audit-baseline re-baseline) remain pending.
+
 ### Added (opt-in)
 
-> Placeholders from plan §2.1 (A1–A22). Replace `PENDING` with the merged PR and
-> docs link only when implemented and tested; keep every item explicitly opt-in
-> or additive. No invented API names or behavior.
+- **Origin inference + `@from` (A1.2/A1.1/A1.5):** omitted lifetime binders
+  with default union return origin accepted; optional leading or same-line
+  trailing `@from(x, y)` / `@from(static)` narrows return origins; explicit
+  lifetime syntax remains accepted/unchanged; stable `SAFE-ORIGIN-001..009`
+  diagnostics. Cross-module/generic/dyn/async/closure/wrapper integration
+  matrix and five narrow fixes. Reports:
+  `docs/memory-safety-a1.2-frontend-origin-inference.md`,
+  `docs/memory-safety-a1.1-mir-origin-masks.md`,
+  `docs/memory-safety-a1.5-origin-integration.md`.
+- **Checked-release profile + `@overflow` (P0.5):** opt-in
+  `--checked-release` (release_fast + signed overflow traps; rejects `--mode`
+  combination) and `@overflow(wrap)`/`@overflow(trap)` function annotations;
+  missing `++`/`--` signed overflow checks fixed for the opt-in profile;
+  defaults/unsigned/wrapping behavior unchanged. Report:
+  `docs/memory-safety-check-audit.md`.
+- **Check elision, reports, `@checkfree` (A1.3/A1.4):** MIR range/difference
+  analysis facts; provenance-gated check elision (bounds/signed overflow/div/
+  shift/provable conditions); deterministic stderr `--check-report` and
+  `--bce-report` flags; safe-only `@checkfree` proof obligation
+  (`SAFE-CHECKFREE-001..003`). Ordinary builds gate range analysis/elision off
+  unless `@checkfree`, a report flag, or `CHEM_ENABLE_CHECK_ELISION=1` is used.
+  Reports: `docs/memory-safety-a1.3-range-analysis.md`,
+  `docs/memory-safety-a1.4-check-elision.md`.
+- **Effect policy completion (A1.12):** existing `[no_panic]`/`[no_alloc]`/
+  `[no_unsafe]`/`[no_blocking]`/`[pure]` bits unchanged; module policy defaults
+  now reach container methods/generic masters; async/inline-asm fail-closed
+  diagnostics completed per effect (async effect annotations still rejected
+  fail-closed); no new default-breaking `[no_panic]` strictness (OD-13
+  pending). Report: `docs/memory-safety-a1.12-effects.md`.
+- **Arena / GenArena / Handle (A1.6):** additive `std::Arena<T>` +
+  `ArenaIndex`/`arena_mut`, `std::GenArena<T>` + `Handle<T>` (8 B/align 4
+  token), stale/generation/epoch validation, disjoint access, audit-internal
+  unsafe only, normal RAII drops (no `TriviallyDrop` fast path), no
+  `get_many_mut`. Report: `docs/memory-safety-a1.6-arena.md`.
+- **Disjoint mutable APIs (A1.7):** `std::mut_pair` plus
+  `get_disjoint_mut`/`split_at_mut`/`chunks_mut`/`subview` additions on
+  `vector`/`mut_span`/`deque`/maps; existing signatures unchanged;
+  `iter_mut`/`get_many_mut`/`windows_mut` intentionally omitted (borrow-checker
+  gaps). Additive, no unsafe public API. Report:
+  `docs/memory-safety-a1.7-disjoint.md`.
+- **Compact opt-in types (A1.8):** new `std::CompactVec<T>` (16 B/align 8 vs
+  vector 24 B; u32 cap) and `std::VarString` (16 B/align 8 heap-only, no SSO,
+  UTF-8-validated; vs string 32 B) in `compact.ch`; existing layouts/defaults
+  untouched; no public raw container accessor; `compact_mut` direct-reference
+  result workaround. Report: `docs/memory-safety-a1.8-compact-types.md`.
+- **Scoped structured concurrency (A1.14):** new `std::concurrency` API
+  (`Scope`, `scope`, `scoped_run_closure`, `ScopedTask<'scope,T>`, capture-
+  witness spawn helpers); join-before-scope-return via drop guard; borrowed
+  captures via `@scoped_callback`/`C:Send`; no hidden runtime/scheduler; no
+  cancellation; not linear yet; documented duplicate-`&mut`-capture and
+  body-local-borrow gaps. Report:
+  `docs/memory-safety-a1.14-scoped-concurrency.md`.
+- **Option/Result combinators (A1.18):** additive `Option` methods
+  (`map`, `map_or`, `map_or_else`, `and_then`, `or`, `or_else`,
+  `unwrap_or_else`, `filter`, `ok_or`, `ok_or_else`, `zip`, `is_some_and`,
+  `is_none_or`) and `Result` methods (`ok`, `err`, `unwrap_or`,
+  `unwrap_or_else`, `is_ok_and`, `is_err_and`) plus free
+  `result_map`/`result_map_err`/`result_and_then`/`result_or_else`;
+  additive-only and drop-exact; deferred `&[N]T -> &[T]` coercion, `try_*`
+  effects, `@pure_drop`. Report: `docs/memory-safety-a1.18-std-extras.md`.
+- **Std integration/API snapshots (A1.19):** regenerated API snapshots
+  (`std.txt` declaration diff +212/-1, single `-1` is `vector` `delete` body
+  text with same signature), 6-test integration suite, raw-surface hardening
+  of 11 `scope.ch` internal helpers. Report:
+  `docs/memory-safety-a1.19-std-integration.md`.
+- **Internal optimizations:** local non-escaping closure stack capture (A1.9,
+  rollback `CHEM_DISABLE_CLOSURE_STACK=1`); alias/range/cold codegen metadata
+  (A1.10, rollback `CHEM_DISABLE_ALIAS_FACTS=1`); construct-in-destination +
+  move/copy elision (A1.11, rollback `CHEM_DISABLE_CONSTRUCT_IN_DEST=1`);
+  versioned layout facts + opt-in hypothetical niche solver (A1.26, not wired
+  to emitters, existing layouts byte-identical); per-thread sharded AST bump
+  allocator (A1.16, rollback `CHEM_DISABLE_PARALLEL_ALLOC=1`). Reports:
+  `docs/memory-safety-a1.9-closures.md`,
+  `docs/memory-safety-a1.10-alias-facts.md`,
+  `docs/memory-safety-a1.11-construct-in-dest.md`,
+  `docs/memory-safety-a1.26-layout-facts.md`,
+  `docs/memory-safety-a1.16-parallel-allocator.md`.
+- **Tooling/evidence infrastructure:** competitive harness/receipt schema/
+  gates (P0.3/P0.4); deletion-gate + usage-audit tooling (A1.24, verdict
+  **NOT READY**); exploratory A1.20 ports for JSON (11), zlib+LZ4 (8),
+  image (3 PNG measured + 5 unavailable), Goose/evaluations (20). Reports:
+  `docs/memory-safety-a1.24-deletion-gate.md`,
+  `docs/memory-safety-a1.20-json.md`,
+  `docs/memory-safety-a1.20-compression.md`,
+  `docs/memory-safety-a1.20-image.md`,
+  `docs/memory-safety-a1.20-goose.md`.
 
-- PENDING — A1: competitive benchmark harness, receipt schema, CI/PR gates.
-- PENDING — A2: opt-in checked-release profile/flag, `@overflow(wrap)`/wrapping
-  ops, bounds-check coverage audit (default release semantics unchanged).
-- PENDING — A3: origin inference accepted alongside explicit lifetimes, default
-  union return origin, optional `@from(...)`, MIR origin-mask summaries
-  alongside existing regions.
-- PENDING — A4: optional explicit call-site `move`/`mut` syntax acceptance and
-  diagnostics (no enforcement change).
-- PENDING — A5: opt-in `linear` type modifier and MIR must-consume analysis for
-  new/opt-in linear types only (existing std resources not retagged).
-- PENDING — A6: `Arena`/`GenArena`/`Handle` library types after soundness
-  design review.
-- PENDING — A7: disjoint mutable access APIs (`split_at_mut`,
-  `get_disjoint_mut`, disjoint iterators, `get_many_mut`).
-- PENDING — A8: local non-escaping closure analysis/stack/inline optimization
-  and escape diagnostics (no default rejection).
-- PENDING — A9: layout solver + `MIRLayout`/`MIRFacts` facts; non-null refs
-  where already guaranteed; opt-in/new niched types (public defaults unchanged).
-- PENDING — A10: alias metadata (`noalias`, `readonly`, `nonnull`,
-  `dereferenceable`, `range`, `noundef`), cold trap blocks, move/copy elision,
-  drop-flag/dead-drop tightening.
-- PENDING — A11: guaranteed construct-in-destination / no construct-then-copy.
-- PENDING — A12: MIR range/difference analysis, BCE, `--bce-report`/
-  `--check-report`, `@checkfree`.
-- PENDING — A13: effect bits `[no_alloc]`, `[no_unsafe]`, `[no_blocking]`,
-  `[pure]`, module policy defaults, `[no_panic]` propagation completion.
-- PENDING — A14: optional capability manifest fields (`caps`) and opt-in
-  enforcement.
-- PENDING — A15: content-addressed incremental compiler/cache and stable hashes.
-- PENDING — A16: parallel parse/check/type/instantiate and worker-local arenas.
-- PENDING — A17: additive `par for` / `simd for` / `par simd for` with
-  independence checks and `distinct` parameters (zero-runtime guard).
-- PENDING — A18: opt-in compact library types (`CompactVec<T>`, `VarString`,
-  optional opt-in layout types) — never default layout changes.
-- PENDING — A19: scoped threads/structured concurrency APIs (`scope`, linear
-  `Task`, cancel/join).
-- PENDING — A20: wrapper escape summaries and narrow audited `@trusted`-style
-  annotations.
-- PENDING — A21: additive std ergonomics (`Option`/`Result` combinators,
-  `&[N]T -> &[T]` coercion if safe, `try_*` annotations, opt-in `@pure_drop`).
-- PENDING — A22: documentation, skills, diagnostics, tests, changelog,
-  migration-tool scaffolding.
+### Changed (internal/non-breaking)
+
+- Range analysis facts and post-CFG check elision are internal, gated and only
+  prove-removed checks; survivors unchanged. Layout facts/solver are not used
+  by emitters; public layouts/ABI unchanged.
+- Alias metadata adds LLVM parameter/return attrs and C `restrict` only for
+  proven safe eligible signatures; no signature/ABI change. Closure stack and
+  construct-in-destination preserve observable outputs, drop counts/timing and
+  public callable/aggregate layouts; allocator sharding preserves `--jobs 1`
+  byte identity (pre-existing `--jobs >1` non-byte-identical emission remains).
+- Module-policy effect fixes apply only to modules explicitly opting into
+  policies; async effect annotations remain rejected fail-closed; no std
+  resources retagged.
+- Latest recorded full-suite totals on completed `main` work (excluding pending
+  A1.22 branch work): TCC/LLVM safety 269/269, TCC negative 1036/1036, TCC libs
+  1040/1040, API 4/4, TLS 610/610, MIRTests 5767 checks; A1.12 verified its
+  targeted 82/82 effect negative tests and 3/3 effect safety probes (expected
+  full totals 1072/270 were not recorded as a full rerun). See
+  `docs/memory-safety-progress.md` and per-task reports.
 
 ### Safety rules/tests
 
-- PENDING — every new safety rule/feature has a compile-fail negative test with
-  a stable `SAFE-*` code plus a positive regression. List rule codes and test
-  paths after implementation (do not invent codes).
-- PENDING — whole-tree `safety-audit.sh`, raw-surface audit, API audit, and
-  size metrics results.
-- PENDING — bug-fix exception list (e.g. any stricter `[no_panic]` rejections
-  must enumerate every newly rejected shape with before/after tests; if not
-  accepted, move to Release B per plan §1.4.4).
+- New stable diagnostic families added by completed work: `SAFE-ORIGIN-001..009`
+  (A1.2/A1.1/A1.5), `SAFE-CHECKFREE-001..003` (A1.4); existing
+  `SAFE-BORROW-*`/`SAFE-LIFE-*`/`SAFE-SEND-*`/`SAFE-VIS-*` and effect codes
+  are exercised by new positive/negative tests. No invented codes; `linear`
+  branch diagnostics are not part of this draft.
+- Added safety/negative/lib/API tests across A1.1–A1.12/A1.14/A1.16/A1.18/
+  A1.19/A1.26 plus P0.5/P0.7/baseline/security fixes; no existing test/baseline
+  deleted/relaxed. See per-task reports for exact commands/counts.
+- Sanitizer/TSAN evidence: closure, arena, compact, alias, construct-dest,
+  scope and layout probes clean where recorded (ASAN/UBSAN); A1.16 allocator
+  unit tests clean plain/TSAN/ASAN+UBSAN, compiler TSAN reports **370
+  pre-existing** symres/typecheck/MIR races outside allocator; A1.26 layout
+  snapshots ASAN/UBSAN clean.
+- Audit/baseline status (honest): `safety-audit.sh` exits 1 on stale
+  `audit-baseline.json` growth (63 entries/11 modules; OD-22 pending, baseline
+  not updated); raw-surface audit reports 276 pre-existing offenders (0 in
+  std/new files after A1.19 fix); API audit exits 1 on pre-existing baseline;
+  `--tcc --plugins` 1324/1328 pre-existing failures; stale
+  `web-component-typing` baseline unfixed.
 
 ### Performance (receipt links)
 
-> No hand-entered numbers. Generate tables with `scripts/bench-prove.sh report`
-> from committed receipts only; include losses and unavailable rivals.
+> All per-feature micros and A1.20 suite ports are **exploratory/no-claim**
+> (`claim=false`/`targets_met=false`; host load gates failed, many rivals
+> unavailable and corpora synthetic). No claim-grade receipt exists yet and no
+> release benchmark table is generated. Do not cite these as claims. Losses
+> and unavailable items are listed below.
 
-| Claim | Suite / workload | Receipt path | Status |
+| Claim / evidence | Suite / workload | Receipt / report | Status |
 |---|---|---|---|
-| PENDING | PENDING | PENDING | PENDING — no validated receipt |
+| Size gate | per-task release TCC build (`safety-sharpen-metrics.sh`) | per-task reports; `docs/memory-safety-progress.md` | PASS vs 5,000,000 B ceiling; latest recorded 4,349,824 B (A1.11/A1.12 delta 0) = 349,824 B over 4 MB goal |
+| CLBG local baseline (P0.7) | 5 safe kernels | `chemical/bench/competitive/results/local-baseline-run/`; `docs/memory-safety-progress.md` | Exploratory; Chemical/C geomean 1.4549× slower (checked 1.5009×) vs ≤0.95× target **FAIL**; stripped size bars missed; clang-21 not 23; load gate failed |
+| Compile-scale baseline (P0.8) | 1,045,000 LOC / 50 pkgs | `chemical/bench/competitive/results/compile-baseline/`; `docs/memory-safety-progress.md` | Exploratory; `--check` ~25.7 s vs 60 ms target **FAIL** (no persistent cache; A1.15 pending); cold release 190.5 s LLVM vs 31.6 s Cargo; Blood/Go unavailable |
+| Origin-inference compile latency (A1.5) | 5,000 functions, ABBA | `chemical/bench/competitive/results/origin-inference/`; `docs/memory-safety-a1.5-origin-integration.md` | Exploratory; inferred/explicit **1.2269×** check, **1.2243×** full compile; target ≤0.85× **FAIL**; load gate failed |
+| Check-elision micro (A1.4) | 8-check accumulate | `chemical/bench/competitive/results/check-elision-micro/`; `docs/memory-safety-a1.4-check-elision.md` | Exploratory; 8/8 eliminated, emitted-C fail calls 8→0, branches 10→2; runtime ratio 0.9915 (noise/load failed); default path 0.97×, forced report path **1.67×** |
+| Arena micro (A1.6) | 1M GenArena/Arena ops | `chemical/bench/competitive/results/arena-micro/`; `docs/memory-safety-a1.6-arena.md` | Exploratory; parity ok; GenArena ~141 ns/cycle, Arena ~147 ns/cycle, empty reset 5.8 ns; load failed |
+| Compact micro (A1.8) | compact vs std | `chemical/bench/competitive/results/compact-micro/`; `docs/memory-safety-a1.8-compact-types.md` | Exploratory; layout 16/24/16/32 B verified; `str_read` 0.666×, `str_append` 1.564× slower, `str_clear` 4.989× slower; no perf claim |
+| Closure-stack micro (A1.9) | 300k capture envs | `chemical/bench/competitive/results/closures-micro/`; `docs/memory-safety-a1.9-closures.md` | Exploratory; 300,000 malloc/free eliminated, emitted-C `make2_refs` 2→0; timing 0.364×/0.410× load failed; no claim |
+| Alias facts micro/IR (A1.10) | sum64/add64/dot64 + CLBG | `chemical/bench/competitive/results/alias-facts/`; `docs/memory-safety-a1.10-alias-facts.md` | Exploratory; IR/C metadata verified; timing -0.38% noise; CLBG mixed; load failed; no claim |
+| Construct-in-dest micro (A1.11) | struct/vector/Box | `chemical/bench/competitive/results/construct-dest-micro/`; `docs/memory-safety-a1.11-construct-in-dest.md` | Exploratory; `move_init` 28→0, spills 3→0, C assignments 524→351, `memset` +42; wall 0.922×, struct 0.648×; load failed; no claim |
+| Scope concurrency micro/probes (A1.14) | 500 two-worker scopes | `chemical/bench/competitive/results/scope-micro/`; `docs/memory-safety-a1.14-scoped-concurrency.md` | Exploratory ~32.1 ms vs ~48.0 ms; TSAN/ASAN/UBSAN probes clean; runtime symbol diff empty; load failed; no claim |
+| Allocator micro/compile-scale (A1.16) | 8-thread alloc + compile-scale | `chemical/bench/competitive/results/allocator-micro/`; `docs/memory-safety-a1.16-parallel-allocator.md` | Exploratory; 8-thread slowest alloc 1023.6→25.8 ns/op (39.6×), process wall 601→90 ms; medium cold-check 1.378× @jobs8; RSS +≤1.3%; jobs1 byte-identical; 370 pre-existing TSAN races; no claim |
+| JSON suites (A1.20) | 11 workloads | `chemical/bench/competitive/results/a1.20-json/`; `docs/memory-safety-a1.20-json.md` | Exploratory/no claim; 11/11 exact parity; synthetic fixtures; Blood/yyjson/simdjson **unavailable**; clang-21; load failed; C-ref not rival |
+| zlib+LZ4 suites (A1.20) | 8 workloads | `chemical/bench/competitive/results/a1.20-compression/`; `docs/memory-safety-a1.20-compression.md` | Exploratory/no claim; 8/8 parity; synthetic 512 KiB fixture; rivals **unavailable**; stripped sizes **miss** (zlib ~994–1091 KiB vs 340 KiB; lz4 ~997–998 KiB vs 200 KiB) |
+| Image suite (A1.20) | 3 PNG + 5 unavailable | `chemical/bench/competitive/results/a1.20-image/`; `docs/memory-safety-a1.20-image.md` | Exploratory/no claim; 3/8 PNG exact parity but ms bars **missed** (3640.9/1585.2/5302.1 ms vs 250/112/280); **5/8 unavailable** (JPEG 4:2:0, WebP VP8/VP8L); rivals unavailable; synthetic fixtures |
+| Goose suites (A1.20) | 16 + 4 workloads | `chemical/bench/competitive/results/a1.20-goose/`; `docs/memory-safety-a1.20-goose.md` | Exploratory/no claim; 20/20 exact stdout parity; 3 runs+1 warmup; synthetic fixtures; Goose v2026.6/expert rivals **unavailable**; load failed |
+| Deletion gate (A1.24) | usage audit + gate | `docs/memory-safety-a1.24-deletion-gate.md`; `chemical/scripts/feature-usage-audit.py` | **NOT READY** (exit 1); 35,546 legacy lifetime uses in 60 files; OD-19/20/21 pending; evidence dir missing; 19 self-tests pass |
 
 ### Bug fixes
 
-- PENDING — list documented behavior fixes with before/after tests. No silent
-  semantic changes.
+- **P0.5:** signed `++`/`--` overflow checks were missing; now emitted under
+  `--checked-release`/`@overflow(trap)` (`docs/memory-safety-check-audit.md`).
+- **Baseline blockers (MS-F1/F2/F3):** explicit-generic `Pin.from_raw<int>(null)`
+  reaches `SAFE-UNSAFE-002`; declarations-only-module instantiation import-order
+  link fix; missing `WEB-BODY-009` diagnostic added
+  (`docs/memory-safety-baseline-fixes.md`).
+- **P0.7:** fixed-array reference parameter miscompile/bounds/length checks;
+  recursive `Option<Box<Node>>` drop glue (probe RSS 124,464→4,608 KB); float
+  exponent literals; top-level `const` arithmetic + const-literal-cast
+  regression (`docs/memory-safety-p0.7-fixes.md`).
+- **Security:** TLS P-384 partial-malloc leak, `build_client_hello` capacity/
+  canary bounds, targeted P-384 key wiping; gzip OOM propagation; DOM host
+  string/handle/promise (awaited) leaks; remaining limits in
+  `docs/memory-safety-security-fixes.md`.
+- **A1.5:** five narrow origin-integration fixes (generic metadata loss,
+  multi-origin aggregate/view/future loans, static literals, `DynamicCall`
+  loans, aggregate `&self` receiver narrowing).
+- **A1.12:** module effect policies now cover methods/generic masters; async
+  per-effect diagnostics corrected; `AsyncFrameAlloc`/`AsyncAwait` fail-closed
+  classification; inline asm rejected under `[no_alloc]`/`[no_blocking]`
+  (opt-in policy).
+- **A1.11:** borrow-check sret PlaceId/ValueId collision fixed.
+- **A1.16:** allocator move assignment now destroys destination cleanup/ptr
+  state before taking ownership.
+- **A1.19:** 11 `scope.ch` raw-pointer helpers hardened to `public unsafe func`
+  or non-public; safe API unchanged.
+- **A1.7:** negative-test capture buffer enlarged 64 KiB→1 MiB static
+  (harness fix; no expectation weakened).
 
 ### Migration
 
-- None required for Release A (opt-in/additive only). Existing valid programs
-  must compile with the same observable semantics except documented bug fixes;
-  old lifetime syntax and legacy release defaults remain accepted and unchanged.
-- New probes/apps/migration scaffolding for Release B land in A while legacy
-  features continue to work (see `docs/memory-safety-release-scope.md`).
+- None required for Release A (additive/opt-in only). Existing valid programs
+  compile with the same observable semantics except the documented bug fixes;
+  explicit lifetime syntax, legacy release defaults and existing std APIs
+  remain accepted and unchanged.
+- No removal, migration tool or strict legacy-deny flag exists yet. A1.23
+  migration and A1.24 evidence bundle are not started/owner-gated; the
+  deletion gate reports **NOT READY** (35,546 legacy lifetime uses in 60 files;
+  OD-19/20/21 pending). Release B migration scaffolding remains pending.
 
 ### Honest gaps/losses
 
-- PENDING — list every failed target, losing row, unavailable rival/toolchain,
-  exploratory-only result, and remaining implementation gap. Never hide a loss
-  or weaken a target to claim a win.
+- **No claim-grade performance/size/RSS evidence or release benchmark table;**
+  all micros/suites are exploratory/no-claim, host load gates failed, many
+  rivals/corpora are unavailable or synthetic. Claim gates fail closed.
+- **Target misses/losses:** CLBG geomean 1.4549× slower vs ≤0.95×; stripped
+  binary bars missed; origin-inference compile latency ~1.22× slower vs ≤0.85×
+  (explicit honest loss); compile-scale `--check` ~25.7 s vs 60 ms (A1.15
+  pending); image 5/8 unavailable and measured PNG ms bars missed; zlib/LZ4
+  stripped size bars missed; JSON/Goose/compression targets_met=false.
+- **Compiler size:** 5 MB hard ceiling PASS (4,349,824 B) but 349,824 B over
+  the 4 MB goal.
+- **A1.4 gating cost:** ordinary builds do not elide checks unless opted in;
+  forced report/elision path ~1.67× compile overhead on the sample; range
+  analysis lacks cross-function/mixed-width/>64-bit/float precision.
+- **Origin integration gaps:** async `@from` precision/ref-return limits, dyn
+  borrowed-view/aggregate return lowering gap, `@from` non-generic struct parse
+  limitation, unsafe by-ref closure returning reference mutation gap,
+  function-type/closure signatures still legacy region/HRTB; full
+  `scripts/safety-asan.sh` not run in A1.5.
+- **Std/optimization gaps:** Arena no `TriviallyDrop`/O(1) clear, `Option<&mut T>`
+  marker-loss workaround, malloc alignment; CompactVec/VarString u32 caps, no
+  SSO, UTF-8 cost; no `iter_mut`/`get_many_mut`/`windows_mut`; scoped
+  concurrency duplicate-`&mut`-capture/body-local-borrow gaps, no cancellation,
+  task not linear, result `T:Send` inference; `&[N]T -> &[T]`/`@pure_drop`/
+  `try_*` deferred; alias facts exclude aggregates/FFI/raw/unsafe ops; layout
+  facts/solver not wired and lack MIR enum-member/`@repr("C")` metadata;
+  closure stack only strict local direct-call shapes; construct-in-dest has
+  fallbacks and extra `memset`s; effects async restrictions blocked on
+  fallible frame allocation/effect-carrying future protocol, plugin/macro
+  defaults not applied, `[pure]` is four-effect conjunction; LLVM debug
+  miscompile of moved destructor payloads through `Option.map`/`result_or_else`
+  is pre-existing/unfixed.
+- **Process/audit gaps:** OD-13 and OD-22 pending; `safety-audit.sh` baseline
+  stale/red (63 growth entries/11 modules; not re-baselined); raw-surface 276
+  pre-existing offenders; API audit pre-existing failures; `--tcc --plugins`
+  1324/1328 pre-existing failures; stale web-component-typing baseline;
+  pre-existing parallel symres/typecheck/MIR races (370 TSAN reports) and
+  `--jobs >1` emitted C/binary not byte-reproducible; A1.22 linear branch work
+  is **not merged/final** (TCC-only, LLVM parity pending) and is excluded.
+- **Not yet shipped:** A1.13 caps, A1.15 incremental cache, A1.17
+  `par`/`simd` loops, A1.22 `linear`, A1.25 call-site `move`/`mut`, A1.27
+  wrapper summaries/trusted annotations, A1.23 migration (owner-gated), A1.21b
+  independent audit/release gate; OD-01 version/tag and all Release B items
+  (B1–B10) remain pending/not started; C6 blog/final receipts not started.
+  Release A is a **draft** until audit and release gate.
 
 ---
 

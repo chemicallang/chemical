@@ -6,11 +6,6 @@
 #include "utils/inline_attr.h"
 #include "BatchAllocator.h"
 
-struct ASTCleanupFunction {
-    void* instance_ptr;
-    void(*cleanup_fn)(void*);
-};
-
 /**
  * ASTAllocator is supposed to be the simplest class that allows
  * to allocate different AST classes, It stores pointers to the allocated
@@ -66,16 +61,12 @@ public:
     /**
      * will store the given pointer to destruct when the allocator dies
      */
-    inline void store_ptr(ASTAny* ptr) {
-        ptr_storage.emplace_back(ptr);
-    }
+    void store_ptr(ASTAny* ptr);
 
     /**
      * stores the cleanup function to be called at destruction
      */
-    inline void store_cleanup_fn(void* instance, void* cleanup_fn) {
-        cleanup_fns.emplace_back(instance, (void(*)(void*)) cleanup_fn);
-    }
+    void store_cleanup_fn(void* instance, void* cleanup_fn);
 
     /**
      * when called, will free everything, and make this allocator available
@@ -91,31 +82,18 @@ public:
 protected:
 
     /**
-     * pointers to objects user wanted are stored on this vector
-     * so we can destruct them, when this allocator dies
-     */
-    std::vector<ASTAny*> ptr_storage;
-
-    /**
-     * these functions are run at destruction, we can basically
-     * store any object and it's destructor in this struct, and call it
-     * this allows us to store chemical objects with destructors
-     * of classes created by user in chemical
-     */
-    std::vector<ASTCleanupFunction> cleanup_fns;
-
-    /**
      * pointer vector size, default 1000 pointers are allocated
      */
     static constexpr unsigned int PTR_VEC_SIZE = 1000;
 
     /**
-     * destructs the pointer storage
+     * destructs the pointer storage across every shard (creation order, then
+     * insertion order within each shard)
      */
     void destruct_ptr_storage();
 
     /**
-     * destructs clean up functions
+     * destructs clean up functions across every shard
      */
     void destruct_cleanup_storage();
 

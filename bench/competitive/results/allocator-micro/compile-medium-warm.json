@@ -1,0 +1,1010 @@
+{
+  "binary": "/home/wakaztahir/work/Chemical/chemical/cmake-build-release/TCCCompiler",
+  "binary_sha256": "4ba5ceea9c9dadb80fe503eb25fb63e1700bd601fe2f18d2a4ad6d42ddeb63bd",
+  "host": {
+    "cpu_count": 12,
+    "load1_end": 2.9794921875,
+    "load1_start": 1.5380859375
+  },
+  "order": "ABBA",
+  "pairs_per_arm": 3,
+  "pin_cpus": 1,
+  "runs": {
+    "medium/warm-check/jobs=1": {
+      "jobs": 1,
+      "off": {
+        "mad_ms": 23.025,
+        "max_ms": 886.639,
+        "max_rss_kib": 92280,
+        "mean_ms": 861.279,
+        "median_ms": 863.268,
+        "median_rss_kib": 92054.0,
+        "min_ms": 829.907,
+        "n": 6,
+        "samples": [
+          {
+            "exit": 0,
+            "log_tail": "40 (44 / 54)\n[lab] Building module pkg_41 (45 / 54)\n[lab] Building module pkg_42 (46 / 54)\n[lab] Building module pkg_43 (47 / 54)\n[lab] Building module pkg_44 (48 / 54)\n[lab] Building module pkg_45 (49 / 54)\n[lab] Building module pkg_46 (50 / 54)\n[lab] Building module pkg_47 (51 / 54)\n[lab] Building module pkg_48 (52 / 54)\n[lab] Building module pkg_49 (53 / 54)\n[lab] Building module app (54 / 54)\n",
+            "maxrss_kib": 92068,
+            "order": "off",
+            "sys_ms": 141.939,
+            "user_ms": 679.7099999999999,
+            "wall_ms": 829.9074370006565,
+            "work": "/var/tmp/a116-bench-work/medium-warm-check-j1-off-tirwu77q"
+          },
+          {
+            "exit": 0,
+            "log_tail": "40 (44 / 54)\n[lab] Building module pkg_41 (45 / 54)\n[lab] Building module pkg_42 (46 / 54)\n[lab] Building module pkg_43 (47 / 54)\n[lab] Building module pkg_44 (48 / 54)\n[lab] Building module pkg_45 (49 / 54)\n[lab] Building module pkg_46 (50 / 54)\n[lab] Building module pkg_47 (51 / 54)\n[lab] Building module pkg_48 (52 / 54)\n[lab] Building module pkg_49 (53 / 54)\n[lab] Building module app (54 / 54)\n",
+            "maxrss_kib": 92280,
+            "order": "off",
+            "sys_ms": 140.769,
+            "user_ms": 690.8679999999999,
+            "wall_ms": 838.646599004278,
+            "work": "/var/tmp/a116-bench-work/medium-warm-check-j1-off-89hfgm72"
+          },
+          {
+            "exit": 0,
+            "log_tail": "40 (44 / 54)\n[lab] Building module pkg_41 (45 / 54)\n[lab] Building module pkg_42 (46 / 54)\n[lab] Building module pkg_43 (47 / 54)\n[lab] Building module pkg_44 (48 / 54)\n[lab] Building module pkg_45 (49 / 54)\n[lab] Building module pkg_46 (50 / 54)\n[lab] Building module pkg_47 (51 / 54)\n[lab] Building module pkg_48 (52 / 54)\n[lab] Building module pkg_49 (53 / 54)\n[lab] Building module app (54 / 54)\n",
+            "maxrss_kib": 91964,
+            "order": "off",
+            "sys_ms": 131.48399999999998,
+            "user_ms": 706.6009999999999,
+            "wall_ms": 844.6939640052733,
+            "work": "/var/tmp/a116-bench-work/medium-warm-check-j1-off-feg8snvs"
+          },
+          {
+            "exit": 0,
+            "log_tail": "40 (44 / 54)\n[lab] Building module pkg_41 (45 / 54)\n[lab] Building module pkg_42 (46 / 54)\n[lab] Building module pkg_43 (47 / 54)\n[lab] Building module pkg_44 (48 / 54)\n[lab] Building module pkg_45 (49 / 54)\n[lab] Building module pkg_46 (50 / 54)\n[lab] Building module pkg_47 (51 / 54)\n[lab] Building module pkg_48 (52 / 54)\n[lab] Building module pkg_49 (53 / 54)\n[lab] Building module app (54 / 54)\n",
+            "maxrss_kib": 92040,
+            "order": "off",
+            "sys_ms": 130.261,
+            "user_ms": 744.775,
+            "wall_ms": 885.9463339977083,
+            "work": "/var/tmp/a116-bench-work/medium-warm-check-j1-off-_h0je7dd"
+          },
+          {
+            "exit": 0,
+            "log_tail": "40 (44 / 54)\n[lab] Building module pkg_41 (45 / 54)\n[lab] Building module pkg_42 (46 / 54)\n[lab] Building module pkg_43 (47 / 54)\n[lab] Building module pkg_44 (48 / 54)\n[lab] Building module pkg_45 (49 / 54)\n[lab] Building module pkg_46 (50 / 54)\n[lab] Building module pkg_47 (51 / 54)\n[lab] Building module pkg_48 (52 / 54)\n[lab] Building module pkg_49 (53 / 54)\n[lab] Building module app (54 / 54)\n",
+            "maxrss_kib": 92008,
+            "order": "off",
+            "sys_ms": 144.072,
+            "user_ms": 736.3679999999999,
+            "wall_ms": 886.6391949995887,
+            "work": "/var/tmp/a116-bench-work/medium-warm-check-j1-off-f_7121iu"
+          },
+          {
+            "exit": 0,
+            "log_tail": "40 (44 / 54)\n[lab] Building module pkg_41 (45 / 54)\n[lab] Building module pkg_42 (46 / 54)\n[lab] Building module pkg_43 (47 / 54)\n[lab] Building module pkg_44 (48 / 54)\n[lab] Building module pkg_45 (49 / 54)\n[lab] Building module pkg_46 (50 / 54)\n[lab] Building module pkg_47 (51 / 54)\n[lab] Building module pkg_48 (52 / 54)\n[lab] Building module pkg_49 (53 / 54)\n[lab] Building module app (54 / 54)\n",
+            "maxrss_kib": 92092,
+            "order": "off",
+            "sys_ms": 132.649,
+            "user_ms": 742.038,
+            "wall_ms": 881.8414769993979,
+            "work": "/var/tmp/a116-bench-work/medium-warm-check-j1-off-9_6lepe2"
+          }
+        ],
+        "samples_ms": [
+          829.907,
+          838.647,
+          844.694,
+          885.946,
+          886.639,
+          881.841
+        ]
+      },
+      "opt": {
+        "mad_ms": 15.692,
+        "max_ms": 877.744,
+        "max_rss_kib": 92284,
+        "mean_ms": 848.016,
+        "median_ms": 856.312,
+        "median_rss_kib": 92218.0,
+        "min_ms": 806.17,
+        "n": 6,
+        "samples": [
+          {
+            "exit": 0,
+            "log_tail": "40 (44 / 54)\n[lab] Building module pkg_41 (45 / 54)\n[lab] Building module pkg_42 (46 / 54)\n[lab] Building module pkg_43 (47 / 54)\n[lab] Building module pkg_44 (48 / 54)\n[lab] Building module pkg_45 (49 / 54)\n[lab] Building module pkg_46 (50 / 54)\n[lab] Building module pkg_47 (51 / 54)\n[lab] Building module pkg_48 (52 / 54)\n[lab] Building module pkg_49 (53 / 54)\n[lab] Building module app (54 / 54)\n",
+            "maxrss_kib": 92180,
+            "order": "opt",
+            "sys_ms": 136.994,
+            "user_ms": 663.973,
+            "wall_ms": 806.1700770049356,
+            "work": "/var/tmp/a116-bench-work/medium-warm-check-j1-opt-5fsmn1yy"
+          },
+          {
+            "exit": 0,
+            "log_tail": "40 (44 / 54)\n[lab] Building module pkg_41 (45 / 54)\n[lab] Building module pkg_42 (46 / 54)\n[lab] Building module pkg_43 (47 / 54)\n[lab] Building module pkg_44 (48 / 54)\n[lab] Building module pkg_45 (49 / 54)\n[lab] Building module pkg_46 (50 / 54)\n[lab] Building module pkg_47 (51 / 54)\n[lab] Building module pkg_48 (52 / 54)\n[lab] Building module pkg_49 (53 / 54)\n[lab] Building module app (54 / 54)\n",
+            "maxrss_kib": 92080,
+            "order": "opt",
+            "sys_ms": 136.375,
+            "user_ms": 682.87,
+            "wall_ms": 825.2954530034913,
+            "work": "/var/tmp/a116-bench-work/medium-warm-check-j1-opt-24srsatm"
+          },
+          {
+            "exit": 0,
+            "log_tail": "40 (44 / 54)\n[lab] Building module pkg_41 (45 / 54)\n[lab] Building module pkg_42 (46 / 54)\n[lab] Building module pkg_43 (47 / 54)\n[lab] Building module pkg_44 (48 / 54)\n[lab] Building module pkg_45 (49 / 54)\n[lab] Building module pkg_46 (50 / 54)\n[lab] Building module pkg_47 (51 / 54)\n[lab] Building module pkg_48 (52 / 54)\n[lab] Building module pkg_49 (53 / 54)\n[lab] Building module app (54 / 54)\n",
+            "maxrss_kib": 92256,
+            "order": "opt",
+            "sys_ms": 144.696,
+            "user_ms": 710.5079999999999,
+            "wall_ms": 862.4856759997783,
+            "work": "/var/tmp/a116-bench-work/medium-warm-check-j1-opt-9fagav8b"
+          },
+          {
+            "exit": 0,
+            "log_tail": "40 (44 / 54)\n[lab] Building module pkg_41 (45 / 54)\n[lab] Building module pkg_42 (46 / 54)\n[lab] Building module pkg_43 (47 / 54)\n[lab] Building module pkg_44 (48 / 54)\n[lab] Building module pkg_45 (49 / 54)\n[lab] Building module pkg_46 (50 / 54)\n[lab] Building module pkg_47 (51 / 54)\n[lab] Building module pkg_48 (52 / 54)\n[lab] Building module pkg_49 (53 / 54)\n[lab] Building module app (54 / 54)\n",
+            "maxrss_kib": 92072,
+            "order": "opt",
+            "sys_ms": 132.733,
+            "user_ms": 710.572,
+            "wall_ms": 850.1391680038068,
+            "work": "/var/tmp/a116-bench-work/medium-warm-check-j1-opt-cc6isfnz"
+          },
+          {
+            "exit": 0,
+            "log_tail": "40 (44 / 54)\n[lab] Building module pkg_41 (45 / 54)\n[lab] Building module pkg_42 (46 / 54)\n[lab] Building module pkg_43 (47 / 54)\n[lab] Building module pkg_44 (48 / 54)\n[lab] Building module pkg_45 (49 / 54)\n[lab] Building module pkg_46 (50 / 54)\n[lab] Building module pkg_47 (51 / 54)\n[lab] Building module pkg_48 (52 / 54)\n[lab] Building module pkg_49 (53 / 54)\n[lab] Building module app (54 / 54)\n",
+            "maxrss_kib": 92256,
+            "order": "opt",
+            "sys_ms": 155.653,
+            "user_ms": 703.434,
+            "wall_ms": 866.2647300006938,
+            "work": "/var/tmp/a116-bench-work/medium-warm-check-j1-opt-xm5kfm4r"
+          },
+          {
+            "exit": 0,
+            "log_tail": "40 (44 / 54)\n[lab] Building module pkg_41 (45 / 54)\n[lab] Building module pkg_42 (46 / 54)\n[lab] Building module pkg_43 (47 / 54)\n[lab] Building module pkg_44 (48 / 54)\n[lab] Building module pkg_45 (49 / 54)\n[lab] Building module pkg_46 (50 / 54)\n[lab] Building module pkg_47 (51 / 54)\n[lab] Building module pkg_48 (52 / 54)\n[lab] Building module pkg_49 (53 / 54)\n[lab] Building module app (54 / 54)\n",
+            "maxrss_kib": 92284,
+            "order": "opt",
+            "sys_ms": 158.402,
+            "user_ms": 708.329,
+            "wall_ms": 877.743705001194,
+            "work": "/var/tmp/a116-bench-work/medium-warm-check-j1-opt-3ejft90p"
+          }
+        ],
+        "samples_ms": [
+          806.17,
+          825.295,
+          862.486,
+          850.139,
+          866.265,
+          877.744
+        ]
+      },
+      "scale": "medium",
+      "speedup_off_over_opt": 1.0081,
+      "workflow": "warm-check"
+    },
+    "medium/warm-check/jobs=4": {
+      "jobs": 4,
+      "off": {
+        "mad_ms": 16.535,
+        "max_ms": 1079.122,
+        "max_rss_kib": 94240,
+        "mean_ms": 1024.139,
+        "median_ms": 1011.835,
+        "median_rss_kib": 93880.0,
+        "min_ms": 994.153,
+        "n": 6,
+        "samples": [
+          {
+            "exit": 0,
+            "log_tail": "40 (44 / 54)\n[lab] Building module pkg_41 (45 / 54)\n[lab] Building module pkg_42 (46 / 54)\n[lab] Building module pkg_43 (47 / 54)\n[lab] Building module pkg_44 (48 / 54)\n[lab] Building module pkg_45 (49 / 54)\n[lab] Building module pkg_46 (50 / 54)\n[lab] Building module pkg_47 (51 / 54)\n[lab] Building module pkg_48 (52 / 54)\n[lab] Building module pkg_49 (53 / 54)\n[lab] Building module app (54 / 54)\n",
+            "maxrss_kib": 94240,
+            "order": "off",
+            "sys_ms": 585.6899999999999,
+            "user_ms": 1643.042,
+            "wall_ms": 1079.122267998173,
+            "work": "/var/tmp/a116-bench-work/medium-warm-check-j4-off-cm4g171m"
+          },
+          {
+            "exit": 0,
+            "log_tail": "40 (44 / 54)\n[lab] Building module pkg_41 (45 / 54)\n[lab] Building module pkg_42 (46 / 54)\n[lab] Building module pkg_43 (47 / 54)\n[lab] Building module pkg_44 (48 / 54)\n[lab] Building module pkg_45 (49 / 54)\n[lab] Building module pkg_46 (50 / 54)\n[lab] Building module pkg_47 (51 / 54)\n[lab] Building module pkg_48 (52 / 54)\n[lab] Building module pkg_49 (53 / 54)\n[lab] Building module app (54 / 54)\n",
+            "maxrss_kib": 93332,
+            "order": "off",
+            "sys_ms": 562.8349999999999,
+            "user_ms": 1628.673,
+            "wall_ms": 1051.4392659970326,
+            "work": "/var/tmp/a116-bench-work/medium-warm-check-j4-off-biw_p41n"
+          },
+          {
+            "exit": 0,
+            "log_tail": "40 (44 / 54)\n[lab] Building module pkg_41 (45 / 54)\n[lab] Building module pkg_42 (46 / 54)\n[lab] Building module pkg_43 (47 / 54)\n[lab] Building module pkg_44 (48 / 54)\n[lab] Building module pkg_45 (49 / 54)\n[lab] Building module pkg_46 (50 / 54)\n[lab] Building module pkg_47 (51 / 54)\n[lab] Building module pkg_48 (52 / 54)\n[lab] Building module pkg_49 (53 / 54)\n[lab] Building module app (54 / 54)\n",
+            "maxrss_kib": 93828,
+            "order": "off",
+            "sys_ms": 542.644,
+            "user_ms": 1591.0729999999999,
+            "wall_ms": 1025.019530003192,
+            "work": "/var/tmp/a116-bench-work/medium-warm-check-j4-off-irs75eo1"
+          },
+          {
+            "exit": 0,
+            "log_tail": "40 (44 / 54)\n[lab] Building module pkg_41 (45 / 54)\n[lab] Building module pkg_42 (46 / 54)\n[lab] Building module pkg_43 (47 / 54)\n[lab] Building module pkg_44 (48 / 54)\n[lab] Building module pkg_45 (49 / 54)\n[lab] Building module pkg_46 (50 / 54)\n[lab] Building module pkg_47 (51 / 54)\n[lab] Building module pkg_48 (52 / 54)\n[lab] Building module pkg_49 (53 / 54)\n[lab] Building module app (54 / 54)\n",
+            "maxrss_kib": 93684,
+            "order": "off",
+            "sys_ms": 544.384,
+            "user_ms": 1547.359,
+            "wall_ms": 998.6509470036253,
+            "work": "/var/tmp/a116-bench-work/medium-warm-check-j4-off-dd4w0mog"
+          },
+          {
+            "exit": 0,
+            "log_tail": "40 (44 / 54)\n[lab] Building module pkg_41 (45 / 54)\n[lab] Building module pkg_42 (46 / 54)\n[lab] Building module pkg_43 (47 / 54)\n[lab] Building module pkg_44 (48 / 54)\n[lab] Building module pkg_45 (49 / 54)\n[lab] Building module pkg_46 (50 / 54)\n[lab] Building module pkg_47 (51 / 54)\n[lab] Building module pkg_48 (52 / 54)\n[lab] Building module pkg_49 (53 / 54)\n[lab] Building module app (54 / 54)\n",
+            "maxrss_kib": 94184,
+            "order": "off",
+            "sys_ms": 550.037,
+            "user_ms": 1502.961,
+            "wall_ms": 994.1532339944388,
+            "work": "/var/tmp/a116-bench-work/medium-warm-check-j4-off-f2ku5ljl"
+          },
+          {
+            "exit": 0,
+            "log_tail": "40 (44 / 54)\n[lab] Building module pkg_41 (45 / 54)\n[lab] Building module pkg_42 (46 / 54)\n[lab] Building module pkg_43 (47 / 54)\n[lab] Building module pkg_44 (48 / 54)\n[lab] Building module pkg_45 (49 / 54)\n[lab] Building module pkg_46 (50 / 54)\n[lab] Building module pkg_47 (51 / 54)\n[lab] Building module pkg_48 (52 / 54)\n[lab] Building module pkg_49 (53 / 54)\n[lab] Building module app (54 / 54)\n",
+            "maxrss_kib": 93932,
+            "order": "off",
+            "sys_ms": 524.659,
+            "user_ms": 1542.872,
+            "wall_ms": 996.4469639962772,
+            "work": "/var/tmp/a116-bench-work/medium-warm-check-j4-off-1m54u4kh"
+          }
+        ],
+        "samples_ms": [
+          1079.122,
+          1051.439,
+          1025.02,
+          998.651,
+          994.153,
+          996.447
+        ]
+      },
+      "opt": {
+        "mad_ms": 12.163,
+        "max_ms": 766.921,
+        "max_rss_kib": 94236,
+        "mean_ms": 744.986,
+        "median_ms": 742.524,
+        "median_rss_kib": 94062.0,
+        "min_ms": 724.854,
+        "n": 6,
+        "samples": [
+          {
+            "exit": 0,
+            "log_tail": "40 (44 / 54)\n[lab] Building module pkg_41 (45 / 54)\n[lab] Building module pkg_42 (46 / 54)\n[lab] Building module pkg_43 (47 / 54)\n[lab] Building module pkg_44 (48 / 54)\n[lab] Building module pkg_45 (49 / 54)\n[lab] Building module pkg_46 (50 / 54)\n[lab] Building module pkg_47 (51 / 54)\n[lab] Building module pkg_48 (52 / 54)\n[lab] Building module pkg_49 (53 / 54)\n[lab] Building module app (54 / 54)\n",
+            "maxrss_kib": 93564,
+            "order": "opt",
+            "sys_ms": 169.416,
+            "user_ms": 1028.526,
+            "wall_ms": 766.9213300032425,
+            "work": "/var/tmp/a116-bench-work/medium-warm-check-j4-opt-c1hblaan"
+          },
+          {
+            "exit": 0,
+            "log_tail": "40 (44 / 54)\n[lab] Building module pkg_41 (45 / 54)\n[lab] Building module pkg_42 (46 / 54)\n[lab] Building module pkg_43 (47 / 54)\n[lab] Building module pkg_44 (48 / 54)\n[lab] Building module pkg_45 (49 / 54)\n[lab] Building module pkg_46 (50 / 54)\n[lab] Building module pkg_47 (51 / 54)\n[lab] Building module pkg_48 (52 / 54)\n[lab] Building module pkg_49 (53 / 54)\n[lab] Building module app (54 / 54)\n",
+            "maxrss_kib": 94024,
+            "order": "opt",
+            "sys_ms": 209.713,
+            "user_ms": 947.8209999999999,
+            "wall_ms": 749.1891790050431,
+            "work": "/var/tmp/a116-bench-work/medium-warm-check-j4-opt-0yr4jl0j"
+          },
+          {
+            "exit": 0,
+            "log_tail": "40 (44 / 54)\n[lab] Building module pkg_41 (45 / 54)\n[lab] Building module pkg_42 (46 / 54)\n[lab] Building module pkg_43 (47 / 54)\n[lab] Building module pkg_44 (48 / 54)\n[lab] Building module pkg_45 (49 / 54)\n[lab] Building module pkg_46 (50 / 54)\n[lab] Building module pkg_47 (51 / 54)\n[lab] Building module pkg_48 (52 / 54)\n[lab] Building module pkg_49 (53 / 54)\n[lab] Building module app (54 / 54)\n",
+            "maxrss_kib": 93920,
+            "order": "opt",
+            "sys_ms": 182.727,
+            "user_ms": 986.521,
+            "wall_ms": 758.707469998626,
+            "work": "/var/tmp/a116-bench-work/medium-warm-check-j4-opt-ubaewq46"
+          },
+          {
+            "exit": 0,
+            "log_tail": "40 (44 / 54)\n[lab] Building module pkg_41 (45 / 54)\n[lab] Building module pkg_42 (46 / 54)\n[lab] Building module pkg_43 (47 / 54)\n[lab] Building module pkg_44 (48 / 54)\n[lab] Building module pkg_45 (49 / 54)\n[lab] Building module pkg_46 (50 / 54)\n[lab] Building module pkg_47 (51 / 54)\n[lab] Building module pkg_48 (52 / 54)\n[lab] Building module pkg_49 (53 / 54)\n[lab] Building module app (54 / 54)\n",
+            "maxrss_kib": 94100,
+            "order": "opt",
+            "sys_ms": 214.395,
+            "user_ms": 921.487,
+            "wall_ms": 734.382063994417,
+            "work": "/var/tmp/a116-bench-work/medium-warm-check-j4-opt-pjebrzji"
+          },
+          {
+            "exit": 0,
+            "log_tail": "40 (44 / 54)\n[lab] Building module pkg_41 (45 / 54)\n[lab] Building module pkg_42 (46 / 54)\n[lab] Building module pkg_43 (47 / 54)\n[lab] Building module pkg_44 (48 / 54)\n[lab] Building module pkg_45 (49 / 54)\n[lab] Building module pkg_46 (50 / 54)\n[lab] Building module pkg_47 (51 / 54)\n[lab] Building module pkg_48 (52 / 54)\n[lab] Building module pkg_49 (53 / 54)\n[lab] Building module app (54 / 54)\n",
+            "maxrss_kib": 94236,
+            "order": "opt",
+            "sys_ms": 193.411,
+            "user_ms": 950.5949999999999,
+            "wall_ms": 735.859344000346,
+            "work": "/var/tmp/a116-bench-work/medium-warm-check-j4-opt-oyv348ct"
+          },
+          {
+            "exit": 0,
+            "log_tail": "40 (44 / 54)\n[lab] Building module pkg_41 (45 / 54)\n[lab] Building module pkg_42 (46 / 54)\n[lab] Building module pkg_43 (47 / 54)\n[lab] Building module pkg_44 (48 / 54)\n[lab] Building module pkg_45 (49 / 54)\n[lab] Building module pkg_46 (50 / 54)\n[lab] Building module pkg_47 (51 / 54)\n[lab] Building module pkg_48 (52 / 54)\n[lab] Building module pkg_49 (53 / 54)\n[lab] Building module app (54 / 54)\n",
+            "maxrss_kib": 94200,
+            "order": "opt",
+            "sys_ms": 187.06499999999997,
+            "user_ms": 927.281,
+            "wall_ms": 724.8536340048304,
+            "work": "/var/tmp/a116-bench-work/medium-warm-check-j4-opt-xgzstre8"
+          }
+        ],
+        "samples_ms": [
+          766.921,
+          749.189,
+          758.707,
+          734.382,
+          735.859,
+          724.854
+        ]
+      },
+      "scale": "medium",
+      "speedup_off_over_opt": 1.3627,
+      "workflow": "warm-check"
+    },
+    "medium/warm-check/jobs=8": {
+      "jobs": 8,
+      "off": {
+        "mad_ms": 11.676,
+        "max_ms": 1105.688,
+        "max_rss_kib": 96212,
+        "mean_ms": 1072.143,
+        "median_ms": 1076.262,
+        "median_rss_kib": 95688.0,
+        "min_ms": 1036.255,
+        "n": 6,
+        "samples": [
+          {
+            "exit": 0,
+            "log_tail": "40 (44 / 54)\n[lab] Building module pkg_41 (45 / 54)\n[lab] Building module pkg_42 (46 / 54)\n[lab] Building module pkg_43 (47 / 54)\n[lab] Building module pkg_44 (48 / 54)\n[lab] Building module pkg_45 (49 / 54)\n[lab] Building module pkg_46 (50 / 54)\n[lab] Building module pkg_47 (51 / 54)\n[lab] Building module pkg_48 (52 / 54)\n[lab] Building module pkg_49 (53 / 54)\n[lab] Building module app (54 / 54)\n",
+            "maxrss_kib": 95956,
+            "order": "off",
+            "sys_ms": 1410.99,
+            "user_ms": 1977.524,
+            "wall_ms": 1036.2548439952661,
+            "work": "/var/tmp/a116-bench-work/medium-warm-check-j8-off-tu1ppg8c"
+          },
+          {
+            "exit": 0,
+            "log_tail": "40 (44 / 54)\n[lab] Building module pkg_41 (45 / 54)\n[lab] Building module pkg_42 (46 / 54)\n[lab] Building module pkg_43 (47 / 54)\n[lab] Building module pkg_44 (48 / 54)\n[lab] Building module pkg_45 (49 / 54)\n[lab] Building module pkg_46 (50 / 54)\n[lab] Building module pkg_47 (51 / 54)\n[lab] Building module pkg_48 (52 / 54)\n[lab] Building module pkg_49 (53 / 54)\n[lab] Building module app (54 / 54)\n",
+            "maxrss_kib": 95696,
+            "order": "off",
+            "sys_ms": 1447.86,
+            "user_ms": 2107.8199999999997,
+            "wall_ms": 1075.6862880007247,
+            "work": "/var/tmp/a116-bench-work/medium-warm-check-j8-off-8rs1hh_5"
+          },
+          {
+            "exit": 0,
+            "log_tail": "40 (44 / 54)\n[lab] Building module pkg_41 (45 / 54)\n[lab] Building module pkg_42 (46 / 54)\n[lab] Building module pkg_43 (47 / 54)\n[lab] Building module pkg_44 (48 / 54)\n[lab] Building module pkg_45 (49 / 54)\n[lab] Building module pkg_46 (50 / 54)\n[lab] Building module pkg_47 (51 / 54)\n[lab] Building module pkg_48 (52 / 54)\n[lab] Building module pkg_49 (53 / 54)\n[lab] Building module app (54 / 54)\n",
+            "maxrss_kib": 95604,
+            "order": "off",
+            "sys_ms": 1407.144,
+            "user_ms": 2057.736,
+            "wall_ms": 1057.5180009982432,
+            "work": "/var/tmp/a116-bench-work/medium-warm-check-j8-off-0ipji0g_"
+          },
+          {
+            "exit": 0,
+            "log_tail": "40 (44 / 54)\n[lab] Building module pkg_41 (45 / 54)\n[lab] Building module pkg_42 (46 / 54)\n[lab] Building module pkg_43 (47 / 54)\n[lab] Building module pkg_44 (48 / 54)\n[lab] Building module pkg_45 (49 / 54)\n[lab] Building module pkg_46 (50 / 54)\n[lab] Building module pkg_47 (51 / 54)\n[lab] Building module pkg_48 (52 / 54)\n[lab] Building module pkg_49 (53 / 54)\n[lab] Building module app (54 / 54)\n",
+            "maxrss_kib": 94924,
+            "order": "off",
+            "sys_ms": 1487.3529999999998,
+            "user_ms": 2052.9959999999996,
+            "wall_ms": 1076.8371149970335,
+            "work": "/var/tmp/a116-bench-work/medium-warm-check-j8-off-wr0yc6f5"
+          },
+          {
+            "exit": 0,
+            "log_tail": "40 (44 / 54)\n[lab] Building module pkg_41 (45 / 54)\n[lab] Building module pkg_42 (46 / 54)\n[lab] Building module pkg_43 (47 / 54)\n[lab] Building module pkg_44 (48 / 54)\n[lab] Building module pkg_45 (49 / 54)\n[lab] Building module pkg_46 (50 / 54)\n[lab] Building module pkg_47 (51 / 54)\n[lab] Building module pkg_48 (52 / 54)\n[lab] Building module pkg_49 (53 / 54)\n[lab] Building module app (54 / 54)\n",
+            "maxrss_kib": 95680,
+            "order": "off",
+            "sys_ms": 1409.608,
+            "user_ms": 2143.779,
+            "wall_ms": 1080.8706600000733,
+            "work": "/var/tmp/a116-bench-work/medium-warm-check-j8-off-zab8t6bc"
+          },
+          {
+            "exit": 0,
+            "log_tail": "40 (44 / 54)\n[lab] Building module pkg_41 (45 / 54)\n[lab] Building module pkg_42 (46 / 54)\n[lab] Building module pkg_43 (47 / 54)\n[lab] Building module pkg_44 (48 / 54)\n[lab] Building module pkg_45 (49 / 54)\n[lab] Building module pkg_46 (50 / 54)\n[lab] Building module pkg_47 (51 / 54)\n[lab] Building module pkg_48 (52 / 54)\n[lab] Building module pkg_49 (53 / 54)\n[lab] Building module app (54 / 54)\n",
+            "maxrss_kib": 96212,
+            "order": "off",
+            "sys_ms": 1514.199,
+            "user_ms": 2135.5719999999997,
+            "wall_ms": 1105.68833599973,
+            "work": "/var/tmp/a116-bench-work/medium-warm-check-j8-off-c_e6w7io"
+          }
+        ],
+        "samples_ms": [
+          1036.255,
+          1075.686,
+          1057.518,
+          1076.837,
+          1080.871,
+          1105.688
+        ]
+      },
+      "opt": {
+        "mad_ms": 10.092,
+        "max_ms": 702.249,
+        "max_rss_kib": 96228,
+        "mean_ms": 687.425,
+        "median_ms": 689.325,
+        "median_rss_kib": 95818.0,
+        "min_ms": 673.071,
+        "n": 6,
+        "samples": [
+          {
+            "exit": 0,
+            "log_tail": "40 (44 / 54)\n[lab] Building module pkg_41 (45 / 54)\n[lab] Building module pkg_42 (46 / 54)\n[lab] Building module pkg_43 (47 / 54)\n[lab] Building module pkg_44 (48 / 54)\n[lab] Building module pkg_45 (49 / 54)\n[lab] Building module pkg_46 (50 / 54)\n[lab] Building module pkg_47 (51 / 54)\n[lab] Building module pkg_48 (52 / 54)\n[lab] Building module pkg_49 (53 / 54)\n[lab] Building module app (54 / 54)\n",
+            "maxrss_kib": 95816,
+            "order": "opt",
+            "sys_ms": 219.20299999999997,
+            "user_ms": 993.8539999999999,
+            "wall_ms": 673.0712529970333,
+            "work": "/var/tmp/a116-bench-work/medium-warm-check-j8-opt-ye5cc2b6"
+          },
+          {
+            "exit": 0,
+            "log_tail": "40 (44 / 54)\n[lab] Building module pkg_41 (45 / 54)\n[lab] Building module pkg_42 (46 / 54)\n[lab] Building module pkg_43 (47 / 54)\n[lab] Building module pkg_44 (48 / 54)\n[lab] Building module pkg_45 (49 / 54)\n[lab] Building module pkg_46 (50 / 54)\n[lab] Building module pkg_47 (51 / 54)\n[lab] Building module pkg_48 (52 / 54)\n[lab] Building module pkg_49 (53 / 54)\n[lab] Building module app (54 / 54)\n",
+            "maxrss_kib": 95848,
+            "order": "opt",
+            "sys_ms": 238.083,
+            "user_ms": 990.9699999999999,
+            "wall_ms": 686.5510549978353,
+            "work": "/var/tmp/a116-bench-work/medium-warm-check-j8-opt-wanf8g4a"
+          },
+          {
+            "exit": 0,
+            "log_tail": "40 (44 / 54)\n[lab] Building module pkg_41 (45 / 54)\n[lab] Building module pkg_42 (46 / 54)\n[lab] Building module pkg_43 (47 / 54)\n[lab] Building module pkg_44 (48 / 54)\n[lab] Building module pkg_45 (49 / 54)\n[lab] Building module pkg_46 (50 / 54)\n[lab] Building module pkg_47 (51 / 54)\n[lab] Building module pkg_48 (52 / 54)\n[lab] Building module pkg_49 (53 / 54)\n[lab] Building module app (54 / 54)\n",
+            "maxrss_kib": 95612,
+            "order": "opt",
+            "sys_ms": 227.75199999999998,
+            "user_ms": 982.3639999999999,
+            "wall_ms": 673.9927360031288,
+            "work": "/var/tmp/a116-bench-work/medium-warm-check-j8-opt-retse90n"
+          },
+          {
+            "exit": 0,
+            "log_tail": "40 (44 / 54)\n[lab] Building module pkg_41 (45 / 54)\n[lab] Building module pkg_42 (46 / 54)\n[lab] Building module pkg_43 (47 / 54)\n[lab] Building module pkg_44 (48 / 54)\n[lab] Building module pkg_45 (49 / 54)\n[lab] Building module pkg_46 (50 / 54)\n[lab] Building module pkg_47 (51 / 54)\n[lab] Building module pkg_48 (52 / 54)\n[lab] Building module pkg_49 (53 / 54)\n[lab] Building module app (54 / 54)\n",
+            "maxrss_kib": 96228,
+            "order": "opt",
+            "sys_ms": 233.291,
+            "user_ms": 1000.108,
+            "wall_ms": 692.0993789972272,
+            "work": "/var/tmp/a116-bench-work/medium-warm-check-j8-opt-wgkxeur7"
+          },
+          {
+            "exit": 0,
+            "log_tail": "40 (44 / 54)\n[lab] Building module pkg_41 (45 / 54)\n[lab] Building module pkg_42 (46 / 54)\n[lab] Building module pkg_43 (47 / 54)\n[lab] Building module pkg_44 (48 / 54)\n[lab] Building module pkg_45 (49 / 54)\n[lab] Building module pkg_46 (50 / 54)\n[lab] Building module pkg_47 (51 / 54)\n[lab] Building module pkg_48 (52 / 54)\n[lab] Building module pkg_49 (53 / 54)\n[lab] Building module app (54 / 54)\n",
+            "maxrss_kib": 95744,
+            "order": "opt",
+            "sys_ms": 273.132,
+            "user_ms": 975.019,
+            "wall_ms": 702.2493490003399,
+            "work": "/var/tmp/a116-bench-work/medium-warm-check-j8-opt-k575kvzc"
+          },
+          {
+            "exit": 0,
+            "log_tail": "40 (44 / 54)\n[lab] Building module pkg_41 (45 / 54)\n[lab] Building module pkg_42 (46 / 54)\n[lab] Building module pkg_43 (47 / 54)\n[lab] Building module pkg_44 (48 / 54)\n[lab] Building module pkg_45 (49 / 54)\n[lab] Building module pkg_46 (50 / 54)\n[lab] Building module pkg_47 (51 / 54)\n[lab] Building module pkg_48 (52 / 54)\n[lab] Building module pkg_49 (53 / 54)\n[lab] Building module app (54 / 54)\n",
+            "maxrss_kib": 95820,
+            "order": "opt",
+            "sys_ms": 211.41299999999998,
+            "user_ms": 1035.194,
+            "wall_ms": 696.5851400018437,
+            "work": "/var/tmp/a116-bench-work/medium-warm-check-j8-opt-s2caqpae"
+          }
+        ],
+        "samples_ms": [
+          673.071,
+          686.551,
+          673.993,
+          692.099,
+          702.249,
+          696.585
+        ]
+      },
+      "scale": "medium",
+      "speedup_off_over_opt": 1.5613,
+      "workflow": "warm-check"
+    },
+    "medium/warm-dev/jobs=1": {
+      "jobs": 1,
+      "off": {
+        "mad_ms": 1.072,
+        "max_ms": 102.064,
+        "max_rss_kib": 53500,
+        "mean_ms": 88.39,
+        "median_ms": 85.739,
+        "median_rss_kib": 53382.0,
+        "min_ms": 84.435,
+        "n": 6,
+        "samples": [
+          {
+            "exit": 0,
+            "log_tail": "ignment from incompatible pointer type in app/build/object_tcc.o\n<string>:32920: warning: function might return no value: 'std_stdstringmutable_data' in app/build/object_tcc.o\n<string>:35245: warning: function might return no value: 'std_stdioIoErrorhas_message' in app/build/object_tcc.o\n[lab] Building executable 'main' at path '/var/tmp/a116-bench-work/medium-warm-dev-j1-off-pvsfrkf8/out/result'\n",
+            "maxrss_kib": 53300,
+            "order": "off",
+            "sys_ms": 65.451,
+            "user_ms": 18.842,
+            "wall_ms": 85.40449800057104,
+            "work": "/var/tmp/a116-bench-work/medium-warm-dev-j1-off-pvsfrkf8"
+          },
+          {
+            "exit": 0,
+            "log_tail": "ignment from incompatible pointer type in app/build/object_tcc.o\n<string>:32920: warning: function might return no value: 'std_stdstringmutable_data' in app/build/object_tcc.o\n<string>:35245: warning: function might return no value: 'std_stdioIoErrorhas_message' in app/build/object_tcc.o\n[lab] Building executable 'main' at path '/var/tmp/a116-bench-work/medium-warm-dev-j1-off-bydb8qye/out/result'\n",
+            "maxrss_kib": 53376,
+            "order": "off",
+            "sys_ms": 63.62,
+            "user_ms": 20.874999999999996,
+            "wall_ms": 84.8988640063908,
+            "work": "/var/tmp/a116-bench-work/medium-warm-dev-j1-off-bydb8qye"
+          },
+          {
+            "exit": 0,
+            "log_tail": "ignment from incompatible pointer type in app/build/object_tcc.o\n<string>:32920: warning: function might return no value: 'std_stdstringmutable_data' in app/build/object_tcc.o\n<string>:35245: warning: function might return no value: 'std_stdioIoErrorhas_message' in app/build/object_tcc.o\n[lab] Building executable 'main' at path '/var/tmp/a116-bench-work/medium-warm-dev-j1-off-q2lu6wz4/out/result'\n",
+            "maxrss_kib": 53388,
+            "order": "off",
+            "sys_ms": 66.785,
+            "user_ms": 17.201999999999998,
+            "wall_ms": 84.43465599702904,
+            "work": "/var/tmp/a116-bench-work/medium-warm-dev-j1-off-q2lu6wz4"
+          },
+          {
+            "exit": 0,
+            "log_tail": "ignment from incompatible pointer type in app/build/object_tcc.o\n<string>:32920: warning: function might return no value: 'std_stdstringmutable_data' in app/build/object_tcc.o\n<string>:35245: warning: function might return no value: 'std_stdioIoErrorhas_message' in app/build/object_tcc.o\n[lab] Building executable 'main' at path '/var/tmp/a116-bench-work/medium-warm-dev-j1-off-mnvgamna/out/result'\n",
+            "maxrss_kib": 53500,
+            "order": "off",
+            "sys_ms": 77.208,
+            "user_ms": 23.756,
+            "wall_ms": 102.06415800348623,
+            "work": "/var/tmp/a116-bench-work/medium-warm-dev-j1-off-mnvgamna"
+          },
+          {
+            "exit": 0,
+            "log_tail": "ignment from incompatible pointer type in app/build/object_tcc.o\n<string>:32920: warning: function might return no value: 'std_stdstringmutable_data' in app/build/object_tcc.o\n<string>:35245: warning: function might return no value: 'std_stdioIoErrorhas_message' in app/build/object_tcc.o\n[lab] Building executable 'main' at path '/var/tmp/a116-bench-work/medium-warm-dev-j1-off-sewzbzhu/out/result'\n",
+            "maxrss_kib": 53304,
+            "order": "off",
+            "sys_ms": 61.226,
+            "user_ms": 25.509999999999998,
+            "wall_ms": 87.46439600508893,
+            "work": "/var/tmp/a116-bench-work/medium-warm-dev-j1-off-sewzbzhu"
+          },
+          {
+            "exit": 0,
+            "log_tail": "ignment from incompatible pointer type in app/build/object_tcc.o\n<string>:32920: warning: function might return no value: 'std_stdstringmutable_data' in app/build/object_tcc.o\n<string>:35245: warning: function might return no value: 'std_stdioIoErrorhas_message' in app/build/object_tcc.o\n[lab] Building executable 'main' at path '/var/tmp/a116-bench-work/medium-warm-dev-j1-off-f_lzyhim/out/result'\n",
+            "maxrss_kib": 53396,
+            "order": "off",
+            "sys_ms": 57.594,
+            "user_ms": 28.291999999999998,
+            "wall_ms": 86.07376499276143,
+            "work": "/var/tmp/a116-bench-work/medium-warm-dev-j1-off-f_lzyhim"
+          }
+        ],
+        "samples_ms": [
+          85.404,
+          84.899,
+          84.435,
+          102.064,
+          87.464,
+          86.074
+        ]
+      },
+      "opt": {
+        "mad_ms": 0.713,
+        "max_ms": 106.213,
+        "max_rss_kib": 53408,
+        "mean_ms": 89.862,
+        "median_ms": 87.422,
+        "median_rss_kib": 53324.0,
+        "min_ms": 83.699,
+        "n": 6,
+        "samples": [
+          {
+            "exit": 0,
+            "log_tail": "ignment from incompatible pointer type in app/build/object_tcc.o\n<string>:32920: warning: function might return no value: 'std_stdstringmutable_data' in app/build/object_tcc.o\n<string>:35245: warning: function might return no value: 'std_stdioIoErrorhas_message' in app/build/object_tcc.o\n[lab] Building executable 'main' at path '/var/tmp/a116-bench-work/medium-warm-dev-j1-opt-78ovolzn/out/result'\n",
+            "maxrss_kib": 53408,
+            "order": "opt",
+            "sys_ms": 77.55499999999999,
+            "user_ms": 27.84,
+            "wall_ms": 106.21311500290176,
+            "work": "/var/tmp/a116-bench-work/medium-warm-dev-j1-opt-78ovolzn"
+          },
+          {
+            "exit": 0,
+            "log_tail": "ignment from incompatible pointer type in app/build/object_tcc.o\n<string>:32920: warning: function might return no value: 'std_stdstringmutable_data' in app/build/object_tcc.o\n<string>:35245: warning: function might return no value: 'std_stdioIoErrorhas_message' in app/build/object_tcc.o\n[lab] Building executable 'main' at path '/var/tmp/a116-bench-work/medium-warm-dev-j1-opt-11v2mdqn/out/result'\n",
+            "maxrss_kib": 53196,
+            "order": "opt",
+            "sys_ms": 54.667,
+            "user_ms": 28.345,
+            "wall_ms": 83.6994780038367,
+            "work": "/var/tmp/a116-bench-work/medium-warm-dev-j1-opt-11v2mdqn"
+          },
+          {
+            "exit": 0,
+            "log_tail": "ignment from incompatible pointer type in app/build/object_tcc.o\n<string>:32920: warning: function might return no value: 'std_stdstringmutable_data' in app/build/object_tcc.o\n<string>:35245: warning: function might return no value: 'std_stdioIoErrorhas_message' in app/build/object_tcc.o\n[lab] Building executable 'main' at path '/var/tmp/a116-bench-work/medium-warm-dev-j1-opt-_9g0jr4v/out/result'\n",
+            "maxrss_kib": 53352,
+            "order": "opt",
+            "sys_ms": 62.18899999999999,
+            "user_ms": 25.075999999999997,
+            "wall_ms": 87.74147700023605,
+            "work": "/var/tmp/a116-bench-work/medium-warm-dev-j1-opt-_9g0jr4v"
+          },
+          {
+            "exit": 0,
+            "log_tail": "ignment from incompatible pointer type in app/build/object_tcc.o\n<string>:32920: warning: function might return no value: 'std_stdstringmutable_data' in app/build/object_tcc.o\n<string>:35245: warning: function might return no value: 'std_stdioIoErrorhas_message' in app/build/object_tcc.o\n[lab] Building executable 'main' at path '/var/tmp/a116-bench-work/medium-warm-dev-j1-opt-i71dxol0/out/result'\n",
+            "maxrss_kib": 53408,
+            "order": "opt",
+            "sys_ms": 68.87899999999999,
+            "user_ms": 16.97,
+            "wall_ms": 86.49556500313338,
+            "work": "/var/tmp/a116-bench-work/medium-warm-dev-j1-opt-i71dxol0"
+          },
+          {
+            "exit": 0,
+            "log_tail": "ignment from incompatible pointer type in app/build/object_tcc.o\n<string>:32920: warning: function might return no value: 'std_stdstringmutable_data' in app/build/object_tcc.o\n<string>:35245: warning: function might return no value: 'std_stdioIoErrorhas_message' in app/build/object_tcc.o\n[lab] Building executable 'main' at path '/var/tmp/a116-bench-work/medium-warm-dev-j1-opt-wn5jgh8g/out/result'\n",
+            "maxrss_kib": 53196,
+            "order": "opt",
+            "sys_ms": 66.28399999999999,
+            "user_ms": 20.775,
+            "wall_ms": 87.9216110042762,
+            "work": "/var/tmp/a116-bench-work/medium-warm-dev-j1-opt-wn5jgh8g"
+          },
+          {
+            "exit": 0,
+            "log_tail": "ignment from incompatible pointer type in app/build/object_tcc.o\n<string>:32920: warning: function might return no value: 'std_stdstringmutable_data' in app/build/object_tcc.o\n<string>:35245: warning: function might return no value: 'std_stdioIoErrorhas_message' in app/build/object_tcc.o\n[lab] Building executable 'main' at path '/var/tmp/a116-bench-work/medium-warm-dev-j1-opt-bwyoqpi_/out/result'\n",
+            "maxrss_kib": 53296,
+            "order": "opt",
+            "sys_ms": 60.754999999999995,
+            "user_ms": 25.895,
+            "wall_ms": 87.10180500202114,
+            "work": "/var/tmp/a116-bench-work/medium-warm-dev-j1-opt-bwyoqpi_"
+          }
+        ],
+        "samples_ms": [
+          106.213,
+          83.699,
+          87.741,
+          86.496,
+          87.922,
+          87.102
+        ]
+      },
+      "scale": "medium",
+      "speedup_off_over_opt": 0.9807,
+      "workflow": "warm-dev"
+    },
+    "medium/warm-dev/jobs=4": {
+      "jobs": 4,
+      "off": {
+        "mad_ms": 0.869,
+        "max_ms": 92.921,
+        "max_rss_kib": 53356,
+        "mean_ms": 90.918,
+        "median_ms": 90.538,
+        "median_rss_kib": 53246.0,
+        "min_ms": 89.346,
+        "n": 6,
+        "samples": [
+          {
+            "exit": 0,
+            "log_tail": "ignment from incompatible pointer type in app/build/object_tcc.o\n<string>:32920: warning: function might return no value: 'std_stdstringmutable_data' in app/build/object_tcc.o\n<string>:35245: warning: function might return no value: 'std_stdioIoErrorhas_message' in app/build/object_tcc.o\n[lab] Building executable 'main' at path '/var/tmp/a116-bench-work/medium-warm-dev-j4-off-5o30icxj/out/result'\n",
+            "maxrss_kib": 53272,
+            "order": "off",
+            "sys_ms": 64.713,
+            "user_ms": 28.311,
+            "wall_ms": 92.17586299928371,
+            "work": "/var/tmp/a116-bench-work/medium-warm-dev-j4-off-5o30icxj"
+          },
+          {
+            "exit": 0,
+            "log_tail": "ignment from incompatible pointer type in app/build/object_tcc.o\n<string>:32920: warning: function might return no value: 'std_stdstringmutable_data' in app/build/object_tcc.o\n<string>:35245: warning: function might return no value: 'std_stdioIoErrorhas_message' in app/build/object_tcc.o\n[lab] Building executable 'main' at path '/var/tmp/a116-bench-work/medium-warm-dev-j4-off-s1reoxz_/out/result'\n",
+            "maxrss_kib": 53236,
+            "order": "off",
+            "sys_ms": 67.618,
+            "user_ms": 25.854,
+            "wall_ms": 92.92104999622097,
+            "work": "/var/tmp/a116-bench-work/medium-warm-dev-j4-off-s1reoxz_"
+          },
+          {
+            "exit": 0,
+            "log_tail": "ignment from incompatible pointer type in app/build/object_tcc.o\n<string>:32920: warning: function might return no value: 'std_stdstringmutable_data' in app/build/object_tcc.o\n<string>:35245: warning: function might return no value: 'std_stdioIoErrorhas_message' in app/build/object_tcc.o\n[lab] Building executable 'main' at path '/var/tmp/a116-bench-work/medium-warm-dev-j4-off-odcisavu/out/result'\n",
+            "maxrss_kib": 53256,
+            "order": "off",
+            "sys_ms": 75.28,
+            "user_ms": 15.848,
+            "wall_ms": 90.39177500380902,
+            "work": "/var/tmp/a116-bench-work/medium-warm-dev-j4-off-odcisavu"
+          },
+          {
+            "exit": 0,
+            "log_tail": "ignment from incompatible pointer type in app/build/object_tcc.o\n<string>:32920: warning: function might return no value: 'std_stdstringmutable_data' in app/build/object_tcc.o\n<string>:35245: warning: function might return no value: 'std_stdioIoErrorhas_message' in app/build/object_tcc.o\n[lab] Building executable 'main' at path '/var/tmp/a116-bench-work/medium-warm-dev-j4-off-w50yqhm5/out/result'\n",
+            "maxrss_kib": 53356,
+            "order": "off",
+            "sys_ms": 71.083,
+            "user_ms": 19.022000000000002,
+            "wall_ms": 89.34596399922157,
+            "work": "/var/tmp/a116-bench-work/medium-warm-dev-j4-off-w50yqhm5"
+          },
+          {
+            "exit": 0,
+            "log_tail": "ignment from incompatible pointer type in app/build/object_tcc.o\n<string>:32920: warning: function might return no value: 'std_stdstringmutable_data' in app/build/object_tcc.o\n<string>:35245: warning: function might return no value: 'std_stdioIoErrorhas_message' in app/build/object_tcc.o\n[lab] Building executable 'main' at path '/var/tmp/a116-bench-work/medium-warm-dev-j4-off-uie33ifz/out/result'\n",
+            "maxrss_kib": 53144,
+            "order": "off",
+            "sys_ms": 66.714,
+            "user_ms": 24.259,
+            "wall_ms": 89.9917060014559,
+            "work": "/var/tmp/a116-bench-work/medium-warm-dev-j4-off-uie33ifz"
+          },
+          {
+            "exit": 0,
+            "log_tail": "ignment from incompatible pointer type in app/build/object_tcc.o\n<string>:32920: warning: function might return no value: 'std_stdstringmutable_data' in app/build/object_tcc.o\n<string>:35245: warning: function might return no value: 'std_stdioIoErrorhas_message' in app/build/object_tcc.o\n[lab] Building executable 'main' at path '/var/tmp/a116-bench-work/medium-warm-dev-j4-off-45ey6ba2/out/result'\n",
+            "maxrss_kib": 53216,
+            "order": "off",
+            "sys_ms": 65.317,
+            "user_ms": 26.127,
+            "wall_ms": 90.68356500210939,
+            "work": "/var/tmp/a116-bench-work/medium-warm-dev-j4-off-45ey6ba2"
+          }
+        ],
+        "samples_ms": [
+          92.176,
+          92.921,
+          90.392,
+          89.346,
+          89.992,
+          90.684
+        ]
+      },
+      "opt": {
+        "mad_ms": 1.094,
+        "max_ms": 92.394,
+        "max_rss_kib": 53380,
+        "mean_ms": 89.876,
+        "median_ms": 89.238,
+        "median_rss_kib": 53242.0,
+        "min_ms": 87.958,
+        "n": 6,
+        "samples": [
+          {
+            "exit": 0,
+            "log_tail": "ignment from incompatible pointer type in app/build/object_tcc.o\n<string>:32920: warning: function might return no value: 'std_stdstringmutable_data' in app/build/object_tcc.o\n<string>:35245: warning: function might return no value: 'std_stdioIoErrorhas_message' in app/build/object_tcc.o\n[lab] Building executable 'main' at path '/var/tmp/a116-bench-work/medium-warm-dev-j4-opt-k44r6qkr/out/result'\n",
+            "maxrss_kib": 53252,
+            "order": "opt",
+            "sys_ms": 64.564,
+            "user_ms": 26.229,
+            "wall_ms": 90.07509100047173,
+            "work": "/var/tmp/a116-bench-work/medium-warm-dev-j4-opt-k44r6qkr"
+          },
+          {
+            "exit": 0,
+            "log_tail": "ignment from incompatible pointer type in app/build/object_tcc.o\n<string>:32920: warning: function might return no value: 'std_stdstringmutable_data' in app/build/object_tcc.o\n<string>:35245: warning: function might return no value: 'std_stdioIoErrorhas_message' in app/build/object_tcc.o\n[lab] Building executable 'main' at path '/var/tmp/a116-bench-work/medium-warm-dev-j4-opt-1ijdaygl/out/result'\n",
+            "maxrss_kib": 53088,
+            "order": "opt",
+            "sys_ms": 68.591,
+            "user_ms": 20.576999999999998,
+            "wall_ms": 88.32911399804289,
+            "work": "/var/tmp/a116-bench-work/medium-warm-dev-j4-opt-1ijdaygl"
+          },
+          {
+            "exit": 0,
+            "log_tail": "ignment from incompatible pointer type in app/build/object_tcc.o\n<string>:32920: warning: function might return no value: 'std_stdstringmutable_data' in app/build/object_tcc.o\n<string>:35245: warning: function might return no value: 'std_stdioIoErrorhas_message' in app/build/object_tcc.o\n[lab] Building executable 'main' at path '/var/tmp/a116-bench-work/medium-warm-dev-j4-opt-mjhbfvoq/out/result'\n",
+            "maxrss_kib": 53232,
+            "order": "opt",
+            "sys_ms": 68.146,
+            "user_ms": 24.69,
+            "wall_ms": 92.10070400149561,
+            "work": "/var/tmp/a116-bench-work/medium-warm-dev-j4-opt-mjhbfvoq"
+          },
+          {
+            "exit": 0,
+            "log_tail": "ignment from incompatible pointer type in app/build/object_tcc.o\n<string>:32920: warning: function might return no value: 'std_stdstringmutable_data' in app/build/object_tcc.o\n<string>:35245: warning: function might return no value: 'std_stdioIoErrorhas_message' in app/build/object_tcc.o\n[lab] Building executable 'main' at path '/var/tmp/a116-bench-work/medium-warm-dev-j4-opt-k37m7x6u/out/result'\n",
+            "maxrss_kib": 53380,
+            "order": "opt",
+            "sys_ms": 72.22399999999999,
+            "user_ms": 17.052999999999997,
+            "wall_ms": 88.40076599881286,
+            "work": "/var/tmp/a116-bench-work/medium-warm-dev-j4-opt-k37m7x6u"
+          },
+          {
+            "exit": 0,
+            "log_tail": "ignment from incompatible pointer type in app/build/object_tcc.o\n<string>:32920: warning: function might return no value: 'std_stdstringmutable_data' in app/build/object_tcc.o\n<string>:35245: warning: function might return no value: 'std_stdioIoErrorhas_message' in app/build/object_tcc.o\n[lab] Building executable 'main' at path '/var/tmp/a116-bench-work/medium-warm-dev-j4-opt-9i2g9db6/out/result'\n",
+            "maxrss_kib": 53044,
+            "order": "opt",
+            "sys_ms": 73.377,
+            "user_ms": 19.831,
+            "wall_ms": 92.39448700100183,
+            "work": "/var/tmp/a116-bench-work/medium-warm-dev-j4-opt-9i2g9db6"
+          },
+          {
+            "exit": 0,
+            "log_tail": "ignment from incompatible pointer type in app/build/object_tcc.o\n<string>:32920: warning: function might return no value: 'std_stdstringmutable_data' in app/build/object_tcc.o\n<string>:35245: warning: function might return no value: 'std_stdioIoErrorhas_message' in app/build/object_tcc.o\n[lab] Building executable 'main' at path '/var/tmp/a116-bench-work/medium-warm-dev-j4-opt-bz936k0j/out/result'\n",
+            "maxrss_kib": 53256,
+            "order": "opt",
+            "sys_ms": 64.681,
+            "user_ms": 23.882,
+            "wall_ms": 87.95823900436517,
+            "work": "/var/tmp/a116-bench-work/medium-warm-dev-j4-opt-bz936k0j"
+          }
+        ],
+        "samples_ms": [
+          90.075,
+          88.329,
+          92.101,
+          88.401,
+          92.394,
+          87.958
+        ]
+      },
+      "scale": "medium",
+      "speedup_off_over_opt": 1.0146,
+      "workflow": "warm-dev"
+    },
+    "medium/warm-dev/jobs=8": {
+      "jobs": 8,
+      "off": {
+        "mad_ms": 3.003,
+        "max_ms": 102.405,
+        "max_rss_kib": 53396,
+        "mean_ms": 90.741,
+        "median_ms": 89.247,
+        "median_rss_kib": 53306.0,
+        "min_ms": 84.077,
+        "n": 6,
+        "samples": [
+          {
+            "exit": 0,
+            "log_tail": "ignment from incompatible pointer type in app/build/object_tcc.o\n<string>:32920: warning: function might return no value: 'std_stdstringmutable_data' in app/build/object_tcc.o\n<string>:35245: warning: function might return no value: 'std_stdioIoErrorhas_message' in app/build/object_tcc.o\n[lab] Building executable 'main' at path '/var/tmp/a116-bench-work/medium-warm-dev-j8-off-w3zp1tex/out/result'\n",
+            "maxrss_kib": 53304,
+            "order": "off",
+            "sys_ms": 66.635,
+            "user_ms": 27.679,
+            "wall_ms": 92.73867400042946,
+            "work": "/var/tmp/a116-bench-work/medium-warm-dev-j8-off-w3zp1tex"
+          },
+          {
+            "exit": 0,
+            "log_tail": "ignment from incompatible pointer type in app/build/object_tcc.o\n<string>:32920: warning: function might return no value: 'std_stdstringmutable_data' in app/build/object_tcc.o\n<string>:35245: warning: function might return no value: 'std_stdioIoErrorhas_message' in app/build/object_tcc.o\n[lab] Building executable 'main' at path '/var/tmp/a116-bench-work/medium-warm-dev-j8-off-tao6w6fr/out/result'\n",
+            "maxrss_kib": 53068,
+            "order": "off",
+            "sys_ms": 68.499,
+            "user_ms": 24.176,
+            "wall_ms": 91.45751500182087,
+            "work": "/var/tmp/a116-bench-work/medium-warm-dev-j8-off-tao6w6fr"
+          },
+          {
+            "exit": 0,
+            "log_tail": "ignment from incompatible pointer type in app/build/object_tcc.o\n<string>:32920: warning: function might return no value: 'std_stdstringmutable_data' in app/build/object_tcc.o\n<string>:35245: warning: function might return no value: 'std_stdioIoErrorhas_message' in app/build/object_tcc.o\n[lab] Building executable 'main' at path '/var/tmp/a116-bench-work/medium-warm-dev-j8-off-rycrfb1s/out/result'\n",
+            "maxrss_kib": 53308,
+            "order": "off",
+            "sys_ms": 66.775,
+            "user_ms": 20.929,
+            "wall_ms": 86.73261299554724,
+            "work": "/var/tmp/a116-bench-work/medium-warm-dev-j8-off-rycrfb1s"
+          },
+          {
+            "exit": 0,
+            "log_tail": "ignment from incompatible pointer type in app/build/object_tcc.o\n<string>:32920: warning: function might return no value: 'std_stdstringmutable_data' in app/build/object_tcc.o\n<string>:35245: warning: function might return no value: 'std_stdioIoErrorhas_message' in app/build/object_tcc.o\n[lab] Building executable 'main' at path '/var/tmp/a116-bench-work/medium-warm-dev-j8-off-orcgw3ju/out/result'\n",
+            "maxrss_kib": 53332,
+            "order": "off",
+            "sys_ms": 84.904,
+            "user_ms": 19.204,
+            "wall_ms": 102.40505800175015,
+            "work": "/var/tmp/a116-bench-work/medium-warm-dev-j8-off-orcgw3ju"
+          },
+          {
+            "exit": 0,
+            "log_tail": "ignment from incompatible pointer type in app/build/object_tcc.o\n<string>:32920: warning: function might return no value: 'std_stdstringmutable_data' in app/build/object_tcc.o\n<string>:35245: warning: function might return no value: 'std_stdioIoErrorhas_message' in app/build/object_tcc.o\n[lab] Building executable 'main' at path '/var/tmp/a116-bench-work/medium-warm-dev-j8-off-r4kcgilv/out/result'\n",
+            "maxrss_kib": 53396,
+            "order": "off",
+            "sys_ms": 61.760999999999996,
+            "user_ms": 23.906999999999996,
+            "wall_ms": 84.07661499950336,
+            "work": "/var/tmp/a116-bench-work/medium-warm-dev-j8-off-r4kcgilv"
+          },
+          {
+            "exit": 0,
+            "log_tail": "ignment from incompatible pointer type in app/build/object_tcc.o\n<string>:32920: warning: function might return no value: 'std_stdstringmutable_data' in app/build/object_tcc.o\n<string>:35245: warning: function might return no value: 'std_stdioIoErrorhas_message' in app/build/object_tcc.o\n[lab] Building executable 'main' at path '/var/tmp/a116-bench-work/medium-warm-dev-j8-off-wj3b6bd4/out/result'\n",
+            "maxrss_kib": 53240,
+            "order": "off",
+            "sys_ms": 65.619,
+            "user_ms": 22.866999999999997,
+            "wall_ms": 87.03648499795236,
+            "work": "/var/tmp/a116-bench-work/medium-warm-dev-j8-off-wj3b6bd4"
+          }
+        ],
+        "samples_ms": [
+          92.739,
+          91.458,
+          86.733,
+          102.405,
+          84.077,
+          87.036
+        ]
+      },
+      "opt": {
+        "mad_ms": 4.376,
+        "max_ms": 98.716,
+        "max_rss_kib": 53476,
+        "mean_ms": 90.362,
+        "median_ms": 89.919,
+        "median_rss_kib": 53260.0,
+        "min_ms": 84.4,
+        "n": 6,
+        "samples": [
+          {
+            "exit": 0,
+            "log_tail": "ignment from incompatible pointer type in app/build/object_tcc.o\n<string>:32920: warning: function might return no value: 'std_stdstringmutable_data' in app/build/object_tcc.o\n<string>:35245: warning: function might return no value: 'std_stdioIoErrorhas_message' in app/build/object_tcc.o\n[lab] Building executable 'main' at path '/var/tmp/a116-bench-work/medium-warm-dev-j8-opt-gwazpgjt/out/result'\n",
+            "maxrss_kib": 53476,
+            "order": "opt",
+            "sys_ms": 80.292,
+            "user_ms": 20.073,
+            "wall_ms": 98.71602000202984,
+            "work": "/var/tmp/a116-bench-work/medium-warm-dev-j8-opt-gwazpgjt"
+          },
+          {
+            "exit": 0,
+            "log_tail": "ignment from incompatible pointer type in app/build/object_tcc.o\n<string>:32920: warning: function might return no value: 'std_stdstringmutable_data' in app/build/object_tcc.o\n<string>:35245: warning: function might return no value: 'std_stdioIoErrorhas_message' in app/build/object_tcc.o\n[lab] Building executable 'main' at path '/var/tmp/a116-bench-work/medium-warm-dev-j8-opt-c2d1mk6n/out/result'\n",
+            "maxrss_kib": 53276,
+            "order": "opt",
+            "sys_ms": 59.135,
+            "user_ms": 27.061,
+            "wall_ms": 85.23478500137571,
+            "work": "/var/tmp/a116-bench-work/medium-warm-dev-j8-opt-c2d1mk6n"
+          },
+          {
+            "exit": 0,
+            "log_tail": "ignment from incompatible pointer type in app/build/object_tcc.o\n<string>:32920: warning: function might return no value: 'std_stdstringmutable_data' in app/build/object_tcc.o\n<string>:35245: warning: function might return no value: 'std_stdioIoErrorhas_message' in app/build/object_tcc.o\n[lab] Building executable 'main' at path '/var/tmp/a116-bench-work/medium-warm-dev-j8-opt-l4bv8cj2/out/result'\n",
+            "maxrss_kib": 53244,
+            "order": "opt",
+            "sys_ms": 66.592,
+            "user_ms": 21.514,
+            "wall_ms": 87.30494100018404,
+            "work": "/var/tmp/a116-bench-work/medium-warm-dev-j8-opt-l4bv8cj2"
+          },
+          {
+            "exit": 0,
+            "log_tail": "ignment from incompatible pointer type in app/build/object_tcc.o\n<string>:32920: warning: function might return no value: 'std_stdstringmutable_data' in app/build/object_tcc.o\n<string>:35245: warning: function might return no value: 'std_stdioIoErrorhas_message' in app/build/object_tcc.o\n[lab] Building executable 'main' at path '/var/tmp/a116-bench-work/medium-warm-dev-j8-opt-nnfbqrwg/out/result'\n",
+            "maxrss_kib": 53112,
+            "order": "opt",
+            "sys_ms": 64.77199999999999,
+            "user_ms": 29.002,
+            "wall_ms": 92.53265300503699,
+            "work": "/var/tmp/a116-bench-work/medium-warm-dev-j8-opt-nnfbqrwg"
+          },
+          {
+            "exit": 0,
+            "log_tail": "ignment from incompatible pointer type in app/build/object_tcc.o\n<string>:32920: warning: function might return no value: 'std_stdstringmutable_data' in app/build/object_tcc.o\n<string>:35245: warning: function might return no value: 'std_stdioIoErrorhas_message' in app/build/object_tcc.o\n[lab] Building executable 'main' at path '/var/tmp/a116-bench-work/medium-warm-dev-j8-opt-hk9l3b_t/out/result'\n",
+            "maxrss_kib": 53060,
+            "order": "opt",
+            "sys_ms": 71.033,
+            "user_ms": 24.353999999999996,
+            "wall_ms": 93.9867699999013,
+            "work": "/var/tmp/a116-bench-work/medium-warm-dev-j8-opt-hk9l3b_t"
+          },
+          {
+            "exit": 0,
+            "log_tail": "ignment from incompatible pointer type in app/build/object_tcc.o\n<string>:32920: warning: function might return no value: 'std_stdstringmutable_data' in app/build/object_tcc.o\n<string>:35245: warning: function might return no value: 'std_stdioIoErrorhas_message' in app/build/object_tcc.o\n[lab] Building executable 'main' at path '/var/tmp/a116-bench-work/medium-warm-dev-j8-opt-83mdg688/out/result'\n",
+            "maxrss_kib": 53352,
+            "order": "opt",
+            "sys_ms": 65.267,
+            "user_ms": 20.082,
+            "wall_ms": 84.39979200193193,
+            "work": "/var/tmp/a116-bench-work/medium-warm-dev-j8-opt-83mdg688"
+          }
+        ],
+        "samples_ms": [
+          98.716,
+          85.235,
+          87.305,
+          92.533,
+          93.987,
+          84.4
+        ]
+      },
+      "scale": "medium",
+      "speedup_off_over_opt": 0.9925,
+      "workflow": "warm-dev"
+    }
+  }
+}

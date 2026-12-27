@@ -1,0 +1,486 @@
+{
+  "medium/cold-check/jobs=8": {
+    "load1_end": 3.18701171875,
+    "load1_start": 2.82080078125,
+    "n_new": 6,
+    "n_old": 6,
+    "new": [
+      {
+        "exit": 0,
+        "log_tail": "40 (44 / 54)\n[lab] Building module pkg_41 (45 / 54)\n[lab] Building module pkg_42 (46 / 54)\n[lab] Building module pkg_43 (47 / 54)\n[lab] Building module pkg_44 (48 / 54)\n[lab] Building module pkg_45 (49 / 54)\n[lab] Building module pkg_46 (50 / 54)\n[lab] Building module pkg_47 (51 / 54)\n[lab] Building module pkg_48 (52 / 54)\n[lab] Building module pkg_49 (53 / 54)\n[lab] Building module app (54 / 54)\n",
+        "maxrss_kib": 104460,
+        "sys_ms": 339.248,
+        "user_ms": 1377.0739999999998,
+        "wall_ms": 908.7084810016677,
+        "work": "/var/tmp/a116-bench-work/medium-cold-check-j8-opt-vbvkzt84"
+      },
+      {
+        "exit": 0,
+        "log_tail": "40 (44 / 54)\n[lab] Building module pkg_41 (45 / 54)\n[lab] Building module pkg_42 (46 / 54)\n[lab] Building module pkg_43 (47 / 54)\n[lab] Building module pkg_44 (48 / 54)\n[lab] Building module pkg_45 (49 / 54)\n[lab] Building module pkg_46 (50 / 54)\n[lab] Building module pkg_47 (51 / 54)\n[lab] Building module pkg_48 (52 / 54)\n[lab] Building module pkg_49 (53 / 54)\n[lab] Building module app (54 / 54)\n",
+        "maxrss_kib": 105060,
+        "sys_ms": 318.884,
+        "user_ms": 1391.495,
+        "wall_ms": 901.2575509987073,
+        "work": "/var/tmp/a116-bench-work/medium-cold-check-j8-opt-q2bkpyk7"
+      },
+      {
+        "exit": 0,
+        "log_tail": "40 (44 / 54)\n[lab] Building module pkg_41 (45 / 54)\n[lab] Building module pkg_42 (46 / 54)\n[lab] Building module pkg_43 (47 / 54)\n[lab] Building module pkg_44 (48 / 54)\n[lab] Building module pkg_45 (49 / 54)\n[lab] Building module pkg_46 (50 / 54)\n[lab] Building module pkg_47 (51 / 54)\n[lab] Building module pkg_48 (52 / 54)\n[lab] Building module pkg_49 (53 / 54)\n[lab] Building module app (54 / 54)\n",
+        "maxrss_kib": 104776,
+        "sys_ms": 321.25399999999996,
+        "user_ms": 1411.225,
+        "wall_ms": 924.3228189952788,
+        "work": "/var/tmp/a116-bench-work/medium-cold-check-j8-opt-kfrg1t6w"
+      },
+      {
+        "exit": 0,
+        "log_tail": "40 (44 / 54)\n[lab] Building module pkg_41 (45 / 54)\n[lab] Building module pkg_42 (46 / 54)\n[lab] Building module pkg_43 (47 / 54)\n[lab] Building module pkg_44 (48 / 54)\n[lab] Building module pkg_45 (49 / 54)\n[lab] Building module pkg_46 (50 / 54)\n[lab] Building module pkg_47 (51 / 54)\n[lab] Building module pkg_48 (52 / 54)\n[lab] Building module pkg_49 (53 / 54)\n[lab] Building module app (54 / 54)\n",
+        "maxrss_kib": 104560,
+        "sys_ms": 313.26599999999996,
+        "user_ms": 1401.668,
+        "wall_ms": 898.6207980051404,
+        "work": "/var/tmp/a116-bench-work/medium-cold-check-j8-opt-yu_4acuu"
+      },
+      {
+        "exit": 0,
+        "log_tail": "40 (44 / 54)\n[lab] Building module pkg_41 (45 / 54)\n[lab] Building module pkg_42 (46 / 54)\n[lab] Building module pkg_43 (47 / 54)\n[lab] Building module pkg_44 (48 / 54)\n[lab] Building module pkg_45 (49 / 54)\n[lab] Building module pkg_46 (50 / 54)\n[lab] Building module pkg_47 (51 / 54)\n[lab] Building module pkg_48 (52 / 54)\n[lab] Building module pkg_49 (53 / 54)\n[lab] Building module app (54 / 54)\n",
+        "maxrss_kib": 105544,
+        "sys_ms": 324.988,
+        "user_ms": 1452.521,
+        "wall_ms": 932.7516460034531,
+        "work": "/var/tmp/a116-bench-work/medium-cold-check-j8-opt-x50nql23"
+      },
+      {
+        "exit": 0,
+        "log_tail": "40 (44 / 54)\n[lab] Building module pkg_41 (45 / 54)\n[lab] Building module pkg_42 (46 / 54)\n[lab] Building module pkg_43 (47 / 54)\n[lab] Building module pkg_44 (48 / 54)\n[lab] Building module pkg_45 (49 / 54)\n[lab] Building module pkg_46 (50 / 54)\n[lab] Building module pkg_47 (51 / 54)\n[lab] Building module pkg_48 (52 / 54)\n[lab] Building module pkg_49 (53 / 54)\n[lab] Building module app (54 / 54)\n",
+        "maxrss_kib": 104792,
+        "sys_ms": 325.189,
+        "user_ms": 1411.873,
+        "wall_ms": 900.0646460044663,
+        "work": "/var/tmp/a116-bench-work/medium-cold-check-j8-opt-m3sh19ef"
+      }
+    ],
+    "new_median_ms": 904.983,
+    "old": [
+      {
+        "exit": 0,
+        "log_tail": "40 (44 / 54)\n[lab] Building module pkg_41 (45 / 54)\n[lab] Building module pkg_42 (46 / 54)\n[lab] Building module pkg_43 (47 / 54)\n[lab] Building module pkg_44 (48 / 54)\n[lab] Building module pkg_45 (49 / 54)\n[lab] Building module pkg_46 (50 / 54)\n[lab] Building module pkg_47 (51 / 54)\n[lab] Building module pkg_48 (52 / 54)\n[lab] Building module pkg_49 (53 / 54)\n[lab] Building module app (54 / 54)\n",
+        "maxrss_kib": 104692,
+        "sys_ms": 1264.5089999999998,
+        "user_ms": 2381.045,
+        "wall_ms": 1215.3776759951143,
+        "work": "/var/tmp/a116-bench-work/medium-cold-check-j8-opt-75skkfk6"
+      },
+      {
+        "exit": 0,
+        "log_tail": "40 (44 / 54)\n[lab] Building module pkg_41 (45 / 54)\n[lab] Building module pkg_42 (46 / 54)\n[lab] Building module pkg_43 (47 / 54)\n[lab] Building module pkg_44 (48 / 54)\n[lab] Building module pkg_45 (49 / 54)\n[lab] Building module pkg_46 (50 / 54)\n[lab] Building module pkg_47 (51 / 54)\n[lab] Building module pkg_48 (52 / 54)\n[lab] Building module pkg_49 (53 / 54)\n[lab] Building module app (54 / 54)\n",
+        "maxrss_kib": 105140,
+        "sys_ms": 1327.2939999999999,
+        "user_ms": 2330.729,
+        "wall_ms": 1213.2392040002742,
+        "work": "/var/tmp/a116-bench-work/medium-cold-check-j8-opt-wtvqicux"
+      },
+      {
+        "exit": 0,
+        "log_tail": "40 (44 / 54)\n[lab] Building module pkg_41 (45 / 54)\n[lab] Building module pkg_42 (46 / 54)\n[lab] Building module pkg_43 (47 / 54)\n[lab] Building module pkg_44 (48 / 54)\n[lab] Building module pkg_45 (49 / 54)\n[lab] Building module pkg_46 (50 / 54)\n[lab] Building module pkg_47 (51 / 54)\n[lab] Building module pkg_48 (52 / 54)\n[lab] Building module pkg_49 (53 / 54)\n[lab] Building module app (54 / 54)\n",
+        "maxrss_kib": 103956,
+        "sys_ms": 1334.329,
+        "user_ms": 2385.6820000000002,
+        "wall_ms": 1251.3026599990553,
+        "work": "/var/tmp/a116-bench-work/medium-cold-check-j8-opt-4jh2v99c"
+      },
+      {
+        "exit": 0,
+        "log_tail": "40 (44 / 54)\n[lab] Building module pkg_41 (45 / 54)\n[lab] Building module pkg_42 (46 / 54)\n[lab] Building module pkg_43 (47 / 54)\n[lab] Building module pkg_44 (48 / 54)\n[lab] Building module pkg_45 (49 / 54)\n[lab] Building module pkg_46 (50 / 54)\n[lab] Building module pkg_47 (51 / 54)\n[lab] Building module pkg_48 (52 / 54)\n[lab] Building module pkg_49 (53 / 54)\n[lab] Building module app (54 / 54)\n",
+        "maxrss_kib": 104340,
+        "sys_ms": 1342.0890000000002,
+        "user_ms": 2360.9849999999997,
+        "wall_ms": 1264.4368239998585,
+        "work": "/var/tmp/a116-bench-work/medium-cold-check-j8-opt-0i1v00ct"
+      },
+      {
+        "exit": 0,
+        "log_tail": "40 (44 / 54)\n[lab] Building module pkg_41 (45 / 54)\n[lab] Building module pkg_42 (46 / 54)\n[lab] Building module pkg_43 (47 / 54)\n[lab] Building module pkg_44 (48 / 54)\n[lab] Building module pkg_45 (49 / 54)\n[lab] Building module pkg_46 (50 / 54)\n[lab] Building module pkg_47 (51 / 54)\n[lab] Building module pkg_48 (52 / 54)\n[lab] Building module pkg_49 (53 / 54)\n[lab] Building module app (54 / 54)\n",
+        "maxrss_kib": 105056,
+        "sys_ms": 1302.603,
+        "user_ms": 2385.821,
+        "wall_ms": 1242.6424750010483,
+        "work": "/var/tmp/a116-bench-work/medium-cold-check-j8-opt-i1750cdy"
+      },
+      {
+        "exit": 0,
+        "log_tail": "40 (44 / 54)\n[lab] Building module pkg_41 (45 / 54)\n[lab] Building module pkg_42 (46 / 54)\n[lab] Building module pkg_43 (47 / 54)\n[lab] Building module pkg_44 (48 / 54)\n[lab] Building module pkg_45 (49 / 54)\n[lab] Building module pkg_46 (50 / 54)\n[lab] Building module pkg_47 (51 / 54)\n[lab] Building module pkg_48 (52 / 54)\n[lab] Building module pkg_49 (53 / 54)\n[lab] Building module app (54 / 54)\n",
+        "maxrss_kib": 104436,
+        "sys_ms": 1399.2179999999998,
+        "user_ms": 2428.7709999999997,
+        "wall_ms": 1315.7095330025186,
+        "work": "/var/tmp/a116-bench-work/medium-cold-check-j8-opt-c_3qxovo"
+      }
+    ],
+    "old_median_ms": 1246.973,
+    "speedup": 1.3779
+  },
+  "medium/cold-dev/jobs=8": {
+    "load1_end": 3.361328125,
+    "load1_start": 3.01171875,
+    "n_new": 6,
+    "n_old": 6,
+    "new": [
+      {
+        "exit": 0,
+        "log_tail": "5274: warning: assignment from incompatible pointer type in app/build/object_tcc.o\n<string>:26289: warning: assignment from incompatible pointer type in app/build/object_tcc.o\n<string>:32920: warning: function might return no value: 'std_stdstringmutable_data' in app/build/object_tcc.o\n<string>:35245: warning: function might return no value: 'std_stdioIoErrorhas_message' in app/build/object_tcc.o\n",
+        "maxrss_kib": 246076,
+        "sys_ms": 454.76099999999997,
+        "user_ms": 2629.2149999999997,
+        "wall_ms": 2245.838041002571,
+        "work": "/var/tmp/a116-bench-work/medium-cold-dev-j8-opt-_lmunbs8"
+      },
+      {
+        "exit": 0,
+        "log_tail": "5274: warning: assignment from incompatible pointer type in app/build/object_tcc.o\n<string>:26289: warning: assignment from incompatible pointer type in app/build/object_tcc.o\n<string>:32920: warning: function might return no value: 'std_stdstringmutable_data' in app/build/object_tcc.o\n<string>:35245: warning: function might return no value: 'std_stdioIoErrorhas_message' in app/build/object_tcc.o\n",
+        "maxrss_kib": 246108,
+        "sys_ms": 470.545,
+        "user_ms": 2645.686,
+        "wall_ms": 2250.5756769969594,
+        "work": "/var/tmp/a116-bench-work/medium-cold-dev-j8-opt-57hmczdk"
+      },
+      {
+        "exit": 0,
+        "log_tail": "5274: warning: assignment from incompatible pointer type in app/build/object_tcc.o\n<string>:26289: warning: assignment from incompatible pointer type in app/build/object_tcc.o\n<string>:32920: warning: function might return no value: 'std_stdstringmutable_data' in app/build/object_tcc.o\n<string>:35245: warning: function might return no value: 'std_stdioIoErrorhas_message' in app/build/object_tcc.o\n",
+        "maxrss_kib": 246532,
+        "sys_ms": 490.23699999999997,
+        "user_ms": 2601.47,
+        "wall_ms": 2238.9055890016607,
+        "work": "/var/tmp/a116-bench-work/medium-cold-dev-j8-opt-p8pq8bhl"
+      },
+      {
+        "exit": 0,
+        "log_tail": "5274: warning: assignment from incompatible pointer type in app/build/object_tcc.o\n<string>:26289: warning: assignment from incompatible pointer type in app/build/object_tcc.o\n<string>:32920: warning: function might return no value: 'std_stdstringmutable_data' in app/build/object_tcc.o\n<string>:35245: warning: function might return no value: 'std_stdioIoErrorhas_message' in app/build/object_tcc.o\n",
+        "maxrss_kib": 246764,
+        "sys_ms": 467.085,
+        "user_ms": 2616.716,
+        "wall_ms": 2239.3522639977164,
+        "work": "/var/tmp/a116-bench-work/medium-cold-dev-j8-opt-00frgrcj"
+      },
+      {
+        "exit": 0,
+        "log_tail": "5274: warning: assignment from incompatible pointer type in app/build/object_tcc.o\n<string>:26289: warning: assignment from incompatible pointer type in app/build/object_tcc.o\n<string>:32920: warning: function might return no value: 'std_stdstringmutable_data' in app/build/object_tcc.o\n<string>:35245: warning: function might return no value: 'std_stdioIoErrorhas_message' in app/build/object_tcc.o\n",
+        "maxrss_kib": 245572,
+        "sys_ms": 440.625,
+        "user_ms": 2612.9379999999996,
+        "wall_ms": 2215.3808619987103,
+        "work": "/var/tmp/a116-bench-work/medium-cold-dev-j8-opt-01w556nf"
+      },
+      {
+        "exit": 0,
+        "log_tail": "5274: warning: assignment from incompatible pointer type in app/build/object_tcc.o\n<string>:26289: warning: assignment from incompatible pointer type in app/build/object_tcc.o\n<string>:32920: warning: function might return no value: 'std_stdstringmutable_data' in app/build/object_tcc.o\n<string>:35245: warning: function might return no value: 'std_stdioIoErrorhas_message' in app/build/object_tcc.o\n",
+        "maxrss_kib": 251076,
+        "sys_ms": 479.72099999999995,
+        "user_ms": 2569.8650000000002,
+        "wall_ms": 2205.6861849996494,
+        "work": "/var/tmp/a116-bench-work/medium-cold-dev-j8-opt-n77pqyn1"
+      }
+    ],
+    "new_median_ms": 2239.129,
+    "old": [
+      {
+        "exit": 0,
+        "log_tail": "5274: warning: assignment from incompatible pointer type in app/build/object_tcc.o\n<string>:26289: warning: assignment from incompatible pointer type in app/build/object_tcc.o\n<string>:32920: warning: function might return no value: 'std_stdstringmutable_data' in app/build/object_tcc.o\n<string>:35245: warning: function might return no value: 'std_stdioIoErrorhas_message' in app/build/object_tcc.o\n",
+        "maxrss_kib": 245612,
+        "sys_ms": 1475.231,
+        "user_ms": 3688.601,
+        "wall_ms": 2637.732903000142,
+        "work": "/var/tmp/a116-bench-work/medium-cold-dev-j8-opt-6pbh19j4"
+      },
+      {
+        "exit": 0,
+        "log_tail": "5274: warning: assignment from incompatible pointer type in app/build/object_tcc.o\n<string>:26289: warning: assignment from incompatible pointer type in app/build/object_tcc.o\n<string>:32920: warning: function might return no value: 'std_stdstringmutable_data' in app/build/object_tcc.o\n<string>:35245: warning: function might return no value: 'std_stdioIoErrorhas_message' in app/build/object_tcc.o\n",
+        "maxrss_kib": 251728,
+        "sys_ms": 1543.809,
+        "user_ms": 3578.971,
+        "wall_ms": 2568.538052000804,
+        "work": "/var/tmp/a116-bench-work/medium-cold-dev-j8-opt-nuo3zs_7"
+      },
+      {
+        "exit": 0,
+        "log_tail": "5274: warning: assignment from incompatible pointer type in app/build/object_tcc.o\n<string>:26289: warning: assignment from incompatible pointer type in app/build/object_tcc.o\n<string>:32920: warning: function might return no value: 'std_stdstringmutable_data' in app/build/object_tcc.o\n<string>:35245: warning: function might return no value: 'std_stdioIoErrorhas_message' in app/build/object_tcc.o\n",
+        "maxrss_kib": 245412,
+        "sys_ms": 1522.736,
+        "user_ms": 3570.874,
+        "wall_ms": 2551.5471609978704,
+        "work": "/var/tmp/a116-bench-work/medium-cold-dev-j8-opt-dwd27pin"
+      },
+      {
+        "exit": 0,
+        "log_tail": "5274: warning: assignment from incompatible pointer type in app/build/object_tcc.o\n<string>:26289: warning: assignment from incompatible pointer type in app/build/object_tcc.o\n<string>:32920: warning: function might return no value: 'std_stdstringmutable_data' in app/build/object_tcc.o\n<string>:35245: warning: function might return no value: 'std_stdioIoErrorhas_message' in app/build/object_tcc.o\n",
+        "maxrss_kib": 244208,
+        "sys_ms": 1574.5580000000002,
+        "user_ms": 3584.412,
+        "wall_ms": 2608.9165969970054,
+        "work": "/var/tmp/a116-bench-work/medium-cold-dev-j8-opt-2sprhhs7"
+      },
+      {
+        "exit": 0,
+        "log_tail": "5274: warning: assignment from incompatible pointer type in app/build/object_tcc.o\n<string>:26289: warning: assignment from incompatible pointer type in app/build/object_tcc.o\n<string>:32920: warning: function might return no value: 'std_stdstringmutable_data' in app/build/object_tcc.o\n<string>:35245: warning: function might return no value: 'std_stdioIoErrorhas_message' in app/build/object_tcc.o\n",
+        "maxrss_kib": 245000,
+        "sys_ms": 1523.626,
+        "user_ms": 3560.352,
+        "wall_ms": 2569.202441001835,
+        "work": "/var/tmp/a116-bench-work/medium-cold-dev-j8-opt-a4kd1ru1"
+      },
+      {
+        "exit": 0,
+        "log_tail": "5274: warning: assignment from incompatible pointer type in app/build/object_tcc.o\n<string>:26289: warning: assignment from incompatible pointer type in app/build/object_tcc.o\n<string>:32920: warning: function might return no value: 'std_stdstringmutable_data' in app/build/object_tcc.o\n<string>:35245: warning: function might return no value: 'std_stdioIoErrorhas_message' in app/build/object_tcc.o\n",
+        "maxrss_kib": 244804,
+        "sys_ms": 1466.985,
+        "user_ms": 3593.066,
+        "wall_ms": 2539.46571299457,
+        "work": "/var/tmp/a116-bench-work/medium-cold-dev-j8-opt-azkpsrdv"
+      }
+    ],
+    "old_median_ms": 2568.87,
+    "speedup": 1.1473
+  },
+  "small/cold-check/jobs=8": {
+    "load1_end": 2.82080078125,
+    "load1_start": 2.892578125,
+    "n_new": 6,
+    "n_old": 6,
+    "new": [
+      {
+        "exit": 0,
+        "log_tail": "40 (44 / 54)\n[lab] Building module pkg_41 (45 / 54)\n[lab] Building module pkg_42 (46 / 54)\n[lab] Building module pkg_43 (47 / 54)\n[lab] Building module pkg_44 (48 / 54)\n[lab] Building module pkg_45 (49 / 54)\n[lab] Building module pkg_46 (50 / 54)\n[lab] Building module pkg_47 (51 / 54)\n[lab] Building module pkg_48 (52 / 54)\n[lab] Building module pkg_49 (53 / 54)\n[lab] Building module app (54 / 54)\n",
+        "maxrss_kib": 45604,
+        "sys_ms": 238.10299999999998,
+        "user_ms": 655.5559999999999,
+        "wall_ms": 424.5750989939552,
+        "work": "/var/tmp/a116-bench-work/small-cold-check-j8-opt-alvwmh8a"
+      },
+      {
+        "exit": 0,
+        "log_tail": "40 (44 / 54)\n[lab] Building module pkg_41 (45 / 54)\n[lab] Building module pkg_42 (46 / 54)\n[lab] Building module pkg_43 (47 / 54)\n[lab] Building module pkg_44 (48 / 54)\n[lab] Building module pkg_45 (49 / 54)\n[lab] Building module pkg_46 (50 / 54)\n[lab] Building module pkg_47 (51 / 54)\n[lab] Building module pkg_48 (52 / 54)\n[lab] Building module pkg_49 (53 / 54)\n[lab] Building module app (54 / 54)\n",
+        "maxrss_kib": 45220,
+        "sys_ms": 201.166,
+        "user_ms": 669.862,
+        "wall_ms": 404.224368998257,
+        "work": "/var/tmp/a116-bench-work/small-cold-check-j8-opt-kfla10o5"
+      },
+      {
+        "exit": 0,
+        "log_tail": "40 (44 / 54)\n[lab] Building module pkg_41 (45 / 54)\n[lab] Building module pkg_42 (46 / 54)\n[lab] Building module pkg_43 (47 / 54)\n[lab] Building module pkg_44 (48 / 54)\n[lab] Building module pkg_45 (49 / 54)\n[lab] Building module pkg_46 (50 / 54)\n[lab] Building module pkg_47 (51 / 54)\n[lab] Building module pkg_48 (52 / 54)\n[lab] Building module pkg_49 (53 / 54)\n[lab] Building module app (54 / 54)\n",
+        "maxrss_kib": 45608,
+        "sys_ms": 209.361,
+        "user_ms": 660.3729999999999,
+        "wall_ms": 398.61526300228434,
+        "work": "/var/tmp/a116-bench-work/small-cold-check-j8-opt-v2sc1too"
+      },
+      {
+        "exit": 0,
+        "log_tail": "40 (44 / 54)\n[lab] Building module pkg_41 (45 / 54)\n[lab] Building module pkg_42 (46 / 54)\n[lab] Building module pkg_43 (47 / 54)\n[lab] Building module pkg_44 (48 / 54)\n[lab] Building module pkg_45 (49 / 54)\n[lab] Building module pkg_46 (50 / 54)\n[lab] Building module pkg_47 (51 / 54)\n[lab] Building module pkg_48 (52 / 54)\n[lab] Building module pkg_49 (53 / 54)\n[lab] Building module app (54 / 54)\n",
+        "maxrss_kib": 45800,
+        "sys_ms": 240.251,
+        "user_ms": 692.55,
+        "wall_ms": 437.21270599780837,
+        "work": "/var/tmp/a116-bench-work/small-cold-check-j8-opt-rrwdaxci"
+      },
+      {
+        "exit": 0,
+        "log_tail": "40 (44 / 54)\n[lab] Building module pkg_41 (45 / 54)\n[lab] Building module pkg_42 (46 / 54)\n[lab] Building module pkg_43 (47 / 54)\n[lab] Building module pkg_44 (48 / 54)\n[lab] Building module pkg_45 (49 / 54)\n[lab] Building module pkg_46 (50 / 54)\n[lab] Building module pkg_47 (51 / 54)\n[lab] Building module pkg_48 (52 / 54)\n[lab] Building module pkg_49 (53 / 54)\n[lab] Building module app (54 / 54)\n",
+        "maxrss_kib": 45160,
+        "sys_ms": 231.457,
+        "user_ms": 656.8109999999999,
+        "wall_ms": 407.85345699987374,
+        "work": "/var/tmp/a116-bench-work/small-cold-check-j8-opt-ay47l3dg"
+      },
+      {
+        "exit": 0,
+        "log_tail": "40 (44 / 54)\n[lab] Building module pkg_41 (45 / 54)\n[lab] Building module pkg_42 (46 / 54)\n[lab] Building module pkg_43 (47 / 54)\n[lab] Building module pkg_44 (48 / 54)\n[lab] Building module pkg_45 (49 / 54)\n[lab] Building module pkg_46 (50 / 54)\n[lab] Building module pkg_47 (51 / 54)\n[lab] Building module pkg_48 (52 / 54)\n[lab] Building module pkg_49 (53 / 54)\n[lab] Building module app (54 / 54)\n",
+        "maxrss_kib": 45828,
+        "sys_ms": 230.315,
+        "user_ms": 655.026,
+        "wall_ms": 406.16827200574335,
+        "work": "/var/tmp/a116-bench-work/small-cold-check-j8-opt-vd6vqwb0"
+      }
+    ],
+    "new_median_ms": 407.011,
+    "old": [
+      {
+        "exit": 0,
+        "log_tail": "40 (44 / 54)\n[lab] Building module pkg_41 (45 / 54)\n[lab] Building module pkg_42 (46 / 54)\n[lab] Building module pkg_43 (47 / 54)\n[lab] Building module pkg_44 (48 / 54)\n[lab] Building module pkg_45 (49 / 54)\n[lab] Building module pkg_46 (50 / 54)\n[lab] Building module pkg_47 (51 / 54)\n[lab] Building module pkg_48 (52 / 54)\n[lab] Building module pkg_49 (53 / 54)\n[lab] Building module app (54 / 54)\n",
+        "maxrss_kib": 43808,
+        "sys_ms": 249.15599999999998,
+        "user_ms": 745.376,
+        "wall_ms": 441.0482649982441,
+        "work": "/var/tmp/a116-bench-work/small-cold-check-j8-opt-j070bf4f"
+      },
+      {
+        "exit": 0,
+        "log_tail": "40 (44 / 54)\n[lab] Building module pkg_41 (45 / 54)\n[lab] Building module pkg_42 (46 / 54)\n[lab] Building module pkg_43 (47 / 54)\n[lab] Building module pkg_44 (48 / 54)\n[lab] Building module pkg_45 (49 / 54)\n[lab] Building module pkg_46 (50 / 54)\n[lab] Building module pkg_47 (51 / 54)\n[lab] Building module pkg_48 (52 / 54)\n[lab] Building module pkg_49 (53 / 54)\n[lab] Building module app (54 / 54)\n",
+        "maxrss_kib": 44768,
+        "sys_ms": 277.557,
+        "user_ms": 723.109,
+        "wall_ms": 434.7636099992087,
+        "work": "/var/tmp/a116-bench-work/small-cold-check-j8-opt-7rsgeywf"
+      },
+      {
+        "exit": 0,
+        "log_tail": "40 (44 / 54)\n[lab] Building module pkg_41 (45 / 54)\n[lab] Building module pkg_42 (46 / 54)\n[lab] Building module pkg_43 (47 / 54)\n[lab] Building module pkg_44 (48 / 54)\n[lab] Building module pkg_45 (49 / 54)\n[lab] Building module pkg_46 (50 / 54)\n[lab] Building module pkg_47 (51 / 54)\n[lab] Building module pkg_48 (52 / 54)\n[lab] Building module pkg_49 (53 / 54)\n[lab] Building module app (54 / 54)\n",
+        "maxrss_kib": 44292,
+        "sys_ms": 309.942,
+        "user_ms": 699.222,
+        "wall_ms": 437.1568529968499,
+        "work": "/var/tmp/a116-bench-work/small-cold-check-j8-opt-fl0drjfl"
+      },
+      {
+        "exit": 0,
+        "log_tail": "40 (44 / 54)\n[lab] Building module pkg_41 (45 / 54)\n[lab] Building module pkg_42 (46 / 54)\n[lab] Building module pkg_43 (47 / 54)\n[lab] Building module pkg_44 (48 / 54)\n[lab] Building module pkg_45 (49 / 54)\n[lab] Building module pkg_46 (50 / 54)\n[lab] Building module pkg_47 (51 / 54)\n[lab] Building module pkg_48 (52 / 54)\n[lab] Building module pkg_49 (53 / 54)\n[lab] Building module app (54 / 54)\n",
+        "maxrss_kib": 44424,
+        "sys_ms": 295.865,
+        "user_ms": 717.3439999999999,
+        "wall_ms": 439.383036995423,
+        "work": "/var/tmp/a116-bench-work/small-cold-check-j8-opt-c2zaztwg"
+      },
+      {
+        "exit": 0,
+        "log_tail": "40 (44 / 54)\n[lab] Building module pkg_41 (45 / 54)\n[lab] Building module pkg_42 (46 / 54)\n[lab] Building module pkg_43 (47 / 54)\n[lab] Building module pkg_44 (48 / 54)\n[lab] Building module pkg_45 (49 / 54)\n[lab] Building module pkg_46 (50 / 54)\n[lab] Building module pkg_47 (51 / 54)\n[lab] Building module pkg_48 (52 / 54)\n[lab] Building module pkg_49 (53 / 54)\n[lab] Building module app (54 / 54)\n",
+        "maxrss_kib": 45324,
+        "sys_ms": 287.40299999999996,
+        "user_ms": 744.454,
+        "wall_ms": 447.6161630009301,
+        "work": "/var/tmp/a116-bench-work/small-cold-check-j8-opt-12sau_mh"
+      },
+      {
+        "exit": 0,
+        "log_tail": "40 (44 / 54)\n[lab] Building module pkg_41 (45 / 54)\n[lab] Building module pkg_42 (46 / 54)\n[lab] Building module pkg_43 (47 / 54)\n[lab] Building module pkg_44 (48 / 54)\n[lab] Building module pkg_45 (49 / 54)\n[lab] Building module pkg_46 (50 / 54)\n[lab] Building module pkg_47 (51 / 54)\n[lab] Building module pkg_48 (52 / 54)\n[lab] Building module pkg_49 (53 / 54)\n[lab] Building module app (54 / 54)\n",
+        "maxrss_kib": 44812,
+        "sys_ms": 294.23699999999997,
+        "user_ms": 756.0120000000001,
+        "wall_ms": 469.6774250041926,
+        "work": "/var/tmp/a116-bench-work/small-cold-check-j8-opt-0jnbff8m"
+      }
+    ],
+    "old_median_ms": 440.216,
+    "speedup": 1.0816
+  },
+  "small/cold-dev/jobs=8": {
+    "load1_end": 3.01171875,
+    "load1_start": 3.18701171875,
+    "n_new": 6,
+    "n_old": 6,
+    "new": [
+      {
+        "exit": 0,
+        "log_tail": "5274: warning: assignment from incompatible pointer type in app/build/object_tcc.o\n<string>:26289: warning: assignment from incompatible pointer type in app/build/object_tcc.o\n<string>:32920: warning: function might return no value: 'std_stdstringmutable_data' in app/build/object_tcc.o\n<string>:35245: warning: function might return no value: 'std_stdioIoErrorhas_message' in app/build/object_tcc.o\n",
+        "maxrss_kib": 67312,
+        "sys_ms": 231.69099999999997,
+        "user_ms": 852.9089999999999,
+        "wall_ms": 579.1309389969683,
+        "work": "/var/tmp/a116-bench-work/small-cold-dev-j8-opt-r6siky9x"
+      },
+      {
+        "exit": 0,
+        "log_tail": "5274: warning: assignment from incompatible pointer type in app/build/object_tcc.o\n<string>:26289: warning: assignment from incompatible pointer type in app/build/object_tcc.o\n<string>:32920: warning: function might return no value: 'std_stdstringmutable_data' in app/build/object_tcc.o\n<string>:35245: warning: function might return no value: 'std_stdioIoErrorhas_message' in app/build/object_tcc.o\n",
+        "maxrss_kib": 67004,
+        "sys_ms": 241.005,
+        "user_ms": 871.721,
+        "wall_ms": 593.8088660041103,
+        "work": "/var/tmp/a116-bench-work/small-cold-dev-j8-opt-bg7r1xu2"
+      },
+      {
+        "exit": 0,
+        "log_tail": "5274: warning: assignment from incompatible pointer type in app/build/object_tcc.o\n<string>:26289: warning: assignment from incompatible pointer type in app/build/object_tcc.o\n<string>:32920: warning: function might return no value: 'std_stdstringmutable_data' in app/build/object_tcc.o\n<string>:35245: warning: function might return no value: 'std_stdioIoErrorhas_message' in app/build/object_tcc.o\n",
+        "maxrss_kib": 66944,
+        "sys_ms": 238.79899999999998,
+        "user_ms": 855.6969999999999,
+        "wall_ms": 573.88535499922,
+        "work": "/var/tmp/a116-bench-work/small-cold-dev-j8-opt-uym3ryw9"
+      },
+      {
+        "exit": 0,
+        "log_tail": "5274: warning: assignment from incompatible pointer type in app/build/object_tcc.o\n<string>:26289: warning: assignment from incompatible pointer type in app/build/object_tcc.o\n<string>:32920: warning: function might return no value: 'std_stdstringmutable_data' in app/build/object_tcc.o\n<string>:35245: warning: function might return no value: 'std_stdioIoErrorhas_message' in app/build/object_tcc.o\n",
+        "maxrss_kib": 67760,
+        "sys_ms": 239.944,
+        "user_ms": 856.213,
+        "wall_ms": 585.9852369976579,
+        "work": "/var/tmp/a116-bench-work/small-cold-dev-j8-opt-kabo517f"
+      },
+      {
+        "exit": 0,
+        "log_tail": "5274: warning: assignment from incompatible pointer type in app/build/object_tcc.o\n<string>:26289: warning: assignment from incompatible pointer type in app/build/object_tcc.o\n<string>:32920: warning: function might return no value: 'std_stdstringmutable_data' in app/build/object_tcc.o\n<string>:35245: warning: function might return no value: 'std_stdioIoErrorhas_message' in app/build/object_tcc.o\n",
+        "maxrss_kib": 67768,
+        "sys_ms": 235.028,
+        "user_ms": 846.732,
+        "wall_ms": 574.1552940016845,
+        "work": "/var/tmp/a116-bench-work/small-cold-dev-j8-opt-2zfdy4wv"
+      },
+      {
+        "exit": 0,
+        "log_tail": "5274: warning: assignment from incompatible pointer type in app/build/object_tcc.o\n<string>:26289: warning: assignment from incompatible pointer type in app/build/object_tcc.o\n<string>:32920: warning: function might return no value: 'std_stdstringmutable_data' in app/build/object_tcc.o\n<string>:35245: warning: function might return no value: 'std_stdioIoErrorhas_message' in app/build/object_tcc.o\n",
+        "maxrss_kib": 67548,
+        "sys_ms": 231.469,
+        "user_ms": 855.798,
+        "wall_ms": 574.8383460013429,
+        "work": "/var/tmp/a116-bench-work/small-cold-dev-j8-opt-_3rhj0e2"
+      }
+    ],
+    "new_median_ms": 576.985,
+    "old": [
+      {
+        "exit": 0,
+        "log_tail": "5274: warning: assignment from incompatible pointer type in app/build/object_tcc.o\n<string>:26289: warning: assignment from incompatible pointer type in app/build/object_tcc.o\n<string>:32920: warning: function might return no value: 'std_stdstringmutable_data' in app/build/object_tcc.o\n<string>:35245: warning: function might return no value: 'std_stdioIoErrorhas_message' in app/build/object_tcc.o\n",
+        "maxrss_kib": 66796,
+        "sys_ms": 312.627,
+        "user_ms": 929.7879999999999,
+        "wall_ms": 624.2815630030236,
+        "work": "/var/tmp/a116-bench-work/small-cold-dev-j8-opt-e1rl2hjx"
+      },
+      {
+        "exit": 0,
+        "log_tail": "5274: warning: assignment from incompatible pointer type in app/build/object_tcc.o\n<string>:26289: warning: assignment from incompatible pointer type in app/build/object_tcc.o\n<string>:32920: warning: function might return no value: 'std_stdstringmutable_data' in app/build/object_tcc.o\n<string>:35245: warning: function might return no value: 'std_stdioIoErrorhas_message' in app/build/object_tcc.o\n",
+        "maxrss_kib": 65780,
+        "sys_ms": 295.181,
+        "user_ms": 967.597,
+        "wall_ms": 623.9372869968065,
+        "work": "/var/tmp/a116-bench-work/small-cold-dev-j8-opt-m14qmi60"
+      },
+      {
+        "exit": 0,
+        "log_tail": "5274: warning: assignment from incompatible pointer type in app/build/object_tcc.o\n<string>:26289: warning: assignment from incompatible pointer type in app/build/object_tcc.o\n<string>:32920: warning: function might return no value: 'std_stdstringmutable_data' in app/build/object_tcc.o\n<string>:35245: warning: function might return no value: 'std_stdioIoErrorhas_message' in app/build/object_tcc.o\n",
+        "maxrss_kib": 65848,
+        "sys_ms": 304.35,
+        "user_ms": 924.5169999999999,
+        "wall_ms": 621.0480369991274,
+        "work": "/var/tmp/a116-bench-work/small-cold-dev-j8-opt-rh4iu3ko"
+      },
+      {
+        "exit": 0,
+        "log_tail": "5274: warning: assignment from incompatible pointer type in app/build/object_tcc.o\n<string>:26289: warning: assignment from incompatible pointer type in app/build/object_tcc.o\n<string>:32920: warning: function might return no value: 'std_stdstringmutable_data' in app/build/object_tcc.o\n<string>:35245: warning: function might return no value: 'std_stdioIoErrorhas_message' in app/build/object_tcc.o\n",
+        "maxrss_kib": 65020,
+        "sys_ms": 326.086,
+        "user_ms": 910.6809999999999,
+        "wall_ms": 619.0914219987462,
+        "work": "/var/tmp/a116-bench-work/small-cold-dev-j8-opt-_d8q4xr0"
+      },
+      {
+        "exit": 0,
+        "log_tail": "5274: warning: assignment from incompatible pointer type in app/build/object_tcc.o\n<string>:26289: warning: assignment from incompatible pointer type in app/build/object_tcc.o\n<string>:32920: warning: function might return no value: 'std_stdstringmutable_data' in app/build/object_tcc.o\n<string>:35245: warning: function might return no value: 'std_stdioIoErrorhas_message' in app/build/object_tcc.o\n",
+        "maxrss_kib": 67388,
+        "sys_ms": 316.172,
+        "user_ms": 924.35,
+        "wall_ms": 620.8219100008137,
+        "work": "/var/tmp/a116-bench-work/small-cold-dev-j8-opt-71af7a51"
+      },
+      {
+        "exit": 0,
+        "log_tail": "5274: warning: assignment from incompatible pointer type in app/build/object_tcc.o\n<string>:26289: warning: assignment from incompatible pointer type in app/build/object_tcc.o\n<string>:32920: warning: function might return no value: 'std_stdstringmutable_data' in app/build/object_tcc.o\n<string>:35245: warning: function might return no value: 'std_stdioIoErrorhas_message' in app/build/object_tcc.o\n",
+        "maxrss_kib": 66312,
+        "sys_ms": 309.974,
+        "user_ms": 948.0369999999999,
+        "wall_ms": 628.364068994415,
+        "work": "/var/tmp/a116-bench-work/small-cold-dev-j8-opt-h3skg38k"
+      }
+    ],
+    "old_median_ms": 622.493,
+    "speedup": 1.0789
+  }
+}

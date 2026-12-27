@@ -1,0 +1,42 @@
+A1.16 allocator sanitizer / race summary (2026-12-27)
+
+Targeted allocator harness: ast/base/tests/allocator_tests.cpp + ast/base/ASTAllocator.cpp
+  build: g++ -std=c++20 -O1 -g <flags> -I. -Iinclude -Ilib/tsl-ordered-map -Ilib/ctpl \
+         -Ilib/rang -Ilib/libtcc/include ast/base/ASTAllocator.cpp ast/base/tests/allocator_tests.cpp -pthread
+  plain (CMake AllocatorTests): OK
+  TSAN  (-fsanitize=thread, TSAN_OPTIONS=halt_on_error=1): OK, 0 reports
+  ASAN+UBSAN (-fsanitize=address,undefined, ASAN_OPTIONS=detect_leaks=1:abort_on_error=1,
+              UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1): OK, 0 errors/leaks
+  coverage: basic contract, clear/destructor order, alignment/oversize, move ctor/assign,
+  TLS stale after clear/address reuse, 8-thread shared allocator cycles with clear,
+  worker shard merge+move, rollback env mode.
+
+Compiler ASAN probe: cmake-build-asan/TCCCompiler (Debug, ENABLE_ASAN=ON)
+  command: TCCCompiler app/chemical.mod --check --no-cache --jobs 8 (small compile-scale,
+           fresh tree, TMPDIR=/var/tmp/chem-tmp, FILE_ORDER_SEED=1)
+  ASAN_OPTIONS=detect_leaks=0:abort_on_error=1
+  result: rc=0, wall=6.45s, maxrss=664460 KiB, 0 AddressSanitizer/UBSAN diagnostics.
+
+Compiler TSAN probe: cmake-build-tsan/TCCCompiler (Debug, ENABLE_TSAN=ON)
+  same command / tree, TSAN_OPTIONS=halt_on_error=0:exitcode=0:report_thread_leaks=0
+  result: rc=0, wall=13.00s, maxrss=398524 KiB; 370 WARNING: ThreadSanitizer reports.
+  Allocator check: 0 reports have a race access top frame (#0) in ast/base/ASTAllocator.cpp
+  or ast/base/BatchAllocator.h. ASTAllocator.cpp appears only as the allocation-stack
+  metadata ("Location is heap block ... allocated by thread") of pre-existing AST races.
+  Top #0 race frames:
+    186 FunctionDeclaration::set_has_usage(bool) (parallel symres VariableIdentifier::process_linked)
+    135 std::vector<unsigned int>::size() / mir::MIRModule::symbol_region_signature
+     11 mir::MIRModule::symbol_region_signature direct (115 total region-signature vector accesses)
+     11 std::vector<unsigned int>::_M_fill_append (set_symbol_region_signature)
+      8 GenericInstantiator/AST copy/type-resolution (GenericType, ReferenceOfValue, NamedLinkedType, ...)
+  These are pre-existing parallel symres/typecheck/MIR-table races (out of A1.16 allocator scope).
+
+Existing scripts/thread-tsan.sh (LLVM TSAN generated program smoke): rc 0.
+
+Pre-existing parallel compiler failure observed under deliberate oversubscription:
+  2 concurrent release-TCC compiles pinned to CPUs 0-3 (small compile-scale, --check --jobs 4):
+    old baseline release: 23/24 ok, 1 typecheck failure (Option vs Option<T> in parallel symres)
+    new release:          24/24 ok
+  Single-process 20x small jobs4/jobs8 old and new: all 20/20 ok.
+  This confirms the pre-existing parallel symres race is independent of the allocator change
+  and can surface under host oversubscription; benchmark runs were done sequentially.

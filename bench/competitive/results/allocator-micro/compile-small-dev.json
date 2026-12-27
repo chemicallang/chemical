@@ -1,0 +1,1010 @@
+{
+  "binary": "/home/wakaztahir/work/Chemical/chemical/cmake-build-release/TCCCompiler",
+  "binary_sha256": "4ba5ceea9c9dadb80fe503eb25fb63e1700bd601fe2f18d2a4ad6d42ddeb63bd",
+  "host": {
+    "cpu_count": 12,
+    "load1_end": 3.90185546875,
+    "load1_start": 4.7900390625
+  },
+  "order": "ABBA",
+  "pairs_per_arm": 3,
+  "pin_cpus": 1,
+  "runs": {
+    "small/cold-dev/jobs=1": {
+      "jobs": 1,
+      "off": {
+        "mad_ms": 2.829,
+        "max_ms": 725.577,
+        "max_rss_kib": 64036,
+        "mean_ms": 720.151,
+        "median_ms": 721.193,
+        "median_rss_kib": 63656.0,
+        "min_ms": 709.972,
+        "n": 6,
+        "samples": [
+          {
+            "exit": 0,
+            "log_tail": "5274: warning: assignment from incompatible pointer type in app/build/object_tcc.o\n<string>:26289: warning: assignment from incompatible pointer type in app/build/object_tcc.o\n<string>:32920: warning: function might return no value: 'std_stdstringmutable_data' in app/build/object_tcc.o\n<string>:35245: warning: function might return no value: 'std_stdioIoErrorhas_message' in app/build/object_tcc.o\n",
+            "maxrss_kib": 64036,
+            "order": "off",
+            "sys_ms": 104.651,
+            "user_ms": 609.97,
+            "wall_ms": 718.69885900378,
+            "work": "/var/tmp/a116-bench-work/small-cold-dev-j1-off-ezvl7z3a"
+          },
+          {
+            "exit": 0,
+            "log_tail": "5274: warning: assignment from incompatible pointer type in app/build/object_tcc.o\n<string>:26289: warning: assignment from incompatible pointer type in app/build/object_tcc.o\n<string>:32920: warning: function might return no value: 'std_stdstringmutable_data' in app/build/object_tcc.o\n<string>:35245: warning: function might return no value: 'std_stdioIoErrorhas_message' in app/build/object_tcc.o\n",
+            "maxrss_kib": 63332,
+            "order": "off",
+            "sys_ms": 103.969,
+            "user_ms": 602.823,
+            "wall_ms": 709.9724509971566,
+            "work": "/var/tmp/a116-bench-work/small-cold-dev-j1-off-dw852yeh"
+          },
+          {
+            "exit": 0,
+            "log_tail": "5274: warning: assignment from incompatible pointer type in app/build/object_tcc.o\n<string>:26289: warning: assignment from incompatible pointer type in app/build/object_tcc.o\n<string>:32920: warning: function might return no value: 'std_stdstringmutable_data' in app/build/object_tcc.o\n<string>:35245: warning: function might return no value: 'std_stdioIoErrorhas_message' in app/build/object_tcc.o\n",
+            "maxrss_kib": 63776,
+            "order": "off",
+            "sys_ms": 100.728,
+            "user_ms": 613.344,
+            "wall_ms": 718.65685100056,
+            "work": "/var/tmp/a116-bench-work/small-cold-dev-j1-off-zt4cwm9b"
+          },
+          {
+            "exit": 0,
+            "log_tail": "5274: warning: assignment from incompatible pointer type in app/build/object_tcc.o\n<string>:26289: warning: assignment from incompatible pointer type in app/build/object_tcc.o\n<string>:32920: warning: function might return no value: 'std_stdstringmutable_data' in app/build/object_tcc.o\n<string>:35245: warning: function might return no value: 'std_stdioIoErrorhas_message' in app/build/object_tcc.o\n",
+            "maxrss_kib": 63216,
+            "order": "off",
+            "sys_ms": 112.816,
+            "user_ms": 605.015,
+            "wall_ms": 723.6871479981346,
+            "work": "/var/tmp/a116-bench-work/small-cold-dev-j1-off-ehyqbif4"
+          },
+          {
+            "exit": 0,
+            "log_tail": "5274: warning: assignment from incompatible pointer type in app/build/object_tcc.o\n<string>:26289: warning: assignment from incompatible pointer type in app/build/object_tcc.o\n<string>:32920: warning: function might return no value: 'std_stdstringmutable_data' in app/build/object_tcc.o\n<string>:35245: warning: function might return no value: 'std_stdioIoErrorhas_message' in app/build/object_tcc.o\n",
+            "maxrss_kib": 63600,
+            "order": "off",
+            "sys_ms": 100.6,
+            "user_ms": 619.698,
+            "wall_ms": 725.5767200040282,
+            "work": "/var/tmp/a116-bench-work/small-cold-dev-j1-off-aszk7cw4"
+          },
+          {
+            "exit": 0,
+            "log_tail": "5274: warning: assignment from incompatible pointer type in app/build/object_tcc.o\n<string>:26289: warning: assignment from incompatible pointer type in app/build/object_tcc.o\n<string>:32920: warning: function might return no value: 'std_stdstringmutable_data' in app/build/object_tcc.o\n<string>:35245: warning: function might return no value: 'std_stdioIoErrorhas_message' in app/build/object_tcc.o\n",
+            "maxrss_kib": 63712,
+            "order": "off",
+            "sys_ms": 119.04999999999998,
+            "user_ms": 599.252,
+            "wall_ms": 724.3143470041105,
+            "work": "/var/tmp/a116-bench-work/small-cold-dev-j1-off-tgfs92zn"
+          }
+        ],
+        "samples_ms": [
+          718.699,
+          709.972,
+          718.657,
+          723.687,
+          725.577,
+          724.314
+        ]
+      },
+      "opt": {
+        "mad_ms": 2.448,
+        "max_ms": 753.22,
+        "max_rss_kib": 64416,
+        "mean_ms": 726.789,
+        "median_ms": 723.48,
+        "median_rss_kib": 64012.0,
+        "min_ms": 714.436,
+        "n": 6,
+        "samples": [
+          {
+            "exit": 0,
+            "log_tail": "5274: warning: assignment from incompatible pointer type in app/build/object_tcc.o\n<string>:26289: warning: assignment from incompatible pointer type in app/build/object_tcc.o\n<string>:32920: warning: function might return no value: 'std_stdstringmutable_data' in app/build/object_tcc.o\n<string>:35245: warning: function might return no value: 'std_stdioIoErrorhas_message' in app/build/object_tcc.o\n",
+            "maxrss_kib": 64388,
+            "order": "opt",
+            "sys_ms": 109.209,
+            "user_ms": 594.6949999999999,
+            "wall_ms": 714.4362109975191,
+            "work": "/var/tmp/a116-bench-work/small-cold-dev-j1-opt-mvueigzc"
+          },
+          {
+            "exit": 0,
+            "log_tail": "5274: warning: assignment from incompatible pointer type in app/build/object_tcc.o\n<string>:26289: warning: assignment from incompatible pointer type in app/build/object_tcc.o\n<string>:32920: warning: function might return no value: 'std_stdstringmutable_data' in app/build/object_tcc.o\n<string>:35245: warning: function might return no value: 'std_stdioIoErrorhas_message' in app/build/object_tcc.o\n",
+            "maxrss_kib": 64416,
+            "order": "opt",
+            "sys_ms": 118.973,
+            "user_ms": 629.858,
+            "wall_ms": 753.2197890031966,
+            "work": "/var/tmp/a116-bench-work/small-cold-dev-j1-opt-gtp3dt4g"
+          },
+          {
+            "exit": 0,
+            "log_tail": "5274: warning: assignment from incompatible pointer type in app/build/object_tcc.o\n<string>:26289: warning: assignment from incompatible pointer type in app/build/object_tcc.o\n<string>:32920: warning: function might return no value: 'std_stdstringmutable_data' in app/build/object_tcc.o\n<string>:35245: warning: function might return no value: 'std_stdioIoErrorhas_message' in app/build/object_tcc.o\n",
+            "maxrss_kib": 64012,
+            "order": "opt",
+            "sys_ms": 112.809,
+            "user_ms": 602.982,
+            "wall_ms": 721.9921260038973,
+            "work": "/var/tmp/a116-bench-work/small-cold-dev-j1-opt-m2uqb_vh"
+          },
+          {
+            "exit": 0,
+            "log_tail": "5274: warning: assignment from incompatible pointer type in app/build/object_tcc.o\n<string>:26289: warning: assignment from incompatible pointer type in app/build/object_tcc.o\n<string>:32920: warning: function might return no value: 'std_stdstringmutable_data' in app/build/object_tcc.o\n<string>:35245: warning: function might return no value: 'std_stdioIoErrorhas_message' in app/build/object_tcc.o\n",
+            "maxrss_kib": 64012,
+            "order": "opt",
+            "sys_ms": 119.488,
+            "user_ms": 595.452,
+            "wall_ms": 720.6123950018082,
+            "work": "/var/tmp/a116-bench-work/small-cold-dev-j1-opt-svet35n0"
+          },
+          {
+            "exit": 0,
+            "log_tail": "5274: warning: assignment from incompatible pointer type in app/build/object_tcc.o\n<string>:26289: warning: assignment from incompatible pointer type in app/build/object_tcc.o\n<string>:32920: warning: function might return no value: 'std_stdstringmutable_data' in app/build/object_tcc.o\n<string>:35245: warning: function might return no value: 'std_stdioIoErrorhas_message' in app/build/object_tcc.o\n",
+            "maxrss_kib": 63744,
+            "order": "opt",
+            "sys_ms": 105.17599999999999,
+            "user_ms": 614.03,
+            "wall_ms": 724.9672039979487,
+            "work": "/var/tmp/a116-bench-work/small-cold-dev-j1-opt-1jbnm2yv"
+          },
+          {
+            "exit": 0,
+            "log_tail": "5274: warning: assignment from incompatible pointer type in app/build/object_tcc.o\n<string>:26289: warning: assignment from incompatible pointer type in app/build/object_tcc.o\n<string>:32920: warning: function might return no value: 'std_stdstringmutable_data' in app/build/object_tcc.o\n<string>:35245: warning: function might return no value: 'std_stdioIoErrorhas_message' in app/build/object_tcc.o\n",
+            "maxrss_kib": 63940,
+            "order": "opt",
+            "sys_ms": 120.82,
+            "user_ms": 599.108,
+            "wall_ms": 725.5088340025395,
+            "work": "/var/tmp/a116-bench-work/small-cold-dev-j1-opt-bhhycadm"
+          }
+        ],
+        "samples_ms": [
+          714.436,
+          753.22,
+          721.992,
+          720.612,
+          724.967,
+          725.509
+        ]
+      },
+      "scale": "small",
+      "speedup_off_over_opt": 0.9968,
+      "workflow": "cold-dev"
+    },
+    "small/cold-dev/jobs=4": {
+      "jobs": 4,
+      "off": {
+        "mad_ms": 2.21,
+        "max_ms": 714.521,
+        "max_rss_kib": 64512,
+        "mean_ms": 701.201,
+        "median_ms": 698.465,
+        "median_rss_kib": 64172.0,
+        "min_ms": 695.666,
+        "n": 6,
+        "samples": [
+          {
+            "exit": 0,
+            "log_tail": "5274: warning: assignment from incompatible pointer type in app/build/object_tcc.o\n<string>:26289: warning: assignment from incompatible pointer type in app/build/object_tcc.o\n<string>:32920: warning: function might return no value: 'std_stdstringmutable_data' in app/build/object_tcc.o\n<string>:35245: warning: function might return no value: 'std_stdioIoErrorhas_message' in app/build/object_tcc.o\n",
+            "maxrss_kib": 64124,
+            "order": "off",
+            "sys_ms": 271.154,
+            "user_ms": 929.101,
+            "wall_ms": 695.666371997504,
+            "work": "/var/tmp/a116-bench-work/small-cold-dev-j4-off-0zz18mem"
+          },
+          {
+            "exit": 0,
+            "log_tail": "5274: warning: assignment from incompatible pointer type in app/build/object_tcc.o\n<string>:26289: warning: assignment from incompatible pointer type in app/build/object_tcc.o\n<string>:32920: warning: function might return no value: 'std_stdstringmutable_data' in app/build/object_tcc.o\n<string>:35245: warning: function might return no value: 'std_stdioIoErrorhas_message' in app/build/object_tcc.o\n",
+            "maxrss_kib": 64512,
+            "order": "off",
+            "sys_ms": 263.943,
+            "user_ms": 962.4399999999999,
+            "wall_ms": 714.5211480019498,
+            "work": "/var/tmp/a116-bench-work/small-cold-dev-j4-off-xcoa_inn"
+          },
+          {
+            "exit": 0,
+            "log_tail": "5274: warning: assignment from incompatible pointer type in app/build/object_tcc.o\n<string>:26289: warning: assignment from incompatible pointer type in app/build/object_tcc.o\n<string>:32920: warning: function might return no value: 'std_stdstringmutable_data' in app/build/object_tcc.o\n<string>:35245: warning: function might return no value: 'std_stdioIoErrorhas_message' in app/build/object_tcc.o\n",
+            "maxrss_kib": 63816,
+            "order": "off",
+            "sys_ms": 263.229,
+            "user_ms": 934.207,
+            "wall_ms": 698.589694002294,
+            "work": "/var/tmp/a116-bench-work/small-cold-dev-j4-off-pe0rz69i"
+          },
+          {
+            "exit": 0,
+            "log_tail": "5274: warning: assignment from incompatible pointer type in app/build/object_tcc.o\n<string>:26289: warning: assignment from incompatible pointer type in app/build/object_tcc.o\n<string>:32920: warning: function might return no value: 'std_stdstringmutable_data' in app/build/object_tcc.o\n<string>:35245: warning: function might return no value: 'std_stdioIoErrorhas_message' in app/build/object_tcc.o\n",
+            "maxrss_kib": 64220,
+            "order": "off",
+            "sys_ms": 263.872,
+            "user_ms": 950.957,
+            "wall_ms": 703.2442970012198,
+            "work": "/var/tmp/a116-bench-work/small-cold-dev-j4-off-nyk_u_im"
+          },
+          {
+            "exit": 0,
+            "log_tail": "5274: warning: assignment from incompatible pointer type in app/build/object_tcc.o\n<string>:26289: warning: assignment from incompatible pointer type in app/build/object_tcc.o\n<string>:32920: warning: function might return no value: 'std_stdstringmutable_data' in app/build/object_tcc.o\n<string>:35245: warning: function might return no value: 'std_stdioIoErrorhas_message' in app/build/object_tcc.o\n",
+            "maxrss_kib": 64020,
+            "order": "off",
+            "sys_ms": 234.006,
+            "user_ms": 967.7049999999999,
+            "wall_ms": 698.3397529984359,
+            "work": "/var/tmp/a116-bench-work/small-cold-dev-j4-off-otu68u3t"
+          },
+          {
+            "exit": 0,
+            "log_tail": "5274: warning: assignment from incompatible pointer type in app/build/object_tcc.o\n<string>:26289: warning: assignment from incompatible pointer type in app/build/object_tcc.o\n<string>:32920: warning: function might return no value: 'std_stdstringmutable_data' in app/build/object_tcc.o\n<string>:35245: warning: function might return no value: 'std_stdioIoErrorhas_message' in app/build/object_tcc.o\n",
+            "maxrss_kib": 64240,
+            "order": "off",
+            "sys_ms": 261.16,
+            "user_ms": 944.117,
+            "wall_ms": 696.8425660015782,
+            "work": "/var/tmp/a116-bench-work/small-cold-dev-j4-off-u4w3zjtp"
+          }
+        ],
+        "samples_ms": [
+          695.666,
+          714.521,
+          698.59,
+          703.244,
+          698.34,
+          696.843
+        ]
+      },
+      "opt": {
+        "mad_ms": 2.976,
+        "max_ms": 658.374,
+        "max_rss_kib": 65480,
+        "mean_ms": 651.304,
+        "median_ms": 652.904,
+        "median_rss_kib": 65186.0,
+        "min_ms": 640.946,
+        "n": 6,
+        "samples": [
+          {
+            "exit": 0,
+            "log_tail": "5274: warning: assignment from incompatible pointer type in app/build/object_tcc.o\n<string>:26289: warning: assignment from incompatible pointer type in app/build/object_tcc.o\n<string>:32920: warning: function might return no value: 'std_stdstringmutable_data' in app/build/object_tcc.o\n<string>:35245: warning: function might return no value: 'std_stdioIoErrorhas_message' in app/build/object_tcc.o\n",
+            "maxrss_kib": 65176,
+            "order": "opt",
+            "sys_ms": 205.80499999999998,
+            "user_ms": 839.6850000000001,
+            "wall_ms": 640.9459409987903,
+            "work": "/var/tmp/a116-bench-work/small-cold-dev-j4-opt-01f44ojt"
+          },
+          {
+            "exit": 0,
+            "log_tail": "5274: warning: assignment from incompatible pointer type in app/build/object_tcc.o\n<string>:26289: warning: assignment from incompatible pointer type in app/build/object_tcc.o\n<string>:32920: warning: function might return no value: 'std_stdstringmutable_data' in app/build/object_tcc.o\n<string>:35245: warning: function might return no value: 'std_stdioIoErrorhas_message' in app/build/object_tcc.o\n",
+            "maxrss_kib": 65280,
+            "order": "opt",
+            "sys_ms": 206.78,
+            "user_ms": 872.961,
+            "wall_ms": 654.3242569969152,
+            "work": "/var/tmp/a116-bench-work/small-cold-dev-j4-opt-wu15_kzo"
+          },
+          {
+            "exit": 0,
+            "log_tail": "5274: warning: assignment from incompatible pointer type in app/build/object_tcc.o\n<string>:26289: warning: assignment from incompatible pointer type in app/build/object_tcc.o\n<string>:32920: warning: function might return no value: 'std_stdstringmutable_data' in app/build/object_tcc.o\n<string>:35245: warning: function might return no value: 'std_stdioIoErrorhas_message' in app/build/object_tcc.o\n",
+            "maxrss_kib": 65196,
+            "order": "opt",
+            "sys_ms": 204.68599999999998,
+            "user_ms": 864.8000000000001,
+            "wall_ms": 653.0166800002917,
+            "work": "/var/tmp/a116-bench-work/small-cold-dev-j4-opt-g8ku70wg"
+          },
+          {
+            "exit": 0,
+            "log_tail": "5274: warning: assignment from incompatible pointer type in app/build/object_tcc.o\n<string>:26289: warning: assignment from incompatible pointer type in app/build/object_tcc.o\n<string>:32920: warning: function might return no value: 'std_stdstringmutable_data' in app/build/object_tcc.o\n<string>:35245: warning: function might return no value: 'std_stdioIoErrorhas_message' in app/build/object_tcc.o\n",
+            "maxrss_kib": 64440,
+            "order": "opt",
+            "sys_ms": 213.116,
+            "user_ms": 867.834,
+            "wall_ms": 658.3735800013528,
+            "work": "/var/tmp/a116-bench-work/small-cold-dev-j4-opt-rveullq3"
+          },
+          {
+            "exit": 0,
+            "log_tail": "5274: warning: assignment from incompatible pointer type in app/build/object_tcc.o\n<string>:26289: warning: assignment from incompatible pointer type in app/build/object_tcc.o\n<string>:32920: warning: function might return no value: 'std_stdstringmutable_data' in app/build/object_tcc.o\n<string>:35245: warning: function might return no value: 'std_stdioIoErrorhas_message' in app/build/object_tcc.o\n",
+            "maxrss_kib": 64476,
+            "order": "opt",
+            "sys_ms": 214.64,
+            "user_ms": 857.557,
+            "wall_ms": 648.3719460011343,
+            "work": "/var/tmp/a116-bench-work/small-cold-dev-j4-opt-pj1poxr1"
+          },
+          {
+            "exit": 0,
+            "log_tail": "5274: warning: assignment from incompatible pointer type in app/build/object_tcc.o\n<string>:26289: warning: assignment from incompatible pointer type in app/build/object_tcc.o\n<string>:32920: warning: function might return no value: 'std_stdstringmutable_data' in app/build/object_tcc.o\n<string>:35245: warning: function might return no value: 'std_stdioIoErrorhas_message' in app/build/object_tcc.o\n",
+            "maxrss_kib": 65480,
+            "order": "opt",
+            "sys_ms": 222.855,
+            "user_ms": 854.9549999999999,
+            "wall_ms": 652.7905910043046,
+            "work": "/var/tmp/a116-bench-work/small-cold-dev-j4-opt-k2ceyrkt"
+          }
+        ],
+        "samples_ms": [
+          640.946,
+          654.324,
+          653.017,
+          658.374,
+          648.372,
+          652.791
+        ]
+      },
+      "scale": "small",
+      "speedup_off_over_opt": 1.0698,
+      "workflow": "cold-dev"
+    },
+    "small/cold-dev/jobs=8": {
+      "jobs": 8,
+      "off": {
+        "mad_ms": 4.995,
+        "max_ms": 694.859,
+        "max_rss_kib": 67224,
+        "mean_ms": 687.856,
+        "median_ms": 687.322,
+        "median_rss_kib": 66800.0,
+        "min_ms": 680.197,
+        "n": 6,
+        "samples": [
+          {
+            "exit": 0,
+            "log_tail": "5274: warning: assignment from incompatible pointer type in app/build/object_tcc.o\n<string>:26289: warning: assignment from incompatible pointer type in app/build/object_tcc.o\n<string>:32920: warning: function might return no value: 'std_stdstringmutable_data' in app/build/object_tcc.o\n<string>:35245: warning: function might return no value: 'std_stdioIoErrorhas_message' in app/build/object_tcc.o\n",
+            "maxrss_kib": 67092,
+            "order": "off",
+            "sys_ms": 340.21599999999995,
+            "user_ms": 1045.851,
+            "wall_ms": 683.724672999233,
+            "work": "/var/tmp/a116-bench-work/small-cold-dev-j8-off-_y93o6en"
+          },
+          {
+            "exit": 0,
+            "log_tail": "5274: warning: assignment from incompatible pointer type in app/build/object_tcc.o\n<string>:26289: warning: assignment from incompatible pointer type in app/build/object_tcc.o\n<string>:32920: warning: function might return no value: 'std_stdstringmutable_data' in app/build/object_tcc.o\n<string>:35245: warning: function might return no value: 'std_stdioIoErrorhas_message' in app/build/object_tcc.o\n",
+            "maxrss_kib": 67224,
+            "order": "off",
+            "sys_ms": 317.611,
+            "user_ms": 1085.429,
+            "wall_ms": 687.0143620035378,
+            "work": "/var/tmp/a116-bench-work/small-cold-dev-j8-off-co87hwt9"
+          },
+          {
+            "exit": 0,
+            "log_tail": "5274: warning: assignment from incompatible pointer type in app/build/object_tcc.o\n<string>:26289: warning: assignment from incompatible pointer type in app/build/object_tcc.o\n<string>:32920: warning: function might return no value: 'std_stdstringmutable_data' in app/build/object_tcc.o\n<string>:35245: warning: function might return no value: 'std_stdioIoErrorhas_message' in app/build/object_tcc.o\n",
+            "maxrss_kib": 65812,
+            "order": "off",
+            "sys_ms": 368.019,
+            "user_ms": 1013.612,
+            "wall_ms": 680.1967619976494,
+            "work": "/var/tmp/a116-bench-work/small-cold-dev-j8-off-sr3r53yh"
+          },
+          {
+            "exit": 0,
+            "log_tail": "5274: warning: assignment from incompatible pointer type in app/build/object_tcc.o\n<string>:26289: warning: assignment from incompatible pointer type in app/build/object_tcc.o\n<string>:32920: warning: function might return no value: 'std_stdstringmutable_data' in app/build/object_tcc.o\n<string>:35245: warning: function might return no value: 'std_stdioIoErrorhas_message' in app/build/object_tcc.o\n",
+            "maxrss_kib": 66332,
+            "order": "off",
+            "sys_ms": 357.40099999999995,
+            "user_ms": 1042.075,
+            "wall_ms": 687.6292290035053,
+            "work": "/var/tmp/a116-bench-work/small-cold-dev-j8-off-lqrscn7r"
+          },
+          {
+            "exit": 0,
+            "log_tail": "5274: warning: assignment from incompatible pointer type in app/build/object_tcc.o\n<string>:26289: warning: assignment from incompatible pointer type in app/build/object_tcc.o\n<string>:32920: warning: function might return no value: 'std_stdstringmutable_data' in app/build/object_tcc.o\n<string>:35245: warning: function might return no value: 'std_stdioIoErrorhas_message' in app/build/object_tcc.o\n",
+            "maxrss_kib": 66764,
+            "order": "off",
+            "sys_ms": 319.897,
+            "user_ms": 1086.406,
+            "wall_ms": 693.714244000148,
+            "work": "/var/tmp/a116-bench-work/small-cold-dev-j8-off-y6cveew1"
+          },
+          {
+            "exit": 0,
+            "log_tail": "5274: warning: assignment from incompatible pointer type in app/build/object_tcc.o\n<string>:26289: warning: assignment from incompatible pointer type in app/build/object_tcc.o\n<string>:32920: warning: function might return no value: 'std_stdstringmutable_data' in app/build/object_tcc.o\n<string>:35245: warning: function might return no value: 'std_stdioIoErrorhas_message' in app/build/object_tcc.o\n",
+            "maxrss_kib": 66836,
+            "order": "off",
+            "sys_ms": 327.37899999999996,
+            "user_ms": 1081.281,
+            "wall_ms": 694.8590800020611,
+            "work": "/var/tmp/a116-bench-work/small-cold-dev-j8-off-fp96jh44"
+          }
+        ],
+        "samples_ms": [
+          683.725,
+          687.014,
+          680.197,
+          687.629,
+          693.714,
+          694.859
+        ]
+      },
+      "opt": {
+        "mad_ms": 8.184,
+        "max_ms": 639.549,
+        "max_rss_kib": 67936,
+        "mean_ms": 629.849,
+        "median_ms": 629.855,
+        "median_rss_kib": 66970.0,
+        "min_ms": 620.907,
+        "n": 6,
+        "samples": [
+          {
+            "exit": 0,
+            "log_tail": "5274: warning: assignment from incompatible pointer type in app/build/object_tcc.o\n<string>:26289: warning: assignment from incompatible pointer type in app/build/object_tcc.o\n<string>:32920: warning: function might return no value: 'std_stdstringmutable_data' in app/build/object_tcc.o\n<string>:35245: warning: function might return no value: 'std_stdioIoErrorhas_message' in app/build/object_tcc.o\n",
+            "maxrss_kib": 67340,
+            "order": "opt",
+            "sys_ms": 261.54,
+            "user_ms": 931.8649999999999,
+            "wall_ms": 639.5485989996814,
+            "work": "/var/tmp/a116-bench-work/small-cold-dev-j8-opt-h6964d74"
+          },
+          {
+            "exit": 0,
+            "log_tail": "5274: warning: assignment from incompatible pointer type in app/build/object_tcc.o\n<string>:26289: warning: assignment from incompatible pointer type in app/build/object_tcc.o\n<string>:32920: warning: function might return no value: 'std_stdstringmutable_data' in app/build/object_tcc.o\n<string>:35245: warning: function might return no value: 'std_stdioIoErrorhas_message' in app/build/object_tcc.o\n",
+            "maxrss_kib": 67180,
+            "order": "opt",
+            "sys_ms": 240.636,
+            "user_ms": 934.662,
+            "wall_ms": 621.2814289974631,
+            "work": "/var/tmp/a116-bench-work/small-cold-dev-j8-opt-_z_8nwgj"
+          },
+          {
+            "exit": 0,
+            "log_tail": "5274: warning: assignment from incompatible pointer type in app/build/object_tcc.o\n<string>:26289: warning: assignment from incompatible pointer type in app/build/object_tcc.o\n<string>:32920: warning: function might return no value: 'std_stdstringmutable_data' in app/build/object_tcc.o\n<string>:35245: warning: function might return no value: 'std_stdioIoErrorhas_message' in app/build/object_tcc.o\n",
+            "maxrss_kib": 66332,
+            "order": "opt",
+            "sys_ms": 235.99499999999998,
+            "user_ms": 936.766,
+            "wall_ms": 626.4524549987982,
+            "work": "/var/tmp/a116-bench-work/small-cold-dev-j8-opt-7_ztiyu4"
+          },
+          {
+            "exit": 0,
+            "log_tail": "5274: warning: assignment from incompatible pointer type in app/build/object_tcc.o\n<string>:26289: warning: assignment from incompatible pointer type in app/build/object_tcc.o\n<string>:32920: warning: function might return no value: 'std_stdstringmutable_data' in app/build/object_tcc.o\n<string>:35245: warning: function might return no value: 'std_stdioIoErrorhas_message' in app/build/object_tcc.o\n",
+            "maxrss_kib": 66760,
+            "order": "opt",
+            "sys_ms": 245.969,
+            "user_ms": 946.358,
+            "wall_ms": 637.6492990020779,
+            "work": "/var/tmp/a116-bench-work/small-cold-dev-j8-opt-mwl2t_38"
+          },
+          {
+            "exit": 0,
+            "log_tail": "5274: warning: assignment from incompatible pointer type in app/build/object_tcc.o\n<string>:26289: warning: assignment from incompatible pointer type in app/build/object_tcc.o\n<string>:32920: warning: function might return no value: 'std_stdstringmutable_data' in app/build/object_tcc.o\n<string>:35245: warning: function might return no value: 'std_stdioIoErrorhas_message' in app/build/object_tcc.o\n",
+            "maxrss_kib": 67936,
+            "order": "opt",
+            "sys_ms": 283.91099999999994,
+            "user_ms": 907.303,
+            "wall_ms": 633.2570919985301,
+            "work": "/var/tmp/a116-bench-work/small-cold-dev-j8-opt-l4b74708"
+          },
+          {
+            "exit": 0,
+            "log_tail": "5274: warning: assignment from incompatible pointer type in app/build/object_tcc.o\n<string>:26289: warning: assignment from incompatible pointer type in app/build/object_tcc.o\n<string>:32920: warning: function might return no value: 'std_stdstringmutable_data' in app/build/object_tcc.o\n<string>:35245: warning: function might return no value: 'std_stdioIoErrorhas_message' in app/build/object_tcc.o\n",
+            "maxrss_kib": 66660,
+            "order": "opt",
+            "sys_ms": 252.25300000000001,
+            "user_ms": 925.2739999999999,
+            "wall_ms": 620.9068070020294,
+            "work": "/var/tmp/a116-bench-work/small-cold-dev-j8-opt-u979eu3a"
+          }
+        ],
+        "samples_ms": [
+          639.549,
+          621.281,
+          626.452,
+          637.649,
+          633.257,
+          620.907
+        ]
+      },
+      "scale": "small",
+      "speedup_off_over_opt": 1.0912,
+      "workflow": "cold-dev"
+    },
+    "small/warm-dev/jobs=1": {
+      "jobs": 1,
+      "off": {
+        "mad_ms": 0.406,
+        "max_ms": 45.631,
+        "max_rss_kib": 16024,
+        "mean_ms": 41.015,
+        "median_ms": 39.895,
+        "median_rss_kib": 15926.0,
+        "min_ms": 39.44,
+        "n": 6,
+        "samples": [
+          {
+            "exit": 0,
+            "log_tail": "signment from incompatible pointer type in app/build/object_tcc.o\n<string>:32920: warning: function might return no value: 'std_stdstringmutable_data' in app/build/object_tcc.o\n<string>:35245: warning: function might return no value: 'std_stdioIoErrorhas_message' in app/build/object_tcc.o\n[lab] Building executable 'main' at path '/var/tmp/a116-bench-work/small-warm-dev-j1-off-d0ne5k0a/out/result'\n",
+            "maxrss_kib": 16024,
+            "order": "off",
+            "sys_ms": 26.505999999999997,
+            "user_ms": 12.761999999999999,
+            "wall_ms": 39.439970001694746,
+            "work": "/var/tmp/a116-bench-work/small-warm-dev-j1-off-d0ne5k0a"
+          },
+          {
+            "exit": 0,
+            "log_tail": "signment from incompatible pointer type in app/build/object_tcc.o\n<string>:32920: warning: function might return no value: 'std_stdstringmutable_data' in app/build/object_tcc.o\n<string>:35245: warning: function might return no value: 'std_stdioIoErrorhas_message' in app/build/object_tcc.o\n[lab] Building executable 'main' at path '/var/tmp/a116-bench-work/small-warm-dev-j1-off-b3ry2a53/out/result'\n",
+            "maxrss_kib": 15920,
+            "order": "off",
+            "sys_ms": 26.52,
+            "user_ms": 13.26,
+            "wall_ms": 40.06893200130435,
+            "work": "/var/tmp/a116-bench-work/small-warm-dev-j1-off-b3ry2a53"
+          },
+          {
+            "exit": 0,
+            "log_tail": "signment from incompatible pointer type in app/build/object_tcc.o\n<string>:32920: warning: function might return no value: 'std_stdstringmutable_data' in app/build/object_tcc.o\n<string>:35245: warning: function might return no value: 'std_stdioIoErrorhas_message' in app/build/object_tcc.o\n[lab] Building executable 'main' at path '/var/tmp/a116-bench-work/small-warm-dev-j1-off-l5cww5xq/out/result'\n",
+            "maxrss_kib": 15956,
+            "order": "off",
+            "sys_ms": 29.172,
+            "user_ms": 16.095,
+            "wall_ms": 45.63064099784242,
+            "work": "/var/tmp/a116-bench-work/small-warm-dev-j1-off-l5cww5xq"
+          },
+          {
+            "exit": 0,
+            "log_tail": "signment from incompatible pointer type in app/build/object_tcc.o\n<string>:32920: warning: function might return no value: 'std_stdstringmutable_data' in app/build/object_tcc.o\n<string>:35245: warning: function might return no value: 'std_stdioIoErrorhas_message' in app/build/object_tcc.o\n[lab] Building executable 'main' at path '/var/tmp/a116-bench-work/small-warm-dev-j1-off-t479an_0/out/result'\n",
+            "maxrss_kib": 15848,
+            "order": "off",
+            "sys_ms": 20.659,
+            "user_ms": 18.692,
+            "wall_ms": 39.53902299690526,
+            "work": "/var/tmp/a116-bench-work/small-warm-dev-j1-off-t479an_0"
+          },
+          {
+            "exit": 0,
+            "log_tail": "signment from incompatible pointer type in app/build/object_tcc.o\n<string>:32920: warning: function might return no value: 'std_stdstringmutable_data' in app/build/object_tcc.o\n<string>:35245: warning: function might return no value: 'std_stdioIoErrorhas_message' in app/build/object_tcc.o\n[lab] Building executable 'main' at path '/var/tmp/a116-bench-work/small-warm-dev-j1-off-7j8d5hs0/out/result'\n",
+            "maxrss_kib": 15888,
+            "order": "off",
+            "sys_ms": 31.531999999999996,
+            "user_ms": 8.137,
+            "wall_ms": 39.72174099908443,
+            "work": "/var/tmp/a116-bench-work/small-warm-dev-j1-off-7j8d5hs0"
+          },
+          {
+            "exit": 0,
+            "log_tail": "signment from incompatible pointer type in app/build/object_tcc.o\n<string>:32920: warning: function might return no value: 'std_stdstringmutable_data' in app/build/object_tcc.o\n<string>:35245: warning: function might return no value: 'std_stdioIoErrorhas_message' in app/build/object_tcc.o\n[lab] Building executable 'main' at path '/var/tmp/a116-bench-work/small-warm-dev-j1-off-0_yit4ee/out/result'\n",
+            "maxrss_kib": 15932,
+            "order": "off",
+            "sys_ms": 25.65,
+            "user_ms": 15.783999999999999,
+            "wall_ms": 41.68990800098982,
+            "work": "/var/tmp/a116-bench-work/small-warm-dev-j1-off-0_yit4ee"
+          }
+        ],
+        "samples_ms": [
+          39.44,
+          40.069,
+          45.631,
+          39.539,
+          39.722,
+          41.69
+        ]
+      },
+      "opt": {
+        "mad_ms": 0.663,
+        "max_ms": 41.407,
+        "max_rss_kib": 15984,
+        "mean_ms": 40.247,
+        "median_ms": 40.216,
+        "median_rss_kib": 15910.0,
+        "min_ms": 38.99,
+        "n": 6,
+        "samples": [
+          {
+            "exit": 0,
+            "log_tail": "signment from incompatible pointer type in app/build/object_tcc.o\n<string>:32920: warning: function might return no value: 'std_stdstringmutable_data' in app/build/object_tcc.o\n<string>:35245: warning: function might return no value: 'std_stdioIoErrorhas_message' in app/build/object_tcc.o\n[lab] Building executable 'main' at path '/var/tmp/a116-bench-work/small-warm-dev-j1-opt-dwacutz_/out/result'\n",
+            "maxrss_kib": 15928,
+            "order": "opt",
+            "sys_ms": 27.523,
+            "user_ms": 11.795,
+            "wall_ms": 39.663944000494666,
+            "work": "/var/tmp/a116-bench-work/small-warm-dev-j1-opt-dwacutz_"
+          },
+          {
+            "exit": 0,
+            "log_tail": "signment from incompatible pointer type in app/build/object_tcc.o\n<string>:32920: warning: function might return no value: 'std_stdstringmutable_data' in app/build/object_tcc.o\n<string>:35245: warning: function might return no value: 'std_stdioIoErrorhas_message' in app/build/object_tcc.o\n[lab] Building executable 'main' at path '/var/tmp/a116-bench-work/small-warm-dev-j1-opt-5p4p4_sd/out/result'\n",
+            "maxrss_kib": 15732,
+            "order": "opt",
+            "sys_ms": 25.883,
+            "user_ms": 12.940999999999999,
+            "wall_ms": 38.98986800049897,
+            "work": "/var/tmp/a116-bench-work/small-warm-dev-j1-opt-5p4p4_sd"
+          },
+          {
+            "exit": 0,
+            "log_tail": "signment from incompatible pointer type in app/build/object_tcc.o\n<string>:32920: warning: function might return no value: 'std_stdstringmutable_data' in app/build/object_tcc.o\n<string>:35245: warning: function might return no value: 'std_stdioIoErrorhas_message' in app/build/object_tcc.o\n[lab] Building executable 'main' at path '/var/tmp/a116-bench-work/small-warm-dev-j1-opt-ew3am055/out/result'\n",
+            "maxrss_kib": 15964,
+            "order": "opt",
+            "sys_ms": 30.537,
+            "user_ms": 9.476999999999999,
+            "wall_ms": 41.406543998164125,
+            "work": "/var/tmp/a116-bench-work/small-warm-dev-j1-opt-ew3am055"
+          },
+          {
+            "exit": 0,
+            "log_tail": "signment from incompatible pointer type in app/build/object_tcc.o\n<string>:32920: warning: function might return no value: 'std_stdstringmutable_data' in app/build/object_tcc.o\n<string>:35245: warning: function might return no value: 'std_stdioIoErrorhas_message' in app/build/object_tcc.o\n[lab] Building executable 'main' at path '/var/tmp/a116-bench-work/small-warm-dev-j1-opt-gboq10ds/out/result'\n",
+            "maxrss_kib": 15892,
+            "order": "opt",
+            "sys_ms": 18.121,
+            "user_ms": 22.147999999999996,
+            "wall_ms": 40.3517649974674,
+            "work": "/var/tmp/a116-bench-work/small-warm-dev-j1-opt-gboq10ds"
+          },
+          {
+            "exit": 0,
+            "log_tail": "signment from incompatible pointer type in app/build/object_tcc.o\n<string>:32920: warning: function might return no value: 'std_stdstringmutable_data' in app/build/object_tcc.o\n<string>:35245: warning: function might return no value: 'std_stdioIoErrorhas_message' in app/build/object_tcc.o\n[lab] Building executable 'main' at path '/var/tmp/a116-bench-work/small-warm-dev-j1-opt-v_9hqni2/out/result'\n",
+            "maxrss_kib": 15808,
+            "order": "opt",
+            "sys_ms": 27.784999999999997,
+            "user_ms": 11.908,
+            "wall_ms": 40.079242004139815,
+            "work": "/var/tmp/a116-bench-work/small-warm-dev-j1-opt-v_9hqni2"
+          },
+          {
+            "exit": 0,
+            "log_tail": "signment from incompatible pointer type in app/build/object_tcc.o\n<string>:32920: warning: function might return no value: 'std_stdstringmutable_data' in app/build/object_tcc.o\n<string>:35245: warning: function might return no value: 'std_stdioIoErrorhas_message' in app/build/object_tcc.o\n[lab] Building executable 'main' at path '/var/tmp/a116-bench-work/small-warm-dev-j1-opt-csht5rk7/out/result'\n",
+            "maxrss_kib": 15984,
+            "order": "opt",
+            "sys_ms": 27.849,
+            "user_ms": 12.929999999999998,
+            "wall_ms": 40.99019499699352,
+            "work": "/var/tmp/a116-bench-work/small-warm-dev-j1-opt-csht5rk7"
+          }
+        ],
+        "samples_ms": [
+          39.664,
+          38.99,
+          41.407,
+          40.352,
+          40.079,
+          40.99
+        ]
+      },
+      "scale": "small",
+      "speedup_off_over_opt": 0.992,
+      "workflow": "warm-dev"
+    },
+    "small/warm-dev/jobs=4": {
+      "jobs": 4,
+      "off": {
+        "mad_ms": 0.621,
+        "max_ms": 43.353,
+        "max_rss_kib": 16088,
+        "mean_ms": 42.339,
+        "median_ms": 42.186,
+        "median_rss_kib": 15922.0,
+        "min_ms": 41.533,
+        "n": 6,
+        "samples": [
+          {
+            "exit": 0,
+            "log_tail": "signment from incompatible pointer type in app/build/object_tcc.o\n<string>:32920: warning: function might return no value: 'std_stdstringmutable_data' in app/build/object_tcc.o\n<string>:35245: warning: function might return no value: 'std_stdioIoErrorhas_message' in app/build/object_tcc.o\n[lab] Building executable 'main' at path '/var/tmp/a116-bench-work/small-warm-dev-j4-off-_65r7isl/out/result'\n",
+            "maxrss_kib": 15828,
+            "order": "off",
+            "sys_ms": 26.575,
+            "user_ms": 17.717,
+            "wall_ms": 43.35292200266849,
+            "work": "/var/tmp/a116-bench-work/small-warm-dev-j4-off-_65r7isl"
+          },
+          {
+            "exit": 0,
+            "log_tail": "signment from incompatible pointer type in app/build/object_tcc.o\n<string>:32920: warning: function might return no value: 'std_stdstringmutable_data' in app/build/object_tcc.o\n<string>:35245: warning: function might return no value: 'std_stdioIoErrorhas_message' in app/build/object_tcc.o\n[lab] Building executable 'main' at path '/var/tmp/a116-bench-work/small-warm-dev-j4-off-nlru7hni/out/result'\n",
+            "maxrss_kib": 15880,
+            "order": "off",
+            "sys_ms": 26.584999999999997,
+            "user_ms": 16.739,
+            "wall_ms": 42.44103700330015,
+            "work": "/var/tmp/a116-bench-work/small-warm-dev-j4-off-nlru7hni"
+          },
+          {
+            "exit": 0,
+            "log_tail": "signment from incompatible pointer type in app/build/object_tcc.o\n<string>:32920: warning: function might return no value: 'std_stdstringmutable_data' in app/build/object_tcc.o\n<string>:35245: warning: function might return no value: 'std_stdioIoErrorhas_message' in app/build/object_tcc.o\n[lab] Building executable 'main' at path '/var/tmp/a116-bench-work/small-warm-dev-j4-off-0okfcmzh/out/result'\n",
+            "maxrss_kib": 16032,
+            "order": "off",
+            "sys_ms": 22.627,
+            "user_ms": 21.643,
+            "wall_ms": 43.17673599871341,
+            "work": "/var/tmp/a116-bench-work/small-warm-dev-j4-off-0okfcmzh"
+          },
+          {
+            "exit": 0,
+            "log_tail": "signment from incompatible pointer type in app/build/object_tcc.o\n<string>:32920: warning: function might return no value: 'std_stdstringmutable_data' in app/build/object_tcc.o\n<string>:35245: warning: function might return no value: 'std_stdioIoErrorhas_message' in app/build/object_tcc.o\n[lab] Building executable 'main' at path '/var/tmp/a116-bench-work/small-warm-dev-j4-off-rvs68230/out/result'\n",
+            "maxrss_kib": 15964,
+            "order": "off",
+            "sys_ms": 22.227999999999998,
+            "user_ms": 20.207,
+            "wall_ms": 41.53276800207095,
+            "work": "/var/tmp/a116-bench-work/small-warm-dev-j4-off-rvs68230"
+          },
+          {
+            "exit": 0,
+            "log_tail": "signment from incompatible pointer type in app/build/object_tcc.o\n<string>:32920: warning: function might return no value: 'std_stdstringmutable_data' in app/build/object_tcc.o\n<string>:35245: warning: function might return no value: 'std_stdioIoErrorhas_message' in app/build/object_tcc.o\n[lab] Building executable 'main' at path '/var/tmp/a116-bench-work/small-warm-dev-j4-off-r7m9ojqp/out/result'\n",
+            "maxrss_kib": 15732,
+            "order": "off",
+            "sys_ms": 28.49,
+            "user_ms": 13.754,
+            "wall_ms": 41.59834900201531,
+            "work": "/var/tmp/a116-bench-work/small-warm-dev-j4-off-r7m9ojqp"
+          },
+          {
+            "exit": 0,
+            "log_tail": "signment from incompatible pointer type in app/build/object_tcc.o\n<string>:32920: warning: function might return no value: 'std_stdstringmutable_data' in app/build/object_tcc.o\n<string>:35245: warning: function might return no value: 'std_stdioIoErrorhas_message' in app/build/object_tcc.o\n[lab] Building executable 'main' at path '/var/tmp/a116-bench-work/small-warm-dev-j4-off-v8ttz7o7/out/result'\n",
+            "maxrss_kib": 16088,
+            "order": "off",
+            "sys_ms": 29.482,
+            "user_ms": 13.216,
+            "wall_ms": 41.93152500374708,
+            "work": "/var/tmp/a116-bench-work/small-warm-dev-j4-off-v8ttz7o7"
+          }
+        ],
+        "samples_ms": [
+          43.353,
+          42.441,
+          43.177,
+          41.533,
+          41.598,
+          41.932
+        ]
+      },
+      "opt": {
+        "mad_ms": 0.713,
+        "max_ms": 43.078,
+        "max_rss_kib": 16012,
+        "mean_ms": 41.821,
+        "median_ms": 41.926,
+        "median_rss_kib": 15822.0,
+        "min_ms": 40.332,
+        "n": 6,
+        "samples": [
+          {
+            "exit": 0,
+            "log_tail": "signment from incompatible pointer type in app/build/object_tcc.o\n<string>:32920: warning: function might return no value: 'std_stdstringmutable_data' in app/build/object_tcc.o\n<string>:35245: warning: function might return no value: 'std_stdioIoErrorhas_message' in app/build/object_tcc.o\n[lab] Building executable 'main' at path '/var/tmp/a116-bench-work/small-warm-dev-j4-opt-vm9d6_z_/out/result'\n",
+            "maxrss_kib": 16012,
+            "order": "opt",
+            "sys_ms": 23.153999999999996,
+            "user_ms": 18.121,
+            "wall_ms": 40.33246999460971,
+            "work": "/var/tmp/a116-bench-work/small-warm-dev-j4-opt-vm9d6_z_"
+          },
+          {
+            "exit": 0,
+            "log_tail": "signment from incompatible pointer type in app/build/object_tcc.o\n<string>:32920: warning: function might return no value: 'std_stdstringmutable_data' in app/build/object_tcc.o\n<string>:35245: warning: function might return no value: 'std_stdioIoErrorhas_message' in app/build/object_tcc.o\n[lab] Building executable 'main' at path '/var/tmp/a116-bench-work/small-warm-dev-j4-opt-ii20yej4/out/result'\n",
+            "maxrss_kib": 15720,
+            "order": "opt",
+            "sys_ms": 28.078,
+            "user_ms": 14.039,
+            "wall_ms": 41.11912399821449,
+            "work": "/var/tmp/a116-bench-work/small-warm-dev-j4-opt-ii20yej4"
+          },
+          {
+            "exit": 0,
+            "log_tail": "signment from incompatible pointer type in app/build/object_tcc.o\n<string>:32920: warning: function might return no value: 'std_stdstringmutable_data' in app/build/object_tcc.o\n<string>:35245: warning: function might return no value: 'std_stdioIoErrorhas_message' in app/build/object_tcc.o\n[lab] Building executable 'main' at path '/var/tmp/a116-bench-work/small-warm-dev-j4-opt-hfhlqdlp/out/result'\n",
+            "maxrss_kib": 15892,
+            "order": "opt",
+            "sys_ms": 26.955999999999996,
+            "user_ms": 16.971999999999998,
+            "wall_ms": 43.078394002805,
+            "work": "/var/tmp/a116-bench-work/small-warm-dev-j4-opt-hfhlqdlp"
+          },
+          {
+            "exit": 0,
+            "log_tail": "signment from incompatible pointer type in app/build/object_tcc.o\n<string>:32920: warning: function might return no value: 'std_stdstringmutable_data' in app/build/object_tcc.o\n<string>:35245: warning: function might return no value: 'std_stdioIoErrorhas_message' in app/build/object_tcc.o\n[lab] Building executable 'main' at path '/var/tmp/a116-bench-work/small-warm-dev-j4-opt-eakx6lt6/out/result'\n",
+            "maxrss_kib": 15752,
+            "order": "opt",
+            "sys_ms": 30.901999999999997,
+            "user_ms": 12.553999999999998,
+            "wall_ms": 42.545219002931844,
+            "work": "/var/tmp/a116-bench-work/small-warm-dev-j4-opt-eakx6lt6"
+          },
+          {
+            "exit": 0,
+            "log_tail": "signment from incompatible pointer type in app/build/object_tcc.o\n<string>:32920: warning: function might return no value: 'std_stdstringmutable_data' in app/build/object_tcc.o\n<string>:35245: warning: function might return no value: 'std_stdioIoErrorhas_message' in app/build/object_tcc.o\n[lab] Building executable 'main' at path '/var/tmp/a116-bench-work/small-warm-dev-j4-opt-ecfcrkjp/out/result'\n",
+            "maxrss_kib": 15904,
+            "order": "opt",
+            "sys_ms": 33.427,
+            "user_ms": 9.549999999999999,
+            "wall_ms": 41.96380500070518,
+            "work": "/var/tmp/a116-bench-work/small-warm-dev-j4-opt-ecfcrkjp"
+          },
+          {
+            "exit": 0,
+            "log_tail": "signment from incompatible pointer type in app/build/object_tcc.o\n<string>:32920: warning: function might return no value: 'std_stdstringmutable_data' in app/build/object_tcc.o\n<string>:35245: warning: function might return no value: 'std_stdioIoErrorhas_message' in app/build/object_tcc.o\n[lab] Building executable 'main' at path '/var/tmp/a116-bench-work/small-warm-dev-j4-opt-l1nysful/out/result'\n",
+            "maxrss_kib": 15680,
+            "order": "opt",
+            "sys_ms": 27.671999999999997,
+            "user_ms": 15.267,
+            "wall_ms": 41.88883699680446,
+            "work": "/var/tmp/a116-bench-work/small-warm-dev-j4-opt-l1nysful"
+          }
+        ],
+        "samples_ms": [
+          40.332,
+          41.119,
+          43.078,
+          42.545,
+          41.964,
+          41.889
+        ]
+      },
+      "scale": "small",
+      "speedup_off_over_opt": 1.0062,
+      "workflow": "warm-dev"
+    },
+    "small/warm-dev/jobs=8": {
+      "jobs": 8,
+      "off": {
+        "mad_ms": 0.469,
+        "max_ms": 42.985,
+        "max_rss_kib": 15956,
+        "mean_ms": 41.619,
+        "median_ms": 41.492,
+        "median_rss_kib": 15864.0,
+        "min_ms": 40.788,
+        "n": 6,
+        "samples": [
+          {
+            "exit": 0,
+            "log_tail": "signment from incompatible pointer type in app/build/object_tcc.o\n<string>:32920: warning: function might return no value: 'std_stdstringmutable_data' in app/build/object_tcc.o\n<string>:35245: warning: function might return no value: 'std_stdioIoErrorhas_message' in app/build/object_tcc.o\n[lab] Building executable 'main' at path '/var/tmp/a116-bench-work/small-warm-dev-j8-off-hme_i0p7/out/result'\n",
+            "maxrss_kib": 15896,
+            "order": "off",
+            "sys_ms": 25.751,
+            "user_ms": 17.509999999999998,
+            "wall_ms": 41.47061300318455,
+            "work": "/var/tmp/a116-bench-work/small-warm-dev-j8-off-hme_i0p7"
+          },
+          {
+            "exit": 0,
+            "log_tail": "signment from incompatible pointer type in app/build/object_tcc.o\n<string>:32920: warning: function might return no value: 'std_stdstringmutable_data' in app/build/object_tcc.o\n<string>:35245: warning: function might return no value: 'std_stdioIoErrorhas_message' in app/build/object_tcc.o\n[lab] Building executable 'main' at path '/var/tmp/a116-bench-work/small-warm-dev-j8-off-whumhq62/out/result'\n",
+            "maxrss_kib": 15832,
+            "order": "off",
+            "sys_ms": 27.784999999999997,
+            "user_ms": 14.884,
+            "wall_ms": 41.00832899712259,
+            "work": "/var/tmp/a116-bench-work/small-warm-dev-j8-off-whumhq62"
+          },
+          {
+            "exit": 0,
+            "log_tail": "signment from incompatible pointer type in app/build/object_tcc.o\n<string>:32920: warning: function might return no value: 'std_stdstringmutable_data' in app/build/object_tcc.o\n<string>:35245: warning: function might return no value: 'std_stdioIoErrorhas_message' in app/build/object_tcc.o\n[lab] Building executable 'main' at path '/var/tmp/a116-bench-work/small-warm-dev-j8-off-2t7xvlpy/out/result'\n",
+            "maxrss_kib": 15632,
+            "order": "off",
+            "sys_ms": 26.712,
+            "user_ms": 16.819,
+            "wall_ms": 41.94726400601212,
+            "work": "/var/tmp/a116-bench-work/small-warm-dev-j8-off-2t7xvlpy"
+          },
+          {
+            "exit": 0,
+            "log_tail": "signment from incompatible pointer type in app/build/object_tcc.o\n<string>:32920: warning: function might return no value: 'std_stdstringmutable_data' in app/build/object_tcc.o\n<string>:35245: warning: function might return no value: 'std_stdioIoErrorhas_message' in app/build/object_tcc.o\n[lab] Building executable 'main' at path '/var/tmp/a116-bench-work/small-warm-dev-j8-off-c9a3zz0e/out/result'\n",
+            "maxrss_kib": 15956,
+            "order": "off",
+            "sys_ms": 25.982,
+            "user_ms": 16.628,
+            "wall_ms": 40.787830999761354,
+            "work": "/var/tmp/a116-bench-work/small-warm-dev-j8-off-c9a3zz0e"
+          },
+          {
+            "exit": 0,
+            "log_tail": "signment from incompatible pointer type in app/build/object_tcc.o\n<string>:32920: warning: function might return no value: 'std_stdstringmutable_data' in app/build/object_tcc.o\n<string>:35245: warning: function might return no value: 'std_stdioIoErrorhas_message' in app/build/object_tcc.o\n[lab] Building executable 'main' at path '/var/tmp/a116-bench-work/small-warm-dev-j8-off-u1gezpfo/out/result'\n",
+            "maxrss_kib": 15900,
+            "order": "off",
+            "sys_ms": 26.05,
+            "user_ms": 17.367,
+            "wall_ms": 41.5124810024281,
+            "work": "/var/tmp/a116-bench-work/small-warm-dev-j8-off-u1gezpfo"
+          },
+          {
+            "exit": 0,
+            "log_tail": "signment from incompatible pointer type in app/build/object_tcc.o\n<string>:32920: warning: function might return no value: 'std_stdstringmutable_data' in app/build/object_tcc.o\n<string>:35245: warning: function might return no value: 'std_stdioIoErrorhas_message' in app/build/object_tcc.o\n[lab] Building executable 'main' at path '/var/tmp/a116-bench-work/small-warm-dev-j8-off-p2yi4uqo/out/result'\n",
+            "maxrss_kib": 15716,
+            "order": "off",
+            "sys_ms": 31.369,
+            "user_ms": 13.154,
+            "wall_ms": 42.98499199649086,
+            "work": "/var/tmp/a116-bench-work/small-warm-dev-j8-off-p2yi4uqo"
+          }
+        ],
+        "samples_ms": [
+          41.471,
+          41.008,
+          41.947,
+          40.788,
+          41.512,
+          42.985
+        ]
+      },
+      "opt": {
+        "mad_ms": 0.592,
+        "max_ms": 43.527,
+        "max_rss_kib": 15904,
+        "mean_ms": 42.34,
+        "median_ms": 42.274,
+        "median_rss_kib": 15778.0,
+        "min_ms": 41.198,
+        "n": 6,
+        "samples": [
+          {
+            "exit": 0,
+            "log_tail": "signment from incompatible pointer type in app/build/object_tcc.o\n<string>:32920: warning: function might return no value: 'std_stdstringmutable_data' in app/build/object_tcc.o\n<string>:35245: warning: function might return no value: 'std_stdioIoErrorhas_message' in app/build/object_tcc.o\n[lab] Building executable 'main' at path '/var/tmp/a116-bench-work/small-warm-dev-j8-opt-wripf72c/out/result'\n",
+            "maxrss_kib": 15840,
+            "order": "opt",
+            "sys_ms": 28.797,
+            "user_ms": 14.863,
+            "wall_ms": 42.207526006677654,
+            "work": "/var/tmp/a116-bench-work/small-warm-dev-j8-opt-wripf72c"
+          },
+          {
+            "exit": 0,
+            "log_tail": "signment from incompatible pointer type in app/build/object_tcc.o\n<string>:32920: warning: function might return no value: 'std_stdstringmutable_data' in app/build/object_tcc.o\n<string>:35245: warning: function might return no value: 'std_stdioIoErrorhas_message' in app/build/object_tcc.o\n[lab] Building executable 'main' at path '/var/tmp/a116-bench-work/small-warm-dev-j8-opt-ivakn9kl/out/result'\n",
+            "maxrss_kib": 15776,
+            "order": "opt",
+            "sys_ms": 29.571,
+            "user_ms": 14.275,
+            "wall_ms": 42.34009000356309,
+            "work": "/var/tmp/a116-bench-work/small-warm-dev-j8-opt-ivakn9kl"
+          },
+          {
+            "exit": 0,
+            "log_tail": "signment from incompatible pointer type in app/build/object_tcc.o\n<string>:32920: warning: function might return no value: 'std_stdstringmutable_data' in app/build/object_tcc.o\n<string>:35245: warning: function might return no value: 'std_stdioIoErrorhas_message' in app/build/object_tcc.o\n[lab] Building executable 'main' at path '/var/tmp/a116-bench-work/small-warm-dev-j8-opt-4wyrhwyp/out/result'\n",
+            "maxrss_kib": 15744,
+            "order": "opt",
+            "sys_ms": 28.608999999999998,
+            "user_ms": 14.797999999999998,
+            "wall_ms": 41.79235799529124,
+            "work": "/var/tmp/a116-bench-work/small-warm-dev-j8-opt-4wyrhwyp"
+          },
+          {
+            "exit": 0,
+            "log_tail": "signment from incompatible pointer type in app/build/object_tcc.o\n<string>:32920: warning: function might return no value: 'std_stdstringmutable_data' in app/build/object_tcc.o\n<string>:35245: warning: function might return no value: 'std_stdioIoErrorhas_message' in app/build/object_tcc.o\n[lab] Building executable 'main' at path '/var/tmp/a116-bench-work/small-warm-dev-j8-opt-_rdvz8tp/out/result'\n",
+            "maxrss_kib": 15592,
+            "order": "opt",
+            "sys_ms": 29.631999999999998,
+            "user_ms": 15.325999999999999,
+            "wall_ms": 43.527002999326214,
+            "work": "/var/tmp/a116-bench-work/small-warm-dev-j8-opt-_rdvz8tp"
+          },
+          {
+            "exit": 0,
+            "log_tail": "signment from incompatible pointer type in app/build/object_tcc.o\n<string>:32920: warning: function might return no value: 'std_stdstringmutable_data' in app/build/object_tcc.o\n<string>:35245: warning: function might return no value: 'std_stdioIoErrorhas_message' in app/build/object_tcc.o\n[lab] Building executable 'main' at path '/var/tmp/a116-bench-work/small-warm-dev-j8-opt-lkb0048d/out/result'\n",
+            "maxrss_kib": 15904,
+            "order": "opt",
+            "sys_ms": 28.869,
+            "user_ms": 13.935999999999998,
+            "wall_ms": 41.19812900171382,
+            "work": "/var/tmp/a116-bench-work/small-warm-dev-j8-opt-lkb0048d"
+          },
+          {
+            "exit": 0,
+            "log_tail": "signment from incompatible pointer type in app/build/object_tcc.o\n<string>:32920: warning: function might return no value: 'std_stdstringmutable_data' in app/build/object_tcc.o\n<string>:35245: warning: function might return no value: 'std_stdioIoErrorhas_message' in app/build/object_tcc.o\n[lab] Building executable 'main' at path '/var/tmp/a116-bench-work/small-warm-dev-j8-opt-5unl9qzf/out/result'\n",
+            "maxrss_kib": 15780,
+            "order": "opt",
+            "sys_ms": 26.339,
+            "user_ms": 18.235,
+            "wall_ms": 42.97595599928172,
+            "work": "/var/tmp/a116-bench-work/small-warm-dev-j8-opt-5unl9qzf"
+          }
+        ],
+        "samples_ms": [
+          42.208,
+          42.34,
+          41.792,
+          43.527,
+          41.198,
+          42.976
+        ]
+      },
+      "scale": "small",
+      "speedup_off_over_opt": 0.9815,
+      "workflow": "warm-dev"
+    }
+  }
+}

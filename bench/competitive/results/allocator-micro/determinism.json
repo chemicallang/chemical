@@ -1,0 +1,23 @@
+{
+  "schema": "chemical-allocator-determinism.v1",
+  "tier": "exploratory",
+  "description": "Same worktree path /var/tmp/a116-eq/small, release TCCCompiler, small compile-scale, --mode debug_quick --emit-c --no-cache, rebuilt fresh per run; paths normalized by using the same directory for every run.",
+  "binary_hashes": {
+    "old_baseline_release": "d2d6fa64bd30ff144f024b385996ed6b5121cc7b3e68c4e301692f5900c233e1",
+    "new_release": "4ba5ceea9c9dadb80fe503eb25fb63e1700bd601fe2f18d2a4ad6d42ddeb63bd"
+  },
+  "runs": {
+    "old_j1": {"jobs": 1, "rollback": false, "translated_c_sha256": "e5d3e9b884bd25d05839af090f02a4f7acfe4465b48492d7bbf685d6d02717ad", "binary_sha256": "6642ed576447b2464163172d8bdb0b541b0bdde4b245bc3780db3d1e7ce8ba6b", "stdout_sha256": "7d1be386ac5665b954b0346c6f7f8ae40cf2c40ffbff8d29456cf26a4b7bd2ab"},
+    "new_j1": {"jobs": 1, "rollback": false, "translated_c_sha256": "e5d3e9b884bd25d05839af090f02a4f7acfe4465b48492d7bbf685d6d02717ad", "binary_sha256": "6642ed576447b2464163172d8bdb0b541b0bdde4b245bc3780db3d1e7ce8ba6b", "stdout_sha256": "7d1be386ac5665b954b0346c6f7f8ae40cf2c40ffbff8d29456cf26a4b7bd2ab"},
+    "new_j1_rollback": {"jobs": 1, "rollback": true, "translated_c_sha256": "e5d3e9b884bd25d05839af090f02a4f7acfe4465b48492d7bbf685d6d02717ad", "binary_sha256": "6642ed576447b2464163172d8bdb0b541b0bdde4b245bc3780db3d1e7ce8ba6b", "stdout_sha256": "7d1be386ac5665b954b0346c6f7f8ae40cf2c40ffbff8d29456cf26a4b7bd2ab"},
+    "new_j8": {"jobs": 8, "rollback": false, "translated_c_sha256": "cbabf7f8087b9a985820358126cb182a94f9f0633104953472064df0f9aa051d", "binary_sha256": "69f4add7b92fe080d9dfd30e7c164d47b1cb6221f5e2f32185da80622276cf53", "stdout_sha256": "7d1be386ac5665b954b0346c6f7f8ae40cf2c40ffbff8d29456cf26a4b7bd2ab"},
+    "new_j8_rollback": {"jobs": 8, "rollback": true, "translated_c_sha256": "d3122cb179eea931f74eb9bf7205540a76111cbca5b55fca2f9c2f6ac819e151", "binary_sha256": "8f9c2c3df20ccf67b525bacf8e99d8d713ac077f45cf8e453e3d5976b6d2b410", "stdout_sha256": "7d1be386ac5665b954b0346c6f7f8ae40cf2c40ffbff8d29456cf26a4b7bd2ab"},
+    "old_j8": {"jobs": 8, "rollback": false, "translated_c_sha256": "b438fccaae016f57305426ced28569cb16c1197081d023df70af4e2bd27aec4e", "binary_sha256": "a5fdb62f66c1a14348118a5f5cc2f1af7400617ab6fdf8af6cc31c8aa9eaffbb", "stdout_sha256": "7d1be386ac5665b954b0346c6f7f8ae40cf2c40ffbff8d29456cf26a4b7bd2ab"}
+  },
+  "result": {
+    "jobs1_old_baseline_eq_new_opt_eq_new_rollback": true,
+    "jobs1_vs_jobs8_stdout_behavior_identical": true,
+    "jobs1_vs_jobs8_emitted_c_or_binary_byte_identical": false,
+    "pre_existing_parallel_nondeterminism": "old_j8 also differs from old_j1 and from new_j8; jobs>1 parallel symres/typecheck races are pre-existing (see sanitizer summary). Allocator unit/TSAN tests are deterministic and race-clean."
+  }
+}

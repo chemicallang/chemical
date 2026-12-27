@@ -1,0 +1,1099 @@
+{
+  "allocator_micro": {
+    "compiled_with": "g++ -std=c++20 -O2 -I. -Iinclude -Ilib/tsl-ordered-map -Ilib/ctpl -Ilib/rang -Ilib/libtcc/include ast/base/ASTAllocator.cpp ast/base/tests/allocator_micro.cpp -pthread",
+    "host": {
+      "cpu_count": 12,
+      "load1_end": 10.09912109375,
+      "load1_start": 10.09912109375
+    },
+    "off_medians": {
+      "cleanup_alloc_clear_ns_per_op": 18.3505,
+      "parallel_clear_median_ms": 2.0305,
+      "parallel_slowest_thread_alloc_ns_per_op": 1023.5535,
+      "single_alloc_ns_per_op": 24.3425,
+      "single_clear_ns_per_op": 3.63,
+      "str_alloc_ns_per_op": 19.133499999999998,
+      "wall_ms": 601.0535244968196
+    },
+    "opt_medians": {
+      "cleanup_alloc_clear_ns_per_op": 13.539,
+      "parallel_clear_median_ms": 2.2335000000000003,
+      "parallel_slowest_thread_alloc_ns_per_op": 25.8345,
+      "single_alloc_ns_per_op": 19.968,
+      "single_clear_ns_per_op": 3.4850000000000003,
+      "str_alloc_ns_per_op": 13.516,
+      "wall_ms": 90.04814149739104
+    },
+    "order": "ABBA",
+    "pairs_per_arm": 5,
+    "pin": "taskset -c 0-7 (8 of 12 vCPUs)",
+    "ratios_off_over_opt": {
+      "cleanup_alloc_clear_ns_per_op": 1.355380751901913,
+      "parallel_clear_median_ms": 0.9091112603537048,
+      "parallel_slowest_thread_alloc_ns_per_op": 39.619636532543694,
+      "single_alloc_ns_per_op": 1.2190755208333335,
+      "single_clear_ns_per_op": 1.0416068866571018,
+      "str_alloc_ns_per_op": 1.4156185261911807,
+      "wall_ms": 6.674802105873932
+    },
+    "raw": "micro.json",
+    "source": "ast/base/tests/allocator_micro.cpp",
+    "source_sha256": "8455f9bf12f55a5e5faa604831779c2e702389d3678c3469745826829dfb7d4e"
+  },
+  "artifacts": {
+    "notes": "Per-run raw samples with wall/user/sys/maxrss and log tails are inside the compile-*.json files; full build/test/sanitizer logs retained outside the repo under /var/tmp/a116-*.log.",
+    "raw_files": [
+      "micro.json",
+      "compile-small-check.json",
+      "compile-small-dev.json",
+      "compile-medium-check.json",
+      "compile-medium-dev.json",
+      "compile-medium-warm.json",
+      "old-vs-new.json",
+      "determinism.json",
+      "runtime-audit-strict.json",
+      "runtime-audit-allow-pthread.json"
+    ],
+    "report": "docs/memory-safety-a1.16-parallel-allocator.md",
+    "summary": "bench/competitive/results/allocator-micro/summary.md"
+  },
+  "claim": false,
+  "commit": {
+    "commits_made": false,
+    "head": "8cbc6c6ee",
+    "head_dirty": true
+  },
+  "compile_scale": {
+    "compile-medium-check.json": {
+      "binary_sha256": "4ba5ceea9c9dadb80fe503eb25fb63e1700bd601fe2f18d2a4ad6d42ddeb63bd",
+      "host": {
+        "cpu_count": 12,
+        "load1_end": 3.88525390625,
+        "load1_start": 3.66943359375
+      },
+      "order": "ABBA",
+      "pairs_per_arm": 3,
+      "pin_cpus": "per-jobs taskset 0..jobs-1",
+      "runs": {
+        "medium/cold-check/jobs=1": {
+          "n_off": 6,
+          "n_opt": 6,
+          "off_median_ms": 1272.285,
+          "off_median_rss_kib": 101124.0,
+          "off_min_max_ms": [
+            1229.856,
+            1406.022
+          ],
+          "opt_median_ms": 1251.213,
+          "opt_median_rss_kib": 101258.0,
+          "opt_min_max_ms": [
+            1228.632,
+            1373.726
+          ],
+          "raw_samples_off_ms": [
+            1245.859,
+            1258.062,
+            1229.856,
+            1286.507,
+            1406.022,
+            1312.562
+          ],
+          "raw_samples_opt_ms": [
+            1228.632,
+            1235.072,
+            1252.081,
+            1250.344,
+            1296.069,
+            1373.726
+          ],
+          "speedup_off_over_opt": 1.0168
+        },
+        "medium/cold-check/jobs=4": {
+          "n_off": 6,
+          "n_opt": 6,
+          "off_median_ms": 1503.209,
+          "off_median_rss_kib": 102588.0,
+          "off_min_max_ms": [
+            1466.905,
+            1526.869
+          ],
+          "opt_median_ms": 1154.573,
+          "opt_median_rss_kib": 102902.0,
+          "opt_min_max_ms": [
+            1135.506,
+            1183.281
+          ],
+          "raw_samples_off_ms": [
+            1505.096,
+            1466.905,
+            1468.711,
+            1501.323,
+            1526.869,
+            1512.298
+          ],
+          "raw_samples_opt_ms": [
+            1155.256,
+            1170.199,
+            1153.889,
+            1142.914,
+            1135.506,
+            1183.281
+          ],
+          "speedup_off_over_opt": 1.302
+        },
+        "medium/cold-check/jobs=8": {
+          "n_off": 6,
+          "n_opt": 6,
+          "off_median_ms": 1510.826,
+          "off_median_rss_kib": 104684.0,
+          "off_min_max_ms": [
+            1502.459,
+            1565.767
+          ],
+          "opt_median_ms": 1058.651,
+          "opt_median_rss_kib": 104786.0,
+          "opt_min_max_ms": [
+            1034.885,
+            1151.771
+          ],
+          "raw_samples_off_ms": [
+            1565.767,
+            1562.841,
+            1518.592,
+            1503.059,
+            1502.459,
+            1502.953
+          ],
+          "raw_samples_opt_ms": [
+            1151.771,
+            1066.615,
+            1080.967,
+            1042.502,
+            1050.686,
+            1034.885
+          ],
+          "speedup_off_over_opt": 1.4271
+        }
+      }
+    },
+    "compile-medium-dev.json": {
+      "binary_sha256": "4ba5ceea9c9dadb80fe503eb25fb63e1700bd601fe2f18d2a4ad6d42ddeb63bd",
+      "host": {
+        "cpu_count": 12,
+        "load1_end": 1.72314453125,
+        "load1_start": 3.57373046875
+      },
+      "order": "ABBA",
+      "pairs_per_arm": 3,
+      "pin_cpus": "per-jobs taskset 0..jobs-1",
+      "runs": {
+        "medium/cold-dev/jobs=1": {
+          "n_off": 6,
+          "n_opt": 6,
+          "off_median_ms": 2598.32,
+          "off_median_rss_kib": 242170.0,
+          "off_min_max_ms": [
+            2468.324,
+            2811.916
+          ],
+          "opt_median_ms": 2546.23,
+          "opt_median_rss_kib": 242704.0,
+          "opt_min_max_ms": [
+            2439.591,
+            2803.692
+          ],
+          "raw_samples_off_ms": [
+            2811.916,
+            2773.364,
+            2646.883,
+            2549.757,
+            2503.512,
+            2468.324
+          ],
+          "raw_samples_opt_ms": [
+            2803.692,
+            2728.746,
+            2546.432,
+            2546.027,
+            2496.672,
+            2439.591
+          ],
+          "speedup_off_over_opt": 1.0205
+        },
+        "medium/cold-dev/jobs=4": {
+          "n_off": 6,
+          "n_opt": 6,
+          "off_median_ms": 2588.934,
+          "off_median_rss_kib": 243290.0,
+          "off_min_max_ms": [
+            2548.218,
+            2623.89
+          ],
+          "opt_median_ms": 2271.954,
+          "opt_median_rss_kib": 243924.0,
+          "opt_min_max_ms": [
+            2222.493,
+            2318.336
+          ],
+          "raw_samples_off_ms": [
+            2620.837,
+            2623.89,
+            2613.637,
+            2564.23,
+            2560.619,
+            2548.218
+          ],
+          "raw_samples_opt_ms": [
+            2290.124,
+            2318.336,
+            2247.988,
+            2303.168,
+            2253.784,
+            2222.493
+          ],
+          "speedup_off_over_opt": 1.1395
+        },
+        "medium/cold-dev/jobs=8": {
+          "n_off": 6,
+          "n_opt": 6,
+          "off_median_ms": 2563.51,
+          "off_median_rss_kib": 245476.0,
+          "off_min_max_ms": [
+            2540.257,
+            2595.252
+          ],
+          "opt_median_ms": 2181.69,
+          "opt_median_rss_kib": 248628.0,
+          "opt_min_max_ms": [
+            2161.524,
+            2211.072
+          ],
+          "raw_samples_off_ms": [
+            2566.892,
+            2560.127,
+            2580.204,
+            2595.252,
+            2559.531,
+            2540.257
+          ],
+          "raw_samples_opt_ms": [
+            2161.524,
+            2178.789,
+            2204.417,
+            2177.896,
+            2211.072,
+            2184.591
+          ],
+          "speedup_off_over_opt": 1.175
+        }
+      }
+    },
+    "compile-medium-warm.json": {
+      "binary_sha256": "4ba5ceea9c9dadb80fe503eb25fb63e1700bd601fe2f18d2a4ad6d42ddeb63bd",
+      "host": {
+        "cpu_count": 12,
+        "load1_end": 2.9794921875,
+        "load1_start": 1.5380859375
+      },
+      "order": "ABBA",
+      "pairs_per_arm": 3,
+      "pin_cpus": "per-jobs taskset 0..jobs-1",
+      "runs": {
+        "medium/warm-check/jobs=1": {
+          "n_off": 6,
+          "n_opt": 6,
+          "off_median_ms": 863.268,
+          "off_median_rss_kib": 92054.0,
+          "off_min_max_ms": [
+            829.907,
+            886.639
+          ],
+          "opt_median_ms": 856.312,
+          "opt_median_rss_kib": 92218.0,
+          "opt_min_max_ms": [
+            806.17,
+            877.744
+          ],
+          "raw_samples_off_ms": [
+            829.907,
+            838.647,
+            844.694,
+            885.946,
+            886.639,
+            881.841
+          ],
+          "raw_samples_opt_ms": [
+            806.17,
+            825.295,
+            862.486,
+            850.139,
+            866.265,
+            877.744
+          ],
+          "speedup_off_over_opt": 1.0081
+        },
+        "medium/warm-check/jobs=4": {
+          "n_off": 6,
+          "n_opt": 6,
+          "off_median_ms": 1011.835,
+          "off_median_rss_kib": 93880.0,
+          "off_min_max_ms": [
+            994.153,
+            1079.122
+          ],
+          "opt_median_ms": 742.524,
+          "opt_median_rss_kib": 94062.0,
+          "opt_min_max_ms": [
+            724.854,
+            766.921
+          ],
+          "raw_samples_off_ms": [
+            1079.122,
+            1051.439,
+            1025.02,
+            998.651,
+            994.153,
+            996.447
+          ],
+          "raw_samples_opt_ms": [
+            766.921,
+            749.189,
+            758.707,
+            734.382,
+            735.859,
+            724.854
+          ],
+          "speedup_off_over_opt": 1.3627
+        },
+        "medium/warm-check/jobs=8": {
+          "n_off": 6,
+          "n_opt": 6,
+          "off_median_ms": 1076.262,
+          "off_median_rss_kib": 95688.0,
+          "off_min_max_ms": [
+            1036.255,
+            1105.688
+          ],
+          "opt_median_ms": 689.325,
+          "opt_median_rss_kib": 95818.0,
+          "opt_min_max_ms": [
+            673.071,
+            702.249
+          ],
+          "raw_samples_off_ms": [
+            1036.255,
+            1075.686,
+            1057.518,
+            1076.837,
+            1080.871,
+            1105.688
+          ],
+          "raw_samples_opt_ms": [
+            673.071,
+            686.551,
+            673.993,
+            692.099,
+            702.249,
+            696.585
+          ],
+          "speedup_off_over_opt": 1.5613
+        },
+        "medium/warm-dev/jobs=1": {
+          "n_off": 6,
+          "n_opt": 6,
+          "off_median_ms": 85.739,
+          "off_median_rss_kib": 53382.0,
+          "off_min_max_ms": [
+            84.435,
+            102.064
+          ],
+          "opt_median_ms": 87.422,
+          "opt_median_rss_kib": 53324.0,
+          "opt_min_max_ms": [
+            83.699,
+            106.213
+          ],
+          "raw_samples_off_ms": [
+            85.404,
+            84.899,
+            84.435,
+            102.064,
+            87.464,
+            86.074
+          ],
+          "raw_samples_opt_ms": [
+            106.213,
+            83.699,
+            87.741,
+            86.496,
+            87.922,
+            87.102
+          ],
+          "speedup_off_over_opt": 0.9807
+        },
+        "medium/warm-dev/jobs=4": {
+          "n_off": 6,
+          "n_opt": 6,
+          "off_median_ms": 90.538,
+          "off_median_rss_kib": 53246.0,
+          "off_min_max_ms": [
+            89.346,
+            92.921
+          ],
+          "opt_median_ms": 89.238,
+          "opt_median_rss_kib": 53242.0,
+          "opt_min_max_ms": [
+            87.958,
+            92.394
+          ],
+          "raw_samples_off_ms": [
+            92.176,
+            92.921,
+            90.392,
+            89.346,
+            89.992,
+            90.684
+          ],
+          "raw_samples_opt_ms": [
+            90.075,
+            88.329,
+            92.101,
+            88.401,
+            92.394,
+            87.958
+          ],
+          "speedup_off_over_opt": 1.0146
+        },
+        "medium/warm-dev/jobs=8": {
+          "n_off": 6,
+          "n_opt": 6,
+          "off_median_ms": 89.247,
+          "off_median_rss_kib": 53306.0,
+          "off_min_max_ms": [
+            84.077,
+            102.405
+          ],
+          "opt_median_ms": 89.919,
+          "opt_median_rss_kib": 53260.0,
+          "opt_min_max_ms": [
+            84.4,
+            98.716
+          ],
+          "raw_samples_off_ms": [
+            92.739,
+            91.458,
+            86.733,
+            102.405,
+            84.077,
+            87.036
+          ],
+          "raw_samples_opt_ms": [
+            98.716,
+            85.235,
+            87.305,
+            92.533,
+            93.987,
+            84.4
+          ],
+          "speedup_off_over_opt": 0.9925
+        }
+      }
+    },
+    "compile-small-check.json": {
+      "binary_sha256": "4ba5ceea9c9dadb80fe503eb25fb63e1700bd601fe2f18d2a4ad6d42ddeb63bd",
+      "host": {
+        "cpu_count": 12,
+        "load1_end": 5.9677734375,
+        "load1_start": 8.69970703125
+      },
+      "order": "ABBA",
+      "pairs_per_arm": 3,
+      "pin_cpus": "per-jobs taskset 0..jobs-1",
+      "runs": {
+        "small/cold-check/jobs=1": {
+          "n_off": 6,
+          "n_opt": 6,
+          "off_median_ms": 505.787,
+          "off_median_rss_kib": 42080.0,
+          "off_min_max_ms": [
+            503.324,
+            534.775
+          ],
+          "opt_median_ms": 502.477,
+          "opt_median_rss_kib": 42408.0,
+          "opt_min_max_ms": [
+            498.44,
+            513.333
+          ],
+          "raw_samples_off_ms": [
+            505.685,
+            534.775,
+            511.437,
+            503.4,
+            503.324,
+            505.89
+          ],
+          "raw_samples_opt_ms": [
+            502.479,
+            513.333,
+            502.475,
+            499.785,
+            498.44,
+            510.071
+          ],
+          "speedup_off_over_opt": 1.0066
+        },
+        "small/cold-check/jobs=4": {
+          "n_off": 6,
+          "n_opt": 6,
+          "off_median_ms": 481.527,
+          "off_median_rss_kib": 42972.0,
+          "off_min_max_ms": [
+            475.25,
+            485.278
+          ],
+          "opt_median_ms": 440.21,
+          "opt_median_rss_kib": 43432.0,
+          "opt_min_max_ms": [
+            430.288,
+            449.976
+          ],
+          "raw_samples_off_ms": [
+            485.278,
+            475.25,
+            482.667,
+            481.191,
+            481.863,
+            480.798
+          ],
+          "raw_samples_opt_ms": [
+            430.288,
+            449.976,
+            441.661,
+            438.627,
+            438.76,
+            446.505
+          ],
+          "speedup_off_over_opt": 1.0939
+        },
+        "small/cold-check/jobs=8": {
+          "n_off": 6,
+          "n_opt": 6,
+          "off_median_ms": 461.813,
+          "off_median_rss_kib": 43738.0,
+          "off_min_max_ms": [
+            459.03,
+            467.178
+          ],
+          "opt_median_ms": 417.435,
+          "opt_median_rss_kib": 45394.0,
+          "opt_min_max_ms": [
+            407.975,
+            421.223
+          ],
+          "raw_samples_off_ms": [
+            459.576,
+            459.03,
+            464.049,
+            464.954,
+            459.08,
+            467.178
+          ],
+          "raw_samples_opt_ms": [
+            407.975,
+            412.299,
+            417.419,
+            421.223,
+            418.995,
+            417.451
+          ],
+          "speedup_off_over_opt": 1.1063
+        },
+        "small/warm-check/jobs=1": {
+          "n_off": 6,
+          "n_opt": 6,
+          "off_median_ms": 226.288,
+          "off_median_rss_kib": 30420.0,
+          "off_min_max_ms": [
+            222.095,
+            245.304
+          ],
+          "opt_median_ms": 225.997,
+          "opt_median_rss_kib": 30550.0,
+          "opt_min_max_ms": [
+            218.711,
+            236.578
+          ],
+          "raw_samples_off_ms": [
+            226.742,
+            225.834,
+            222.095,
+            245.304,
+            224.672,
+            237.369
+          ],
+          "raw_samples_opt_ms": [
+            218.711,
+            220.651,
+            236.101,
+            236.578,
+            224.677,
+            227.317
+          ],
+          "speedup_off_over_opt": 1.0013
+        },
+        "small/warm-check/jobs=4": {
+          "n_off": 6,
+          "n_opt": 6,
+          "off_median_ms": 227.629,
+          "off_median_rss_kib": 31392.0,
+          "off_min_max_ms": [
+            223.63,
+            233.887
+          ],
+          "opt_median_ms": 194.857,
+          "opt_median_rss_kib": 31298.0,
+          "opt_min_max_ms": [
+            184.182,
+            198.787
+          ],
+          "raw_samples_off_ms": [
+            233.032,
+            225.485,
+            229.772,
+            223.63,
+            224.384,
+            233.887
+          ],
+          "raw_samples_opt_ms": [
+            184.182,
+            195.519,
+            193.223,
+            194.448,
+            198.787,
+            195.267
+          ],
+          "speedup_off_over_opt": 1.1682
+        },
+        "small/warm-check/jobs=8": {
+          "n_off": 6,
+          "n_opt": 6,
+          "off_median_ms": 218.942,
+          "off_median_rss_kib": 32398.0,
+          "off_min_max_ms": [
+            215.768,
+            237.969
+          ],
+          "opt_median_ms": 186.14,
+          "opt_median_rss_kib": 32428.0,
+          "opt_min_max_ms": [
+            182.074,
+            190.717
+          ],
+          "raw_samples_off_ms": [
+            216.461,
+            218.168,
+            219.715,
+            215.768,
+            237.969,
+            228.49
+          ],
+          "raw_samples_opt_ms": [
+            185.527,
+            186.753,
+            182.074,
+            185.396,
+            190.717,
+            187.121
+          ],
+          "speedup_off_over_opt": 1.1762
+        }
+      }
+    },
+    "compile-small-dev.json": {
+      "binary_sha256": "4ba5ceea9c9dadb80fe503eb25fb63e1700bd601fe2f18d2a4ad6d42ddeb63bd",
+      "host": {
+        "cpu_count": 12,
+        "load1_end": 3.90185546875,
+        "load1_start": 4.7900390625
+      },
+      "order": "ABBA",
+      "pairs_per_arm": 3,
+      "pin_cpus": "per-jobs taskset 0..jobs-1",
+      "runs": {
+        "small/cold-dev/jobs=1": {
+          "n_off": 6,
+          "n_opt": 6,
+          "off_median_ms": 721.193,
+          "off_median_rss_kib": 63656.0,
+          "off_min_max_ms": [
+            709.972,
+            725.577
+          ],
+          "opt_median_ms": 723.48,
+          "opt_median_rss_kib": 64012.0,
+          "opt_min_max_ms": [
+            714.436,
+            753.22
+          ],
+          "raw_samples_off_ms": [
+            718.699,
+            709.972,
+            718.657,
+            723.687,
+            725.577,
+            724.314
+          ],
+          "raw_samples_opt_ms": [
+            714.436,
+            753.22,
+            721.992,
+            720.612,
+            724.967,
+            725.509
+          ],
+          "speedup_off_over_opt": 0.9968
+        },
+        "small/cold-dev/jobs=4": {
+          "n_off": 6,
+          "n_opt": 6,
+          "off_median_ms": 698.465,
+          "off_median_rss_kib": 64172.0,
+          "off_min_max_ms": [
+            695.666,
+            714.521
+          ],
+          "opt_median_ms": 652.904,
+          "opt_median_rss_kib": 65186.0,
+          "opt_min_max_ms": [
+            640.946,
+            658.374
+          ],
+          "raw_samples_off_ms": [
+            695.666,
+            714.521,
+            698.59,
+            703.244,
+            698.34,
+            696.843
+          ],
+          "raw_samples_opt_ms": [
+            640.946,
+            654.324,
+            653.017,
+            658.374,
+            648.372,
+            652.791
+          ],
+          "speedup_off_over_opt": 1.0698
+        },
+        "small/cold-dev/jobs=8": {
+          "n_off": 6,
+          "n_opt": 6,
+          "off_median_ms": 687.322,
+          "off_median_rss_kib": 66800.0,
+          "off_min_max_ms": [
+            680.197,
+            694.859
+          ],
+          "opt_median_ms": 629.855,
+          "opt_median_rss_kib": 66970.0,
+          "opt_min_max_ms": [
+            620.907,
+            639.549
+          ],
+          "raw_samples_off_ms": [
+            683.725,
+            687.014,
+            680.197,
+            687.629,
+            693.714,
+            694.859
+          ],
+          "raw_samples_opt_ms": [
+            639.549,
+            621.281,
+            626.452,
+            637.649,
+            633.257,
+            620.907
+          ],
+          "speedup_off_over_opt": 1.0912
+        },
+        "small/warm-dev/jobs=1": {
+          "n_off": 6,
+          "n_opt": 6,
+          "off_median_ms": 39.895,
+          "off_median_rss_kib": 15926.0,
+          "off_min_max_ms": [
+            39.44,
+            45.631
+          ],
+          "opt_median_ms": 40.216,
+          "opt_median_rss_kib": 15910.0,
+          "opt_min_max_ms": [
+            38.99,
+            41.407
+          ],
+          "raw_samples_off_ms": [
+            39.44,
+            40.069,
+            45.631,
+            39.539,
+            39.722,
+            41.69
+          ],
+          "raw_samples_opt_ms": [
+            39.664,
+            38.99,
+            41.407,
+            40.352,
+            40.079,
+            40.99
+          ],
+          "speedup_off_over_opt": 0.992
+        },
+        "small/warm-dev/jobs=4": {
+          "n_off": 6,
+          "n_opt": 6,
+          "off_median_ms": 42.186,
+          "off_median_rss_kib": 15922.0,
+          "off_min_max_ms": [
+            41.533,
+            43.353
+          ],
+          "opt_median_ms": 41.926,
+          "opt_median_rss_kib": 15822.0,
+          "opt_min_max_ms": [
+            40.332,
+            43.078
+          ],
+          "raw_samples_off_ms": [
+            43.353,
+            42.441,
+            43.177,
+            41.533,
+            41.598,
+            41.932
+          ],
+          "raw_samples_opt_ms": [
+            40.332,
+            41.119,
+            43.078,
+            42.545,
+            41.964,
+            41.889
+          ],
+          "speedup_off_over_opt": 1.0062
+        },
+        "small/warm-dev/jobs=8": {
+          "n_off": 6,
+          "n_opt": 6,
+          "off_median_ms": 41.492,
+          "off_median_rss_kib": 15864.0,
+          "off_min_max_ms": [
+            40.788,
+            42.985
+          ],
+          "opt_median_ms": 42.274,
+          "opt_median_rss_kib": 15778.0,
+          "opt_min_max_ms": [
+            41.198,
+            43.527
+          ],
+          "raw_samples_off_ms": [
+            41.471,
+            41.008,
+            41.947,
+            40.788,
+            41.512,
+            42.985
+          ],
+          "raw_samples_opt_ms": [
+            42.208,
+            42.34,
+            41.792,
+            43.527,
+            41.198,
+            42.976
+          ],
+          "speedup_off_over_opt": 0.9815
+        }
+      }
+    }
+  },
+  "compilers": {
+    "asan_tcc_debug": {
+      "path": "/home/wakaztahir/work/Chemical/chemical/cmake-build-asan/TCCCompiler"
+    },
+    "baseline_release_tcc": {
+      "bytes": 4329344,
+      "path": "/var/tmp/a116-basebin/TCCCompiler",
+      "sha256": "d2d6fa64bd30ff144f024b385996ed6b5121cc7b3e68c4e301692f5900c233e1"
+    },
+    "debug_llvm": {
+      "path": "/home/wakaztahir/work/Chemical/chemical/cmake-build-debug/Compiler"
+    },
+    "debug_tcc": {
+      "path": "/home/wakaztahir/work/Chemical/chemical/cmake-build-debug/TCCCompiler"
+    },
+    "release_tcc": {
+      "bytes": 4329344,
+      "path": "/home/wakaztahir/work/Chemical/chemical/cmake-build-release/TCCCompiler",
+      "sha256": "4ba5ceea9c9dadb80fe503eb25fb63e1700bd601fe2f18d2a4ad6d42ddeb63bd",
+      "stripped_bytes": 4329344
+    },
+    "tsan_tcc_debug": {
+      "path": "/home/wakaztahir/work/Chemical/chemical/cmake-build-tsan/TCCCompiler"
+    }
+  },
+  "design": {
+    "hot_path_mutex_removed": [
+      "allocate_size",
+      "allocate_released_size",
+      "allocate_with_cleanup",
+      "allocate_str",
+      "store_ptr",
+      "store_cleanup_fn"
+    ],
+    "semantics_preserved": "allocate_size registers ASTAny virtual destructor; allocate_released_size does not; allocate_with_cleanup registers cleanup; clear order ptr then cleanup; destructor order cleanup then ptr; move ctor/assign transfer ownership and destroy destination objects; bounded per-shard block slack (no leak).",
+    "summary": "Per-thread bump shards owned by the allocator; TLS cache keyed by allocator address+process-unique instance id+atomic arena generation; global mutex only for shard/block reservation and clear; ptr_storage/cleanup_fns sharded and owned by allocator; rollback mode shares shard[0] under mutex."
+  },
+  "determinism": {
+    "jobs1_byte_identical": true,
+    "jobs_gt1_c_binary_byte_identical": false,
+    "jobs_gt1_stdout_identical": true,
+    "note": "Pre-existing parallel symres/typecheck ordering/type races also affect old baseline jobs>1; allocator itself race-clean and jobs1 byte-identical.",
+    "raw": "determinism.json",
+    "result": {
+      "jobs1_old_baseline_eq_new_opt_eq_new_rollback": true,
+      "jobs1_vs_jobs8_emitted_c_or_binary_byte_identical": false,
+      "jobs1_vs_jobs8_stdout_behavior_identical": true,
+      "pre_existing_parallel_nondeterminism": "old_j8 also differs from old_j1 and from new_j8; jobs>1 parallel symres/typecheck races are pre-existing (see sanitizer summary). Allocator unit/TSAN tests are deterministic and race-clean."
+    }
+  },
+  "files_added": [
+    "ast/base/tests/allocator_tests.cpp",
+    "ast/base/tests/allocator_micro.cpp",
+    "bench/competitive/results/allocator-micro/*",
+    "docs/memory-safety-a1.16-parallel-allocator.md"
+  ],
+  "files_changed": [
+    "ast/base/BatchAllocator.h",
+    "ast/base/ASTAllocator.h",
+    "ast/base/ASTAllocator.cpp",
+    "CMakeLists.txt"
+  ],
+  "generated_at": "2026-12-27T08:19:23Z",
+  "note": "Exploratory A1.16 allocator receipt; host load was above 0.5 for all runs (load1 recorded), so no claim-grade performance claim is made. Same-binary ABBA compares default sharded thread arenas (opt) against CHEM_DISABLE_PARALLEL_ALLOC=1 rollback path (off). Compile-scale runs sequential; old-vs-new compares the pre-change release binary against new release.",
+  "old_baseline_vs_new": {
+    "raw": "old-vs-new.json",
+    "runs": {
+      "medium/cold-check/jobs=8": {
+        "load1": [
+          2.82080078125,
+          3.18701171875
+        ],
+        "n": [
+          6,
+          6
+        ],
+        "new_opt_median_ms": 904.983,
+        "old_baseline_median_ms": 1246.973,
+        "speedup_old_over_new": 1.3779
+      },
+      "medium/cold-dev/jobs=8": {
+        "load1": [
+          3.01171875,
+          3.361328125
+        ],
+        "n": [
+          6,
+          6
+        ],
+        "new_opt_median_ms": 2239.129,
+        "old_baseline_median_ms": 2568.87,
+        "speedup_old_over_new": 1.1473
+      },
+      "small/cold-check/jobs=8": {
+        "load1": [
+          2.892578125,
+          2.82080078125
+        ],
+        "n": [
+          6,
+          6
+        ],
+        "new_opt_median_ms": 407.011,
+        "old_baseline_median_ms": 440.216,
+        "speedup_old_over_new": 1.0816
+      },
+      "small/cold-dev/jobs=8": {
+        "load1": [
+          3.18701171875,
+          3.01171875
+        ],
+        "n": [
+          6,
+          6
+        ],
+        "new_opt_median_ms": 576.985,
+        "old_baseline_median_ms": 622.493,
+        "speedup_old_over_new": 1.0789
+      }
+    }
+  },
+  "rollback": {
+    "default": "sharded per-thread arenas enabled (parallel allocation enabled)",
+    "env": "CHEM_DISABLE_PARALLEL_ALLOC=1"
+  },
+  "runtime_audit": {
+    "allow_pthread": "runtime-audit-allow-pthread.json",
+    "forbidden_count": 0,
+    "strict": "runtime-audit-strict.json"
+  },
+  "sanitizers": {
+    "allocator_tests_asan_ubsan_ok": true,
+    "allocator_tests_tsan_ok": true,
+    "compiler_asan_diagnostics": 0,
+    "compiler_asan_small_jobs8_rc": 0,
+    "compiler_tsan_allocator_internal_top_frames": 0,
+    "compiler_tsan_small_jobs8_rc": 0,
+    "compiler_tsan_total_warnings": 370,
+    "pre_existing_races": "FunctionDeclaration::set_has_usage / SymResLinkBody, MIRModule::symbol_region_signature/set_symbol_region_signature vector access, GenericInstantiator/AST copy/type resolution",
+    "summary_file": "sanitizer-summary.txt"
+  },
+  "schema": "chemical-allocator-micro.v1",
+  "size": {
+    "baseline_bytes": 4329344,
+    "bss_baseline": 21168,
+    "bss_delta": 256,
+    "bss_new": 21424,
+    "delta_bytes": 0,
+    "metrics_file": "size-metrics.txt",
+    "release_tcc_bytes": 4329344,
+    "size_gate": "PASS",
+    "size_gate_limit": 5000000,
+    "stripped_bytes": 4329344,
+    "text_baseline": 4253896,
+    "text_delta": 3360,
+    "text_new": 4257256
+  },
+  "status": "ok",
+  "suite": "micro+compile-scale-followup",
+  "task": "A1.16 parallel allocator / parse-check fixes",
+  "tests": {
+    "allocator_unit_thread_asan_ubsan": "OK (detect_leaks=1)",
+    "allocator_unit_thread_plain": "OK",
+    "allocator_unit_thread_tsan": "OK (0 reports)",
+    "llvm_safety": "263/263 passed (COMPILER_JOBS=4, runner --jobs 4)",
+    "mirtests": "mir_tests: OK (5758 checks)",
+    "tcc_api": "4/4 passed",
+    "tcc_libs": "1040/1040 passed (runner --jobs 4)",
+    "tcc_negative": "1034/1034 passed (COMPILER_JOBS=4, runner --jobs 4)",
+    "tcc_safety": "263/263 passed (COMPILER_JOBS=4, runner --jobs 4)",
+    "thread_tsan": "scripts/thread-tsan.sh rc=0"
+  },
+  "tier": "exploratory",
+  "worktree": "/home/wakaztahir/work/Chemical/chemical"
+}

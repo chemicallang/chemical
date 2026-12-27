@@ -1,0 +1,24 @@
+A1.16 release size / sample metrics (2026-12-27)
+
+./scripts/safety-sharpen-metrics.sh:
+  release_tcc_compiler_bytes             4329344
+  release_tcc_compiler_stripped_bytes    4329344
+  release_llvm_compiler_bytes            0
+  safety_sample_compile_ms               743
+  safety_sample_max_rss_kb               55632
+  size_limit_bytes                       5000000
+  release size gate: PASS
+
+Release ELF section comparison (size):
+  baseline d2d6fa64...: text 4253896  data 62056  bss 21168  dec 4337120
+  new      4ba5ceea...: text 4257256  data 62056  bss 21424  dec 4340736
+  deltas: text +3360 B, data 0 B, bss +256 B, file size +0 B (4329344 B unchanged).
+  The sample compile time (743 ms, RSS 55632 KiB) was measured while host load1 was
+  high/other processes active and is recorded only as the script's observed sample;
+  controlled ABBA compile-scale results are in compile-*.json / summary.md.
+
+Runtime audit (bench/competitive/harness/audit_runtime.py on compiled small app):
+  strict rc=1: forbidden_count=0, forbidden symbols/strings none, linked libs only
+    libc.so.6/ld-linux/linux-vdso; only pre-existing pthread_create/pthread_join symbols
+    from importing std (same baseline finding as arena-micro).
+  --allow-pthread rc=0: forbidden_count=0, ok=true.

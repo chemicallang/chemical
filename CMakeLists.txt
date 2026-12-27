@@ -1048,6 +1048,13 @@ add_executable(MIRTests
 )
 target_include_directories(MIRTests PRIVATE ${COMMON_INCLUDE_DIRS})
 
+# Standalone allocator unit/thread tests (ASTAllocator only, no LLVM/parser).
+add_executable(AllocatorTests
+        ast/base/tests/allocator_tests.cpp
+        ast/base/ASTAllocator.cpp
+)
+target_include_directories(AllocatorTests PRIVATE ${COMMON_INCLUDE_DIRS})
+
 if (MSVC)
     # Disable warning C4267: 'argument': conversion from 'size_t' to '...', possible loss of data
     # For Microsoft Visual Studio Compiler Only

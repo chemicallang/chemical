@@ -1,0 +1,1010 @@
+{
+  "binary": "/home/wakaztahir/work/Chemical/chemical/cmake-build-release/TCCCompiler",
+  "binary_sha256": "4ba5ceea9c9dadb80fe503eb25fb63e1700bd601fe2f18d2a4ad6d42ddeb63bd",
+  "host": {
+    "cpu_count": 12,
+    "load1_end": 5.9677734375,
+    "load1_start": 8.69970703125
+  },
+  "order": "ABBA",
+  "pairs_per_arm": 3,
+  "pin_cpus": 1,
+  "runs": {
+    "small/cold-check/jobs=1": {
+      "jobs": 1,
+      "off": {
+        "mad_ms": 2.426,
+        "max_ms": 534.775,
+        "max_rss_kib": 42264,
+        "mean_ms": 510.752,
+        "median_ms": 505.787,
+        "median_rss_kib": 42080.0,
+        "min_ms": 503.324,
+        "n": 6,
+        "samples": [
+          {
+            "exit": 0,
+            "log_tail": "40 (44 / 54)\n[lab] Building module pkg_41 (45 / 54)\n[lab] Building module pkg_42 (46 / 54)\n[lab] Building module pkg_43 (47 / 54)\n[lab] Building module pkg_44 (48 / 54)\n[lab] Building module pkg_45 (49 / 54)\n[lab] Building module pkg_46 (50 / 54)\n[lab] Building module pkg_47 (51 / 54)\n[lab] Building module pkg_48 (52 / 54)\n[lab] Building module pkg_49 (53 / 54)\n[lab] Building module app (54 / 54)\n",
+            "maxrss_kib": 42264,
+            "order": "off",
+            "sys_ms": 88.532,
+            "user_ms": 410.831,
+            "wall_ms": 505.6846610023058,
+            "work": "/var/tmp/a116-bench-work/small-cold-check-j1-off-ya_u97ms"
+          },
+          {
+            "exit": 0,
+            "log_tail": "40 (44 / 54)\n[lab] Building module pkg_41 (45 / 54)\n[lab] Building module pkg_42 (46 / 54)\n[lab] Building module pkg_43 (47 / 54)\n[lab] Building module pkg_44 (48 / 54)\n[lab] Building module pkg_45 (49 / 54)\n[lab] Building module pkg_46 (50 / 54)\n[lab] Building module pkg_47 (51 / 54)\n[lab] Building module pkg_48 (52 / 54)\n[lab] Building module pkg_49 (53 / 54)\n[lab] Building module app (54 / 54)\n",
+            "maxrss_kib": 42152,
+            "order": "off",
+            "sys_ms": 70.867,
+            "user_ms": 460.13899999999995,
+            "wall_ms": 534.7748339991085,
+            "work": "/var/tmp/a116-bench-work/small-cold-check-j1-off-_vckfe8n"
+          },
+          {
+            "exit": 0,
+            "log_tail": "40 (44 / 54)\n[lab] Building module pkg_41 (45 / 54)\n[lab] Building module pkg_42 (46 / 54)\n[lab] Building module pkg_43 (47 / 54)\n[lab] Building module pkg_44 (48 / 54)\n[lab] Building module pkg_45 (49 / 54)\n[lab] Building module pkg_46 (50 / 54)\n[lab] Building module pkg_47 (51 / 54)\n[lab] Building module pkg_48 (52 / 54)\n[lab] Building module pkg_49 (53 / 54)\n[lab] Building module app (54 / 54)\n",
+            "maxrss_kib": 42028,
+            "order": "off",
+            "sys_ms": 75.64,
+            "user_ms": 427.96599999999995,
+            "wall_ms": 511.4369019938749,
+            "work": "/var/tmp/a116-bench-work/small-cold-check-j1-off-zelr5dsd"
+          },
+          {
+            "exit": 0,
+            "log_tail": "40 (44 / 54)\n[lab] Building module pkg_41 (45 / 54)\n[lab] Building module pkg_42 (46 / 54)\n[lab] Building module pkg_43 (47 / 54)\n[lab] Building module pkg_44 (48 / 54)\n[lab] Building module pkg_45 (49 / 54)\n[lab] Building module pkg_46 (50 / 54)\n[lab] Building module pkg_47 (51 / 54)\n[lab] Building module pkg_48 (52 / 54)\n[lab] Building module pkg_49 (53 / 54)\n[lab] Building module app (54 / 54)\n",
+            "maxrss_kib": 41940,
+            "order": "off",
+            "sys_ms": 81.27999999999999,
+            "user_ms": 419.44899999999996,
+            "wall_ms": 503.3996990023297,
+            "work": "/var/tmp/a116-bench-work/small-cold-check-j1-off-yosxh1m_"
+          },
+          {
+            "exit": 0,
+            "log_tail": "40 (44 / 54)\n[lab] Building module pkg_41 (45 / 54)\n[lab] Building module pkg_42 (46 / 54)\n[lab] Building module pkg_43 (47 / 54)\n[lab] Building module pkg_44 (48 / 54)\n[lab] Building module pkg_45 (49 / 54)\n[lab] Building module pkg_46 (50 / 54)\n[lab] Building module pkg_47 (51 / 54)\n[lab] Building module pkg_48 (52 / 54)\n[lab] Building module pkg_49 (53 / 54)\n[lab] Building module app (54 / 54)\n",
+            "maxrss_kib": 42132,
+            "order": "off",
+            "sys_ms": 80.96099999999998,
+            "user_ms": 419.799,
+            "wall_ms": 503.3236669987673,
+            "work": "/var/tmp/a116-bench-work/small-cold-check-j1-off-67tnay1a"
+          },
+          {
+            "exit": 0,
+            "log_tail": "40 (44 / 54)\n[lab] Building module pkg_41 (45 / 54)\n[lab] Building module pkg_42 (46 / 54)\n[lab] Building module pkg_43 (47 / 54)\n[lab] Building module pkg_44 (48 / 54)\n[lab] Building module pkg_45 (49 / 54)\n[lab] Building module pkg_46 (50 / 54)\n[lab] Building module pkg_47 (51 / 54)\n[lab] Building module pkg_48 (52 / 54)\n[lab] Building module pkg_49 (53 / 54)\n[lab] Building module app (54 / 54)\n",
+            "maxrss_kib": 41924,
+            "order": "off",
+            "sys_ms": 72.658,
+            "user_ms": 430.975,
+            "wall_ms": 505.8903109966195,
+            "work": "/var/tmp/a116-bench-work/small-cold-check-j1-off-1se8b07v"
+          }
+        ],
+        "samples_ms": [
+          505.685,
+          534.775,
+          511.437,
+          503.4,
+          503.324,
+          505.89
+        ]
+      },
+      "opt": {
+        "mad_ms": 3.364,
+        "max_ms": 513.333,
+        "max_rss_kib": 42608,
+        "mean_ms": 504.431,
+        "median_ms": 502.477,
+        "median_rss_kib": 42408.0,
+        "min_ms": 498.44,
+        "n": 6,
+        "samples": [
+          {
+            "exit": 0,
+            "log_tail": "40 (44 / 54)\n[lab] Building module pkg_41 (45 / 54)\n[lab] Building module pkg_42 (46 / 54)\n[lab] Building module pkg_43 (47 / 54)\n[lab] Building module pkg_44 (48 / 54)\n[lab] Building module pkg_45 (49 / 54)\n[lab] Building module pkg_46 (50 / 54)\n[lab] Building module pkg_47 (51 / 54)\n[lab] Building module pkg_48 (52 / 54)\n[lab] Building module pkg_49 (53 / 54)\n[lab] Building module app (54 / 54)\n",
+            "maxrss_kib": 42396,
+            "order": "opt",
+            "sys_ms": 87.056,
+            "user_ms": 407.263,
+            "wall_ms": 502.47920600668294,
+            "work": "/var/tmp/a116-bench-work/small-cold-check-j1-opt-7prh0cak"
+          },
+          {
+            "exit": 0,
+            "log_tail": "40 (44 / 54)\n[lab] Building module pkg_41 (45 / 54)\n[lab] Building module pkg_42 (46 / 54)\n[lab] Building module pkg_43 (47 / 54)\n[lab] Building module pkg_44 (48 / 54)\n[lab] Building module pkg_45 (49 / 54)\n[lab] Building module pkg_46 (50 / 54)\n[lab] Building module pkg_47 (51 / 54)\n[lab] Building module pkg_48 (52 / 54)\n[lab] Building module pkg_49 (53 / 54)\n[lab] Building module app (54 / 54)\n",
+            "maxrss_kib": 42420,
+            "order": "opt",
+            "sys_ms": 87.06400000000001,
+            "user_ms": 418.501,
+            "wall_ms": 513.3329070013133,
+            "work": "/var/tmp/a116-bench-work/small-cold-check-j1-opt-s8_id408"
+          },
+          {
+            "exit": 0,
+            "log_tail": "40 (44 / 54)\n[lab] Building module pkg_41 (45 / 54)\n[lab] Building module pkg_42 (46 / 54)\n[lab] Building module pkg_43 (47 / 54)\n[lab] Building module pkg_44 (48 / 54)\n[lab] Building module pkg_45 (49 / 54)\n[lab] Building module pkg_46 (50 / 54)\n[lab] Building module pkg_47 (51 / 54)\n[lab] Building module pkg_48 (52 / 54)\n[lab] Building module pkg_49 (53 / 54)\n[lab] Building module app (54 / 54)\n",
+            "maxrss_kib": 42608,
+            "order": "opt",
+            "sys_ms": 72.684,
+            "user_ms": 426.152,
+            "wall_ms": 502.47480899997754,
+            "work": "/var/tmp/a116-bench-work/small-cold-check-j1-opt-ozvr1yw1"
+          },
+          {
+            "exit": 0,
+            "log_tail": "40 (44 / 54)\n[lab] Building module pkg_41 (45 / 54)\n[lab] Building module pkg_42 (46 / 54)\n[lab] Building module pkg_43 (47 / 54)\n[lab] Building module pkg_44 (48 / 54)\n[lab] Building module pkg_45 (49 / 54)\n[lab] Building module pkg_46 (50 / 54)\n[lab] Building module pkg_47 (51 / 54)\n[lab] Building module pkg_48 (52 / 54)\n[lab] Building module pkg_49 (53 / 54)\n[lab] Building module app (54 / 54)\n",
+            "maxrss_kib": 42472,
+            "order": "opt",
+            "sys_ms": 86.03,
+            "user_ms": 411.147,
+            "wall_ms": 499.7854089961038,
+            "work": "/var/tmp/a116-bench-work/small-cold-check-j1-opt-7b313lzf"
+          },
+          {
+            "exit": 0,
+            "log_tail": "40 (44 / 54)\n[lab] Building module pkg_41 (45 / 54)\n[lab] Building module pkg_42 (46 / 54)\n[lab] Building module pkg_43 (47 / 54)\n[lab] Building module pkg_44 (48 / 54)\n[lab] Building module pkg_45 (49 / 54)\n[lab] Building module pkg_46 (50 / 54)\n[lab] Building module pkg_47 (51 / 54)\n[lab] Building module pkg_48 (52 / 54)\n[lab] Building module pkg_49 (53 / 54)\n[lab] Building module app (54 / 54)\n",
+            "maxrss_kib": 42324,
+            "order": "opt",
+            "sys_ms": 99.60199999999999,
+            "user_ms": 396.416,
+            "wall_ms": 498.44017199939117,
+            "work": "/var/tmp/a116-bench-work/small-cold-check-j1-opt-eosldffi"
+          },
+          {
+            "exit": 0,
+            "log_tail": "40 (44 / 54)\n[lab] Building module pkg_41 (45 / 54)\n[lab] Building module pkg_42 (46 / 54)\n[lab] Building module pkg_43 (47 / 54)\n[lab] Building module pkg_44 (48 / 54)\n[lab] Building module pkg_45 (49 / 54)\n[lab] Building module pkg_46 (50 / 54)\n[lab] Building module pkg_47 (51 / 54)\n[lab] Building module pkg_48 (52 / 54)\n[lab] Building module pkg_49 (53 / 54)\n[lab] Building module app (54 / 54)\n",
+            "maxrss_kib": 42352,
+            "order": "opt",
+            "sys_ms": 81.72299999999998,
+            "user_ms": 425.56,
+            "wall_ms": 510.0705869990634,
+            "work": "/var/tmp/a116-bench-work/small-cold-check-j1-opt-zdwrqd2g"
+          }
+        ],
+        "samples_ms": [
+          502.479,
+          513.333,
+          502.475,
+          499.785,
+          498.44,
+          510.071
+        ]
+      },
+      "scale": "small",
+      "speedup_off_over_opt": 1.0066,
+      "workflow": "cold-check"
+    },
+    "small/cold-check/jobs=4": {
+      "jobs": 4,
+      "off": {
+        "mad_ms": 0.935,
+        "max_ms": 485.278,
+        "max_rss_kib": 43872,
+        "mean_ms": 481.174,
+        "median_ms": 481.527,
+        "median_rss_kib": 42972.0,
+        "min_ms": 475.25,
+        "n": 6,
+        "samples": [
+          {
+            "exit": 0,
+            "log_tail": "40 (44 / 54)\n[lab] Building module pkg_41 (45 / 54)\n[lab] Building module pkg_42 (46 / 54)\n[lab] Building module pkg_43 (47 / 54)\n[lab] Building module pkg_44 (48 / 54)\n[lab] Building module pkg_45 (49 / 54)\n[lab] Building module pkg_46 (50 / 54)\n[lab] Building module pkg_47 (51 / 54)\n[lab] Building module pkg_48 (52 / 54)\n[lab] Building module pkg_49 (53 / 54)\n[lab] Building module app (54 / 54)\n",
+            "maxrss_kib": 43044,
+            "order": "off",
+            "sys_ms": 231.88,
+            "user_ms": 708.1179999999999,
+            "wall_ms": 485.27750599896535,
+            "work": "/var/tmp/a116-bench-work/small-cold-check-j4-off-2eqpidtb"
+          },
+          {
+            "exit": 0,
+            "log_tail": "40 (44 / 54)\n[lab] Building module pkg_41 (45 / 54)\n[lab] Building module pkg_42 (46 / 54)\n[lab] Building module pkg_43 (47 / 54)\n[lab] Building module pkg_44 (48 / 54)\n[lab] Building module pkg_45 (49 / 54)\n[lab] Building module pkg_46 (50 / 54)\n[lab] Building module pkg_47 (51 / 54)\n[lab] Building module pkg_48 (52 / 54)\n[lab] Building module pkg_49 (53 / 54)\n[lab] Building module app (54 / 54)\n",
+            "maxrss_kib": 42596,
+            "order": "off",
+            "sys_ms": 212.002,
+            "user_ms": 709.0409999999999,
+            "wall_ms": 475.25013399717864,
+            "work": "/var/tmp/a116-bench-work/small-cold-check-j4-off-1eglob7i"
+          },
+          {
+            "exit": 0,
+            "log_tail": "40 (44 / 54)\n[lab] Building module pkg_41 (45 / 54)\n[lab] Building module pkg_42 (46 / 54)\n[lab] Building module pkg_43 (47 / 54)\n[lab] Building module pkg_44 (48 / 54)\n[lab] Building module pkg_45 (49 / 54)\n[lab] Building module pkg_46 (50 / 54)\n[lab] Building module pkg_47 (51 / 54)\n[lab] Building module pkg_48 (52 / 54)\n[lab] Building module pkg_49 (53 / 54)\n[lab] Building module app (54 / 54)\n",
+            "maxrss_kib": 42920,
+            "order": "off",
+            "sys_ms": 218.56099999999998,
+            "user_ms": 721.552,
+            "wall_ms": 482.6673720017425,
+            "work": "/var/tmp/a116-bench-work/small-cold-check-j4-off-z09fc5ve"
+          },
+          {
+            "exit": 0,
+            "log_tail": "40 (44 / 54)\n[lab] Building module pkg_41 (45 / 54)\n[lab] Building module pkg_42 (46 / 54)\n[lab] Building module pkg_43 (47 / 54)\n[lab] Building module pkg_44 (48 / 54)\n[lab] Building module pkg_45 (49 / 54)\n[lab] Building module pkg_46 (50 / 54)\n[lab] Building module pkg_47 (51 / 54)\n[lab] Building module pkg_48 (52 / 54)\n[lab] Building module pkg_49 (53 / 54)\n[lab] Building module app (54 / 54)\n",
+            "maxrss_kib": 43872,
+            "order": "off",
+            "sys_ms": 209.79199999999997,
+            "user_ms": 711.8679999999999,
+            "wall_ms": 481.19071300607175,
+            "work": "/var/tmp/a116-bench-work/small-cold-check-j4-off-6q2yw9op"
+          },
+          {
+            "exit": 0,
+            "log_tail": "40 (44 / 54)\n[lab] Building module pkg_41 (45 / 54)\n[lab] Building module pkg_42 (46 / 54)\n[lab] Building module pkg_43 (47 / 54)\n[lab] Building module pkg_44 (48 / 54)\n[lab] Building module pkg_45 (49 / 54)\n[lab] Building module pkg_46 (50 / 54)\n[lab] Building module pkg_47 (51 / 54)\n[lab] Building module pkg_48 (52 / 54)\n[lab] Building module pkg_49 (53 / 54)\n[lab] Building module app (54 / 54)\n",
+            "maxrss_kib": 42160,
+            "order": "off",
+            "sys_ms": 240.15,
+            "user_ms": 680.597,
+            "wall_ms": 481.86252400046214,
+            "work": "/var/tmp/a116-bench-work/small-cold-check-j4-off-3m0mmxq5"
+          },
+          {
+            "exit": 0,
+            "log_tail": "40 (44 / 54)\n[lab] Building module pkg_41 (45 / 54)\n[lab] Building module pkg_42 (46 / 54)\n[lab] Building module pkg_43 (47 / 54)\n[lab] Building module pkg_44 (48 / 54)\n[lab] Building module pkg_45 (49 / 54)\n[lab] Building module pkg_46 (50 / 54)\n[lab] Building module pkg_47 (51 / 54)\n[lab] Building module pkg_48 (52 / 54)\n[lab] Building module pkg_49 (53 / 54)\n[lab] Building module app (54 / 54)\n",
+            "maxrss_kib": 43024,
+            "order": "off",
+            "sys_ms": 204.944,
+            "user_ms": 714.261,
+            "wall_ms": 480.7980170007795,
+            "work": "/var/tmp/a116-bench-work/small-cold-check-j4-off-lio2_tfx"
+          }
+        ],
+        "samples_ms": [
+          485.278,
+          475.25,
+          482.667,
+          481.191,
+          481.863,
+          480.798
+        ]
+      },
+      "opt": {
+        "mad_ms": 3.939,
+        "max_ms": 449.976,
+        "max_rss_kib": 43868,
+        "mean_ms": 440.969,
+        "median_ms": 440.21,
+        "median_rss_kib": 43432.0,
+        "min_ms": 430.288,
+        "n": 6,
+        "samples": [
+          {
+            "exit": 0,
+            "log_tail": "40 (44 / 54)\n[lab] Building module pkg_41 (45 / 54)\n[lab] Building module pkg_42 (46 / 54)\n[lab] Building module pkg_43 (47 / 54)\n[lab] Building module pkg_44 (48 / 54)\n[lab] Building module pkg_45 (49 / 54)\n[lab] Building module pkg_46 (50 / 54)\n[lab] Building module pkg_47 (51 / 54)\n[lab] Building module pkg_48 (52 / 54)\n[lab] Building module pkg_49 (53 / 54)\n[lab] Building module app (54 / 54)\n",
+            "maxrss_kib": 43464,
+            "order": "opt",
+            "sys_ms": 178.279,
+            "user_ms": 613.282,
+            "wall_ms": 430.2877579975757,
+            "work": "/var/tmp/a116-bench-work/small-cold-check-j4-opt-yoyxji7x"
+          },
+          {
+            "exit": 0,
+            "log_tail": "40 (44 / 54)\n[lab] Building module pkg_41 (45 / 54)\n[lab] Building module pkg_42 (46 / 54)\n[lab] Building module pkg_43 (47 / 54)\n[lab] Building module pkg_44 (48 / 54)\n[lab] Building module pkg_45 (49 / 54)\n[lab] Building module pkg_46 (50 / 54)\n[lab] Building module pkg_47 (51 / 54)\n[lab] Building module pkg_48 (52 / 54)\n[lab] Building module pkg_49 (53 / 54)\n[lab] Building module app (54 / 54)\n",
+            "maxrss_kib": 43800,
+            "order": "opt",
+            "sys_ms": 192.915,
+            "user_ms": 644.057,
+            "wall_ms": 449.9756440054625,
+            "work": "/var/tmp/a116-bench-work/small-cold-check-j4-opt-3au8kx8j"
+          },
+          {
+            "exit": 0,
+            "log_tail": "40 (44 / 54)\n[lab] Building module pkg_41 (45 / 54)\n[lab] Building module pkg_42 (46 / 54)\n[lab] Building module pkg_43 (47 / 54)\n[lab] Building module pkg_44 (48 / 54)\n[lab] Building module pkg_45 (49 / 54)\n[lab] Building module pkg_46 (50 / 54)\n[lab] Building module pkg_47 (51 / 54)\n[lab] Building module pkg_48 (52 / 54)\n[lab] Building module pkg_49 (53 / 54)\n[lab] Building module app (54 / 54)\n",
+            "maxrss_kib": 42744,
+            "order": "opt",
+            "sys_ms": 195.24899999999997,
+            "user_ms": 632.045,
+            "wall_ms": 441.66056600079173,
+            "work": "/var/tmp/a116-bench-work/small-cold-check-j4-opt-nh5j6zx7"
+          },
+          {
+            "exit": 0,
+            "log_tail": "40 (44 / 54)\n[lab] Building module pkg_41 (45 / 54)\n[lab] Building module pkg_42 (46 / 54)\n[lab] Building module pkg_43 (47 / 54)\n[lab] Building module pkg_44 (48 / 54)\n[lab] Building module pkg_45 (49 / 54)\n[lab] Building module pkg_46 (50 / 54)\n[lab] Building module pkg_47 (51 / 54)\n[lab] Building module pkg_48 (52 / 54)\n[lab] Building module pkg_49 (53 / 54)\n[lab] Building module app (54 / 54)\n",
+            "maxrss_kib": 43868,
+            "order": "opt",
+            "sys_ms": 159.05700000000002,
+            "user_ms": 652.4409999999999,
+            "wall_ms": 438.62653899850557,
+            "work": "/var/tmp/a116-bench-work/small-cold-check-j4-opt-canf99ub"
+          },
+          {
+            "exit": 0,
+            "log_tail": "40 (44 / 54)\n[lab] Building module pkg_41 (45 / 54)\n[lab] Building module pkg_42 (46 / 54)\n[lab] Building module pkg_43 (47 / 54)\n[lab] Building module pkg_44 (48 / 54)\n[lab] Building module pkg_45 (49 / 54)\n[lab] Building module pkg_46 (50 / 54)\n[lab] Building module pkg_47 (51 / 54)\n[lab] Building module pkg_48 (52 / 54)\n[lab] Building module pkg_49 (53 / 54)\n[lab] Building module app (54 / 54)\n",
+            "maxrss_kib": 43268,
+            "order": "opt",
+            "sys_ms": 169.9,
+            "user_ms": 644.803,
+            "wall_ms": 438.75993600522634,
+            "work": "/var/tmp/a116-bench-work/small-cold-check-j4-opt-f2wcvli5"
+          },
+          {
+            "exit": 0,
+            "log_tail": "40 (44 / 54)\n[lab] Building module pkg_41 (45 / 54)\n[lab] Building module pkg_42 (46 / 54)\n[lab] Building module pkg_43 (47 / 54)\n[lab] Building module pkg_44 (48 / 54)\n[lab] Building module pkg_45 (49 / 54)\n[lab] Building module pkg_46 (50 / 54)\n[lab] Building module pkg_47 (51 / 54)\n[lab] Building module pkg_48 (52 / 54)\n[lab] Building module pkg_49 (53 / 54)\n[lab] Building module app (54 / 54)\n",
+            "maxrss_kib": 43400,
+            "order": "opt",
+            "sys_ms": 180.60099999999997,
+            "user_ms": 642.251,
+            "wall_ms": 446.5045379984076,
+            "work": "/var/tmp/a116-bench-work/small-cold-check-j4-opt-7rdjvwhr"
+          }
+        ],
+        "samples_ms": [
+          430.288,
+          449.976,
+          441.661,
+          438.627,
+          438.76,
+          446.505
+        ]
+      },
+      "scale": "small",
+      "speedup_off_over_opt": 1.0939,
+      "workflow": "cold-check"
+    },
+    "small/cold-check/jobs=8": {
+      "jobs": 8,
+      "off": {
+        "mad_ms": 2.757,
+        "max_ms": 467.178,
+        "max_rss_kib": 45208,
+        "mean_ms": 462.311,
+        "median_ms": 461.813,
+        "median_rss_kib": 43738.0,
+        "min_ms": 459.03,
+        "n": 6,
+        "samples": [
+          {
+            "exit": 0,
+            "log_tail": "40 (44 / 54)\n[lab] Building module pkg_41 (45 / 54)\n[lab] Building module pkg_42 (46 / 54)\n[lab] Building module pkg_43 (47 / 54)\n[lab] Building module pkg_44 (48 / 54)\n[lab] Building module pkg_45 (49 / 54)\n[lab] Building module pkg_46 (50 / 54)\n[lab] Building module pkg_47 (51 / 54)\n[lab] Building module pkg_48 (52 / 54)\n[lab] Building module pkg_49 (53 / 54)\n[lab] Building module app (54 / 54)\n",
+            "maxrss_kib": 43612,
+            "order": "off",
+            "sys_ms": 285.007,
+            "user_ms": 800.63,
+            "wall_ms": 459.57636700040894,
+            "work": "/var/tmp/a116-bench-work/small-cold-check-j8-off-clv5upqm"
+          },
+          {
+            "exit": 0,
+            "log_tail": "40 (44 / 54)\n[lab] Building module pkg_41 (45 / 54)\n[lab] Building module pkg_42 (46 / 54)\n[lab] Building module pkg_43 (47 / 54)\n[lab] Building module pkg_44 (48 / 54)\n[lab] Building module pkg_45 (49 / 54)\n[lab] Building module pkg_46 (50 / 54)\n[lab] Building module pkg_47 (51 / 54)\n[lab] Building module pkg_48 (52 / 54)\n[lab] Building module pkg_49 (53 / 54)\n[lab] Building module app (54 / 54)\n",
+            "maxrss_kib": 44280,
+            "order": "off",
+            "sys_ms": 288.88199999999995,
+            "user_ms": 787.13,
+            "wall_ms": 459.030347999942,
+            "work": "/var/tmp/a116-bench-work/small-cold-check-j8-off-d4dfjkmd"
+          },
+          {
+            "exit": 0,
+            "log_tail": "40 (44 / 54)\n[lab] Building module pkg_41 (45 / 54)\n[lab] Building module pkg_42 (46 / 54)\n[lab] Building module pkg_43 (47 / 54)\n[lab] Building module pkg_44 (48 / 54)\n[lab] Building module pkg_45 (49 / 54)\n[lab] Building module pkg_46 (50 / 54)\n[lab] Building module pkg_47 (51 / 54)\n[lab] Building module pkg_48 (52 / 54)\n[lab] Building module pkg_49 (53 / 54)\n[lab] Building module app (54 / 54)\n",
+            "maxrss_kib": 43376,
+            "order": "off",
+            "sys_ms": 302.022,
+            "user_ms": 788.8499999999999,
+            "wall_ms": 464.04868199897464,
+            "work": "/var/tmp/a116-bench-work/small-cold-check-j8-off-b0arq7ps"
+          },
+          {
+            "exit": 0,
+            "log_tail": "40 (44 / 54)\n[lab] Building module pkg_41 (45 / 54)\n[lab] Building module pkg_42 (46 / 54)\n[lab] Building module pkg_43 (47 / 54)\n[lab] Building module pkg_44 (48 / 54)\n[lab] Building module pkg_45 (49 / 54)\n[lab] Building module pkg_46 (50 / 54)\n[lab] Building module pkg_47 (51 / 54)\n[lab] Building module pkg_48 (52 / 54)\n[lab] Building module pkg_49 (53 / 54)\n[lab] Building module app (54 / 54)\n",
+            "maxrss_kib": 45208,
+            "order": "off",
+            "sys_ms": 291.678,
+            "user_ms": 806.838,
+            "wall_ms": 464.9536450015148,
+            "work": "/var/tmp/a116-bench-work/small-cold-check-j8-off-skwdzjgt"
+          },
+          {
+            "exit": 0,
+            "log_tail": "40 (44 / 54)\n[lab] Building module pkg_41 (45 / 54)\n[lab] Building module pkg_42 (46 / 54)\n[lab] Building module pkg_43 (47 / 54)\n[lab] Building module pkg_44 (48 / 54)\n[lab] Building module pkg_45 (49 / 54)\n[lab] Building module pkg_46 (50 / 54)\n[lab] Building module pkg_47 (51 / 54)\n[lab] Building module pkg_48 (52 / 54)\n[lab] Building module pkg_49 (53 / 54)\n[lab] Building module app (54 / 54)\n",
+            "maxrss_kib": 43756,
+            "order": "off",
+            "sys_ms": 311.90299999999996,
+            "user_ms": 764.3689999999999,
+            "wall_ms": 459.08024000527803,
+            "work": "/var/tmp/a116-bench-work/small-cold-check-j8-off-b0ycchq_"
+          },
+          {
+            "exit": 0,
+            "log_tail": "40 (44 / 54)\n[lab] Building module pkg_41 (45 / 54)\n[lab] Building module pkg_42 (46 / 54)\n[lab] Building module pkg_43 (47 / 54)\n[lab] Building module pkg_44 (48 / 54)\n[lab] Building module pkg_45 (49 / 54)\n[lab] Building module pkg_46 (50 / 54)\n[lab] Building module pkg_47 (51 / 54)\n[lab] Building module pkg_48 (52 / 54)\n[lab] Building module pkg_49 (53 / 54)\n[lab] Building module app (54 / 54)\n",
+            "maxrss_kib": 43720,
+            "order": "off",
+            "sys_ms": 339.657,
+            "user_ms": 756.601,
+            "wall_ms": 467.1783759986283,
+            "work": "/var/tmp/a116-bench-work/small-cold-check-j8-off-ju46enn_"
+          }
+        ],
+        "samples_ms": [
+          459.576,
+          459.03,
+          464.049,
+          464.954,
+          459.08,
+          467.178
+        ]
+      },
+      "opt": {
+        "mad_ms": 2.674,
+        "max_ms": 421.223,
+        "max_rss_kib": 46544,
+        "mean_ms": 415.894,
+        "median_ms": 417.435,
+        "median_rss_kib": 45394.0,
+        "min_ms": 407.975,
+        "n": 6,
+        "samples": [
+          {
+            "exit": 0,
+            "log_tail": "40 (44 / 54)\n[lab] Building module pkg_41 (45 / 54)\n[lab] Building module pkg_42 (46 / 54)\n[lab] Building module pkg_43 (47 / 54)\n[lab] Building module pkg_44 (48 / 54)\n[lab] Building module pkg_45 (49 / 54)\n[lab] Building module pkg_46 (50 / 54)\n[lab] Building module pkg_47 (51 / 54)\n[lab] Building module pkg_48 (52 / 54)\n[lab] Building module pkg_49 (53 / 54)\n[lab] Building module app (54 / 54)\n",
+            "maxrss_kib": 45028,
+            "order": "opt",
+            "sys_ms": 211.01199999999997,
+            "user_ms": 682.8729999999999,
+            "wall_ms": 407.9748600051971,
+            "work": "/var/tmp/a116-bench-work/small-cold-check-j8-opt-_gthuur4"
+          },
+          {
+            "exit": 0,
+            "log_tail": "40 (44 / 54)\n[lab] Building module pkg_41 (45 / 54)\n[lab] Building module pkg_42 (46 / 54)\n[lab] Building module pkg_43 (47 / 54)\n[lab] Building module pkg_44 (48 / 54)\n[lab] Building module pkg_45 (49 / 54)\n[lab] Building module pkg_46 (50 / 54)\n[lab] Building module pkg_47 (51 / 54)\n[lab] Building module pkg_48 (52 / 54)\n[lab] Building module pkg_49 (53 / 54)\n[lab] Building module app (54 / 54)\n",
+            "maxrss_kib": 44912,
+            "order": "opt",
+            "sys_ms": 227.02499999999998,
+            "user_ms": 681.0769999999999,
+            "wall_ms": 412.2994529971038,
+            "work": "/var/tmp/a116-bench-work/small-cold-check-j8-opt-ktvd_fgo"
+          },
+          {
+            "exit": 0,
+            "log_tail": "40 (44 / 54)\n[lab] Building module pkg_41 (45 / 54)\n[lab] Building module pkg_42 (46 / 54)\n[lab] Building module pkg_43 (47 / 54)\n[lab] Building module pkg_44 (48 / 54)\n[lab] Building module pkg_45 (49 / 54)\n[lab] Building module pkg_46 (50 / 54)\n[lab] Building module pkg_47 (51 / 54)\n[lab] Building module pkg_48 (52 / 54)\n[lab] Building module pkg_49 (53 / 54)\n[lab] Building module app (54 / 54)\n",
+            "maxrss_kib": 45316,
+            "order": "opt",
+            "sys_ms": 220.388,
+            "user_ms": 686.233,
+            "wall_ms": 417.4193450016901,
+            "work": "/var/tmp/a116-bench-work/small-cold-check-j8-opt-oxx1lk79"
+          },
+          {
+            "exit": 0,
+            "log_tail": "40 (44 / 54)\n[lab] Building module pkg_41 (45 / 54)\n[lab] Building module pkg_42 (46 / 54)\n[lab] Building module pkg_43 (47 / 54)\n[lab] Building module pkg_44 (48 / 54)\n[lab] Building module pkg_45 (49 / 54)\n[lab] Building module pkg_46 (50 / 54)\n[lab] Building module pkg_47 (51 / 54)\n[lab] Building module pkg_48 (52 / 54)\n[lab] Building module pkg_49 (53 / 54)\n[lab] Building module app (54 / 54)\n",
+            "maxrss_kib": 46324,
+            "order": "opt",
+            "sys_ms": 225.267,
+            "user_ms": 687.4350000000001,
+            "wall_ms": 421.2232649952057,
+            "work": "/var/tmp/a116-bench-work/small-cold-check-j8-opt-7tamxz5u"
+          },
+          {
+            "exit": 0,
+            "log_tail": "40 (44 / 54)\n[lab] Building module pkg_41 (45 / 54)\n[lab] Building module pkg_42 (46 / 54)\n[lab] Building module pkg_43 (47 / 54)\n[lab] Building module pkg_44 (48 / 54)\n[lab] Building module pkg_45 (49 / 54)\n[lab] Building module pkg_46 (50 / 54)\n[lab] Building module pkg_47 (51 / 54)\n[lab] Building module pkg_48 (52 / 54)\n[lab] Building module pkg_49 (53 / 54)\n[lab] Building module app (54 / 54)\n",
+            "maxrss_kib": 45472,
+            "order": "opt",
+            "sys_ms": 211.862,
+            "user_ms": 690.947,
+            "wall_ms": 418.99482699955115,
+            "work": "/var/tmp/a116-bench-work/small-cold-check-j8-opt-s_pzpx13"
+          },
+          {
+            "exit": 0,
+            "log_tail": "40 (44 / 54)\n[lab] Building module pkg_41 (45 / 54)\n[lab] Building module pkg_42 (46 / 54)\n[lab] Building module pkg_43 (47 / 54)\n[lab] Building module pkg_44 (48 / 54)\n[lab] Building module pkg_45 (49 / 54)\n[lab] Building module pkg_46 (50 / 54)\n[lab] Building module pkg_47 (51 / 54)\n[lab] Building module pkg_48 (52 / 54)\n[lab] Building module pkg_49 (53 / 54)\n[lab] Building module app (54 / 54)\n",
+            "maxrss_kib": 46544,
+            "order": "opt",
+            "sys_ms": 243.976,
+            "user_ms": 657.8100000000001,
+            "wall_ms": 417.45133400399936,
+            "work": "/var/tmp/a116-bench-work/small-cold-check-j8-opt-to8iy4j8"
+          }
+        ],
+        "samples_ms": [
+          407.975,
+          412.299,
+          417.419,
+          421.223,
+          418.995,
+          417.451
+        ]
+      },
+      "scale": "small",
+      "speedup_off_over_opt": 1.1063,
+      "workflow": "cold-check"
+    },
+    "small/warm-check/jobs=1": {
+      "jobs": 1,
+      "off": {
+        "mad_ms": 2.905,
+        "max_ms": 245.304,
+        "max_rss_kib": 30696,
+        "mean_ms": 230.336,
+        "median_ms": 226.288,
+        "median_rss_kib": 30420.0,
+        "min_ms": 222.095,
+        "n": 6,
+        "samples": [
+          {
+            "exit": 0,
+            "log_tail": "40 (44 / 54)\n[lab] Building module pkg_41 (45 / 54)\n[lab] Building module pkg_42 (46 / 54)\n[lab] Building module pkg_43 (47 / 54)\n[lab] Building module pkg_44 (48 / 54)\n[lab] Building module pkg_45 (49 / 54)\n[lab] Building module pkg_46 (50 / 54)\n[lab] Building module pkg_47 (51 / 54)\n[lab] Building module pkg_48 (52 / 54)\n[lab] Building module pkg_49 (53 / 54)\n[lab] Building module app (54 / 54)\n",
+            "maxrss_kib": 30424,
+            "order": "off",
+            "sys_ms": 69.904,
+            "user_ms": 153.592,
+            "wall_ms": 226.74195899890037,
+            "work": "/var/tmp/a116-bench-work/small-warm-check-j1-off-zh46gs84"
+          },
+          {
+            "exit": 0,
+            "log_tail": "40 (44 / 54)\n[lab] Building module pkg_41 (45 / 54)\n[lab] Building module pkg_42 (46 / 54)\n[lab] Building module pkg_43 (47 / 54)\n[lab] Building module pkg_44 (48 / 54)\n[lab] Building module pkg_45 (49 / 54)\n[lab] Building module pkg_46 (50 / 54)\n[lab] Building module pkg_47 (51 / 54)\n[lab] Building module pkg_48 (52 / 54)\n[lab] Building module pkg_49 (53 / 54)\n[lab] Building module app (54 / 54)\n",
+            "maxrss_kib": 30220,
+            "order": "off",
+            "sys_ms": 65.991,
+            "user_ms": 158.97899999999998,
+            "wall_ms": 225.834411001415,
+            "work": "/var/tmp/a116-bench-work/small-warm-check-j1-off-7eadji8z"
+          },
+          {
+            "exit": 0,
+            "log_tail": "40 (44 / 54)\n[lab] Building module pkg_41 (45 / 54)\n[lab] Building module pkg_42 (46 / 54)\n[lab] Building module pkg_43 (47 / 54)\n[lab] Building module pkg_44 (48 / 54)\n[lab] Building module pkg_45 (49 / 54)\n[lab] Building module pkg_46 (50 / 54)\n[lab] Building module pkg_47 (51 / 54)\n[lab] Building module pkg_48 (52 / 54)\n[lab] Building module pkg_49 (53 / 54)\n[lab] Building module app (54 / 54)\n",
+            "maxrss_kib": 30696,
+            "order": "off",
+            "sys_ms": 67.092,
+            "user_ms": 154.21099999999998,
+            "wall_ms": 222.09509999811416,
+            "work": "/var/tmp/a116-bench-work/small-warm-check-j1-off-hm34obo2"
+          },
+          {
+            "exit": 0,
+            "log_tail": "40 (44 / 54)\n[lab] Building module pkg_41 (45 / 54)\n[lab] Building module pkg_42 (46 / 54)\n[lab] Building module pkg_43 (47 / 54)\n[lab] Building module pkg_44 (48 / 54)\n[lab] Building module pkg_45 (49 / 54)\n[lab] Building module pkg_46 (50 / 54)\n[lab] Building module pkg_47 (51 / 54)\n[lab] Building module pkg_48 (52 / 54)\n[lab] Building module pkg_49 (53 / 54)\n[lab] Building module app (54 / 54)\n",
+            "maxrss_kib": 30512,
+            "order": "off",
+            "sys_ms": 56.22299999999999,
+            "user_ms": 187.746,
+            "wall_ms": 245.30355200113263,
+            "work": "/var/tmp/a116-bench-work/small-warm-check-j1-off-c9z1v1es"
+          },
+          {
+            "exit": 0,
+            "log_tail": "40 (44 / 54)\n[lab] Building module pkg_41 (45 / 54)\n[lab] Building module pkg_42 (46 / 54)\n[lab] Building module pkg_43 (47 / 54)\n[lab] Building module pkg_44 (48 / 54)\n[lab] Building module pkg_45 (49 / 54)\n[lab] Building module pkg_46 (50 / 54)\n[lab] Building module pkg_47 (51 / 54)\n[lab] Building module pkg_48 (52 / 54)\n[lab] Building module pkg_49 (53 / 54)\n[lab] Building module app (54 / 54)\n",
+            "maxrss_kib": 30416,
+            "order": "off",
+            "sys_ms": 68.022,
+            "user_ms": 155.051,
+            "wall_ms": 224.6720129987807,
+            "work": "/var/tmp/a116-bench-work/small-warm-check-j1-off-h_epi1r7"
+          },
+          {
+            "exit": 0,
+            "log_tail": "40 (44 / 54)\n[lab] Building module pkg_41 (45 / 54)\n[lab] Building module pkg_42 (46 / 54)\n[lab] Building module pkg_43 (47 / 54)\n[lab] Building module pkg_44 (48 / 54)\n[lab] Building module pkg_45 (49 / 54)\n[lab] Building module pkg_46 (50 / 54)\n[lab] Building module pkg_47 (51 / 54)\n[lab] Building module pkg_48 (52 / 54)\n[lab] Building module pkg_49 (53 / 54)\n[lab] Building module app (54 / 54)\n",
+            "maxrss_kib": 30348,
+            "order": "off",
+            "sys_ms": 66.651,
+            "user_ms": 169.11499999999998,
+            "wall_ms": 237.36904799443437,
+            "work": "/var/tmp/a116-bench-work/small-warm-check-j1-off-g_85i1n_"
+          }
+        ],
+        "samples_ms": [
+          226.742,
+          225.834,
+          222.095,
+          245.304,
+          224.672,
+          237.369
+        ]
+      },
+      "opt": {
+        "mad_ms": 6.316,
+        "max_ms": 236.578,
+        "max_rss_kib": 30608,
+        "mean_ms": 227.339,
+        "median_ms": 225.997,
+        "median_rss_kib": 30550.0,
+        "min_ms": 218.711,
+        "n": 6,
+        "samples": [
+          {
+            "exit": 0,
+            "log_tail": "40 (44 / 54)\n[lab] Building module pkg_41 (45 / 54)\n[lab] Building module pkg_42 (46 / 54)\n[lab] Building module pkg_43 (47 / 54)\n[lab] Building module pkg_44 (48 / 54)\n[lab] Building module pkg_45 (49 / 54)\n[lab] Building module pkg_46 (50 / 54)\n[lab] Building module pkg_47 (51 / 54)\n[lab] Building module pkg_48 (52 / 54)\n[lab] Building module pkg_49 (53 / 54)\n[lab] Building module app (54 / 54)\n",
+            "maxrss_kib": 30280,
+            "order": "opt",
+            "sys_ms": 65.596,
+            "user_ms": 152.065,
+            "wall_ms": 218.71051599737257,
+            "work": "/var/tmp/a116-bench-work/small-warm-check-j1-opt-eobf5qor"
+          },
+          {
+            "exit": 0,
+            "log_tail": "40 (44 / 54)\n[lab] Building module pkg_41 (45 / 54)\n[lab] Building module pkg_42 (46 / 54)\n[lab] Building module pkg_43 (47 / 54)\n[lab] Building module pkg_44 (48 / 54)\n[lab] Building module pkg_45 (49 / 54)\n[lab] Building module pkg_46 (50 / 54)\n[lab] Building module pkg_47 (51 / 54)\n[lab] Building module pkg_48 (52 / 54)\n[lab] Building module pkg_49 (53 / 54)\n[lab] Building module app (54 / 54)\n",
+            "maxrss_kib": 30512,
+            "order": "opt",
+            "sys_ms": 66.247,
+            "user_ms": 153.57299999999998,
+            "wall_ms": 220.6509809984709,
+            "work": "/var/tmp/a116-bench-work/small-warm-check-j1-opt-jtgz47jr"
+          },
+          {
+            "exit": 0,
+            "log_tail": "40 (44 / 54)\n[lab] Building module pkg_41 (45 / 54)\n[lab] Building module pkg_42 (46 / 54)\n[lab] Building module pkg_43 (47 / 54)\n[lab] Building module pkg_44 (48 / 54)\n[lab] Building module pkg_45 (49 / 54)\n[lab] Building module pkg_46 (50 / 54)\n[lab] Building module pkg_47 (51 / 54)\n[lab] Building module pkg_48 (52 / 54)\n[lab] Building module pkg_49 (53 / 54)\n[lab] Building module app (54 / 54)\n",
+            "maxrss_kib": 30472,
+            "order": "opt",
+            "sys_ms": 67.35,
+            "user_ms": 166.868,
+            "wall_ms": 236.10070499853464,
+            "work": "/var/tmp/a116-bench-work/small-warm-check-j1-opt-5fydfag6"
+          },
+          {
+            "exit": 0,
+            "log_tail": "40 (44 / 54)\n[lab] Building module pkg_41 (45 / 54)\n[lab] Building module pkg_42 (46 / 54)\n[lab] Building module pkg_43 (47 / 54)\n[lab] Building module pkg_44 (48 / 54)\n[lab] Building module pkg_45 (49 / 54)\n[lab] Building module pkg_46 (50 / 54)\n[lab] Building module pkg_47 (51 / 54)\n[lab] Building module pkg_48 (52 / 54)\n[lab] Building module pkg_49 (53 / 54)\n[lab] Building module app (54 / 54)\n",
+            "maxrss_kib": 30604,
+            "order": "opt",
+            "sys_ms": 61.117,
+            "user_ms": 174.334,
+            "wall_ms": 236.5778870007489,
+            "work": "/var/tmp/a116-bench-work/small-warm-check-j1-opt-wtnro1f3"
+          },
+          {
+            "exit": 0,
+            "log_tail": "40 (44 / 54)\n[lab] Building module pkg_41 (45 / 54)\n[lab] Building module pkg_42 (46 / 54)\n[lab] Building module pkg_43 (47 / 54)\n[lab] Building module pkg_44 (48 / 54)\n[lab] Building module pkg_45 (49 / 54)\n[lab] Building module pkg_46 (50 / 54)\n[lab] Building module pkg_47 (51 / 54)\n[lab] Building module pkg_48 (52 / 54)\n[lab] Building module pkg_49 (53 / 54)\n[lab] Building module app (54 / 54)\n",
+            "maxrss_kib": 30608,
+            "order": "opt",
+            "sys_ms": 57.577,
+            "user_ms": 165.78199999999998,
+            "wall_ms": 224.6771229984006,
+            "work": "/var/tmp/a116-bench-work/small-warm-check-j1-opt-bj84w7_b"
+          },
+          {
+            "exit": 0,
+            "log_tail": "40 (44 / 54)\n[lab] Building module pkg_41 (45 / 54)\n[lab] Building module pkg_42 (46 / 54)\n[lab] Building module pkg_43 (47 / 54)\n[lab] Building module pkg_44 (48 / 54)\n[lab] Building module pkg_45 (49 / 54)\n[lab] Building module pkg_46 (50 / 54)\n[lab] Building module pkg_47 (51 / 54)\n[lab] Building module pkg_48 (52 / 54)\n[lab] Building module pkg_49 (53 / 54)\n[lab] Building module app (54 / 54)\n",
+            "maxrss_kib": 30588,
+            "order": "opt",
+            "sys_ms": 70.93599999999999,
+            "user_ms": 154.861,
+            "wall_ms": 227.3171810011263,
+            "work": "/var/tmp/a116-bench-work/small-warm-check-j1-opt-zrbim3w6"
+          }
+        ],
+        "samples_ms": [
+          218.711,
+          220.651,
+          236.101,
+          236.578,
+          224.677,
+          227.317
+        ]
+      },
+      "scale": "small",
+      "speedup_off_over_opt": 1.0013,
+      "workflow": "warm-check"
+    },
+    "small/warm-check/jobs=4": {
+      "jobs": 4,
+      "off": {
+        "mad_ms": 3.622,
+        "max_ms": 233.887,
+        "max_rss_kib": 31632,
+        "mean_ms": 228.365,
+        "median_ms": 227.629,
+        "median_rss_kib": 31392.0,
+        "min_ms": 223.63,
+        "n": 6,
+        "samples": [
+          {
+            "exit": 0,
+            "log_tail": "40 (44 / 54)\n[lab] Building module pkg_41 (45 / 54)\n[lab] Building module pkg_42 (46 / 54)\n[lab] Building module pkg_43 (47 / 54)\n[lab] Building module pkg_44 (48 / 54)\n[lab] Building module pkg_45 (49 / 54)\n[lab] Building module pkg_46 (50 / 54)\n[lab] Building module pkg_47 (51 / 54)\n[lab] Building module pkg_48 (52 / 54)\n[lab] Building module pkg_49 (53 / 54)\n[lab] Building module app (54 / 54)\n",
+            "maxrss_kib": 31456,
+            "order": "off",
+            "sys_ms": 135.535,
+            "user_ms": 304.955,
+            "wall_ms": 233.03236399806337,
+            "work": "/var/tmp/a116-bench-work/small-warm-check-j4-off-s56h_bsx"
+          },
+          {
+            "exit": 0,
+            "log_tail": "40 (44 / 54)\n[lab] Building module pkg_41 (45 / 54)\n[lab] Building module pkg_42 (46 / 54)\n[lab] Building module pkg_43 (47 / 54)\n[lab] Building module pkg_44 (48 / 54)\n[lab] Building module pkg_45 (49 / 54)\n[lab] Building module pkg_46 (50 / 54)\n[lab] Building module pkg_47 (51 / 54)\n[lab] Building module pkg_48 (52 / 54)\n[lab] Building module pkg_49 (53 / 54)\n[lab] Building module app (54 / 54)\n",
+            "maxrss_kib": 31312,
+            "order": "off",
+            "sys_ms": 131.594,
+            "user_ms": 314.031,
+            "wall_ms": 225.48475499934284,
+            "work": "/var/tmp/a116-bench-work/small-warm-check-j4-off-y61czktf"
+          },
+          {
+            "exit": 0,
+            "log_tail": "40 (44 / 54)\n[lab] Building module pkg_41 (45 / 54)\n[lab] Building module pkg_42 (46 / 54)\n[lab] Building module pkg_43 (47 / 54)\n[lab] Building module pkg_44 (48 / 54)\n[lab] Building module pkg_45 (49 / 54)\n[lab] Building module pkg_46 (50 / 54)\n[lab] Building module pkg_47 (51 / 54)\n[lab] Building module pkg_48 (52 / 54)\n[lab] Building module pkg_49 (53 / 54)\n[lab] Building module app (54 / 54)\n",
+            "maxrss_kib": 31356,
+            "order": "off",
+            "sys_ms": 139.432,
+            "user_ms": 300.48199999999997,
+            "wall_ms": 229.7723989977385,
+            "work": "/var/tmp/a116-bench-work/small-warm-check-j4-off-uo_4sqg7"
+          },
+          {
+            "exit": 0,
+            "log_tail": "40 (44 / 54)\n[lab] Building module pkg_41 (45 / 54)\n[lab] Building module pkg_42 (46 / 54)\n[lab] Building module pkg_43 (47 / 54)\n[lab] Building module pkg_44 (48 / 54)\n[lab] Building module pkg_45 (49 / 54)\n[lab] Building module pkg_46 (50 / 54)\n[lab] Building module pkg_47 (51 / 54)\n[lab] Building module pkg_48 (52 / 54)\n[lab] Building module pkg_49 (53 / 54)\n[lab] Building module app (54 / 54)\n",
+            "maxrss_kib": 31420,
+            "order": "off",
+            "sys_ms": 158.374,
+            "user_ms": 278.65799999999996,
+            "wall_ms": 223.62960600003134,
+            "work": "/var/tmp/a116-bench-work/small-warm-check-j4-off-cym4xms4"
+          },
+          {
+            "exit": 0,
+            "log_tail": "40 (44 / 54)\n[lab] Building module pkg_41 (45 / 54)\n[lab] Building module pkg_42 (46 / 54)\n[lab] Building module pkg_43 (47 / 54)\n[lab] Building module pkg_44 (48 / 54)\n[lab] Building module pkg_45 (49 / 54)\n[lab] Building module pkg_46 (50 / 54)\n[lab] Building module pkg_47 (51 / 54)\n[lab] Building module pkg_48 (52 / 54)\n[lab] Building module pkg_49 (53 / 54)\n[lab] Building module app (54 / 54)\n",
+            "maxrss_kib": 31364,
+            "order": "off",
+            "sys_ms": 128.142,
+            "user_ms": 311.204,
+            "wall_ms": 224.3836999987252,
+            "work": "/var/tmp/a116-bench-work/small-warm-check-j4-off-ok61j5k7"
+          },
+          {
+            "exit": 0,
+            "log_tail": "40 (44 / 54)\n[lab] Building module pkg_41 (45 / 54)\n[lab] Building module pkg_42 (46 / 54)\n[lab] Building module pkg_43 (47 / 54)\n[lab] Building module pkg_44 (48 / 54)\n[lab] Building module pkg_45 (49 / 54)\n[lab] Building module pkg_46 (50 / 54)\n[lab] Building module pkg_47 (51 / 54)\n[lab] Building module pkg_48 (52 / 54)\n[lab] Building module pkg_49 (53 / 54)\n[lab] Building module app (54 / 54)\n",
+            "maxrss_kib": 31632,
+            "order": "off",
+            "sys_ms": 135.33299999999997,
+            "user_ms": 309.923,
+            "wall_ms": 233.88657300529303,
+            "work": "/var/tmp/a116-bench-work/small-warm-check-j4-off-u9gm0rha"
+          }
+        ],
+        "samples_ms": [
+          233.032,
+          225.485,
+          229.772,
+          223.63,
+          224.384,
+          233.887
+        ]
+      },
+      "opt": {
+        "mad_ms": 1.148,
+        "max_ms": 198.787,
+        "max_rss_kib": 31644,
+        "mean_ms": 193.571,
+        "median_ms": 194.857,
+        "median_rss_kib": 31298.0,
+        "min_ms": 184.182,
+        "n": 6,
+        "samples": [
+          {
+            "exit": 0,
+            "log_tail": "40 (44 / 54)\n[lab] Building module pkg_41 (45 / 54)\n[lab] Building module pkg_42 (46 / 54)\n[lab] Building module pkg_43 (47 / 54)\n[lab] Building module pkg_44 (48 / 54)\n[lab] Building module pkg_45 (49 / 54)\n[lab] Building module pkg_46 (50 / 54)\n[lab] Building module pkg_47 (51 / 54)\n[lab] Building module pkg_48 (52 / 54)\n[lab] Building module pkg_49 (53 / 54)\n[lab] Building module app (54 / 54)\n",
+            "maxrss_kib": 31280,
+            "order": "opt",
+            "sys_ms": 102.29299999999999,
+            "user_ms": 235.983,
+            "wall_ms": 184.1820519985049,
+            "work": "/var/tmp/a116-bench-work/small-warm-check-j4-opt-ks1sbmjs"
+          },
+          {
+            "exit": 0,
+            "log_tail": "40 (44 / 54)\n[lab] Building module pkg_41 (45 / 54)\n[lab] Building module pkg_42 (46 / 54)\n[lab] Building module pkg_43 (47 / 54)\n[lab] Building module pkg_44 (48 / 54)\n[lab] Building module pkg_45 (49 / 54)\n[lab] Building module pkg_46 (50 / 54)\n[lab] Building module pkg_47 (51 / 54)\n[lab] Building module pkg_48 (52 / 54)\n[lab] Building module pkg_49 (53 / 54)\n[lab] Building module app (54 / 54)\n",
+            "maxrss_kib": 31272,
+            "order": "opt",
+            "sys_ms": 110.698,
+            "user_ms": 251.865,
+            "wall_ms": 195.51872400188586,
+            "work": "/var/tmp/a116-bench-work/small-warm-check-j4-opt-734o7jjn"
+          },
+          {
+            "exit": 0,
+            "log_tail": "40 (44 / 54)\n[lab] Building module pkg_41 (45 / 54)\n[lab] Building module pkg_42 (46 / 54)\n[lab] Building module pkg_43 (47 / 54)\n[lab] Building module pkg_44 (48 / 54)\n[lab] Building module pkg_45 (49 / 54)\n[lab] Building module pkg_46 (50 / 54)\n[lab] Building module pkg_47 (51 / 54)\n[lab] Building module pkg_48 (52 / 54)\n[lab] Building module pkg_49 (53 / 54)\n[lab] Building module app (54 / 54)\n",
+            "maxrss_kib": 31304,
+            "order": "opt",
+            "sys_ms": 108.338,
+            "user_ms": 253.79199999999997,
+            "wall_ms": 193.22345300315646,
+            "work": "/var/tmp/a116-bench-work/small-warm-check-j4-opt-lnh0qd5f"
+          },
+          {
+            "exit": 0,
+            "log_tail": "40 (44 / 54)\n[lab] Building module pkg_41 (45 / 54)\n[lab] Building module pkg_42 (46 / 54)\n[lab] Building module pkg_43 (47 / 54)\n[lab] Building module pkg_44 (48 / 54)\n[lab] Building module pkg_45 (49 / 54)\n[lab] Building module pkg_46 (50 / 54)\n[lab] Building module pkg_47 (51 / 54)\n[lab] Building module pkg_48 (52 / 54)\n[lab] Building module pkg_49 (53 / 54)\n[lab] Building module app (54 / 54)\n",
+            "maxrss_kib": 31292,
+            "order": "opt",
+            "sys_ms": 99.825,
+            "user_ms": 257.126,
+            "wall_ms": 194.44816499890294,
+            "work": "/var/tmp/a116-bench-work/small-warm-check-j4-opt-wvt36vle"
+          },
+          {
+            "exit": 0,
+            "log_tail": "40 (44 / 54)\n[lab] Building module pkg_41 (45 / 54)\n[lab] Building module pkg_42 (46 / 54)\n[lab] Building module pkg_43 (47 / 54)\n[lab] Building module pkg_44 (48 / 54)\n[lab] Building module pkg_45 (49 / 54)\n[lab] Building module pkg_46 (50 / 54)\n[lab] Building module pkg_47 (51 / 54)\n[lab] Building module pkg_48 (52 / 54)\n[lab] Building module pkg_49 (53 / 54)\n[lab] Building module app (54 / 54)\n",
+            "maxrss_kib": 31644,
+            "order": "opt",
+            "sys_ms": 101.118,
+            "user_ms": 262.276,
+            "wall_ms": 198.7871349992929,
+            "work": "/var/tmp/a116-bench-work/small-warm-check-j4-opt-ki7nlxis"
+          },
+          {
+            "exit": 0,
+            "log_tail": "40 (44 / 54)\n[lab] Building module pkg_41 (45 / 54)\n[lab] Building module pkg_42 (46 / 54)\n[lab] Building module pkg_43 (47 / 54)\n[lab] Building module pkg_44 (48 / 54)\n[lab] Building module pkg_45 (49 / 54)\n[lab] Building module pkg_46 (50 / 54)\n[lab] Building module pkg_47 (51 / 54)\n[lab] Building module pkg_48 (52 / 54)\n[lab] Building module pkg_49 (53 / 54)\n[lab] Building module app (54 / 54)\n",
+            "maxrss_kib": 31572,
+            "order": "opt",
+            "sys_ms": 104.235,
+            "user_ms": 256.5,
+            "wall_ms": 195.2667890000157,
+            "work": "/var/tmp/a116-bench-work/small-warm-check-j4-opt-a1gj2kkj"
+          }
+        ],
+        "samples_ms": [
+          184.182,
+          195.519,
+          193.223,
+          194.448,
+          198.787,
+          195.267
+        ]
+      },
+      "scale": "small",
+      "speedup_off_over_opt": 1.1682,
+      "workflow": "warm-check"
+    },
+    "small/warm-check/jobs=8": {
+      "jobs": 8,
+      "off": {
+        "mad_ms": 2.827,
+        "max_ms": 237.969,
+        "max_rss_kib": 32840,
+        "mean_ms": 222.762,
+        "median_ms": 218.942,
+        "median_rss_kib": 32398.0,
+        "min_ms": 215.768,
+        "n": 6,
+        "samples": [
+          {
+            "exit": 0,
+            "log_tail": "40 (44 / 54)\n[lab] Building module pkg_41 (45 / 54)\n[lab] Building module pkg_42 (46 / 54)\n[lab] Building module pkg_43 (47 / 54)\n[lab] Building module pkg_44 (48 / 54)\n[lab] Building module pkg_45 (49 / 54)\n[lab] Building module pkg_46 (50 / 54)\n[lab] Building module pkg_47 (51 / 54)\n[lab] Building module pkg_48 (52 / 54)\n[lab] Building module pkg_49 (53 / 54)\n[lab] Building module app (54 / 54)\n",
+            "maxrss_kib": 31988,
+            "order": "off",
+            "sys_ms": 201.17,
+            "user_ms": 299.15,
+            "wall_ms": 216.4608879975276,
+            "work": "/var/tmp/a116-bench-work/small-warm-check-j8-off-txslo2uh"
+          },
+          {
+            "exit": 0,
+            "log_tail": "40 (44 / 54)\n[lab] Building module pkg_41 (45 / 54)\n[lab] Building module pkg_42 (46 / 54)\n[lab] Building module pkg_43 (47 / 54)\n[lab] Building module pkg_44 (48 / 54)\n[lab] Building module pkg_45 (49 / 54)\n[lab] Building module pkg_46 (50 / 54)\n[lab] Building module pkg_47 (51 / 54)\n[lab] Building module pkg_48 (52 / 54)\n[lab] Building module pkg_49 (53 / 54)\n[lab] Building module app (54 / 54)\n",
+            "maxrss_kib": 32448,
+            "order": "off",
+            "sys_ms": 186.10999999999999,
+            "user_ms": 325.944,
+            "wall_ms": 218.16793299512938,
+            "work": "/var/tmp/a116-bench-work/small-warm-check-j8-off-oexjg_6l"
+          },
+          {
+            "exit": 0,
+            "log_tail": "40 (44 / 54)\n[lab] Building module pkg_41 (45 / 54)\n[lab] Building module pkg_42 (46 / 54)\n[lab] Building module pkg_43 (47 / 54)\n[lab] Building module pkg_44 (48 / 54)\n[lab] Building module pkg_45 (49 / 54)\n[lab] Building module pkg_46 (50 / 54)\n[lab] Building module pkg_47 (51 / 54)\n[lab] Building module pkg_48 (52 / 54)\n[lab] Building module pkg_49 (53 / 54)\n[lab] Building module app (54 / 54)\n",
+            "maxrss_kib": 32840,
+            "order": "off",
+            "sys_ms": 183.724,
+            "user_ms": 333.683,
+            "wall_ms": 219.7154019959271,
+            "work": "/var/tmp/a116-bench-work/small-warm-check-j8-off-dy4ky9fm"
+          },
+          {
+            "exit": 0,
+            "log_tail": "40 (44 / 54)\n[lab] Building module pkg_41 (45 / 54)\n[lab] Building module pkg_42 (46 / 54)\n[lab] Building module pkg_43 (47 / 54)\n[lab] Building module pkg_44 (48 / 54)\n[lab] Building module pkg_45 (49 / 54)\n[lab] Building module pkg_46 (50 / 54)\n[lab] Building module pkg_47 (51 / 54)\n[lab] Building module pkg_48 (52 / 54)\n[lab] Building module pkg_49 (53 / 54)\n[lab] Building module app (54 / 54)\n",
+            "maxrss_kib": 32472,
+            "order": "off",
+            "sys_ms": 167.28199999999998,
+            "user_ms": 332.448,
+            "wall_ms": 215.76805799850263,
+            "work": "/var/tmp/a116-bench-work/small-warm-check-j8-off-i6pw_r45"
+          },
+          {
+            "exit": 0,
+            "log_tail": "40 (44 / 54)\n[lab] Building module pkg_41 (45 / 54)\n[lab] Building module pkg_42 (46 / 54)\n[lab] Building module pkg_43 (47 / 54)\n[lab] Building module pkg_44 (48 / 54)\n[lab] Building module pkg_45 (49 / 54)\n[lab] Building module pkg_46 (50 / 54)\n[lab] Building module pkg_47 (51 / 54)\n[lab] Building module pkg_48 (52 / 54)\n[lab] Building module pkg_49 (53 / 54)\n[lab] Building module app (54 / 54)\n",
+            "maxrss_kib": 32024,
+            "order": "off",
+            "sys_ms": 183.03799999999998,
+            "user_ms": 351.091,
+            "wall_ms": 237.96881800080882,
+            "work": "/var/tmp/a116-bench-work/small-warm-check-j8-off-4meo__cy"
+          },
+          {
+            "exit": 0,
+            "log_tail": "40 (44 / 54)\n[lab] Building module pkg_41 (45 / 54)\n[lab] Building module pkg_42 (46 / 54)\n[lab] Building module pkg_43 (47 / 54)\n[lab] Building module pkg_44 (48 / 54)\n[lab] Building module pkg_45 (49 / 54)\n[lab] Building module pkg_46 (50 / 54)\n[lab] Building module pkg_47 (51 / 54)\n[lab] Building module pkg_48 (52 / 54)\n[lab] Building module pkg_49 (53 / 54)\n[lab] Building module app (54 / 54)\n",
+            "maxrss_kib": 32348,
+            "order": "off",
+            "sys_ms": 189.11899999999997,
+            "user_ms": 345.599,
+            "wall_ms": 228.49041000154102,
+            "work": "/var/tmp/a116-bench-work/small-warm-check-j8-off-nklrephn"
+          }
+        ],
+        "samples_ms": [
+          216.461,
+          218.168,
+          219.715,
+          215.768,
+          237.969,
+          228.49
+        ]
+      },
+      "opt": {
+        "mad_ms": 0.862,
+        "max_ms": 190.717,
+        "max_rss_kib": 32828,
+        "mean_ms": 186.265,
+        "median_ms": 186.14,
+        "median_rss_kib": 32428.0,
+        "min_ms": 182.074,
+        "n": 6,
+        "samples": [
+          {
+            "exit": 0,
+            "log_tail": "40 (44 / 54)\n[lab] Building module pkg_41 (45 / 54)\n[lab] Building module pkg_42 (46 / 54)\n[lab] Building module pkg_43 (47 / 54)\n[lab] Building module pkg_44 (48 / 54)\n[lab] Building module pkg_45 (49 / 54)\n[lab] Building module pkg_46 (50 / 54)\n[lab] Building module pkg_47 (51 / 54)\n[lab] Building module pkg_48 (52 / 54)\n[lab] Building module pkg_49 (53 / 54)\n[lab] Building module app (54 / 54)\n",
+            "maxrss_kib": 32316,
+            "order": "opt",
+            "sys_ms": 123.46199999999999,
+            "user_ms": 274.23900000000003,
+            "wall_ms": 185.5271580061526,
+            "work": "/var/tmp/a116-bench-work/small-warm-check-j8-opt-k3yy5uvn"
+          },
+          {
+            "exit": 0,
+            "log_tail": "40 (44 / 54)\n[lab] Building module pkg_41 (45 / 54)\n[lab] Building module pkg_42 (46 / 54)\n[lab] Building module pkg_43 (47 / 54)\n[lab] Building module pkg_44 (48 / 54)\n[lab] Building module pkg_45 (49 / 54)\n[lab] Building module pkg_46 (50 / 54)\n[lab] Building module pkg_47 (51 / 54)\n[lab] Building module pkg_48 (52 / 54)\n[lab] Building module pkg_49 (53 / 54)\n[lab] Building module app (54 / 54)\n",
+            "maxrss_kib": 32020,
+            "order": "opt",
+            "sys_ms": 121.14,
+            "user_ms": 282.99199999999996,
+            "wall_ms": 186.75251300010132,
+            "work": "/var/tmp/a116-bench-work/small-warm-check-j8-opt-hiaw2n8j"
+          },
+          {
+            "exit": 0,
+            "log_tail": "40 (44 / 54)\n[lab] Building module pkg_41 (45 / 54)\n[lab] Building module pkg_42 (46 / 54)\n[lab] Building module pkg_43 (47 / 54)\n[lab] Building module pkg_44 (48 / 54)\n[lab] Building module pkg_45 (49 / 54)\n[lab] Building module pkg_46 (50 / 54)\n[lab] Building module pkg_47 (51 / 54)\n[lab] Building module pkg_48 (52 / 54)\n[lab] Building module pkg_49 (53 / 54)\n[lab] Building module app (54 / 54)\n",
+            "maxrss_kib": 32336,
+            "order": "opt",
+            "sys_ms": 122.00899999999999,
+            "user_ms": 271.132,
+            "wall_ms": 182.07447700115154,
+            "work": "/var/tmp/a116-bench-work/small-warm-check-j8-opt-r6pdrjfi"
+          },
+          {
+            "exit": 0,
+            "log_tail": "40 (44 / 54)\n[lab] Building module pkg_41 (45 / 54)\n[lab] Building module pkg_42 (46 / 54)\n[lab] Building module pkg_43 (47 / 54)\n[lab] Building module pkg_44 (48 / 54)\n[lab] Building module pkg_45 (49 / 54)\n[lab] Building module pkg_46 (50 / 54)\n[lab] Building module pkg_47 (51 / 54)\n[lab] Building module pkg_48 (52 / 54)\n[lab] Building module pkg_49 (53 / 54)\n[lab] Building module app (54 / 54)\n",
+            "maxrss_kib": 32528,
+            "order": "opt",
+            "sys_ms": 135.61399999999998,
+            "user_ms": 264.505,
+            "wall_ms": 185.39592599699972,
+            "work": "/var/tmp/a116-bench-work/small-warm-check-j8-opt-wbpmbl1f"
+          },
+          {
+            "exit": 0,
+            "log_tail": "40 (44 / 54)\n[lab] Building module pkg_41 (45 / 54)\n[lab] Building module pkg_42 (46 / 54)\n[lab] Building module pkg_43 (47 / 54)\n[lab] Building module pkg_44 (48 / 54)\n[lab] Building module pkg_45 (49 / 54)\n[lab] Building module pkg_46 (50 / 54)\n[lab] Building module pkg_47 (51 / 54)\n[lab] Building module pkg_48 (52 / 54)\n[lab] Building module pkg_49 (53 / 54)\n[lab] Building module app (54 / 54)\n",
+            "maxrss_kib": 32828,
+            "order": "opt",
+            "sys_ms": 145.695,
+            "user_ms": 258.89799999999997,
+            "wall_ms": 190.71715999598382,
+            "work": "/var/tmp/a116-bench-work/small-warm-check-j8-opt-fn15tv_k"
+          },
+          {
+            "exit": 0,
+            "log_tail": "40 (44 / 54)\n[lab] Building module pkg_41 (45 / 54)\n[lab] Building module pkg_42 (46 / 54)\n[lab] Building module pkg_43 (47 / 54)\n[lab] Building module pkg_44 (48 / 54)\n[lab] Building module pkg_45 (49 / 54)\n[lab] Building module pkg_46 (50 / 54)\n[lab] Building module pkg_47 (51 / 54)\n[lab] Building module pkg_48 (52 / 54)\n[lab] Building module pkg_49 (53 / 54)\n[lab] Building module app (54 / 54)\n",
+            "maxrss_kib": 32520,
+            "order": "opt",
+            "sys_ms": 119.75,
+            "user_ms": 282.489,
+            "wall_ms": 187.12080400291597,
+            "work": "/var/tmp/a116-bench-work/small-warm-check-j8-opt-h41knoy8"
+          }
+        ],
+        "samples_ms": [
+          185.527,
+          186.753,
+          182.074,
+          185.396,
+          190.717,
+          187.121
+        ]
+      },
+      "scale": "small",
+      "speedup_off_over_opt": 1.1762,
+      "workflow": "warm-check"
+    }
+  }
+}

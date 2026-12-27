@@ -20,7 +20,14 @@ only, not sign-off, and flagged two non-std public signature changes whose
 additive fix is now **implemented and committed** in `c315a1406` (report
 `docs/memory-safety-release-a-api-compat.md`, plan
 `docs/memory-safety-release-a-api-compat-plan.md`), pending final audit recheck;
-legacy void gzip callers still cannot observe OOM (pre-A contract). Release B
+legacy void gzip callers still cannot observe OOM (pre-A contract). The
+committed `docs/memory-safety-release-a-evidence-map.md` is an inventory only
+(not audit/sign-off), `docs/memory-safety-release-checklist.md` remains
+DRAFT/not signed off with only 4 evidence boxes checked (Release B
+unchecked), `docs/memory-safety-c6-blog-prep.md` is preparation only (not
+published; wait for fresh claim-grade receipts, final audit and owner review),
+and `docs/memory-safety-a1.13-caps-design.md` is design only/not implemented
+(A1.27 implementation is uncommitted/in progress, not merged). Release B
 remains a template with explicit placeholders. Nothing below is approved or released unless a checked item
 links a merged change and a validated receipt; per-feature micro receipts are
 exploratory unless stated otherwise. Owner decisions remain pending in the
@@ -202,14 +209,24 @@ default, caps default-deny, call-mode enforcement, closure default rejection).
   feature guide + this changelog draft (A1.21a, DRAFT/NOT RELEASED);
   preliminary A1.21b no-breaking-leak audit
   (`docs/memory-safety-release-a-audit-preliminary.md`, **preliminary only,
-  not sign-off**); API compatibility fix implemented in `c315a1406` (report
+  not sign-off**); evidence inventory
+  (`docs/memory-safety-release-a-evidence-map.md`, inventory only — not
+  audit/sign-off); DRAFT checklist update
+  (`docs/memory-safety-release-checklist.md`, only 4 evidence boxes checked;
+  Release B unchecked); C6 blog preparation/handoff
+  (`docs/memory-safety-c6-blog-prep.md`, preparation only — not published);
+  API compatibility fix implemented in `c315a1406` (report
   `docs/memory-safety-release-a-api-compat.md`; restored pre-A gzip void
   wrappers + `try_gz_*`, 7-arg `body_check` + `body_check_with_resolver`);
-  design-only specs for A1.15 cache
+  design-only specs for A1.13 optional caps
+  (`docs/memory-safety-a1.13-caps-design.md`, optional
+  `caps { fs, net, env, process, unsafe, ffi }` + opt-in enforcement;
+  metadata side-channel preserving `ModuleOptions` CBI layout; TypeVerify
+  `CapabilityCheck` + MIR fail-closed guard; no B7 default-deny), A1.15 cache
   (`docs/memory-safety-a1.15-cache-design.md`), A1.17 parallel/SIMD loops
   (`docs/memory-safety-a1.17-parallel-design.md`) and A1.27 wrapper summaries
-  (`docs/memory-safety-a1.27-wrapper-design.md`) — none implemented. A1.13 caps
-  design doc absent/not started.
+  (`docs/memory-safety-a1.27-wrapper-design.md`) — none implemented (A1.27
+  implementation is uncommitted/in progress, not merged).
 
 ### Changed (internal/non-breaking)
 
@@ -393,7 +410,9 @@ default, caps default-deny, call-mode enforcement, closure default rejection).
   destructor payloads through `Option.map`/`result_or_else` is
   pre-existing/unfixed.
 - **Process/audit gaps:** OD-13, OD-22 and OD-17 pending; only preliminary
-  A1.21b audit exists (not sign-off); its two non-std signature exceptions
+  A1.21b audit exists (not sign-off); evidence map is inventory only;
+  checklist is DRAFT/not signed off with only 4 evidence boxes checked (Release
+  B unchecked); its two non-std signature exceptions
   were restored additively in `c315a1406` pending final audit recheck;
   `safety-audit.sh` baseline stale/red (63 growth entries/11 modules; not
   re-baselined); raw-surface 276 pre-existing offenders; API audit pre-existing
@@ -403,13 +422,15 @@ default, caps default-deny, call-mode enforcement, closure default rejection).
   byte-reproducible; committed `metrics.json` stale (3,989,304 B vs per-task
   4,349,824 B); A1.22 and A1.25 got targeted TCC + MIRTests verification only
   (LLVM and full TCC safety/negative suites pending).
-- **Not yet shipped:** A1.13 caps, A1.15 incremental cache (design only),
-  A1.17 `par`/`simd` loops (design only; OD-08 for real threads), A1.27 wrapper
-  summaries/trusted annotations (design only), A1.25 enforcement/B3 call modes
-  (`--deny-legacy-modes`; parser markers only shipped), A1.23 migration
-  (owner-gated), A1.21b final independent audit/release gate; OD-01 version/tag
-  and all Release B items (B1–B10) remain pending/not started; C6 blog/final
-  receipts not started. Release A is a **draft** until audit and release gate.
+- **Not yet shipped:** A1.13 caps (design only), A1.15 incremental cache
+  (design only), A1.17 `par`/`simd` loops (design only; OD-08 for real
+  threads), A1.27 wrapper summaries/trusted annotations (design only;
+  implementation uncommitted/in progress, not merged), A1.25 enforcement/B3
+  call modes (`--deny-legacy-modes`; parser markers only shipped), A1.23
+  migration (owner-gated), A1.21b final independent audit/release gate; OD-01
+  version/tag and all Release B items (B1–B10) remain pending/not started; C6
+  blog preparation committed (not published), final receipts not started.
+  Release A is a **draft** until audit and release gate.
 
 ---
 

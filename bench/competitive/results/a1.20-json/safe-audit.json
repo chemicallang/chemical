@@ -1,0 +1,522 @@
+{
+  "generated_at": "2026-12-27T14:48:43Z",
+  "note": "All benchmark Chemical binaries link pthread_create/pthread_join through import std/json although no threads are spawned; runtime audit passes only with explicit --allow-pthread (recorded in each receipt).",
+  "per_workload": {
+    "dom-canada": {
+      "asm_tokens": 0,
+      "ffi_tokens": 0,
+      "files": [
+        "chemical/chemical.mod",
+        "chemical/src/main.ch"
+      ],
+      "missing_files": [],
+      "raw_tokens": 0,
+      "tokens_by_file": {
+        "chemical/chemical.mod": {
+          "asm": 0,
+          "bytes": 59,
+          "ffi": 0,
+          "raw": 0,
+          "sha256": "e70ebc4544452b1408fb2b7d8212911057f5fb708964454e39bf1cf4e70dcec8",
+          "unsafe": 0
+        },
+        "chemical/src/main.ch": {
+          "asm": 0,
+          "bytes": 591,
+          "ffi": 0,
+          "raw": 0,
+          "sha256": "65af9cac8087216a20653653cc2c0ef2232e9afc3a6f3ae0a8894dc9a53adf1f",
+          "unsafe": 0
+        }
+      },
+      "unsafe_tokens": 0
+    },
+    "dom-citm": {
+      "asm_tokens": 0,
+      "ffi_tokens": 0,
+      "files": [
+        "chemical/chemical.mod",
+        "chemical/src/main.ch"
+      ],
+      "missing_files": [],
+      "raw_tokens": 0,
+      "tokens_by_file": {
+        "chemical/chemical.mod": {
+          "asm": 0,
+          "bytes": 59,
+          "ffi": 0,
+          "raw": 0,
+          "sha256": "e70ebc4544452b1408fb2b7d8212911057f5fb708964454e39bf1cf4e70dcec8",
+          "unsafe": 0
+        },
+        "chemical/src/main.ch": {
+          "asm": 0,
+          "bytes": 591,
+          "ffi": 0,
+          "raw": 0,
+          "sha256": "65af9cac8087216a20653653cc2c0ef2232e9afc3a6f3ae0a8894dc9a53adf1f",
+          "unsafe": 0
+        }
+      },
+      "unsafe_tokens": 0
+    },
+    "dom-gsoc": {
+      "asm_tokens": 0,
+      "ffi_tokens": 0,
+      "files": [
+        "chemical/chemical.mod",
+        "chemical/src/main.ch"
+      ],
+      "missing_files": [],
+      "raw_tokens": 0,
+      "tokens_by_file": {
+        "chemical/chemical.mod": {
+          "asm": 0,
+          "bytes": 59,
+          "ffi": 0,
+          "raw": 0,
+          "sha256": "e70ebc4544452b1408fb2b7d8212911057f5fb708964454e39bf1cf4e70dcec8",
+          "unsafe": 0
+        },
+        "chemical/src/main.ch": {
+          "asm": 0,
+          "bytes": 591,
+          "ffi": 0,
+          "raw": 0,
+          "sha256": "65af9cac8087216a20653653cc2c0ef2232e9afc3a6f3ae0a8894dc9a53adf1f",
+          "unsafe": 0
+        }
+      },
+      "unsafe_tokens": 0
+    },
+    "dom-twitter": {
+      "asm_tokens": 0,
+      "ffi_tokens": 0,
+      "files": [
+        "chemical/chemical.mod",
+        "chemical/src/main.ch"
+      ],
+      "missing_files": [],
+      "raw_tokens": 0,
+      "tokens_by_file": {
+        "chemical/chemical.mod": {
+          "asm": 0,
+          "bytes": 59,
+          "ffi": 0,
+          "raw": 0,
+          "sha256": "e70ebc4544452b1408fb2b7d8212911057f5fb708964454e39bf1cf4e70dcec8",
+          "unsafe": 0
+        },
+        "chemical/src/main.ch": {
+          "asm": 0,
+          "bytes": 591,
+          "ffi": 0,
+          "raw": 0,
+          "sha256": "65af9cac8087216a20653653cc2c0ef2232e9afc3a6f3ae0a8894dc9a53adf1f",
+          "unsafe": 0
+        }
+      },
+      "unsafe_tokens": 0
+    },
+    "stream-canada": {
+      "asm_tokens": 0,
+      "ffi_tokens": 0,
+      "files": [
+        "chemical/chemical.mod",
+        "chemical/src/main.ch"
+      ],
+      "missing_files": [],
+      "raw_tokens": 0,
+      "tokens_by_file": {
+        "chemical/chemical.mod": {
+          "asm": 0,
+          "bytes": 59,
+          "ffi": 0,
+          "raw": 0,
+          "sha256": "e70ebc4544452b1408fb2b7d8212911057f5fb708964454e39bf1cf4e70dcec8",
+          "unsafe": 0
+        },
+        "chemical/src/main.ch": {
+          "asm": 0,
+          "bytes": 17492,
+          "ffi": 0,
+          "raw": 0,
+          "sha256": "f8578c3632a52c6d1ced536c28b715c75b5d3f41ae3477ee21df8ee85da99a95",
+          "unsafe": 0
+        }
+      },
+      "unsafe_tokens": 0
+    },
+    "stream-citm": {
+      "asm_tokens": 0,
+      "ffi_tokens": 0,
+      "files": [
+        "chemical/chemical.mod",
+        "chemical/src/main.ch"
+      ],
+      "missing_files": [],
+      "raw_tokens": 0,
+      "tokens_by_file": {
+        "chemical/chemical.mod": {
+          "asm": 0,
+          "bytes": 59,
+          "ffi": 0,
+          "raw": 0,
+          "sha256": "e70ebc4544452b1408fb2b7d8212911057f5fb708964454e39bf1cf4e70dcec8",
+          "unsafe": 0
+        },
+        "chemical/src/main.ch": {
+          "asm": 0,
+          "bytes": 17492,
+          "ffi": 0,
+          "raw": 0,
+          "sha256": "f8578c3632a52c6d1ced536c28b715c75b5d3f41ae3477ee21df8ee85da99a95",
+          "unsafe": 0
+        }
+      },
+      "unsafe_tokens": 0
+    },
+    "stream-gsoc": {
+      "asm_tokens": 0,
+      "ffi_tokens": 0,
+      "files": [
+        "chemical/chemical.mod",
+        "chemical/src/main.ch"
+      ],
+      "missing_files": [],
+      "raw_tokens": 0,
+      "tokens_by_file": {
+        "chemical/chemical.mod": {
+          "asm": 0,
+          "bytes": 59,
+          "ffi": 0,
+          "raw": 0,
+          "sha256": "e70ebc4544452b1408fb2b7d8212911057f5fb708964454e39bf1cf4e70dcec8",
+          "unsafe": 0
+        },
+        "chemical/src/main.ch": {
+          "asm": 0,
+          "bytes": 17492,
+          "ffi": 0,
+          "raw": 0,
+          "sha256": "f8578c3632a52c6d1ced536c28b715c75b5d3f41ae3477ee21df8ee85da99a95",
+          "unsafe": 0
+        }
+      },
+      "unsafe_tokens": 0
+    },
+    "stream-twitter": {
+      "asm_tokens": 0,
+      "ffi_tokens": 0,
+      "files": [
+        "chemical/chemical.mod",
+        "chemical/src/main.ch"
+      ],
+      "missing_files": [],
+      "raw_tokens": 0,
+      "tokens_by_file": {
+        "chemical/chemical.mod": {
+          "asm": 0,
+          "bytes": 59,
+          "ffi": 0,
+          "raw": 0,
+          "sha256": "e70ebc4544452b1408fb2b7d8212911057f5fb708964454e39bf1cf4e70dcec8",
+          "unsafe": 0
+        },
+        "chemical/src/main.ch": {
+          "asm": 0,
+          "bytes": 17492,
+          "ffi": 0,
+          "raw": 0,
+          "sha256": "f8578c3632a52c6d1ced536c28b715c75b5d3f41ae3477ee21df8ee85da99a95",
+          "unsafe": 0
+        }
+      },
+      "unsafe_tokens": 0
+    },
+    "typed-canada": {
+      "asm_tokens": 0,
+      "ffi_tokens": 0,
+      "files": [
+        "chemical/chemical.mod",
+        "chemical/src/main.ch"
+      ],
+      "missing_files": [],
+      "raw_tokens": 0,
+      "tokens_by_file": {
+        "chemical/chemical.mod": {
+          "asm": 0,
+          "bytes": 59,
+          "ffi": 0,
+          "raw": 0,
+          "sha256": "e70ebc4544452b1408fb2b7d8212911057f5fb708964454e39bf1cf4e70dcec8",
+          "unsafe": 0
+        },
+        "chemical/src/main.ch": {
+          "asm": 0,
+          "bytes": 17820,
+          "ffi": 0,
+          "raw": 0,
+          "sha256": "1205bfa73bd25d59d1645140f96169bad7ea2380591eff72419adf1b09c0e491",
+          "unsafe": 0
+        }
+      },
+      "unsafe_tokens": 0
+    },
+    "typed-citm": {
+      "asm_tokens": 0,
+      "ffi_tokens": 0,
+      "files": [
+        "chemical/chemical.mod",
+        "chemical/src/main.ch"
+      ],
+      "missing_files": [],
+      "raw_tokens": 0,
+      "tokens_by_file": {
+        "chemical/chemical.mod": {
+          "asm": 0,
+          "bytes": 59,
+          "ffi": 0,
+          "raw": 0,
+          "sha256": "e70ebc4544452b1408fb2b7d8212911057f5fb708964454e39bf1cf4e70dcec8",
+          "unsafe": 0
+        },
+        "chemical/src/main.ch": {
+          "asm": 0,
+          "bytes": 17820,
+          "ffi": 0,
+          "raw": 0,
+          "sha256": "1205bfa73bd25d59d1645140f96169bad7ea2380591eff72419adf1b09c0e491",
+          "unsafe": 0
+        }
+      },
+      "unsafe_tokens": 0
+    },
+    "typed-twitter": {
+      "asm_tokens": 0,
+      "ffi_tokens": 0,
+      "files": [
+        "chemical/chemical.mod",
+        "chemical/src/main.ch"
+      ],
+      "missing_files": [],
+      "raw_tokens": 0,
+      "tokens_by_file": {
+        "chemical/chemical.mod": {
+          "asm": 0,
+          "bytes": 59,
+          "ffi": 0,
+          "raw": 0,
+          "sha256": "e70ebc4544452b1408fb2b7d8212911057f5fb708964454e39bf1cf4e70dcec8",
+          "unsafe": 0
+        },
+        "chemical/src/main.ch": {
+          "asm": 0,
+          "bytes": 17820,
+          "ffi": 0,
+          "raw": 0,
+          "sha256": "1205bfa73bd25d59d1645140f96169bad7ea2380591eff72419adf1b09c0e491",
+          "unsafe": 0
+        }
+      },
+      "unsafe_tokens": 0
+    }
+  },
+  "runtime_audit_per_workload": {
+    "dom-canada": {
+      "allow_pthread": true,
+      "forbidden_runtime_symbols": [],
+      "forbidden_strings": [],
+      "linked_libs": [
+        "ld-linux-x86-64.so.2",
+        "libc.so.6",
+        "linux-vdso.so.1"
+      ],
+      "ok": true,
+      "pthread_symbols": [
+        "pthread_create",
+        "pthread_join"
+      ],
+      "symbols_checked": 57,
+      "unexpected_libs": []
+    },
+    "dom-citm": {
+      "allow_pthread": true,
+      "forbidden_runtime_symbols": [],
+      "forbidden_strings": [],
+      "linked_libs": [
+        "ld-linux-x86-64.so.2",
+        "libc.so.6",
+        "linux-vdso.so.1"
+      ],
+      "ok": true,
+      "pthread_symbols": [
+        "pthread_create",
+        "pthread_join"
+      ],
+      "symbols_checked": 57,
+      "unexpected_libs": []
+    },
+    "dom-gsoc": {
+      "allow_pthread": true,
+      "forbidden_runtime_symbols": [],
+      "forbidden_strings": [],
+      "linked_libs": [
+        "ld-linux-x86-64.so.2",
+        "libc.so.6",
+        "linux-vdso.so.1"
+      ],
+      "ok": true,
+      "pthread_symbols": [
+        "pthread_create",
+        "pthread_join"
+      ],
+      "symbols_checked": 57,
+      "unexpected_libs": []
+    },
+    "dom-twitter": {
+      "allow_pthread": true,
+      "forbidden_runtime_symbols": [],
+      "forbidden_strings": [],
+      "linked_libs": [
+        "ld-linux-x86-64.so.2",
+        "libc.so.6",
+        "linux-vdso.so.1"
+      ],
+      "ok": true,
+      "pthread_symbols": [
+        "pthread_create",
+        "pthread_join"
+      ],
+      "symbols_checked": 57,
+      "unexpected_libs": []
+    },
+    "stream-canada": {
+      "allow_pthread": true,
+      "forbidden_runtime_symbols": [],
+      "forbidden_strings": [],
+      "linked_libs": [
+        "ld-linux-x86-64.so.2",
+        "libc.so.6",
+        "linux-vdso.so.1"
+      ],
+      "ok": true,
+      "pthread_symbols": [
+        "pthread_create",
+        "pthread_join"
+      ],
+      "symbols_checked": 57,
+      "unexpected_libs": []
+    },
+    "stream-citm": {
+      "allow_pthread": true,
+      "forbidden_runtime_symbols": [],
+      "forbidden_strings": [],
+      "linked_libs": [
+        "ld-linux-x86-64.so.2",
+        "libc.so.6",
+        "linux-vdso.so.1"
+      ],
+      "ok": true,
+      "pthread_symbols": [
+        "pthread_create",
+        "pthread_join"
+      ],
+      "symbols_checked": 57,
+      "unexpected_libs": []
+    },
+    "stream-gsoc": {
+      "allow_pthread": true,
+      "forbidden_runtime_symbols": [],
+      "forbidden_strings": [],
+      "linked_libs": [
+        "ld-linux-x86-64.so.2",
+        "libc.so.6",
+        "linux-vdso.so.1"
+      ],
+      "ok": true,
+      "pthread_symbols": [
+        "pthread_create",
+        "pthread_join"
+      ],
+      "symbols_checked": 57,
+      "unexpected_libs": []
+    },
+    "stream-twitter": {
+      "allow_pthread": true,
+      "forbidden_runtime_symbols": [],
+      "forbidden_strings": [],
+      "linked_libs": [
+        "ld-linux-x86-64.so.2",
+        "libc.so.6",
+        "linux-vdso.so.1"
+      ],
+      "ok": true,
+      "pthread_symbols": [
+        "pthread_create",
+        "pthread_join"
+      ],
+      "symbols_checked": 57,
+      "unexpected_libs": []
+    },
+    "typed-canada": {
+      "allow_pthread": true,
+      "forbidden_runtime_symbols": [],
+      "forbidden_strings": [],
+      "linked_libs": [
+        "ld-linux-x86-64.so.2",
+        "libc.so.6",
+        "linux-vdso.so.1"
+      ],
+      "ok": true,
+      "pthread_symbols": [
+        "pthread_create",
+        "pthread_join"
+      ],
+      "symbols_checked": 57,
+      "unexpected_libs": []
+    },
+    "typed-citm": {
+      "allow_pthread": true,
+      "forbidden_runtime_symbols": [],
+      "forbidden_strings": [],
+      "linked_libs": [
+        "ld-linux-x86-64.so.2",
+        "libc.so.6",
+        "linux-vdso.so.1"
+      ],
+      "ok": true,
+      "pthread_symbols": [
+        "pthread_create",
+        "pthread_join"
+      ],
+      "symbols_checked": 57,
+      "unexpected_libs": []
+    },
+    "typed-twitter": {
+      "allow_pthread": true,
+      "forbidden_runtime_symbols": [],
+      "forbidden_strings": [],
+      "linked_libs": [
+        "ld-linux-x86-64.so.2",
+        "libc.so.6",
+        "linux-vdso.so.1"
+      ],
+      "ok": true,
+      "pthread_symbols": [
+        "pthread_create",
+        "pthread_join"
+      ],
+      "symbols_checked": 57,
+      "unexpected_libs": []
+    }
+  },
+  "schema": "json-safe-audit.v1",
+  "scope": "safe-tier benchmark Chemical sources only (chemical/chemical.mod + chemical/src/main.ch); std/json internals are imported via safe APIs and not benchmark source; C reference source is not safe tier",
+  "totals": {
+    "asm_tokens": 0,
+    "ffi_tokens": 0,
+    "raw_tokens": 0,
+    "unsafe_tokens": 0
+  }
+}

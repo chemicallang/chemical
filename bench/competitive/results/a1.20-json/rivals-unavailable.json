@@ -1,0 +1,133 @@
+{
+  "c_reference": {
+    "compiler": "host clang (exploratory; see clang version)",
+    "name": "reference-c-not-rival",
+    "rival_claim": false,
+    "role": "independent parity/smoke driver only (own simple recursive-descent parser)"
+  },
+  "claim": "Rival rows are unavailable, not zero; no rival timing/size/RSS is fabricated. The C reference driver is labelled reference-c-not-rival and cannot support a competitive claim.",
+  "generated_at": "2026-12-27T14:48:44Z",
+  "rivals": {
+    "blood": {
+      "minimum_install": [
+        "Install the pinned anomalous/blood v0.0.17 receipt compiler (or latest release re-pin) into bench/competitive/.cache/toolchains/blood.",
+        "Verify release artifact SHA-256 against the upstream release before use; record binary_sha256 in receipt."
+      ],
+      "pinned": "v0.0.17",
+      "probe": "command -v blood; blood --version",
+      "probes": [
+        {
+          "cmd": [
+            "bash",
+            "-lc",
+            "command -v blood || true"
+          ],
+          "returncode": 0,
+          "stderr": "",
+          "stdout": ""
+        },
+        {
+          "cmd": [
+            "bash",
+            "-lc",
+            "blood --version 2>&1 || true"
+          ],
+          "returncode": 0,
+          "stderr": "",
+          "stdout": "bash: line 1: blood: command not found"
+        }
+      ],
+      "status": "unavailable"
+    },
+    "clang": {
+      "note": "Host clang is 21.1.8, not pinned clang-23; the C reference arm is exploratory and not claim-grade.",
+      "observed": "Ubuntu clang version 21.1.8 (6ubuntu1)",
+      "pinned_claim_grade": "clang-23",
+      "status": "host-fallback-exploratory"
+    },
+    "simdjson": {
+      "minimum_install": [
+        "Select and document exact simdjson release/sha256; build pinned x86-64-v3 driver; record library hash."
+      ],
+      "note": "A runtime libsimdjson.so.29 may exist on the base image, but the pinned simdjson development headers/package are absent; not used as a rival.",
+      "pinned": "re-pin-at-release",
+      "probe": "pkg-config --modversion simdjson; ls /usr/include/simdjson*",
+      "probes": [
+        {
+          "cmd": [
+            "pkg-config",
+            "--modversion",
+            "simdjson"
+          ],
+          "returncode": 1,
+          "stderr": "Package simdjson was not found in the pkg-config search path.\nPerhaps you should add the directory containing `simdjson.pc'\nto the PKG_CONFIG_PATH environment variable\nPackage 'simdjson' not found",
+          "stdout": ""
+        },
+        {
+          "cmd": [
+            "bash",
+            "-lc",
+            "ls -d /usr/include/simdjson* 2>/dev/null || echo missing"
+          ],
+          "returncode": 0,
+          "stderr": "",
+          "stdout": "missing"
+        },
+        {
+          "cmd": [
+            "bash",
+            "-lc",
+            "ldconfig -p 2>/dev/null | grep -i simdjson || true"
+          ],
+          "returncode": 0,
+          "stderr": "",
+          "stdout": "libsimdjson.so.29 (libc6,x86-64) => /usr/lib/x86_64-linux-gnu/libsimdjson.so.29"
+        }
+      ],
+      "status": "unavailable",
+      "tier": "native library (unsafe-inside; label)"
+    },
+    "yyjson": {
+      "minimum_install": [
+        "Select and document exact yyjson release/sha256; build pinned x86-64-v3 driver; record library hash."
+      ],
+      "pinned": "re-pin-at-release",
+      "probe": "pkg-config --modversion yyjson; test -f /usr/include/yyjson.h",
+      "probes": [
+        {
+          "cmd": [
+            "pkg-config",
+            "--modversion",
+            "yyjson"
+          ],
+          "returncode": 1,
+          "stderr": "Package yyjson was not found in the pkg-config search path.\nPerhaps you should add the directory containing `yyjson.pc'\nto the PKG_CONFIG_PATH environment variable\nPackage 'yyjson' not found",
+          "stdout": ""
+        },
+        {
+          "cmd": [
+            "bash",
+            "-lc",
+            "test -f /usr/include/yyjson.h && echo present || echo missing"
+          ],
+          "returncode": 0,
+          "stderr": "",
+          "stdout": "missing"
+        },
+        {
+          "cmd": [
+            "bash",
+            "-lc",
+            "ldconfig -p 2>/dev/null | grep -i yyjson || true"
+          ],
+          "returncode": 0,
+          "stderr": "",
+          "stdout": ""
+        }
+      ],
+      "status": "unavailable",
+      "tier": "native library (unsafe-inside; label)"
+    }
+  },
+  "schema": "json-rivals-unavailable.v1"
+}

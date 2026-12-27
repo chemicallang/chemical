@@ -1,0 +1,15 @@
+gate: requested suites: json
+gate: results dir: /home/wakaztahir/work/Chemical/chemical/bench/competitive/results/a1.20-json; allow_exploratory=False; host_policy=current; claim=any
+GATE FAIL [json]: no accepted receipt
+  - /home/wakaztahir/work/Chemical/chemical/bench/competitive/results/a1.20-json/json-dom-canada.json: not claim-grade (tier=exploratory, dirty tree, load gate failed)
+  - /home/wakaztahir/work/Chemical/chemical/bench/competitive/results/a1.20-json/json-dom-citm.json: not claim-grade (tier=exploratory, dirty tree, load gate failed)
+  - /home/wakaztahir/work/Chemical/chemical/bench/competitive/results/a1.20-json/json-dom-gsoc.json: not claim-grade (tier=exploratory, dirty tree, load gate failed)
+  - /home/wakaztahir/work/Chemical/chemical/bench/competitive/results/a1.20-json/json-dom-twitter.json: not claim-grade (tier=exploratory, dirty tree, load gate failed)
+  - /home/wakaztahir/work/Chemical/chemical/bench/competitive/results/a1.20-json/json-stream-canada.json: not claim-grade (tier=exploratory, dirty tree, load gate failed)
+  - /home/wakaztahir/work/Chemical/chemical/bench/competitive/results/a1.20-json/json-stream-citm.json: not claim-grade (tier=exploratory, dirty tree, load gate failed)
+  - /home/wakaztahir/work/Chemical/chemical/bench/competitive/results/a1.20-json/json-stream-gsoc.json: not claim-grade (tier=exploratory, dirty tree, load gate failed)
+  - /home/wakaztahir/work/Chemical/chemical/bench/competitive/results/a1.20-json/json-stream-twitter.json: not claim-grade (tier=exploratory, dirty tree, load gate failed)
+  - /home/wakaztahir/work/Chemical/chemical/bench/competitive/results/a1.20-json/json-typed-canada.json: not claim-grade (tier=exploratory, dirty tree, load gate failed)
+  - /home/wakaztahir/work/Chemical/chemical/bench/competitive/results/a1.20-json/json-typed-citm.json: not claim-grade (tier=exploratory, dirty tree, load gate failed)
+  - /home/wakaztahir/work/Chemical/chemical/bench/competitive/results/a1.20-json/json-typed-twitter.json: not claim-grade (tier=exploratory, dirty tree, load gate failed)
+gate: FAILED (1 requested suite(s) without acceptable evidence)

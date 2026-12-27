@@ -1,0 +1,424 @@
+{
+  "aa_control": {
+    "ci95": [
+      0.998756,
+      1.006067
+    ],
+    "ok": true,
+    "ratio": 1.002185,
+    "samples_a_ms": [
+      4.011617,
+      4.050891,
+      3.459958,
+      3.45585,
+      3.462612,
+      3.448005,
+      3.440943,
+      3.427057,
+      3.449028,
+      3.460188,
+      3.470388,
+      3.446694,
+      3.468844,
+      3.489181,
+      3.492799
+    ],
+    "samples_b_ms": [
+      3.452203,
+      4.058655,
+      3.46162,
+      3.447926,
+      3.999395,
+      3.436134,
+      3.449669,
+      3.458686,
+      3.453325,
+      3.452324,
+      3.459117,
+      3.445631,
+      3.430724,
+      3.452645,
+      3.459737
+    ]
+  },
+  "chemical": {
+    "runs": [
+      {
+        "arm": "chemical",
+        "exit_code": 0,
+        "maxrss_kb": 2232,
+        "order_index": 0,
+        "rss_method": "wait4-c-launcher",
+        "wall_ms": 3.443677
+      },
+      {
+        "arm": "chemical",
+        "exit_code": 0,
+        "maxrss_kb": 2232,
+        "order_index": 3,
+        "rss_method": "wait4-c-launcher",
+        "wall_ms": 3.438809
+      },
+      {
+        "arm": "chemical",
+        "exit_code": 0,
+        "maxrss_kb": 2232,
+        "order_index": 5,
+        "rss_method": "wait4-c-launcher",
+        "wall_ms": 3.445862
+      },
+      {
+        "arm": "chemical",
+        "exit_code": 0,
+        "maxrss_kb": 2232,
+        "order_index": 6,
+        "rss_method": "wait4-c-launcher",
+        "wall_ms": 3.443718
+      },
+      {
+        "arm": "chemical",
+        "exit_code": 0,
+        "maxrss_kb": 2232,
+        "order_index": 8,
+        "rss_method": "wait4-c-launcher",
+        "wall_ms": 3.445091
+      },
+      {
+        "arm": "chemical",
+        "exit_code": 0,
+        "maxrss_kb": 2232,
+        "order_index": 11,
+        "rss_method": "wait4-c-launcher",
+        "wall_ms": 3.456432
+      },
+      {
+        "arm": "chemical",
+        "exit_code": 0,
+        "maxrss_kb": 2232,
+        "order_index": 13,
+        "rss_method": "wait4-c-launcher",
+        "wall_ms": 3.441354
+      },
+      {
+        "arm": "chemical",
+        "exit_code": 0,
+        "maxrss_kb": 2232,
+        "order_index": 14,
+        "rss_method": "wait4-c-launcher",
+        "wall_ms": 3.441624
+      },
+      {
+        "arm": "chemical",
+        "exit_code": 0,
+        "maxrss_kb": 2232,
+        "order_index": 16,
+        "rss_method": "wait4-c-launcher",
+        "wall_ms": 3.434641
+      },
+      {
+        "arm": "chemical",
+        "exit_code": 0,
+        "maxrss_kb": 2232,
+        "order_index": 19,
+        "rss_method": "wait4-c-launcher",
+        "wall_ms": 3.442385
+      },
+      {
+        "arm": "chemical",
+        "exit_code": 0,
+        "maxrss_kb": 2232,
+        "order_index": 21,
+        "rss_method": "wait4-c-launcher",
+        "wall_ms": 3.991711
+      },
+      {
+        "arm": "chemical",
+        "exit_code": 0,
+        "maxrss_kb": 2232,
+        "order_index": 22,
+        "rss_method": "wait4-c-launcher",
+        "wall_ms": 3.431145
+      },
+      {
+        "arm": "chemical",
+        "exit_code": 0,
+        "maxrss_kb": 2232,
+        "order_index": 24,
+        "rss_method": "wait4-c-launcher",
+        "wall_ms": 3.465499
+      },
+      {
+        "arm": "chemical",
+        "exit_code": 0,
+        "maxrss_kb": 2232,
+        "order_index": 27,
+        "rss_method": "wait4-c-launcher",
+        "wall_ms": 3.451242
+      },
+      {
+        "arm": "chemical",
+        "exit_code": 0,
+        "maxrss_kb": 2232,
+        "order_index": 29,
+        "rss_method": "wait4-c-launcher",
+        "wall_ms": 3.445932
+      }
+    ],
+    "samples_ms": [
+      3.443677,
+      3.438809,
+      3.445862,
+      3.443718,
+      3.445091,
+      3.456432,
+      3.441354,
+      3.441624,
+      3.434641,
+      3.442385,
+      3.991711,
+      3.431145,
+      3.465499,
+      3.451242,
+      3.445932
+    ]
+  },
+  "config": {
+    "cpu_pin": 11,
+    "executed_order": [
+      "chemical",
+      "rival",
+      "rival",
+      "chemical",
+      "rival",
+      "chemical",
+      "chemical",
+      "rival",
+      "chemical",
+      "rival",
+      "rival",
+      "chemical",
+      "rival",
+      "chemical",
+      "chemical",
+      "rival",
+      "chemical",
+      "rival",
+      "rival",
+      "chemical",
+      "rival",
+      "chemical",
+      "chemical",
+      "rival",
+      "chemical",
+      "rival",
+      "rival",
+      "chemical",
+      "rival",
+      "chemical"
+    ],
+    "load_1m_observed_max": 5.0083,
+    "load_samples": [
+      5.00830078125,
+      5.00830078125,
+      5.00830078125,
+      5.00830078125,
+      5.00830078125,
+      5.00830078125,
+      5.00830078125,
+      5.00830078125,
+      5.00830078125,
+      5.00830078125,
+      5.00830078125,
+      5.00830078125,
+      5.00830078125,
+      5.00830078125,
+      5.00830078125,
+      5.00830078125,
+      5.00830078125,
+      5.00830078125,
+      5.00830078125,
+      5.00830078125,
+      5.00830078125,
+      5.00830078125,
+      5.00830078125,
+      5.00830078125,
+      5.00830078125,
+      5.00830078125,
+      5.00830078125,
+      5.00830078125,
+      5.00830078125,
+      5.00830078125,
+      5.00830078125,
+      5.00830078125
+    ],
+    "max_load_1m": 0.5,
+    "order": "ABBA",
+    "pinned": true,
+    "random_seed": 1430801916,
+    "runs": 15,
+    "warmup": 3
+  },
+  "generated_at": "2026-12-27T14:45:54Z",
+  "parity": {
+    "expected_sha256": "77a58ddd6f02e55ec5e646170716e184980d4b47c9a4b887ce6a0b78bf5f9a8f",
+    "max_diff": null,
+    "mode": "stdout_sha256",
+    "ok": true,
+    "reason": null,
+    "rival_stdout_sha256": "77a58ddd6f02e55ec5e646170716e184980d4b47c9a4b887ce6a0b78bf5f9a8f",
+    "scrub": {
+      "applied": false,
+      "chemical_exit_code": 0,
+      "chemical_stdout_sha256": "77a58ddd6f02e55ec5e646170716e184980d4b47c9a4b887ce6a0b78bf5f9a8f",
+      "env": {},
+      "rival_exit_code": 0,
+      "rival_stdout_sha256": "77a58ddd6f02e55ec5e646170716e184980d4b47c9a4b887ce6a0b78bf5f9a8f"
+    },
+    "size_bytes": 24614,
+    "stdout_sha256": "77a58ddd6f02e55ec5e646170716e184980d4b47c9a4b887ce6a0b78bf5f9a8f"
+  },
+  "rival": {
+    "runs": [
+      {
+        "arm": "rival",
+        "exit_code": 0,
+        "maxrss_kb": 1936,
+        "order_index": 1,
+        "rss_method": "wait4-c-launcher",
+        "wall_ms": 1.204868
+      },
+      {
+        "arm": "rival",
+        "exit_code": 0,
+        "maxrss_kb": 1936,
+        "order_index": 2,
+        "rss_method": "wait4-c-launcher",
+        "wall_ms": 1.212061
+      },
+      {
+        "arm": "rival",
+        "exit_code": 0,
+        "maxrss_kb": 1932,
+        "order_index": 4,
+        "rss_method": "wait4-c-launcher",
+        "wall_ms": 1.768079
+      },
+      {
+        "arm": "rival",
+        "exit_code": 0,
+        "maxrss_kb": 1936,
+        "order_index": 7,
+        "rss_method": "wait4-c-launcher",
+        "wall_ms": 1.771105
+      },
+      {
+        "arm": "rival",
+        "exit_code": 0,
+        "maxrss_kb": 1936,
+        "order_index": 9,
+        "rss_method": "wait4-c-launcher",
+        "wall_ms": 1.773339
+      },
+      {
+        "arm": "rival",
+        "exit_code": 0,
+        "maxrss_kb": 1936,
+        "order_index": 10,
+        "rss_method": "wait4-c-launcher",
+        "wall_ms": 1.771486
+      },
+      {
+        "arm": "rival",
+        "exit_code": 0,
+        "maxrss_kb": 1936,
+        "order_index": 12,
+        "rss_method": "wait4-c-launcher",
+        "wall_ms": 1.771536
+      },
+      {
+        "arm": "rival",
+        "exit_code": 0,
+        "maxrss_kb": 1936,
+        "order_index": 15,
+        "rss_method": "wait4-c-launcher",
+        "wall_ms": 1.210799
+      },
+      {
+        "arm": "rival",
+        "exit_code": 0,
+        "maxrss_kb": 1936,
+        "order_index": 17,
+        "rss_method": "wait4-c-launcher",
+        "wall_ms": 1.731041
+      },
+      {
+        "arm": "rival",
+        "exit_code": 0,
+        "maxrss_kb": 1936,
+        "order_index": 18,
+        "rss_method": "wait4-c-launcher",
+        "wall_ms": 1.757149
+      },
+      {
+        "arm": "rival",
+        "exit_code": 0,
+        "maxrss_kb": 1936,
+        "order_index": 20,
+        "rss_method": "wait4-c-launcher",
+        "wall_ms": 1.778558
+      },
+      {
+        "arm": "rival",
+        "exit_code": 0,
+        "maxrss_kb": 1936,
+        "order_index": 23,
+        "rss_method": "wait4-c-launcher",
+        "wall_ms": 1.785431
+      },
+      {
+        "arm": "rival",
+        "exit_code": 0,
+        "maxrss_kb": 1936,
+        "order_index": 25,
+        "rss_method": "wait4-c-launcher",
+        "wall_ms": 1.770464
+      },
+      {
+        "arm": "rival",
+        "exit_code": 0,
+        "maxrss_kb": 1936,
+        "order_index": 26,
+        "rss_method": "wait4-c-launcher",
+        "wall_ms": 1.750838
+      },
+      {
+        "arm": "rival",
+        "exit_code": 0,
+        "maxrss_kb": 1936,
+        "order_index": 28,
+        "rss_method": "wait4-c-launcher",
+        "wall_ms": 1.749806
+      }
+    ],
+    "samples_ms": [
+      1.204868,
+      1.212061,
+      1.768079,
+      1.771105,
+      1.773339,
+      1.771486,
+      1.771536,
+      1.210799,
+      1.731041,
+      1.757149,
+      1.778558,
+      1.785431,
+      1.770464,
+      1.750838,
+      1.749806
+    ]
+  },
+  "schema": "chemical-bench.raw-runs.v1",
+  "suite": "json",
+  "workload": "dom-canada"
+}

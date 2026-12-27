@@ -1,0 +1,23 @@
+VALID(warnings): bench/competitive/results/a1.20-json/json-dom-canada.json
+  warning: head_dirty=true: exploratory allowed, never claim-grade
+VALID(warnings): bench/competitive/results/a1.20-json/json-dom-citm.json
+  warning: head_dirty=true: exploratory allowed, never claim-grade
+VALID(warnings): bench/competitive/results/a1.20-json/json-dom-gsoc.json
+  warning: head_dirty=true: exploratory allowed, never claim-grade
+VALID(warnings): bench/competitive/results/a1.20-json/json-dom-twitter.json
+  warning: head_dirty=true: exploratory allowed, never claim-grade
+VALID(warnings): bench/competitive/results/a1.20-json/json-stream-canada.json
+  warning: head_dirty=true: exploratory allowed, never claim-grade
+VALID(warnings): bench/competitive/results/a1.20-json/json-stream-citm.json
+  warning: head_dirty=true: exploratory allowed, never claim-grade
+VALID(warnings): bench/competitive/results/a1.20-json/json-stream-gsoc.json
+  warning: head_dirty=true: exploratory allowed, never claim-grade
+VALID(warnings): bench/competitive/results/a1.20-json/json-stream-twitter.json
+  warning: head_dirty=true: exploratory allowed, never claim-grade
+VALID(warnings): bench/competitive/results/a1.20-json/json-typed-canada.json
+  warning: head_dirty=true: exploratory allowed, never claim-grade
+VALID(warnings): bench/competitive/results/a1.20-json/json-typed-citm.json
+  warning: head_dirty=true: exploratory allowed, never claim-grade
+VALID(warnings): bench/competitive/results/a1.20-json/json-typed-twitter.json
+  warning: head_dirty=true: exploratory allowed, never claim-grade
+validate: PASSED (11 receipt(s))

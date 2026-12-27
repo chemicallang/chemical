@@ -1,0 +1,64 @@
+schema = "bench-suite-manifest.v1"
+suite = "json"
+tier = "idiomatic-safe"
+labels = ["exploratory", "representative-fixture", "reference-c-not-rival", "not-a-claim"]
+host_note = "Local A1.20 smoke only: TCCCompiler v0.6.10 debug; host clang 21.1.8 (not pinned clang-23); Blood v0.0.17/yyjson/simdjson unavailable; shared-host load 3.5-6.6 exceeded max_load_1m=0.5; fixtures are deterministic synthetic representative shapes because upstream gsoc/canada/citm/twitter corpora are absent from this repo."
+claim_policy = "No claims. targets.json bars are goals copied into each workload bench.toml, not results. Receipts are tier=exploratory with claim.claimed=false and claim.targets_met=null. target_evaluation.met is mechanically computed on smaller representative fixtures and must not be cited as a target-met result. No universal-win claim."
+workloads = [
+  "stream-gsoc", "stream-canada", "stream-citm", "stream-twitter",
+  "dom-twitter", "dom-canada", "dom-citm", "dom-gsoc",
+  "typed-canada", "typed-citm", "typed-twitter",
+]
+workload_counts = { stream = 4, dom = 4, typed = 3, total = 11 }
+rival_status = "blood v0.0.17, yyjson, simdjson all unavailable on this host; C driver is an independent parity/smoke reference labelled reference-c-not-rival, not a rival"
+fixtures = { dir = "fixtures", generator = "scripts/generate_suite.py", oracle = "scripts/oracle.py", representative = true }
+results_dir = "bench/competitive/results/a1.20-json"
+
+harness_commands = [
+  "python3 bench/competitive/suites/json/scripts/generate_suite.py",
+  "python3 bench/competitive/harness/run.py run --suite json --workload <workload> --out bench/competitive/results/a1.20-json --chemical-compiler \"$PWD/cmake-build-debug/TCCCompiler\" --allow-pthread",
+  "bash bench/competitive/suites/json/scripts/run_suite.sh",
+  "python3 bench/competitive/harness/run.py validate --receipts bench/competitive/results/a1.20-json --host-policy current",
+  "python3 bench/competitive/suites/json/scripts/summarize_results.py --results bench/competitive/results/a1.20-json",
+]
+
+[safety]
+safe_tier_unsafe_tokens = 0
+require_source_audit = true
+require_runtime_audit = true
+allow_pthread = true
+pthread_note = "Chemical import std/json links unused pthread_create/pthread_join; workloads spawn no threads and declare --allow-pthread explicitly. Runtime audit passes with that declaration; no forbidden GC/scheduler/BendRT/refcount/unwind/VM symbols or libs."
+source_forbidden = ["unsafe", "ffi", "raw", "asm"]
+runtime_forbidden = ["gc", "scheduler", "bendrt", "refcount", "unwind", "runtime_vm"]
+
+[scope]
+process_included = true
+single_threaded = true
+allocator = "glibc malloc via Chemical safe std (string/vector/ordered_map) and C reference malloc/free"
+linker = "system"
+fma = "not applicable (fixed-point integer extraction; no floating-point output arithmetic)"
+flags_chemical = ["--mode", "release_fast", "--allow-pthread"]
+flags_reference_c = ["-O3", "-march=x86-64-v3"]
+runs = 15
+warmup = 3
+order = "ABBA"
+max_load_1m = 0.5
+fixture_embedding = "intrinsics::embed_file(\"fixture.json\") at compile time; timing excludes fixture file I/O"
+
+[targets]
+source = "bench/competitive/targets.json suites.json"
+gates = { peak_rss_mib_max = 3.0, stripped_kib_max = 700, parity = "exact parity digest on all 4 inputs (gsoc/canada/citm/twitter)", note = "gates are goals, not measurements; upstream corpora absent so no target claim is possible" }
+per_workload_bars_copied_into_each_bench_toml = true
+
+[pins_observed]
+clang = "21.1.8 (host fallback; pinned clang-23 absent)"
+gcc = "15.2.0"
+python = "3.14.4"
+chemical_tcc = "v0.6.10 (cmake-build-debug/TCCCompiler isolated copy; exploratory debug build)"
+blood = "unavailable (pinned v0.0.17)"
+yyjson = "unavailable (no pinned library/headers)"
+simdjson = "unavailable for pinned dev library (runtime libsimdjson.so may exist on base image; headers/pkg-config absent; not used)"
+# Filled by scripts/generate_suite.py in each workload bench.toml; listed here for quick reference.
+# stream-gsoc 16.5, stream-canada 59, stream-citm 28, stream-twitter 27.5,
+# dom-twitter 28.5, dom-canada 47, dom-citm 28, dom-gsoc 22,
+# typed-canada 34, typed-citm 20.5, typed-twitter 33.5 (ms; goals only)

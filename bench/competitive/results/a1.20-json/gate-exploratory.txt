@@ -1,0 +1,4 @@
+gate: requested suites: json
+gate: results dir: /home/wakaztahir/work/Chemical/chemical/bench/competitive/results/a1.20-json; allow_exploratory=True; host_policy=current; claim=any
+GATE PASS-EXPLORATORY [json]: valid exploratory evidence only (--allow-exploratory); NO CLAIM AWARDED: json-dom-canada.json, json-dom-citm.json, json-dom-gsoc.json, json-dom-twitter.json, json-stream-canada.json, json-stream-citm.json, json-stream-gsoc.json, json-stream-twitter.json, json-typed-canada.json, json-typed-citm.json, json-typed-twitter.json
+gate: PASSED

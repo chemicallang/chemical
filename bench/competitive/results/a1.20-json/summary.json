@@ -1,0 +1,1479 @@
+{
+  "claim": "No market claim. Rivals Blood/yyjson/simdjson unavailable; host clang is 21.1.8 not pinned clang-23; fixtures are deterministic synthetic representative shapes, not upstream Blood corpora; host load gate failed; targets_met is null; target timings are not comparable.",
+  "corpus_absence": "gsoc/canada/citm/twitter upstream corpora are not present in this repository; fixtures/ are deterministic generated representative shapes (24-25 KiB each).",
+  "generated_at": "2026-12-27T14:48:44Z",
+  "labels": [
+    "exploratory",
+    "not-a-claim",
+    "representative-fixture",
+    "reference-c-not-rival"
+  ],
+  "safety": {
+    "all_aa_ok": true,
+    "all_oracle_match": true,
+    "all_parity_ok": true,
+    "all_runtime_audits_ok": true,
+    "load_gate_all_failed": true,
+    "source_asm_tokens_total": 0,
+    "source_ffi_tokens_total": 0,
+    "source_raw_tokens_total": 0,
+    "source_unsafe_tokens_total": 0
+  },
+  "schema": "json-a1.20-exploratory-summary.v1",
+  "suite": "json",
+  "tier": "exploratory",
+  "workloads": [
+    {
+      "aa_control": {
+        "ci95": [
+          0.889526,
+          1.147772
+        ],
+        "ok": true,
+        "ratio": 1.011014
+      },
+      "chemical_binary_bytes": 639964,
+      "chemical_ci95_ms": [
+        4.867851,
+        5.999473
+      ],
+      "chemical_compile_ms": 1829.913,
+      "chemical_mad_ms": 0.722164,
+      "chemical_median_ms": 5.277309,
+      "chemical_peak_rss_mib": 1.8672,
+      "chemical_stdout_sha256": "d041c3bcbbd25825934beffd905b71164afb7eace7f2d71795776abf03743b89",
+      "chemical_stripped_bytes": 641608,
+      "claim": {
+        "claimed": false,
+        "kind": "perf",
+        "losses": [
+          "load_1m 3.501 > max_load_1m 0.5",
+          "exploratory tier: never a market claim"
+        ],
+        "targets_met": null
+      },
+      "commands": [
+        "/var/tmp/chem-bin-a1.20-json/TCCCompiler /tmp/chemical-bench-json-stream-gsoc-q7q832x1/chem_src/chemical.mod -o /tmp/chemical-bench-json-stream-gsoc-q7q832x1/chemical.bin --mode release_fast",
+        "/usr/bin/clang /tmp/chemical-bench-json-stream-gsoc-q7q832x1/rival_src/main.c -o /tmp/chemical-bench-json-stream-gsoc-q7q832x1/rival.bin -O3 -march=x86-64-v3"
+      ],
+      "compiler": {
+        "binary_sha256": "c66af1816471ee08af6c2b251625f70390e60f2fca24df0720cc6e33ef80ccc7",
+        "kind": "tcc",
+        "llvm_sha256": null,
+        "path": "/var/tmp/chem-bin-a1.20-json/TCCCompiler",
+        "tcc_sha256": "c66af1816471ee08af6c2b251625f70390e60f2fca24df0720cc6e33ef80ccc7",
+        "version": "0.6.10"
+      },
+      "config": {
+        "aa_runs": 15,
+        "cpu_pin": 11,
+        "load_1m_observed_max": 3.501,
+        "load_ok": false,
+        "max_load_1m": 0.5,
+        "order": "ABBA",
+        "pinned": true,
+        "runs": 15,
+        "warmup": 3
+      },
+      "corpus": "gsoc",
+      "expected_sha256": "d041c3bcbbd25825934beffd905b71164afb7eace7f2d71795776abf03743b89",
+      "ffi_tokens": 0,
+      "fixture_bytes": 24632,
+      "fixture_sha256": "1b7bd1a456dc0d35dadf626dc267252bb173818c9589d0b65a27d928126c7011",
+      "flags": {
+        "allow_pthread": true,
+        "chemical": [
+          "--mode release_fast"
+        ],
+        "explicit_threads_declared": false,
+        "overflow_policy": "release_fast default (legacy wrapping); safe-tier source has 0 unsafe/FFI/raw/asm tokens; std json library internals are not benchmark source",
+        "rival": [
+          "-O3",
+          "-march=x86-64-v3"
+        ],
+        "runtime": "none"
+      },
+      "labels": [
+        "exploratory",
+        "not-a-claim"
+      ],
+      "mode": "stream",
+      "oracle_matches": true,
+      "oracle_stdout_sha256": "d041c3bcbbd25825934beffd905b71164afb7eace7f2d71795776abf03743b89",
+      "parity_ok": true,
+      "perf_note": "Error:",
+      "ratio_vs_reference_c_not_rival": {
+        "ci95": [
+          2.527135,
+          3.178748
+        ],
+        "definition": "chemical_median_ms / rival_median_ms (lower is faster)",
+        "median": 2.781324,
+        "verdict": "slower"
+      },
+      "raw_tokens": 0,
+      "reference_c_ci95_ms": [
+        1.856342,
+        2.144826
+      ],
+      "reference_c_compile_ms": 377.007,
+      "reference_c_median_ms": 1.897409,
+      "reference_c_peak_rss_mib": 1.5391,
+      "reference_c_stripped_bytes": 43248,
+      "rival_stdout_sha256": "d041c3bcbbd25825934beffd905b71164afb7eace7f2d71795776abf03743b89",
+      "runtime_audit_ok": true,
+      "scope": {
+        "allocator": "glibc malloc via Chemical safe std (string/vector/ordered_map) and C reference malloc/free",
+        "fma": "not applicable (no floating-point arithmetic in the output path; coordinate/price parsing is fixed-point integer)",
+        "linker": "system",
+        "notes": "Whole-process wall time via fork/exec + wait4. Fixture bytes are embedded at compile time with intrinsics::embed_file so timing excludes file I/O. Chemical import std/json links unused pthread_create/pthread_join symbols; workloads spawn no threads and declare --allow-pthread. C arm is an independent simple recursive-descent reference driver labelled reference-c-not-rival, NOT Blood/yyjson/simdjson.",
+        "process_included": true,
+        "pthread_policy": "allowed-explicitly (--allow-pthread or bench explicit_threads=true)",
+        "single_threaded": true
+      },
+      "status": "ok",
+      "target_evaluation": {
+        "checks": [
+          {
+            "actual": 5.277309,
+            "limit": 16.5,
+            "met": true,
+            "name": "chemical_median_ms",
+            "op": "<=",
+            "unit": "ms"
+          }
+        ],
+        "claim_eligible": false,
+        "evaluated": true,
+        "met": true,
+        "reason": "all target checks met",
+        "suite": "json",
+        "target_found": true,
+        "workload": "stream-gsoc"
+      },
+      "tier": "exploratory",
+      "unsafe_tokens": 0,
+      "workload": "stream-gsoc"
+    },
+    {
+      "aa_control": {
+        "ci95": [
+          0.943537,
+          1.130022
+        ],
+        "ok": true,
+        "ratio": 1.045871
+      },
+      "chemical_binary_bytes": 639996,
+      "chemical_ci95_ms": [
+        10.275279,
+        11.424665
+      ],
+      "chemical_compile_ms": 1960.982,
+      "chemical_mad_ms": 0.532605,
+      "chemical_median_ms": 10.317418,
+      "chemical_peak_rss_mib": 1.8203,
+      "chemical_stdout_sha256": "e65e6c6e82c6a24e079711e516cd740b8c3be438e290c7aed52fffd27edfd094",
+      "chemical_stripped_bytes": 641640,
+      "claim": {
+        "claimed": false,
+        "kind": "perf",
+        "losses": [
+          "load_1m 3.541 > max_load_1m 0.5",
+          "exploratory tier: never a market claim"
+        ],
+        "targets_met": null
+      },
+      "commands": [
+        "/var/tmp/chem-bin-a1.20-json/TCCCompiler /tmp/chemical-bench-json-stream-canada-erz8bops/chem_src/chemical.mod -o /tmp/chemical-bench-json-stream-canada-erz8bops/chemical.bin --mode release_fast",
+        "/usr/bin/clang /tmp/chemical-bench-json-stream-canada-erz8bops/rival_src/main.c -o /tmp/chemical-bench-json-stream-canada-erz8bops/rival.bin -O3 -march=x86-64-v3"
+      ],
+      "compiler": {
+        "binary_sha256": "c66af1816471ee08af6c2b251625f70390e60f2fca24df0720cc6e33ef80ccc7",
+        "kind": "tcc",
+        "llvm_sha256": null,
+        "path": "/var/tmp/chem-bin-a1.20-json/TCCCompiler",
+        "tcc_sha256": "c66af1816471ee08af6c2b251625f70390e60f2fca24df0720cc6e33ef80ccc7",
+        "version": "0.6.10"
+      },
+      "config": {
+        "aa_runs": 15,
+        "cpu_pin": 11,
+        "load_1m_observed_max": 3.541,
+        "load_ok": false,
+        "max_load_1m": 0.5,
+        "order": "ABBA",
+        "pinned": true,
+        "runs": 15,
+        "warmup": 3
+      },
+      "corpus": "canada",
+      "expected_sha256": "e65e6c6e82c6a24e079711e516cd740b8c3be438e290c7aed52fffd27edfd094",
+      "ffi_tokens": 0,
+      "fixture_bytes": 24632,
+      "fixture_sha256": "ed5574b6925711cd334490caf539fa53f1d1fa5164ebf5af498dcd5066f97cea",
+      "flags": {
+        "allow_pthread": true,
+        "chemical": [
+          "--mode release_fast"
+        ],
+        "explicit_threads_declared": false,
+        "overflow_policy": "release_fast default (legacy wrapping); safe-tier source has 0 unsafe/FFI/raw/asm tokens; std json library internals are not benchmark source",
+        "rival": [
+          "-O3",
+          "-march=x86-64-v3"
+        ],
+        "runtime": "none"
+      },
+      "labels": [
+        "exploratory",
+        "not-a-claim"
+      ],
+      "mode": "stream",
+      "oracle_matches": true,
+      "oracle_stdout_sha256": "e65e6c6e82c6a24e079711e516cd740b8c3be438e290c7aed52fffd27edfd094",
+      "parity_ok": true,
+      "perf_note": "Error:",
+      "ratio_vs_reference_c_not_rival": {
+        "ci95": [
+          2.180315,
+          2.631879
+        ],
+        "definition": "chemical_median_ms / rival_median_ms (lower is faster)",
+        "median": 2.199753,
+        "verdict": "slower"
+      },
+      "raw_tokens": 0,
+      "reference_c_ci95_ms": [
+        4.129286,
+        4.725678
+      ],
+      "reference_c_compile_ms": 396.585,
+      "reference_c_median_ms": 4.690262,
+      "reference_c_peak_rss_mib": 1.5391,
+      "reference_c_stripped_bytes": 43248,
+      "rival_stdout_sha256": "e65e6c6e82c6a24e079711e516cd740b8c3be438e290c7aed52fffd27edfd094",
+      "runtime_audit_ok": true,
+      "scope": {
+        "allocator": "glibc malloc via Chemical safe std (string/vector/ordered_map) and C reference malloc/free",
+        "fma": "not applicable (no floating-point arithmetic in the output path; coordinate/price parsing is fixed-point integer)",
+        "linker": "system",
+        "notes": "Whole-process wall time via fork/exec + wait4. Fixture bytes are embedded at compile time with intrinsics::embed_file so timing excludes file I/O. Chemical import std/json links unused pthread_create/pthread_join symbols; workloads spawn no threads and declare --allow-pthread. C arm is an independent simple recursive-descent reference driver labelled reference-c-not-rival, NOT Blood/yyjson/simdjson.",
+        "process_included": true,
+        "pthread_policy": "allowed-explicitly (--allow-pthread or bench explicit_threads=true)",
+        "single_threaded": true
+      },
+      "status": "ok",
+      "target_evaluation": {
+        "checks": [
+          {
+            "actual": 10.317418,
+            "limit": 59,
+            "met": true,
+            "name": "chemical_median_ms",
+            "op": "<=",
+            "unit": "ms"
+          }
+        ],
+        "claim_eligible": false,
+        "evaluated": true,
+        "met": true,
+        "reason": "all target checks met",
+        "suite": "json",
+        "target_found": true,
+        "workload": "stream-canada"
+      },
+      "tier": "exploratory",
+      "unsafe_tokens": 0,
+      "workload": "stream-canada"
+    },
+    {
+      "aa_control": {
+        "ci95": [
+          0.894212,
+          1.110522
+        ],
+        "ok": true,
+        "ratio": 0.913062
+      },
+      "chemical_binary_bytes": 639996,
+      "chemical_ci95_ms": [
+        4.682458,
+        5.250038
+      ],
+      "chemical_compile_ms": 2427.904,
+      "chemical_mad_ms": 0.042569,
+      "chemical_median_ms": 4.715309,
+      "chemical_peak_rss_mib": 1.8047,
+      "chemical_stdout_sha256": "0183ff0403372c137766c0d410da0f65a097387fe87c5f6fc65c40732e2a4515",
+      "chemical_stripped_bytes": 641640,
+      "claim": {
+        "claimed": false,
+        "kind": "perf",
+        "losses": [
+          "load_1m 5.180 > max_load_1m 0.5",
+          "exploratory tier: never a market claim"
+        ],
+        "targets_met": null
+      },
+      "commands": [
+        "/var/tmp/chem-bin-a1.20-json/TCCCompiler /tmp/chemical-bench-json-stream-citm-n1517_3y/chem_src/chemical.mod -o /tmp/chemical-bench-json-stream-citm-n1517_3y/chemical.bin --mode release_fast",
+        "/usr/bin/clang /tmp/chemical-bench-json-stream-citm-n1517_3y/rival_src/main.c -o /tmp/chemical-bench-json-stream-citm-n1517_3y/rival.bin -O3 -march=x86-64-v3"
+      ],
+      "compiler": {
+        "binary_sha256": "c66af1816471ee08af6c2b251625f70390e60f2fca24df0720cc6e33ef80ccc7",
+        "kind": "tcc",
+        "llvm_sha256": null,
+        "path": "/var/tmp/chem-bin-a1.20-json/TCCCompiler",
+        "tcc_sha256": "c66af1816471ee08af6c2b251625f70390e60f2fca24df0720cc6e33ef80ccc7",
+        "version": "0.6.10"
+      },
+      "config": {
+        "aa_runs": 15,
+        "cpu_pin": 11,
+        "load_1m_observed_max": 5.1797,
+        "load_ok": false,
+        "max_load_1m": 0.5,
+        "order": "ABBA",
+        "pinned": true,
+        "runs": 15,
+        "warmup": 3
+      },
+      "corpus": "citm",
+      "expected_sha256": "0183ff0403372c137766c0d410da0f65a097387fe87c5f6fc65c40732e2a4515",
+      "ffi_tokens": 0,
+      "fixture_bytes": 24649,
+      "fixture_sha256": "b4e4b2034bed85ab5452f89c3ec366af111f31eeee120c11e50116e413fe20db",
+      "flags": {
+        "allow_pthread": true,
+        "chemical": [
+          "--mode release_fast"
+        ],
+        "explicit_threads_declared": false,
+        "overflow_policy": "release_fast default (legacy wrapping); safe-tier source has 0 unsafe/FFI/raw/asm tokens; std json library internals are not benchmark source",
+        "rival": [
+          "-O3",
+          "-march=x86-64-v3"
+        ],
+        "runtime": "none"
+      },
+      "labels": [
+        "exploratory",
+        "not-a-claim"
+      ],
+      "mode": "stream",
+      "oracle_matches": true,
+      "oracle_stdout_sha256": "0183ff0403372c137766c0d410da0f65a097387fe87c5f6fc65c40732e2a4515",
+      "parity_ok": true,
+      "perf_note": "Error:",
+      "ratio_vs_reference_c_not_rival": {
+        "ci95": [
+          2.486326,
+          2.814782
+        ],
+        "definition": "chemical_median_ms / rival_median_ms (lower is faster)",
+        "median": 2.530548,
+        "verdict": "slower"
+      },
+      "raw_tokens": 0,
+      "reference_c_ci95_ms": [
+        1.851183,
+        1.901937
+      ],
+      "reference_c_compile_ms": 316.645,
+      "reference_c_median_ms": 1.863355,
+      "reference_c_peak_rss_mib": 1.5391,
+      "reference_c_stripped_bytes": 43248,
+      "rival_stdout_sha256": "0183ff0403372c137766c0d410da0f65a097387fe87c5f6fc65c40732e2a4515",
+      "runtime_audit_ok": true,
+      "scope": {
+        "allocator": "glibc malloc via Chemical safe std (string/vector/ordered_map) and C reference malloc/free",
+        "fma": "not applicable (no floating-point arithmetic in the output path; coordinate/price parsing is fixed-point integer)",
+        "linker": "system",
+        "notes": "Whole-process wall time via fork/exec + wait4. Fixture bytes are embedded at compile time with intrinsics::embed_file so timing excludes file I/O. Chemical import std/json links unused pthread_create/pthread_join symbols; workloads spawn no threads and declare --allow-pthread. C arm is an independent simple recursive-descent reference driver labelled reference-c-not-rival, NOT Blood/yyjson/simdjson.",
+        "process_included": true,
+        "pthread_policy": "allowed-explicitly (--allow-pthread or bench explicit_threads=true)",
+        "single_threaded": true
+      },
+      "status": "ok",
+      "target_evaluation": {
+        "checks": [
+          {
+            "actual": 4.715309,
+            "limit": 28,
+            "met": true,
+            "name": "chemical_median_ms",
+            "op": "<=",
+            "unit": "ms"
+          }
+        ],
+        "claim_eligible": false,
+        "evaluated": true,
+        "met": true,
+        "reason": "all target checks met",
+        "suite": "json",
+        "target_found": true,
+        "workload": "stream-citm"
+      },
+      "tier": "exploratory",
+      "unsafe_tokens": 0,
+      "workload": "stream-citm"
+    },
+    {
+      "aa_control": {
+        "ci95": [
+          0.918215,
+          1.130275
+        ],
+        "ok": true,
+        "ratio": 1.00261
+      },
+      "chemical_binary_bytes": 640108,
+      "chemical_ci95_ms": [
+        7.947095,
+        10.43744
+      ],
+      "chemical_compile_ms": 2236.289,
+      "chemical_mad_ms": 1.09783,
+      "chemical_median_ms": 9.025409,
+      "chemical_peak_rss_mib": 1.9883,
+      "chemical_stdout_sha256": "935f03db2dc586ab20fe080d1b97c2ba9c15ee39d7c452b43cf25138154e08d4",
+      "chemical_stripped_bytes": 641752,
+      "claim": {
+        "claimed": false,
+        "kind": "perf",
+        "losses": [
+          "load_1m 5.806 > max_load_1m 0.5",
+          "exploratory tier: never a market claim"
+        ],
+        "targets_met": null
+      },
+      "commands": [
+        "/var/tmp/chem-bin-a1.20-json/TCCCompiler /tmp/chemical-bench-json-stream-twitter-nro3h46o/chem_src/chemical.mod -o /tmp/chemical-bench-json-stream-twitter-nro3h46o/chemical.bin --mode release_fast",
+        "/usr/bin/clang /tmp/chemical-bench-json-stream-twitter-nro3h46o/rival_src/main.c -o /tmp/chemical-bench-json-stream-twitter-nro3h46o/rival.bin -O3 -march=x86-64-v3"
+      ],
+      "compiler": {
+        "binary_sha256": "c66af1816471ee08af6c2b251625f70390e60f2fca24df0720cc6e33ef80ccc7",
+        "kind": "tcc",
+        "llvm_sha256": null,
+        "path": "/var/tmp/chem-bin-a1.20-json/TCCCompiler",
+        "tcc_sha256": "c66af1816471ee08af6c2b251625f70390e60f2fca24df0720cc6e33ef80ccc7",
+        "version": "0.6.10"
+      },
+      "config": {
+        "aa_runs": 15,
+        "cpu_pin": 11,
+        "load_1m_observed_max": 5.8062,
+        "load_ok": false,
+        "max_load_1m": 0.5,
+        "order": "ABBA",
+        "pinned": true,
+        "runs": 15,
+        "warmup": 3
+      },
+      "corpus": "twitter",
+      "expected_sha256": "935f03db2dc586ab20fe080d1b97c2ba9c15ee39d7c452b43cf25138154e08d4",
+      "ffi_tokens": 0,
+      "fixture_bytes": 24748,
+      "fixture_sha256": "97558e863b28e22604f30ec6391497c499018ba743bd0574085fe67e54aa39d8",
+      "flags": {
+        "allow_pthread": true,
+        "chemical": [
+          "--mode release_fast"
+        ],
+        "explicit_threads_declared": false,
+        "overflow_policy": "release_fast default (legacy wrapping); safe-tier source has 0 unsafe/FFI/raw/asm tokens; std json library internals are not benchmark source",
+        "rival": [
+          "-O3",
+          "-march=x86-64-v3"
+        ],
+        "runtime": "none"
+      },
+      "labels": [
+        "exploratory",
+        "not-a-claim"
+      ],
+      "mode": "stream",
+      "oracle_matches": true,
+      "oracle_stdout_sha256": "935f03db2dc586ab20fe080d1b97c2ba9c15ee39d7c452b43cf25138154e08d4",
+      "parity_ok": true,
+      "perf_note": "Error:",
+      "ratio_vs_reference_c_not_rival": {
+        "ci95": [
+          1.951828,
+          2.741152
+        ],
+        "definition": "chemical_median_ms / rival_median_ms (lower is faster)",
+        "median": 2.223321,
+        "verdict": "slower"
+      },
+      "raw_tokens": 0,
+      "reference_c_ci95_ms": [
+        3.470067,
+        4.720278
+      ],
+      "reference_c_compile_ms": 366.822,
+      "reference_c_median_ms": 4.059426,
+      "reference_c_peak_rss_mib": 1.5391,
+      "reference_c_stripped_bytes": 43248,
+      "rival_stdout_sha256": "935f03db2dc586ab20fe080d1b97c2ba9c15ee39d7c452b43cf25138154e08d4",
+      "runtime_audit_ok": true,
+      "scope": {
+        "allocator": "glibc malloc via Chemical safe std (string/vector/ordered_map) and C reference malloc/free",
+        "fma": "not applicable (no floating-point arithmetic in the output path; coordinate/price parsing is fixed-point integer)",
+        "linker": "system",
+        "notes": "Whole-process wall time via fork/exec + wait4. Fixture bytes are embedded at compile time with intrinsics::embed_file so timing excludes file I/O. Chemical import std/json links unused pthread_create/pthread_join symbols; workloads spawn no threads and declare --allow-pthread. C arm is an independent simple recursive-descent reference driver labelled reference-c-not-rival, NOT Blood/yyjson/simdjson.",
+        "process_included": true,
+        "pthread_policy": "allowed-explicitly (--allow-pthread or bench explicit_threads=true)",
+        "single_threaded": true
+      },
+      "status": "ok",
+      "target_evaluation": {
+        "checks": [
+          {
+            "actual": 9.025409,
+            "limit": 27.5,
+            "met": true,
+            "name": "chemical_median_ms",
+            "op": "<=",
+            "unit": "ms"
+          }
+        ],
+        "claim_eligible": false,
+        "evaluated": true,
+        "met": true,
+        "reason": "all target checks met",
+        "suite": "json",
+        "target_found": true,
+        "workload": "stream-twitter"
+      },
+      "tier": "exploratory",
+      "unsafe_tokens": 0,
+      "workload": "stream-twitter"
+    },
+    {
+      "aa_control": {
+        "ci95": [
+          0.950096,
+          1.11565
+        ],
+        "ok": true,
+        "ratio": 1.00121
+      },
+      "chemical_binary_bytes": 624092,
+      "chemical_ci95_ms": [
+        9.050055,
+        10.207053
+      ],
+      "chemical_compile_ms": 1694.191,
+      "chemical_mad_ms": 0.597535,
+      "chemical_median_ms": 9.642029,
+      "chemical_peak_rss_mib": 2.1797,
+      "chemical_stdout_sha256": "aa119068ad2c8fc5b5582726895d2aa5eed46da8427524a86c4280d6c42de82d",
+      "chemical_stripped_bytes": 625736,
+      "claim": {
+        "claimed": false,
+        "kind": "perf",
+        "losses": [
+          "load_1m 5.806 > max_load_1m 0.5",
+          "exploratory tier: never a market claim"
+        ],
+        "targets_met": null
+      },
+      "commands": [
+        "/var/tmp/chem-bin-a1.20-json/TCCCompiler /tmp/chemical-bench-json-dom-twitter-ip5uuy3y/chem_src/chemical.mod -o /tmp/chemical-bench-json-dom-twitter-ip5uuy3y/chemical.bin --mode release_fast",
+        "/usr/bin/clang /tmp/chemical-bench-json-dom-twitter-ip5uuy3y/rival_src/main.c -o /tmp/chemical-bench-json-dom-twitter-ip5uuy3y/rival.bin -O3 -march=x86-64-v3"
+      ],
+      "compiler": {
+        "binary_sha256": "c66af1816471ee08af6c2b251625f70390e60f2fca24df0720cc6e33ef80ccc7",
+        "kind": "tcc",
+        "llvm_sha256": null,
+        "path": "/var/tmp/chem-bin-a1.20-json/TCCCompiler",
+        "tcc_sha256": "c66af1816471ee08af6c2b251625f70390e60f2fca24df0720cc6e33ef80ccc7",
+        "version": "0.6.10"
+      },
+      "config": {
+        "aa_runs": 15,
+        "cpu_pin": 11,
+        "load_1m_observed_max": 5.8062,
+        "load_ok": false,
+        "max_load_1m": 0.5,
+        "order": "ABBA",
+        "pinned": true,
+        "runs": 15,
+        "warmup": 3
+      },
+      "corpus": "twitter",
+      "expected_sha256": "aa119068ad2c8fc5b5582726895d2aa5eed46da8427524a86c4280d6c42de82d",
+      "ffi_tokens": 0,
+      "fixture_bytes": 24748,
+      "fixture_sha256": "97558e863b28e22604f30ec6391497c499018ba743bd0574085fe67e54aa39d8",
+      "flags": {
+        "allow_pthread": true,
+        "chemical": [
+          "--mode release_fast"
+        ],
+        "explicit_threads_declared": false,
+        "overflow_policy": "release_fast default (legacy wrapping); safe-tier source has 0 unsafe/FFI/raw/asm tokens; std json library internals are not benchmark source",
+        "rival": [
+          "-O3",
+          "-march=x86-64-v3"
+        ],
+        "runtime": "none"
+      },
+      "labels": [
+        "exploratory",
+        "not-a-claim"
+      ],
+      "mode": "dom",
+      "oracle_matches": true,
+      "oracle_stdout_sha256": "aa119068ad2c8fc5b5582726895d2aa5eed46da8427524a86c4280d6c42de82d",
+      "parity_ok": true,
+      "perf_note": "Error:",
+      "ratio_vs_reference_c_not_rival": {
+        "ci95": [
+          1.769831,
+          2.538482
+        ],
+        "definition": "chemical_median_ms / rival_median_ms (lower is faster)",
+        "median": 2.097136,
+        "verdict": "slower"
+      },
+      "raw_tokens": 0,
+      "reference_c_ci95_ms": [
+        3.992743,
+        5.150735
+      ],
+      "reference_c_compile_ms": 315.049,
+      "reference_c_median_ms": 4.597712,
+      "reference_c_peak_rss_mib": 1.8281,
+      "reference_c_stripped_bytes": 47336,
+      "rival_stdout_sha256": "aa119068ad2c8fc5b5582726895d2aa5eed46da8427524a86c4280d6c42de82d",
+      "runtime_audit_ok": true,
+      "scope": {
+        "allocator": "glibc malloc via Chemical safe std (string/vector/ordered_map) and C reference malloc/free",
+        "fma": "not applicable (no floating-point arithmetic in the output path; coordinate/price parsing is fixed-point integer)",
+        "linker": "system",
+        "notes": "Whole-process wall time via fork/exec + wait4. Fixture bytes are embedded at compile time with intrinsics::embed_file so timing excludes file I/O. Chemical import std/json links unused pthread_create/pthread_join symbols; workloads spawn no threads and declare --allow-pthread. C arm is an independent simple recursive-descent reference driver labelled reference-c-not-rival, NOT Blood/yyjson/simdjson.",
+        "process_included": true,
+        "pthread_policy": "allowed-explicitly (--allow-pthread or bench explicit_threads=true)",
+        "single_threaded": true
+      },
+      "status": "ok",
+      "target_evaluation": {
+        "checks": [
+          {
+            "actual": 9.642029,
+            "limit": 28.5,
+            "met": true,
+            "name": "chemical_median_ms",
+            "op": "<=",
+            "unit": "ms"
+          }
+        ],
+        "claim_eligible": false,
+        "evaluated": true,
+        "met": true,
+        "reason": "all target checks met",
+        "suite": "json",
+        "target_found": true,
+        "workload": "dom-twitter"
+      },
+      "tier": "exploratory",
+      "unsafe_tokens": 0,
+      "workload": "dom-twitter"
+    },
+    {
+      "aa_control": {
+        "ci95": [
+          0.998756,
+          1.006067
+        ],
+        "ok": true,
+        "ratio": 1.002185
+      },
+      "chemical_binary_bytes": 623980,
+      "chemical_ci95_ms": [
+        3.441624,
+        3.451242
+      ],
+      "chemical_compile_ms": 1318.254,
+      "chemical_mad_ms": 0.002364,
+      "chemical_median_ms": 3.443718,
+      "chemical_peak_rss_mib": 2.1797,
+      "chemical_stdout_sha256": "77a58ddd6f02e55ec5e646170716e184980d4b47c9a4b887ce6a0b78bf5f9a8f",
+      "chemical_stripped_bytes": 625624,
+      "claim": {
+        "claimed": false,
+        "kind": "perf",
+        "losses": [
+          "load_1m 5.008 > max_load_1m 0.5",
+          "exploratory tier: never a market claim"
+        ],
+        "targets_met": null
+      },
+      "commands": [
+        "/var/tmp/chem-bin-a1.20-json/TCCCompiler /tmp/chemical-bench-json-dom-canada-vzpw5o3p/chem_src/chemical.mod -o /tmp/chemical-bench-json-dom-canada-vzpw5o3p/chemical.bin --mode release_fast",
+        "/usr/bin/clang /tmp/chemical-bench-json-dom-canada-vzpw5o3p/rival_src/main.c -o /tmp/chemical-bench-json-dom-canada-vzpw5o3p/rival.bin -O3 -march=x86-64-v3"
+      ],
+      "compiler": {
+        "binary_sha256": "c66af1816471ee08af6c2b251625f70390e60f2fca24df0720cc6e33ef80ccc7",
+        "kind": "tcc",
+        "llvm_sha256": null,
+        "path": "/var/tmp/chem-bin-a1.20-json/TCCCompiler",
+        "tcc_sha256": "c66af1816471ee08af6c2b251625f70390e60f2fca24df0720cc6e33ef80ccc7",
+        "version": "0.6.10"
+      },
+      "config": {
+        "aa_runs": 15,
+        "cpu_pin": 11,
+        "load_1m_observed_max": 5.0083,
+        "load_ok": false,
+        "max_load_1m": 0.5,
+        "order": "ABBA",
+        "pinned": true,
+        "runs": 15,
+        "warmup": 3
+      },
+      "corpus": "canada",
+      "expected_sha256": "77a58ddd6f02e55ec5e646170716e184980d4b47c9a4b887ce6a0b78bf5f9a8f",
+      "ffi_tokens": 0,
+      "fixture_bytes": 24632,
+      "fixture_sha256": "ed5574b6925711cd334490caf539fa53f1d1fa5164ebf5af498dcd5066f97cea",
+      "flags": {
+        "allow_pthread": true,
+        "chemical": [
+          "--mode release_fast"
+        ],
+        "explicit_threads_declared": false,
+        "overflow_policy": "release_fast default (legacy wrapping); safe-tier source has 0 unsafe/FFI/raw/asm tokens; std json library internals are not benchmark source",
+        "rival": [
+          "-O3",
+          "-march=x86-64-v3"
+        ],
+        "runtime": "none"
+      },
+      "labels": [
+        "exploratory",
+        "not-a-claim"
+      ],
+      "mode": "dom",
+      "oracle_matches": true,
+      "oracle_stdout_sha256": "77a58ddd6f02e55ec5e646170716e184980d4b47c9a4b887ce6a0b78bf5f9a8f",
+      "parity_ok": true,
+      "perf_note": "Error:",
+      "ratio_vs_reference_c_not_rival": {
+        "ci95": [
+          1.943207,
+          1.988182
+        ],
+        "definition": "chemical_median_ms / rival_median_ms (lower is faster)",
+        "median": 1.947717,
+        "verdict": "slower"
+      },
+      "raw_tokens": 0,
+      "reference_c_ci95_ms": [
+        1.731041,
+        1.771536
+      ],
+      "reference_c_compile_ms": 256.959,
+      "reference_c_median_ms": 1.768079,
+      "reference_c_peak_rss_mib": 1.8906,
+      "reference_c_stripped_bytes": 47336,
+      "rival_stdout_sha256": "77a58ddd6f02e55ec5e646170716e184980d4b47c9a4b887ce6a0b78bf5f9a8f",
+      "runtime_audit_ok": true,
+      "scope": {
+        "allocator": "glibc malloc via Chemical safe std (string/vector/ordered_map) and C reference malloc/free",
+        "fma": "not applicable (no floating-point arithmetic in the output path; coordinate/price parsing is fixed-point integer)",
+        "linker": "system",
+        "notes": "Whole-process wall time via fork/exec + wait4. Fixture bytes are embedded at compile time with intrinsics::embed_file so timing excludes file I/O. Chemical import std/json links unused pthread_create/pthread_join symbols; workloads spawn no threads and declare --allow-pthread. C arm is an independent simple recursive-descent reference driver labelled reference-c-not-rival, NOT Blood/yyjson/simdjson.",
+        "process_included": true,
+        "pthread_policy": "allowed-explicitly (--allow-pthread or bench explicit_threads=true)",
+        "single_threaded": true
+      },
+      "status": "ok",
+      "target_evaluation": {
+        "checks": [
+          {
+            "actual": 3.443718,
+            "limit": 47,
+            "met": true,
+            "name": "chemical_median_ms",
+            "op": "<=",
+            "unit": "ms"
+          }
+        ],
+        "claim_eligible": false,
+        "evaluated": true,
+        "met": true,
+        "reason": "all target checks met",
+        "suite": "json",
+        "target_found": true,
+        "workload": "dom-canada"
+      },
+      "tier": "exploratory",
+      "unsafe_tokens": 0,
+      "workload": "dom-canada"
+    },
+    {
+      "aa_control": {
+        "ci95": [
+          0.789923,
+          1.212964
+        ],
+        "ok": true,
+        "ratio": 0.994976
+      },
+      "chemical_binary_bytes": 624012,
+      "chemical_ci95_ms": [
+        7.076115,
+        8.292664
+      ],
+      "chemical_compile_ms": 2403.845,
+      "chemical_mad_ms": 0.691739,
+      "chemical_median_ms": 7.591748,
+      "chemical_peak_rss_mib": 2.2227,
+      "chemical_stdout_sha256": "3c65571d1fcfb169b7ce4ff11c8ae695ad3d7f6336c1f1bbf55060b7361d440c",
+      "chemical_stripped_bytes": 625656,
+      "claim": {
+        "claimed": false,
+        "kind": "perf",
+        "losses": [
+          "load_1m 5.941 > max_load_1m 0.5",
+          "exploratory tier: never a market claim"
+        ],
+        "targets_met": null
+      },
+      "commands": [
+        "/var/tmp/chem-bin-a1.20-json/TCCCompiler /tmp/chemical-bench-json-dom-citm-mqqjtber/chem_src/chemical.mod -o /tmp/chemical-bench-json-dom-citm-mqqjtber/chemical.bin --mode release_fast",
+        "/usr/bin/clang /tmp/chemical-bench-json-dom-citm-mqqjtber/rival_src/main.c -o /tmp/chemical-bench-json-dom-citm-mqqjtber/rival.bin -O3 -march=x86-64-v3"
+      ],
+      "compiler": {
+        "binary_sha256": "c66af1816471ee08af6c2b251625f70390e60f2fca24df0720cc6e33ef80ccc7",
+        "kind": "tcc",
+        "llvm_sha256": null,
+        "path": "/var/tmp/chem-bin-a1.20-json/TCCCompiler",
+        "tcc_sha256": "c66af1816471ee08af6c2b251625f70390e60f2fca24df0720cc6e33ef80ccc7",
+        "version": "0.6.10"
+      },
+      "config": {
+        "aa_runs": 15,
+        "cpu_pin": 11,
+        "load_1m_observed_max": 5.9414,
+        "load_ok": false,
+        "max_load_1m": 0.5,
+        "order": "ABBA",
+        "pinned": true,
+        "runs": 15,
+        "warmup": 3
+      },
+      "corpus": "citm",
+      "expected_sha256": "3c65571d1fcfb169b7ce4ff11c8ae695ad3d7f6336c1f1bbf55060b7361d440c",
+      "ffi_tokens": 0,
+      "fixture_bytes": 24649,
+      "fixture_sha256": "b4e4b2034bed85ab5452f89c3ec366af111f31eeee120c11e50116e413fe20db",
+      "flags": {
+        "allow_pthread": true,
+        "chemical": [
+          "--mode release_fast"
+        ],
+        "explicit_threads_declared": false,
+        "overflow_policy": "release_fast default (legacy wrapping); safe-tier source has 0 unsafe/FFI/raw/asm tokens; std json library internals are not benchmark source",
+        "rival": [
+          "-O3",
+          "-march=x86-64-v3"
+        ],
+        "runtime": "none"
+      },
+      "labels": [
+        "exploratory",
+        "not-a-claim"
+      ],
+      "mode": "dom",
+      "oracle_matches": true,
+      "oracle_stdout_sha256": "3c65571d1fcfb169b7ce4ff11c8ae695ad3d7f6336c1f1bbf55060b7361d440c",
+      "parity_ok": true,
+      "perf_note": "Error:",
+      "ratio_vs_reference_c_not_rival": {
+        "ci95": [
+          1.900259,
+          2.810496
+        ],
+        "definition": "chemical_median_ms / rival_median_ms (lower is faster)",
+        "median": 2.415853,
+        "verdict": "slower"
+      },
+      "raw_tokens": 0,
+      "reference_c_ci95_ms": [
+        2.92006,
+        4.239599
+      ],
+      "reference_c_compile_ms": 477.668,
+      "reference_c_median_ms": 3.142471,
+      "reference_c_peak_rss_mib": 1.7656,
+      "reference_c_stripped_bytes": 47336,
+      "rival_stdout_sha256": "3c65571d1fcfb169b7ce4ff11c8ae695ad3d7f6336c1f1bbf55060b7361d440c",
+      "runtime_audit_ok": true,
+      "scope": {
+        "allocator": "glibc malloc via Chemical safe std (string/vector/ordered_map) and C reference malloc/free",
+        "fma": "not applicable (no floating-point arithmetic in the output path; coordinate/price parsing is fixed-point integer)",
+        "linker": "system",
+        "notes": "Whole-process wall time via fork/exec + wait4. Fixture bytes are embedded at compile time with intrinsics::embed_file so timing excludes file I/O. Chemical import std/json links unused pthread_create/pthread_join symbols; workloads spawn no threads and declare --allow-pthread. C arm is an independent simple recursive-descent reference driver labelled reference-c-not-rival, NOT Blood/yyjson/simdjson.",
+        "process_included": true,
+        "pthread_policy": "allowed-explicitly (--allow-pthread or bench explicit_threads=true)",
+        "single_threaded": true
+      },
+      "status": "ok",
+      "target_evaluation": {
+        "checks": [
+          {
+            "actual": 7.591748,
+            "limit": 28,
+            "met": true,
+            "name": "chemical_median_ms",
+            "op": "<=",
+            "unit": "ms"
+          }
+        ],
+        "claim_eligible": false,
+        "evaluated": true,
+        "met": true,
+        "reason": "all target checks met",
+        "suite": "json",
+        "target_found": true,
+        "workload": "dom-citm"
+      },
+      "tier": "exploratory",
+      "unsafe_tokens": 0,
+      "workload": "dom-citm"
+    },
+    {
+      "aa_control": {
+        "ci95": [
+          0.994369,
+          1.001274
+        ],
+        "ok": true,
+        "ratio": 0.997272
+      },
+      "chemical_binary_bytes": 623980,
+      "chemical_ci95_ms": [
+        3.442676,
+        3.462091
+      ],
+      "chemical_compile_ms": 1292.934,
+      "chemical_mad_ms": 0.010248,
+      "chemical_median_ms": 3.451401,
+      "chemical_peak_rss_mib": 2.1602,
+      "chemical_stdout_sha256": "b11692baa9dd27b461ee0de0a5c5320e9488908441c0573b809c0c58c70d9c10",
+      "chemical_stripped_bytes": 625624,
+      "claim": {
+        "claimed": false,
+        "kind": "perf",
+        "losses": [
+          "load_1m 5.444 > max_load_1m 0.5",
+          "exploratory tier: never a market claim"
+        ],
+        "targets_met": null
+      },
+      "commands": [
+        "/var/tmp/chem-bin-a1.20-json/TCCCompiler /tmp/chemical-bench-json-dom-gsoc-9gm0025_/chem_src/chemical.mod -o /tmp/chemical-bench-json-dom-gsoc-9gm0025_/chemical.bin --mode release_fast",
+        "/usr/bin/clang /tmp/chemical-bench-json-dom-gsoc-9gm0025_/rival_src/main.c -o /tmp/chemical-bench-json-dom-gsoc-9gm0025_/rival.bin -O3 -march=x86-64-v3"
+      ],
+      "compiler": {
+        "binary_sha256": "c66af1816471ee08af6c2b251625f70390e60f2fca24df0720cc6e33ef80ccc7",
+        "kind": "tcc",
+        "llvm_sha256": null,
+        "path": "/var/tmp/chem-bin-a1.20-json/TCCCompiler",
+        "tcc_sha256": "c66af1816471ee08af6c2b251625f70390e60f2fca24df0720cc6e33ef80ccc7",
+        "version": "0.6.10"
+      },
+      "config": {
+        "aa_runs": 15,
+        "cpu_pin": 11,
+        "load_1m_observed_max": 5.4443,
+        "load_ok": false,
+        "max_load_1m": 0.5,
+        "order": "ABBA",
+        "pinned": true,
+        "runs": 15,
+        "warmup": 3
+      },
+      "corpus": "gsoc",
+      "expected_sha256": "b11692baa9dd27b461ee0de0a5c5320e9488908441c0573b809c0c58c70d9c10",
+      "ffi_tokens": 0,
+      "fixture_bytes": 24632,
+      "fixture_sha256": "1b7bd1a456dc0d35dadf626dc267252bb173818c9589d0b65a27d928126c7011",
+      "flags": {
+        "allow_pthread": true,
+        "chemical": [
+          "--mode release_fast"
+        ],
+        "explicit_threads_declared": false,
+        "overflow_policy": "release_fast default (legacy wrapping); safe-tier source has 0 unsafe/FFI/raw/asm tokens; std json library internals are not benchmark source",
+        "rival": [
+          "-O3",
+          "-march=x86-64-v3"
+        ],
+        "runtime": "none"
+      },
+      "labels": [
+        "exploratory",
+        "not-a-claim"
+      ],
+      "mode": "dom",
+      "oracle_matches": true,
+      "oracle_stdout_sha256": "b11692baa9dd27b461ee0de0a5c5320e9488908441c0573b809c0c58c70d9c10",
+      "parity_ok": true,
+      "perf_note": "Error:",
+      "ratio_vs_reference_c_not_rival": {
+        "ci95": [
+          2.814824,
+          2.851153
+        ],
+        "definition": "chemical_median_ms / rival_median_ms (lower is faster)",
+        "median": 2.838725,
+        "verdict": "slower"
+      },
+      "raw_tokens": 0,
+      "reference_c_ci95_ms": [
+        1.213063,
+        1.222511
+      ],
+      "reference_c_compile_ms": 260.408,
+      "reference_c_median_ms": 1.215828,
+      "reference_c_peak_rss_mib": 1.7656,
+      "reference_c_stripped_bytes": 47336,
+      "rival_stdout_sha256": "b11692baa9dd27b461ee0de0a5c5320e9488908441c0573b809c0c58c70d9c10",
+      "runtime_audit_ok": true,
+      "scope": {
+        "allocator": "glibc malloc via Chemical safe std (string/vector/ordered_map) and C reference malloc/free",
+        "fma": "not applicable (no floating-point arithmetic in the output path; coordinate/price parsing is fixed-point integer)",
+        "linker": "system",
+        "notes": "Whole-process wall time via fork/exec + wait4. Fixture bytes are embedded at compile time with intrinsics::embed_file so timing excludes file I/O. Chemical import std/json links unused pthread_create/pthread_join symbols; workloads spawn no threads and declare --allow-pthread. C arm is an independent simple recursive-descent reference driver labelled reference-c-not-rival, NOT Blood/yyjson/simdjson.",
+        "process_included": true,
+        "pthread_policy": "allowed-explicitly (--allow-pthread or bench explicit_threads=true)",
+        "single_threaded": true
+      },
+      "status": "ok",
+      "target_evaluation": {
+        "checks": [
+          {
+            "actual": 3.451401,
+            "limit": 22,
+            "met": true,
+            "name": "chemical_median_ms",
+            "op": "<=",
+            "unit": "ms"
+          }
+        ],
+        "claim_eligible": false,
+        "evaluated": true,
+        "met": true,
+        "reason": "all target checks met",
+        "suite": "json",
+        "target_found": true,
+        "workload": "dom-gsoc"
+      },
+      "tier": "exploratory",
+      "unsafe_tokens": 0,
+      "workload": "dom-gsoc"
+    },
+    {
+      "aa_control": {
+        "ci95": [
+          0.955808,
+          1.009842
+        ],
+        "ok": true,
+        "ratio": 1.002022
+      },
+      "chemical_binary_bytes": 644668,
+      "chemical_ci95_ms": [
+        4.627857,
+        6.375048
+      ],
+      "chemical_compile_ms": 1457.748,
+      "chemical_mad_ms": 0.877673,
+      "chemical_median_ms": 5.494119,
+      "chemical_peak_rss_mib": 2.3086,
+      "chemical_stdout_sha256": "ac73ba04e73918ba91fe9e3551cc66d9d40c235d5bef3077edb12e1e56fc35c8",
+      "chemical_stripped_bytes": 646312,
+      "claim": {
+        "claimed": false,
+        "kind": "perf",
+        "losses": [
+          "load_1m 6.146 > max_load_1m 0.5",
+          "exploratory tier: never a market claim"
+        ],
+        "targets_met": null
+      },
+      "commands": [
+        "/var/tmp/chem-bin-a1.20-json/TCCCompiler /tmp/chemical-bench-json-typed-canada-y1ctd5ee/chem_src/chemical.mod -o /tmp/chemical-bench-json-typed-canada-y1ctd5ee/chemical.bin --mode release_fast",
+        "/usr/bin/clang /tmp/chemical-bench-json-typed-canada-y1ctd5ee/rival_src/main.c -o /tmp/chemical-bench-json-typed-canada-y1ctd5ee/rival.bin -O3 -march=x86-64-v3"
+      ],
+      "compiler": {
+        "binary_sha256": "c66af1816471ee08af6c2b251625f70390e60f2fca24df0720cc6e33ef80ccc7",
+        "kind": "tcc",
+        "llvm_sha256": null,
+        "path": "/var/tmp/chem-bin-a1.20-json/TCCCompiler",
+        "tcc_sha256": "c66af1816471ee08af6c2b251625f70390e60f2fca24df0720cc6e33ef80ccc7",
+        "version": "0.6.10"
+      },
+      "config": {
+        "aa_runs": 15,
+        "cpu_pin": 11,
+        "load_1m_observed_max": 6.1455,
+        "load_ok": false,
+        "max_load_1m": 0.5,
+        "order": "ABBA",
+        "pinned": true,
+        "runs": 15,
+        "warmup": 3
+      },
+      "corpus": "canada",
+      "expected_sha256": "ac73ba04e73918ba91fe9e3551cc66d9d40c235d5bef3077edb12e1e56fc35c8",
+      "ffi_tokens": 0,
+      "fixture_bytes": 24632,
+      "fixture_sha256": "ed5574b6925711cd334490caf539fa53f1d1fa5164ebf5af498dcd5066f97cea",
+      "flags": {
+        "allow_pthread": true,
+        "chemical": [
+          "--mode release_fast"
+        ],
+        "explicit_threads_declared": false,
+        "overflow_policy": "release_fast default (legacy wrapping); safe-tier source has 0 unsafe/FFI/raw/asm tokens; std json library internals are not benchmark source",
+        "rival": [
+          "-O3",
+          "-march=x86-64-v3"
+        ],
+        "runtime": "none"
+      },
+      "labels": [
+        "exploratory",
+        "not-a-claim"
+      ],
+      "mode": "typed",
+      "oracle_matches": true,
+      "oracle_stdout_sha256": "ac73ba04e73918ba91fe9e3551cc66d9d40c235d5bef3077edb12e1e56fc35c8",
+      "parity_ok": true,
+      "perf_note": "Error:",
+      "ratio_vs_reference_c_not_rival": {
+        "ci95": [
+          1.849952,
+          2.857177
+        ],
+        "definition": "chemical_median_ms / rival_median_ms (lower is faster)",
+        "median": 2.294822,
+        "verdict": "slower"
+      },
+      "raw_tokens": 0,
+      "reference_c_ci95_ms": [
+        1.825706,
+        2.969871
+      ],
+      "reference_c_compile_ms": 445.338,
+      "reference_c_median_ms": 2.394137,
+      "reference_c_peak_rss_mib": 2.0391,
+      "reference_c_stripped_bytes": 51448,
+      "rival_stdout_sha256": "ac73ba04e73918ba91fe9e3551cc66d9d40c235d5bef3077edb12e1e56fc35c8",
+      "runtime_audit_ok": true,
+      "scope": {
+        "allocator": "glibc malloc via Chemical safe std (string/vector/ordered_map) and C reference malloc/free",
+        "fma": "not applicable (no floating-point arithmetic in the output path; coordinate/price parsing is fixed-point integer)",
+        "linker": "system",
+        "notes": "Whole-process wall time via fork/exec + wait4. Fixture bytes are embedded at compile time with intrinsics::embed_file so timing excludes file I/O. Chemical import std/json links unused pthread_create/pthread_join symbols; workloads spawn no threads and declare --allow-pthread. C arm is an independent simple recursive-descent reference driver labelled reference-c-not-rival, NOT Blood/yyjson/simdjson.",
+        "process_included": true,
+        "pthread_policy": "allowed-explicitly (--allow-pthread or bench explicit_threads=true)",
+        "single_threaded": true
+      },
+      "status": "ok",
+      "target_evaluation": {
+        "checks": [
+          {
+            "actual": 5.494119,
+            "limit": 34,
+            "met": true,
+            "name": "chemical_median_ms",
+            "op": "<=",
+            "unit": "ms"
+          }
+        ],
+        "claim_eligible": false,
+        "evaluated": true,
+        "met": true,
+        "reason": "all target checks met",
+        "suite": "json",
+        "target_found": true,
+        "workload": "typed-canada"
+      },
+      "tier": "exploratory",
+      "unsafe_tokens": 0,
+      "workload": "typed-canada"
+    },
+    {
+      "aa_control": {
+        "ci95": [
+          0.987943,
+          1.004813
+        ],
+        "ok": true,
+        "ratio": 1.001868
+      },
+      "chemical_binary_bytes": 644652,
+      "chemical_ci95_ms": [
+        2.889853,
+        2.948772
+      ],
+      "chemical_compile_ms": 1422.459,
+      "chemical_mad_ms": 0.032249,
+      "chemical_median_ms": 2.91509,
+      "chemical_peak_rss_mib": 2.1836,
+      "chemical_stdout_sha256": "33fc5e2f8b351b24920bd1a0a1d36bc7c32d923b204fb796845e7c9113888cf9",
+      "chemical_stripped_bytes": 646296,
+      "claim": {
+        "claimed": false,
+        "kind": "perf",
+        "losses": [
+          "load_1m 5.444 > max_load_1m 0.5",
+          "exploratory tier: never a market claim"
+        ],
+        "targets_met": null
+      },
+      "commands": [
+        "/var/tmp/chem-bin-a1.20-json/TCCCompiler /tmp/chemical-bench-json-typed-citm-dhuqp3yj/chem_src/chemical.mod -o /tmp/chemical-bench-json-typed-citm-dhuqp3yj/chemical.bin --mode release_fast",
+        "/usr/bin/clang /tmp/chemical-bench-json-typed-citm-dhuqp3yj/rival_src/main.c -o /tmp/chemical-bench-json-typed-citm-dhuqp3yj/rival.bin -O3 -march=x86-64-v3"
+      ],
+      "compiler": {
+        "binary_sha256": "c66af1816471ee08af6c2b251625f70390e60f2fca24df0720cc6e33ef80ccc7",
+        "kind": "tcc",
+        "llvm_sha256": null,
+        "path": "/var/tmp/chem-bin-a1.20-json/TCCCompiler",
+        "tcc_sha256": "c66af1816471ee08af6c2b251625f70390e60f2fca24df0720cc6e33ef80ccc7",
+        "version": "0.6.10"
+      },
+      "config": {
+        "aa_runs": 15,
+        "cpu_pin": 11,
+        "load_1m_observed_max": 5.4443,
+        "load_ok": false,
+        "max_load_1m": 0.5,
+        "order": "ABBA",
+        "pinned": true,
+        "runs": 15,
+        "warmup": 3
+      },
+      "corpus": "citm",
+      "expected_sha256": "33fc5e2f8b351b24920bd1a0a1d36bc7c32d923b204fb796845e7c9113888cf9",
+      "ffi_tokens": 0,
+      "fixture_bytes": 24649,
+      "fixture_sha256": "b4e4b2034bed85ab5452f89c3ec366af111f31eeee120c11e50116e413fe20db",
+      "flags": {
+        "allow_pthread": true,
+        "chemical": [
+          "--mode release_fast"
+        ],
+        "explicit_threads_declared": false,
+        "overflow_policy": "release_fast default (legacy wrapping); safe-tier source has 0 unsafe/FFI/raw/asm tokens; std json library internals are not benchmark source",
+        "rival": [
+          "-O3",
+          "-march=x86-64-v3"
+        ],
+        "runtime": "none"
+      },
+      "labels": [
+        "exploratory",
+        "not-a-claim"
+      ],
+      "mode": "typed",
+      "oracle_matches": true,
+      "oracle_stdout_sha256": "33fc5e2f8b351b24920bd1a0a1d36bc7c32d923b204fb796845e7c9113888cf9",
+      "parity_ok": true,
+      "perf_note": "Error:",
+      "ratio_vs_reference_c_not_rival": {
+        "ci95": [
+          2.355031,
+          2.43392
+        ],
+        "definition": "chemical_median_ms / rival_median_ms (lower is faster)",
+        "median": 2.379071,
+        "verdict": "slower"
+      },
+      "raw_tokens": 0,
+      "reference_c_ci95_ms": [
+        1.206,
+        1.228452
+      ],
+      "reference_c_compile_ms": 356.641,
+      "reference_c_median_ms": 1.225306,
+      "reference_c_peak_rss_mib": 2.0156,
+      "reference_c_stripped_bytes": 51448,
+      "rival_stdout_sha256": "33fc5e2f8b351b24920bd1a0a1d36bc7c32d923b204fb796845e7c9113888cf9",
+      "runtime_audit_ok": true,
+      "scope": {
+        "allocator": "glibc malloc via Chemical safe std (string/vector/ordered_map) and C reference malloc/free",
+        "fma": "not applicable (no floating-point arithmetic in the output path; coordinate/price parsing is fixed-point integer)",
+        "linker": "system",
+        "notes": "Whole-process wall time via fork/exec + wait4. Fixture bytes are embedded at compile time with intrinsics::embed_file so timing excludes file I/O. Chemical import std/json links unused pthread_create/pthread_join symbols; workloads spawn no threads and declare --allow-pthread. C arm is an independent simple recursive-descent reference driver labelled reference-c-not-rival, NOT Blood/yyjson/simdjson.",
+        "process_included": true,
+        "pthread_policy": "allowed-explicitly (--allow-pthread or bench explicit_threads=true)",
+        "single_threaded": true
+      },
+      "status": "ok",
+      "target_evaluation": {
+        "checks": [
+          {
+            "actual": 2.91509,
+            "limit": 20.5,
+            "met": true,
+            "name": "chemical_median_ms",
+            "op": "<=",
+            "unit": "ms"
+          }
+        ],
+        "claim_eligible": false,
+        "evaluated": true,
+        "met": true,
+        "reason": "all target checks met",
+        "suite": "json",
+        "target_found": true,
+        "workload": "typed-citm"
+      },
+      "tier": "exploratory",
+      "unsafe_tokens": 0,
+      "workload": "typed-citm"
+    },
+    {
+      "aa_control": {
+        "ci95": [
+          0.752613,
+          1.144943
+        ],
+        "ok": true,
+        "ratio": 0.993115
+      },
+      "chemical_binary_bytes": 644764,
+      "chemical_ci95_ms": [
+        4.074124,
+        4.650339
+      ],
+      "chemical_compile_ms": 1735.39,
+      "chemical_mad_ms": 0.074658,
+      "chemical_median_ms": 4.087458,
+      "chemical_peak_rss_mib": 2.1836,
+      "chemical_stdout_sha256": "d87802b1aa0d76f2d064ba519bb0d0fdf77e63aaa0783e4fb89aa9e031ad4f89",
+      "chemical_stripped_bytes": 646408,
+      "claim": {
+        "claimed": false,
+        "kind": "perf",
+        "losses": [
+          "load_1m 6.615 > max_load_1m 0.5",
+          "exploratory tier: never a market claim"
+        ],
+        "targets_met": null
+      },
+      "commands": [
+        "/var/tmp/chem-bin-a1.20-json/TCCCompiler /tmp/chemical-bench-json-typed-twitter-lburkiix/chem_src/chemical.mod -o /tmp/chemical-bench-json-typed-twitter-lburkiix/chemical.bin --mode release_fast",
+        "/usr/bin/clang /tmp/chemical-bench-json-typed-twitter-lburkiix/rival_src/main.c -o /tmp/chemical-bench-json-typed-twitter-lburkiix/rival.bin -O3 -march=x86-64-v3"
+      ],
+      "compiler": {
+        "binary_sha256": "c66af1816471ee08af6c2b251625f70390e60f2fca24df0720cc6e33ef80ccc7",
+        "kind": "tcc",
+        "llvm_sha256": null,
+        "path": "/var/tmp/chem-bin-a1.20-json/TCCCompiler",
+        "tcc_sha256": "c66af1816471ee08af6c2b251625f70390e60f2fca24df0720cc6e33ef80ccc7",
+        "version": "0.6.10"
+      },
+      "config": {
+        "aa_runs": 15,
+        "cpu_pin": 11,
+        "load_1m_observed_max": 6.6147,
+        "load_ok": false,
+        "max_load_1m": 0.5,
+        "order": "ABBA",
+        "pinned": true,
+        "runs": 15,
+        "warmup": 3
+      },
+      "corpus": "twitter",
+      "expected_sha256": "d87802b1aa0d76f2d064ba519bb0d0fdf77e63aaa0783e4fb89aa9e031ad4f89",
+      "ffi_tokens": 0,
+      "fixture_bytes": 24748,
+      "fixture_sha256": "97558e863b28e22604f30ec6391497c499018ba743bd0574085fe67e54aa39d8",
+      "flags": {
+        "allow_pthread": true,
+        "chemical": [
+          "--mode release_fast"
+        ],
+        "explicit_threads_declared": false,
+        "overflow_policy": "release_fast default (legacy wrapping); safe-tier source has 0 unsafe/FFI/raw/asm tokens; std json library internals are not benchmark source",
+        "rival": [
+          "-O3",
+          "-march=x86-64-v3"
+        ],
+        "runtime": "none"
+      },
+      "labels": [
+        "exploratory",
+        "not-a-claim"
+      ],
+      "mode": "typed",
+      "oracle_matches": true,
+      "oracle_stdout_sha256": "d87802b1aa0d76f2d064ba519bb0d0fdf77e63aaa0783e4fb89aa9e031ad4f89",
+      "parity_ok": true,
+      "perf_note": "Error:",
+      "ratio_vs_reference_c_not_rival": {
+        "ci95": [
+          1.95295,
+          2.510122
+        ],
+        "definition": "chemical_median_ms / rival_median_ms (lower is faster)",
+        "median": 2.227239,
+        "verdict": "slower"
+      },
+      "raw_tokens": 0,
+      "reference_c_ci95_ms": [
+        1.82766,
+        2.367808
+      ],
+      "reference_c_compile_ms": 521.298,
+      "reference_c_median_ms": 1.835213,
+      "reference_c_peak_rss_mib": 1.7891,
+      "reference_c_stripped_bytes": 51448,
+      "rival_stdout_sha256": "d87802b1aa0d76f2d064ba519bb0d0fdf77e63aaa0783e4fb89aa9e031ad4f89",
+      "runtime_audit_ok": true,
+      "scope": {
+        "allocator": "glibc malloc via Chemical safe std (string/vector/ordered_map) and C reference malloc/free",
+        "fma": "not applicable (no floating-point arithmetic in the output path; coordinate/price parsing is fixed-point integer)",
+        "linker": "system",
+        "notes": "Whole-process wall time via fork/exec + wait4. Fixture bytes are embedded at compile time with intrinsics::embed_file so timing excludes file I/O. Chemical import std/json links unused pthread_create/pthread_join symbols; workloads spawn no threads and declare --allow-pthread. C arm is an independent simple recursive-descent reference driver labelled reference-c-not-rival, NOT Blood/yyjson/simdjson.",
+        "process_included": true,
+        "pthread_policy": "allowed-explicitly (--allow-pthread or bench explicit_threads=true)",
+        "single_threaded": true
+      },
+      "status": "ok",
+      "target_evaluation": {
+        "checks": [
+          {
+            "actual": 4.087458,
+            "limit": 33.5,
+            "met": true,
+            "name": "chemical_median_ms",
+            "op": "<=",
+            "unit": "ms"
+          }
+        ],
+        "claim_eligible": false,
+        "evaluated": true,
+        "met": true,
+        "reason": "all target checks met",
+        "suite": "json",
+        "target_found": true,
+        "workload": "typed-twitter"
+      },
+      "tier": "exploratory",
+      "unsafe_tokens": 0,
+      "workload": "typed-twitter"
+    }
+  ]
+}

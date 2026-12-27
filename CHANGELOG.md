@@ -16,10 +16,12 @@ preliminary A1.21b audit notes; it is **not** an announcement, version bump,
 tag, claim-grade benchmark report or release sign-off. Independent final audit
 and release gate (A1.21b) plus several Phase A tasks are still pending; the
 committed `docs/memory-safety-release-a-audit-preliminary.md` is preliminary
-only, not sign-off, and flags two non-std public signature changes whose
-additive fix plan (`docs/memory-safety-release-a-api-compat-plan.md`) is
-**not yet implemented**. Release B remains a template with explicit
-placeholders. Nothing below is approved or released unless a checked item
+only, not sign-off, and flagged two non-std public signature changes whose
+additive fix is now **implemented and committed** in `c315a1406` (report
+`docs/memory-safety-release-a-api-compat.md`, plan
+`docs/memory-safety-release-a-api-compat-plan.md`), pending final audit recheck;
+legacy void gzip callers still cannot observe OOM (pre-A contract). Release B
+remains a template with explicit placeholders. Nothing below is approved or released unless a checked item
 links a merged change and a validated receipt; per-feature micro receipts are
 exploratory unless stated otherwise. Owner decisions remain pending in the
 workspace ledger `docs/memory-safety-owner-decisions.md` (OD-23 is a narrow

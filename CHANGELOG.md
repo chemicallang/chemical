@@ -10,16 +10,21 @@ and never delete a loss or unavailable-rival note.
 
 **Status of this file (2026-12-27): Release A is a DRAFT, not released.**
 The Release A entry below was populated from completed, committed Phase A tasks
-for documentation review (A1.21a); it is **not** an announcement, version bump,
-tag, claim-grade benchmark report or release sign-off. Independent audit and
-release gate (A1.21b) plus several Phase A tasks are still pending. Release B
-remains a template with explicit placeholders. Nothing below is approved or
-released unless a checked item links a merged change and a validated receipt;
-per-feature micro receipts are exploratory unless stated otherwise. Owner
-decisions remain pending in the workspace ledger
-`docs/memory-safety-owner-decisions.md` (OD-23 is a narrow standing approval
-for additive/non-breaking work only; OD-13, OD-22 and all B decisions are
-pending).
+for documentation review (A1.21a) and updated for the committed A1.22 opt-in
+linear types, A1.25 parser-only call-site markers, A1.20 benchmark suites and
+preliminary A1.21b audit notes; it is **not** an announcement, version bump,
+tag, claim-grade benchmark report or release sign-off. Independent final audit
+and release gate (A1.21b) plus several Phase A tasks are still pending; the
+committed `docs/memory-safety-release-a-audit-preliminary.md` is preliminary
+only, not sign-off, and flags two non-std public signature changes whose
+additive fix plan (`docs/memory-safety-release-a-api-compat-plan.md`) is
+**not yet implemented**. Release B remains a template with explicit
+placeholders. Nothing below is approved or released unless a checked item
+links a merged change and a validated receipt; per-feature micro receipts are
+exploratory unless stated otherwise. Owner decisions remain pending in the
+workspace ledger `docs/memory-safety-owner-decisions.md` (OD-23 is a narrow
+standing approval for additive/non-breaking work only; OD-13, OD-22, OD-17
+and all B decisions are pending).
 
 Format per release: `Breaking`, `Added (opt-in)`, `Safety rules/tests`,
 `Performance (receipt links)`, `Bug fixes`, `Migration`, `Honest gaps/losses`.
@@ -53,8 +58,12 @@ program; not a new safety/performance claim.
 **Status:** **DRAFT from completed Phase A tasks — not released, not
 version-bumped, not audited/signed off.** This entry reconciles the P0.9
 Release A placeholder template with committed work on `chemical` `main` as of
-2026-12-27 (A1.21a documentation pass). Independent no-breaking-leak audit and
-release gate (A1.21b), remaining Phase A tasks, and OD-13/OD-22 remain pending.
+2026-12-27 (A1.21a documentation pass, A1.20 bounded sync, committed A1.22
+linear types `1ed64e057` and A1.25 parser-only call-site markers `82a325ded`).
+Independent final no-breaking-leak audit and release gate (A1.21b), remaining
+Phase A tasks, the pending API compatibility fix plan, and OD-13/OD-22/OD-17
+remain pending; only a **preliminary** audit exists
+(`docs/memory-safety-release-a-audit-preliminary.md`), explicitly not sign-off.
 `v0.7.0` is a proposed label only (OD-01 pending); no tag or release claim is
 made. Feature guide:
 `docs/memory-safety-release-a-features.md`; reports under `docs/memory-safety-*.md`;
@@ -107,6 +116,25 @@ default, caps default-deny, call-mode enforcement, closure default rejection).
   diagnostics completed per effect (async effect annotations still rejected
   fail-closed); no new default-breaking `[no_panic]` strictness (OD-13
   pending). Report: `docs/memory-safety-a1.12-effects.md`.
+- **Opt-in linear types + MIR must-consume (A1.22, commit `1ed64e057`):**
+  contextual `linear` modifier on `struct`/`variant`/`union` declarations
+  (generic/annotated/namespaced/comptime/public forms; identifiers named
+  `linear` remain valid); AST `is_linear` + MIR `is_linear`/`contains_linear`/
+  non-Copy predicates; new `MIRLinearCheck` must-consume analysis over CFG
+  exits/branches/loops/`?`/error paths/variant patterns and `Option<linear T>`
+  direct Some/None; stable `SAFE-LINEAR-001/002/003` diagnostics. Opt-in only:
+  no std retagging, no runtime/ABI/layout change, no runtime/env toggle
+  (rollback by reverting parser/AST/MIR linear changes/tests/report). Report:
+  `docs/memory-safety-a1.22-linear.md`.
+- **Optional call-site `move`/`mut` markers — parser-only (A1.25, commit
+  `82a325ded`):** contextual markers at call-argument start are parsed and
+  stripped (same AST/MIR/C as unmarked call), preserving `move`/`mut` as normal
+  identifiers/functions/fields/methods; new `SAFE-CALLMODE-001..004` parser
+  diagnostics (`f(mut *p)` ambiguous/rejected); fixes `var y = move x`
+  silently dropping `x`. **No enforcement:** no `&mut` synthesis, no
+  type/borrow/move/drop change, no retained metadata, no `--deny-legacy-modes`;
+  B3/OD-03 pending. Rollback: revert parser changes/tests/report. Report:
+  `docs/memory-safety-a1.25-call-modes.md`.
 - **Arena / GenArena / Handle (A1.6):** additive `std::Arena<T>` +
   `ArenaIndex`/`arena_mut`, `std::GenArena<T>` + `Handle<T>` (8 B/align 4
   token), stale/generation/epoch validation, disjoint access, audit-internal
@@ -166,6 +194,17 @@ default, caps default-deny, call-mode enforcement, closure default rejection).
   `docs/memory-safety-a1.20-compression.md`,
   `docs/memory-safety-a1.20-image.md`,
   `docs/memory-safety-a1.20-goose.md`.
+- **Release A draft/audit preparation docs (docs only; no features):**
+  feature guide + this changelog draft (A1.21a, DRAFT/NOT RELEASED);
+  preliminary A1.21b no-breaking-leak audit
+  (`docs/memory-safety-release-a-audit-preliminary.md`, **preliminary only,
+  not sign-off**); pending API compatibility fix plan
+  (`docs/memory-safety-release-a-api-compat-plan.md`, not implemented);
+  design-only specs for A1.15 cache
+  (`docs/memory-safety-a1.15-cache-design.md`), A1.17 parallel/SIMD loops
+  (`docs/memory-safety-a1.17-parallel-design.md`) and A1.27 wrapper summaries
+  (`docs/memory-safety-a1.27-wrapper-design.md`) — none implemented. A1.13 caps
+  design doc absent/not started.
 
 ### Changed (internal/non-breaking)
 
@@ -180,23 +219,37 @@ default, caps default-deny, call-mode enforcement, closure default rejection).
 - Module-policy effect fixes apply only to modules explicitly opting into
   policies; async effect annotations remain rejected fail-closed; no std
   resources retagged.
-- Latest recorded full-suite totals on completed `main` work (excluding pending
-  A1.22 branch work): TCC/LLVM safety 269/269, TCC negative 1036/1036, TCC libs
-  1040/1040, API 4/4, TLS 610/610, MIRTests 5767 checks; A1.12 verified its
-  targeted 82/82 effect negative tests and 3/3 effect safety probes (expected
-  full totals 1072/270 were not recorded as a full rerun). See
-  `docs/memory-safety-progress.md` and per-task reports.
+- **Linear types and call-site markers are opt-in/no-op by default:** A1.22
+  linear metadata/checking affects only declarations using `linear` and changes
+  no layout/ABI/runtime; A1.25 markers are stripped parser-only acceptance with
+  no enforcement/default change (markers emit no metadata for future B3).
+- **Verification state (full vs targeted):** last recorded full-suite totals on
+  `main` (A1.11/A1.19-era baseline; **not** rerun after A1.12/A1.22/A1.25):
+  TCC/LLVM safety 269/269, TCC negative 1036/1036, TCC libs 1040/1040, API 4/4,
+  TLS 610/610. Current MIRTests: **5787 checks** (A1.22 +20; A1.25 unchanged).
+  Targeted-only: A1.12 effect negative 82/82, effect safety probes 3/3 (full
+  totals 1072/270 not run); A1.22 linear safety 6/6 incl. 3 new/3 smoke (new
+  linear 3/3), negative 26/26 incl. 21 new/5 smoke (new linear 21/21); A1.25
+  safety 6/6 incl. 3 new/3 smoke, negative 17/17 new, emit-C plain-vs-marked
+  byte-identical. Full TCC+LLVM suite reruns, sanitizers and fresh final size
+  gate remain pending after remaining tasks/before final audit. See
+  `docs/memory-safety-progress.md` and per-task reports. Latest recorded size
+  gate 4,349,824 B (A1.11; A1.12 delta 0; A1.22 reports unchanged; A1.25 not
+  remeasured).
 
 ### Safety rules/tests
 
 - New stable diagnostic families added by completed work: `SAFE-ORIGIN-001..009`
-  (A1.2/A1.1/A1.5), `SAFE-CHECKFREE-001..003` (A1.4); existing
+  (A1.2/A1.1/A1.5), `SAFE-CHECKFREE-001..003` (A1.4), `SAFE-LINEAR-001..003`
+  (A1.22), `SAFE-CALLMODE-001..004` (A1.25); existing
   `SAFE-BORROW-*`/`SAFE-LIFE-*`/`SAFE-SEND-*`/`SAFE-VIS-*` and effect codes
-  are exercised by new positive/negative tests. No invented codes; `linear`
-  branch diagnostics are not part of this draft.
+  are exercised by new positive/negative tests. No invented codes.
 - Added safety/negative/lib/API tests across A1.1–A1.12/A1.14/A1.16/A1.18/
-  A1.19/A1.26 plus P0.5/P0.7/baseline/security fixes; no existing test/baseline
-  deleted/relaxed. See per-task reports for exact commands/counts.
+  A1.19/A1.22/A1.25/A1.26 plus P0.5/P0.7/baseline/security fixes; no existing
+  test/baseline deleted/relaxed. A1.22 added 3 safety + 21 negative linear tests
+  (targeted TCC pass; full rerun pending); A1.25 added 3 safety + 17 negative
+  call-mode tests (targeted TCC pass; full rerun pending). See per-task reports
+  for exact commands/counts.
 - Sanitizer/TSAN evidence: closure, arena, compact, alias, construct-dest,
   scope and layout probes clean where recorded (ASAN/UBSAN); A1.16 allocator
   unit tests clean plain/TSAN/ASAN+UBSAN, compiler TSAN reports **370
@@ -219,7 +272,7 @@ default, caps default-deny, call-mode enforcement, closure default rejection).
 
 | Claim / evidence | Suite / workload | Receipt / report | Status |
 |---|---|---|---|
-| Size gate | per-task release TCC build (`safety-sharpen-metrics.sh`) | per-task reports; `docs/memory-safety-progress.md` | PASS vs 5,000,000 B ceiling; latest recorded 4,349,824 B (A1.11/A1.12 delta 0) = 349,824 B over 4 MB goal |
+| Size gate | per-task release TCC build (`safety-sharpen-metrics.sh`) | per-task reports; `docs/memory-safety-progress.md` | PASS vs 5,000,000 B ceiling; latest recorded 4,349,824 B (A1.11/A1.12 delta 0; A1.22 reports unchanged; A1.25 not remeasured) = 349,824 B over 4 MB goal; committed `metrics.json` stale, final size gate pending |
 | CLBG local baseline (P0.7) | 5 safe kernels | `chemical/bench/competitive/results/local-baseline-run/`; `docs/memory-safety-progress.md` | Exploratory; Chemical/C geomean 1.4549× slower (checked 1.5009×) vs ≤0.95× target **FAIL**; stripped size bars missed; clang-21 not 23; load gate failed |
 | Compile-scale baseline (P0.8) | 1,045,000 LOC / 50 pkgs | `chemical/bench/competitive/results/compile-baseline/`; `docs/memory-safety-progress.md` | Exploratory; `--check` ~25.7 s vs 60 ms target **FAIL** (no persistent cache; A1.15 pending); cold release 190.5 s LLVM vs 31.6 s Cargo; Blood/Go unavailable |
 | Origin-inference compile latency (A1.5) | 5,000 functions, ABBA | `chemical/bench/competitive/results/origin-inference/`; `docs/memory-safety-a1.5-origin-integration.md` | Exploratory; inferred/explicit **1.2269×** check, **1.2243×** full compile; target ≤0.85× **FAIL**; load gate failed |
@@ -267,17 +320,28 @@ default, caps default-deny, call-mode enforcement, closure default rejection).
   or non-public; safe API unchanged.
 - **A1.7:** negative-test capture buffer enlarged 64 KiB→1 MiB static
   (harness fix; no expectation weakened).
+- **A1.25 parser hole fix:** `var y = move x` previously silently dropped `x`;
+  now rejected with `SAFE-CALLMODE-001` as part of optional call-site marker
+  parsing.
 
 ### Migration
 
 - None required for Release A (additive/opt-in only). Existing valid programs
   compile with the same observable semantics except the documented bug fixes;
   explicit lifetime syntax, legacy release defaults and existing std APIs
-  remain accepted and unchanged.
+  remain accepted and unchanged. A1.22 `linear` and A1.25 `move`/`mut` markers
+  are opt-in (no existing source needs changes; no std retagging; no call-mode
+  enforcement).
 - No removal, migration tool or strict legacy-deny flag exists yet. A1.23
   migration and A1.24 evidence bundle are not started/owner-gated; the
   deletion gate reports **NOT READY** (35,546 legacy lifetime uses in 60 files;
   OD-19/20/21 pending). Release B migration scaffolding remains pending.
+- **Open compatibility item:** preliminary A1.21b audit flags two non-std
+  public signature changes from Phase 0 fixes (gzip `gz_build_lengths`/
+  `gz_assign_codes` void→bool; `universal_cbi::body_check` added resolver
+  param); `docs/memory-safety-release-a-api-compat-plan.md` is a **pending fix
+  plan, not implemented** (additive wrappers/`try_gz_*`/`body_check_with_resolver`
+  recommended). Must be fixed or owner-dispositioned before sign-off.
 
 ### Honest gaps/losses
 
@@ -312,22 +376,33 @@ default, caps default-deny, call-mode enforcement, closure default rejection).
   closure stack only strict local direct-call shapes; construct-in-dest has
   fallbacks and extra `memset`s; effects async restrictions blocked on
   fallible frame allocation/effect-carrying future protocol, plugin/macro
-  defaults not applied, `[pure]` is four-effect conjunction; LLVM debug
-  miscompile of moved destructor payloads through `Option.map`/`result_or_else`
-  is pre-existing/unfixed.
-- **Process/audit gaps:** OD-13 and OD-22 pending; `safety-audit.sh` baseline
-  stale/red (63 growth entries/11 modules; not re-baselined); raw-surface 276
-  pre-existing offenders; API audit pre-existing failures; `--tcc --plugins`
-  1324/1328 pre-existing failures; stale web-component-typing baseline;
-  pre-existing parallel symres/typecheck/MIR races (370 TSAN reports) and
-  `--jobs >1` emitted C/binary not byte-reproducible; A1.22 linear branch work
-  is **not merged/final** (TCC-only, LLVM parity pending) and is excluded.
-- **Not yet shipped:** A1.13 caps, A1.15 incremental cache, A1.17
-  `par`/`simd` loops, A1.22 `linear`, A1.25 call-site `move`/`mut`, A1.27
-  wrapper summaries/trusted annotations, A1.23 migration (owner-gated), A1.21b
-  independent audit/release gate; OD-01 version/tag and all Release B items
-  (B1–B10) remain pending/not started; C6 blog/final receipts not started.
-  Release A is a **draft** until audit and release gate.
+  defaults not applied, `[pure]` is four-effect conjunction; A1.22 `linear`
+  rejects `linear enum`, rejects linear arguments to non-inline containers
+  (`Box`/`vector`/spans), exempts/conservatively handles frozen std `Option`
+  helper bodies (`is_some`/`is_none`), and has no std resource retagging; A1.25
+  markers are parser-only/no-enforcement, drop metadata, do not synthesize
+  `&mut`, and reject ambiguous `f(mut *p)`; LLVM debug miscompile of moved
+  destructor payloads through `Option.map`/`result_or_else` is
+  pre-existing/unfixed.
+- **Process/audit gaps:** OD-13, OD-22 and OD-17 pending; only preliminary
+  A1.21b audit exists (not sign-off) and it flags two non-std public signature
+  changes (gzip builders void→bool; `universal_cbi::body_check` added resolver
+  param) with the API compatibility fix plan **pending/not implemented**;
+  `safety-audit.sh` baseline stale/red (63 growth entries/11 modules; not
+  re-baselined); raw-surface 276 pre-existing offenders; API audit pre-existing
+  failures; `--tcc --plugins` 1324/1328 pre-existing failures; stale
+  web-component-typing baseline; pre-existing parallel symres/typecheck/MIR
+  races (370 TSAN reports) and `--jobs >1` emitted C/binary not
+  byte-reproducible; committed `metrics.json` stale (3,989,304 B vs per-task
+  4,349,824 B); A1.22 and A1.25 got targeted TCC + MIRTests verification only
+  (LLVM and full TCC safety/negative suites pending).
+- **Not yet shipped:** A1.13 caps, A1.15 incremental cache (design only),
+  A1.17 `par`/`simd` loops (design only; OD-08 for real threads), A1.27 wrapper
+  summaries/trusted annotations (design only), A1.25 enforcement/B3 call modes
+  (`--deny-legacy-modes`; parser markers only shipped), A1.23 migration
+  (owner-gated), A1.21b final independent audit/release gate; OD-01 version/tag
+  and all Release B items (B1–B10) remain pending/not started; C6 blog/final
+  receipts not started. Release A is a **draft** until audit and release gate.
 
 ---
 

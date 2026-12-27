@@ -633,6 +633,10 @@ lang/libs/std/src/pair.ch:3:    public struct pair<T, K> {
 lang/libs/std/src/panic.ch:16:public func __chc_panic(message : *char, file : *char, line : uint, column : uint)
 lang/libs/std/src/panic.ch:20:public unsafe func raw_panic(message : *char, location : Location) {
 lang/libs/std/src/panic.ch:4:public struct Location {
+lang/libs/std/src/parallel.ch:11:func <T> (v : &vector<T>) chunk_count(width : size_t) : size_t {
+lang/libs/std/src/parallel.ch:19:func <'a, T> (v : &'a mut vector<T>) chunk(i : size_t, width : size_t) : mut_span<'a, T> {
+lang/libs/std/src/parallel.ch:31:func <T> (s : &mut_span<T>) chunk_count(width : size_t) : size_t {
+lang/libs/std/src/parallel.ch:39:func <'a, 'b, T> (s : &'a mut mut_span<'b, T>) chunk(i : size_t, width : size_t) : mut_span<'a, T> {
 lang/libs/std/src/phantom.ch:18:public struct PhantomData<T> {}
 lang/libs/std/src/rc.ch:107:    public func get_mut(&mut self) : Option<&mut T> {
 lang/libs/std/src/rc.ch:10:public struct RcInner<T> {

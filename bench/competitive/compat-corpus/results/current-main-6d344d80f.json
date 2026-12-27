@@ -1,0 +1,340 @@
+{
+  "claim": false,
+  "compiler": {
+    "path": "/var/tmp/chem-bin-compat/TCCCompiler",
+    "sha256": "10739445c2510a18119a33ace499021b91a7c589c1f1dba16ef9da38a19d08fa",
+    "size_bytes": 109528288
+  },
+  "corpus": {
+    "path": "/home/wakaztahir/work/Chemical/chemical/bench/competitive/compat-corpus",
+    "program_count": 14,
+    "programs": [
+      "01_arithmetic_control",
+      "02_functions_structs",
+      "03_variants_patterns",
+      "04_generics_interfaces",
+      "05_closures_functions",
+      "06_explicit_lifetimes",
+      "07_origin_inference_default",
+      "08_compression_api",
+      "09_layout_abi",
+      "10_std_option_result_vector",
+      "11_drops_moves",
+      "12_strings_vectors",
+      "13_slices_borrows",
+      "14_formatting_checksums"
+    ],
+    "source_tree_sha256": "f769c18e8d8f2c1b115a500040b8d6855135b04b91e740e8f711ad8393f0ce65"
+  },
+  "flags": [
+    "--no-cache",
+    "--mode debug_quick"
+  ],
+  "generated_at": "2026-12-27T17:25:59Z",
+  "kind": "exploratory-compat-corpus",
+  "mode": "debug_quick",
+  "programs": [
+    {
+      "compile": {
+        "returncode": 0,
+        "stderr_bytes": 0,
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_bytes": 126190,
+        "stdout_sha256": "9195c362650ed97441b77281162fe99c2e635ec67f96d8e8526e6068152019ca",
+        "timed_out": false
+      },
+      "name": "01_arithmetic_control",
+      "run": {
+        "returncode": 0,
+        "stderr_bytes": 0,
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_bytes": 97,
+        "stdout_sha256": "2253946512d206df72797ea3f030fe48ac4df46eb7c689803413fd7555da0b03",
+        "timed_out": false
+      },
+      "source_sha256": "f13f5195bcccf89e59ad01a7b8019621759248ce2d256fc092fe0e2db410b4d7",
+      "status": "ok"
+    },
+    {
+      "compile": {
+        "returncode": 0,
+        "stderr_bytes": 0,
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_bytes": 125633,
+        "stdout_sha256": "85bc1fba3c08e307f7c27ad292a3e7bc60f4f429c74052664f93bb9c67f25123",
+        "timed_out": false
+      },
+      "name": "02_functions_structs",
+      "run": {
+        "returncode": 0,
+        "stderr_bytes": 0,
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_bytes": 43,
+        "stdout_sha256": "5a60a7f06bf7c632e7ed4d246577f802aa962bddeb7644dc21a93f99690bdbb5",
+        "timed_out": false
+      },
+      "source_sha256": "39b386ee5c05cf7203a01e3fb9b7a6be8f78fd947dca7c38a7bf70c808d30235",
+      "status": "ok"
+    },
+    {
+      "compile": {
+        "returncode": 0,
+        "stderr_bytes": 0,
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_bytes": 125848,
+        "stdout_sha256": "2c2236f688234ac0df4bd689e16d948cf534fda27620f4d5e809c0fea6ffbd05",
+        "timed_out": false
+      },
+      "name": "03_variants_patterns",
+      "run": {
+        "returncode": 0,
+        "stderr_bytes": 0,
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_bytes": 33,
+        "stdout_sha256": "131e69fa3307f6814335150d616f7431d77a6747b75224a09cfcd3cef71e5408",
+        "timed_out": false
+      },
+      "source_sha256": "238f6ffba045919b7d1c96f3457ced5f0de5f15d3defcafb441b130addc2242b",
+      "status": "ok"
+    },
+    {
+      "compile": {
+        "returncode": 0,
+        "stderr_bytes": 0,
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_bytes": 126775,
+        "stdout_sha256": "efb6fe22eacd11877b45c2d069b20d009f8b4807ea795115d4f734d61e3d4d5f",
+        "timed_out": false
+      },
+      "name": "04_generics_interfaces",
+      "run": {
+        "returncode": 0,
+        "stderr_bytes": 0,
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_bytes": 28,
+        "stdout_sha256": "01c5f0289020c51f6a4bdf225e65bbc20c531e4787dd60583260e2800f8b3920",
+        "timed_out": false
+      },
+      "source_sha256": "ded622483cf47e33518d07247b5963aa4499575d6ed2fe7d15ee048077f5d8ce",
+      "status": "ok"
+    },
+    {
+      "compile": {
+        "returncode": 0,
+        "stderr_bytes": 0,
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_bytes": 127226,
+        "stdout_sha256": "d191e58630f84c735e279fa39fd67da94ee43747352a62b9a50f7ff6ef436f4a",
+        "timed_out": false
+      },
+      "name": "05_closures_functions",
+      "run": {
+        "returncode": 0,
+        "stderr_bytes": 0,
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_bytes": 36,
+        "stdout_sha256": "6374c1b42b50fedf25b3d1b23fee810e0aea2336e72794aac98d582587e6cb4b",
+        "timed_out": false
+      },
+      "source_sha256": "ad73f0bafb2a7baf82071af23d0c67d3a255df1d01599141bcf5493fead4ac64",
+      "status": "ok"
+    },
+    {
+      "compile": {
+        "returncode": 0,
+        "stderr_bytes": 0,
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_bytes": 126588,
+        "stdout_sha256": "72860585a86b8c9e9881116d1034af058c66b39e68adca47eea3fd2f25c5ca5b",
+        "timed_out": false
+      },
+      "name": "06_explicit_lifetimes",
+      "run": {
+        "returncode": 0,
+        "stderr_bytes": 0,
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_bytes": 37,
+        "stdout_sha256": "11c27bef88227b904bb42ece65b49ce2bf2468dfb98325f567346a0eaf4543b6",
+        "timed_out": false
+      },
+      "source_sha256": "497c204afeaf94fbd1db1201354f6e71e3d2ac1334ce89f39c757b8a2d07ce92",
+      "status": "ok"
+    },
+    {
+      "compile": {
+        "returncode": 0,
+        "stderr_bytes": 0,
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_bytes": 129964,
+        "stdout_sha256": "5d7da6c3f4492f70b648500b9bacb2dd74d3b796ba1df4f0cf5f302ef89db514",
+        "timed_out": false
+      },
+      "name": "07_origin_inference_default",
+      "run": {
+        "returncode": 0,
+        "stderr_bytes": 0,
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_bytes": 33,
+        "stdout_sha256": "6f718ea547489f35a40578ac8a70d42316294b77b4b3599aa59a99f43ffe6910",
+        "timed_out": false
+      },
+      "source_sha256": "be53b842ceea0ca543d2fcbb444b8d8489b255db5f28137edd30355d0776920e",
+      "status": "ok"
+    },
+    {
+      "compile": {
+        "returncode": 0,
+        "stderr_bytes": 0,
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_bytes": 137151,
+        "stdout_sha256": "1afb7e1c49c6323370c93048880530ae2454e9889dd271582a089daf1b8ef53f",
+        "timed_out": false
+      },
+      "name": "08_compression_api",
+      "run": {
+        "returncode": 0,
+        "stderr_bytes": 0,
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_bytes": 39,
+        "stdout_sha256": "5c94584d210c2f5653f7fa0173e801438c70fe773501c95fba86af594ae7adaa",
+        "timed_out": false
+      },
+      "source_sha256": "5d5319810352165231226093880f7a8fd7f6da7f9f82e078abdaba006fd619fe",
+      "status": "ok"
+    },
+    {
+      "compile": {
+        "returncode": 0,
+        "stderr_bytes": 0,
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_bytes": 122047,
+        "stdout_sha256": "9e44d4447e3f4c30a2cfedea2d8bbf93f990da09871b51784a5d1f5948d5432d",
+        "timed_out": false
+      },
+      "name": "09_layout_abi",
+      "run": {
+        "returncode": 0,
+        "stderr_bytes": 0,
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_bytes": 115,
+        "stdout_sha256": "a7b8035457116da64af676ca83aea98eca7fe92e07851a0219027819e7f3b804",
+        "timed_out": false
+      },
+      "source_sha256": "2ba0c045fd13ba396464ae21bd280a678c8c48e5e814f3e01ddb760920e26558",
+      "status": "ok"
+    },
+    {
+      "compile": {
+        "returncode": 0,
+        "stderr_bytes": 0,
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_bytes": 130750,
+        "stdout_sha256": "093c35d0014c5664bd3917cd1cf4fe233dba70b78fdaa4a812b7bf3a7b77afd5",
+        "timed_out": false
+      },
+      "name": "10_std_option_result_vector",
+      "run": {
+        "returncode": 0,
+        "stderr_bytes": 0,
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_bytes": 44,
+        "stdout_sha256": "b62e884123d47cbbf596a2df354914b5f05bccf8ddbbc2d31ee4926a0752f5b7",
+        "timed_out": false
+      },
+      "source_sha256": "1e2a13d38ef71f16b523aabf1a64974f9beecade42b4267611f7c6cabb58bbef",
+      "status": "ok"
+    },
+    {
+      "compile": {
+        "returncode": 0,
+        "stderr_bytes": 0,
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_bytes": 122279,
+        "stdout_sha256": "c4577f8e5ae4f521d2fa5a0a1d1e37217a89363d8b7dda3e18d7c30ce41d67ed",
+        "timed_out": false
+      },
+      "name": "11_drops_moves",
+      "run": {
+        "returncode": 0,
+        "stderr_bytes": 0,
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_bytes": 35,
+        "stdout_sha256": "02cb20d098e70f251b00e9b688f74a7e1c200d398830a01653f09157051b56e7",
+        "timed_out": false
+      },
+      "source_sha256": "00d0edb4de38a056d723e98ef428aba8e5dd4cb3920539e64ef20ca267e76457",
+      "status": "ok"
+    },
+    {
+      "compile": {
+        "returncode": 0,
+        "stderr_bytes": 0,
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_bytes": 124892,
+        "stdout_sha256": "614ba5046f818aa6e8efebc4cdaffc0bfdc5d4e0c9210b61f211cce86dfbcb22",
+        "timed_out": false
+      },
+      "name": "12_strings_vectors",
+      "run": {
+        "returncode": 0,
+        "stderr_bytes": 0,
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_bytes": 48,
+        "stdout_sha256": "8ff679c71e0e7febf0eed8f0a78be6026435f6cfdd9f9e70fe9122c151978754",
+        "timed_out": false
+      },
+      "source_sha256": "b319dbcf2568055c14594c2891395ad95665c3157a917effee58571251c183a6",
+      "status": "ok"
+    },
+    {
+      "compile": {
+        "returncode": 0,
+        "stderr_bytes": 0,
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_bytes": 124312,
+        "stdout_sha256": "01cbb953c556568bf8696c190cdaa7a0e1b6a0e695e48cf0af326bd7f4f8de2d",
+        "timed_out": false
+      },
+      "name": "13_slices_borrows",
+      "run": {
+        "returncode": 0,
+        "stderr_bytes": 0,
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_bytes": 36,
+        "stdout_sha256": "eaa732b4d41cde2f53ca12f500574e8d0cb40b982af3a63335c9113e24fc3472",
+        "timed_out": false
+      },
+      "source_sha256": "6ffb8291b4ce756c9e8991e86cccc26b7e33c1702d3b83e19d2a62701f4526c3",
+      "status": "ok"
+    },
+    {
+      "compile": {
+        "returncode": 0,
+        "stderr_bytes": 0,
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_bytes": 126486,
+        "stdout_sha256": "10043def4562e05ac2199aea75de39673d3eecb0926bbd0f186287144de7d88e",
+        "timed_out": false
+      },
+      "name": "14_formatting_checksums",
+      "run": {
+        "returncode": 0,
+        "stderr_bytes": 0,
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_bytes": 214,
+        "stdout_sha256": "2470224ff0ae0b7f07a6bc736e33ebe6f42b6969a8866f088e8df0be47a8dac0",
+        "timed_out": false
+      },
+      "source_sha256": "994d23d0d5a93f061f542353182c49c663739bf8fb020c27b5dc803378e76724",
+      "status": "ok"
+    }
+  ],
+  "schema": "chemical.compat-corpus.result.v1",
+  "summary": {
+    "compile_failed": 0,
+    "compile_ok": 14,
+    "ok": 14,
+    "program_count": 14,
+    "run_failed": 0
+  }
+}

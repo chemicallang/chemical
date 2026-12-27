@@ -1,0 +1,1337 @@
+{
+  "artifacts": {
+    "fixture_manifest_json": "/home/wakaztahir/work/Chemical/chemical/bench/competitive/results/a1.20-compression/zlib/fixture_manifest.json",
+    "raw_runs_json": "/home/wakaztahir/work/Chemical/chemical/bench/competitive/results/a1.20-compression/zlib/raw_runs.json",
+    "results_json": "/home/wakaztahir/work/Chemical/chemical/bench/competitive/results/a1.20-compression/zlib/results.json",
+    "rival_probes_json": "/home/wakaztahir/work/Chemical/chemical/bench/competitive/results/a1.20-compression/zlib/rival_probes.json",
+    "summary_md": "/home/wakaztahir/work/Chemical/chemical/bench/competitive/results/a1.20-compression/zlib/summary.md"
+  },
+  "claim": false,
+  "commit": {
+    "head": "66d994e5433879af3a2d1e5a81430769e7f6cc14",
+    "head_dirty": true
+  },
+  "compiler": {
+    "flags": [
+      "--mode",
+      "release_fast",
+      "--no-cache"
+    ],
+    "kind": "tcc",
+    "note": "A single copied TCCCompiler (+ required libtcc.so beside it) was used for all runs; worktree was not rebuilt.",
+    "path": "/var/tmp/chem-bin-a1.20-compression/TCCCompiler",
+    "sha256": "c66af1816471ee08af6c2b251625f70390e60f2fca24df0720cc6e33ef80ccc7",
+    "version": "Chemical v0.6.10"
+  },
+  "environment": {
+    "arch": "x86_64",
+    "cpu": "AMD Ryzen 5 7430U with Radeon Graphics",
+    "cpu_pin": 11,
+    "kernel": "7.0.0-48-generic",
+    "load_1m_max": 6.51,
+    "load_1m_start": 2.85,
+    "load_ok": false,
+    "os": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
+    "pin_mechanism": "sched_setaffinity in forked child",
+    "pinned": true,
+    "vcpus": 12
+  },
+  "fixture": {
+    "decompress_input": {
+      "producer": "Python gzip.compress(level=6, mtime=0)",
+      "sha256": "7b8b41c4d54bf1c77a56229779d0efdeb88b5dfb0639369ab5b233999505c69e",
+      "size_bytes": 174747
+    },
+    "generator": "bench/competitive/suites/zlib/fixture.py::make_fixture",
+    "generator_sha256": "73d5a0ecd5755002813551b53f069db6e8bd60eeafdc7b342e31f9c792356da7",
+    "name": "synthetic-silesia-like-12-segment",
+    "real_silesia_present": false,
+    "schema": "chemical-a1.20-fixture.v1",
+    "sha256": "f736e5d51b4be1fdc6e9b8ca515b684d8e835723e11a8eb994dbb042466fc23e",
+    "silesia_note": "No Silesia-12 corpus files found in the repo or /tmp/opencode; deterministic synthetic 12-segment fixture used and clearly labelled.",
+    "size_bytes": 524288
+  },
+  "generated_at": "2026-12-27T14:45:21Z",
+  "harness_validation": {
+    "attempted": false,
+    "reason": "Custom exploratory results schema used because pinned rivals are unavailable: harness run would emit an unavailable-only status receipt with no Chemical measurements. This results JSON records raw commands, samples, parity and honest unavailable rows; no claim is made.",
+    "validator_command": "python3 bench/competitive/harness/run.py validate --receipts <receipts-dir> --host-policy current"
+  },
+  "labels": [
+    "exploratory",
+    "not-a-claim",
+    "a1.20",
+    "synthetic-silesia-like-fixture",
+    "rivals-unavailable"
+  ],
+  "limitations": [
+    "Silesia-12 corpus absent on host; 512 KiB deterministic synthetic 12-segment fixture used, not directly comparable to Silesia-12 timing bars.",
+    "Pinned Blood v0.0.17 and libdeflate x86-64-v3 rivals unavailable; no rival timing/size/RSS measured or fabricated.",
+    "Chemical compressor is benchmark-local fixed-Huffman DEFLATE (standard gzip-compatible); levels select benchmark search effort, not zlib's exact level heuristics, so compressed sizes are not byte-identical to zlib/libdeflate.",
+    "Decompress workload uses safe std compression::gunzip on a standard Python gzip level-6 fixture.",
+    "Source has 0 unsafe tokens; runtime audit is clean only with --allow-pthread disclosure of unused std/fs/environment pthread_create/join symbols.",
+    "Host is shared and not claim-grade; load may exceed 0.5; exploratory only, no target bar claimed met."
+  ],
+  "rivals": {
+    "note": "Unavailable rivals carry no zero/fabricated measurements.",
+    "probed_at_utc": "2026-12-27T14:44:48Z",
+    "rivals": [
+      {
+        "minimum_install": [
+          "Install anomalous/blood v0.0.17 (or latest re-pinned release) into bench/competitive/.cache/toolchains/blood.",
+          "Verify the upstream release artifact SHA-256 and record binary_sha256 in the receipt.",
+          "Run `blood --version` and re-run the zlib suite same-host on the pinned host."
+        ],
+        "name": "blood",
+        "pinned": "v0.0.17",
+        "probe": {
+          "command": "blood --version",
+          "found": false,
+          "returncode": null,
+          "stderr": "not found",
+          "stdout": ""
+        },
+        "reason": "Blood v0.0.17 compiler/runtime not installed on host",
+        "status": "unavailable",
+        "tier": "safe-tuned"
+      },
+      {
+        "minimum_install": [
+          "Select and record an exact libdeflate release tag/archive SHA-256 at release provisioning.",
+          "Build from source with `cmake -DLIBDEFLATE_BUILD_SHARED_LIB=ON -DCMAKE_C_FLAGS='-O3 -march=x86-64-v3'` and install headers + libdeflate.so.",
+          "Verify `pkg-config --exists libdeflate` and record library SHA-256; re-run same-host."
+        ],
+        "name": "libdeflate",
+        "pinned": "re-pin-at-release",
+        "probe": {
+          "header_/usr/include/libdeflate.h": false,
+          "ldconfig_libdeflate_lines": [
+            "libdeflate.so.0 (libc6,x86-64) => /usr/lib/x86_64-linux-gnu/libdeflate.so.0"
+          ],
+          "pkg_config_exists_libdeflate": {
+            "command": "pkg-config --exists libdeflate",
+            "found": true,
+            "returncode": 1,
+            "stderr": "",
+            "stdout": ""
+          }
+        },
+        "reason": "pinned libdeflate x86-64-v3 development release not provisioned (no libdeflate.h / pkg-config package; unpinned runtime .so presence is not a pinned rival)",
+        "status": "unavailable",
+        "tier": "native-library x86-64-v3"
+      }
+    ],
+    "schema": "chemical-rival-probe.v1",
+    "suite": "zlib"
+  },
+  "schema": "chemical-a1.20-compression.v1",
+  "status": "exploratory",
+  "suite": "zlib",
+  "targets_source": {
+    "gates": {
+      "parity": "output byte-identical; record compressed sizes and same zlib format/settings",
+      "peak_rss_mib_max": 320,
+      "stripped_kib_max": 340
+    },
+    "path": "bench/competitive/targets.json",
+    "suite": "zlib",
+    "workloads": {
+      "compress-l1": {
+        "chemical_target_ms": 650,
+        "recorded": {
+          "blood_ms": 685.2,
+          "libdeflate_ms": 1206
+        }
+      },
+      "compress-l6": {
+        "chemical_target_ms": 1730,
+        "recorded": {
+          "blood_ms": 1826,
+          "libdeflate_ms": 2517
+        }
+      },
+      "compress-l9": {
+        "chemical_target_ms": 3790,
+        "recorded": {
+          "blood_ms": 3995,
+          "libdeflate_ms": 5375
+        }
+      },
+      "decompress": {
+        "chemical_target_ms": 900,
+        "recorded": {
+          "blood_ms": 945.8,
+          "libdeflate_ms": 1204
+        }
+      }
+    }
+  },
+  "tier": "exploratory",
+  "workload_tier": "idiomatic-safe",
+  "workloads": {
+    "compress-l1": {
+      "commands": {
+        "compile": "/var/tmp/chem-bin-a1.20-compression/TCCCompiler /home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/zlib/compress-l1/chemical/chemical.mod -o /var/tmp/chem-work-a1.20-compression/zlib-run-m83vbqrq/zlib-compress-l1.bin --mode release_fast --no-cache --build-dir /var/tmp/chem-work-a1.20-compression/zlib-run-m83vbqrq/build-compress-l1",
+        "parity": "/var/tmp/chem-work-a1.20-compression/zlib-run-m83vbqrq/zlib-compress-l1.bin /var/tmp/chem-work-a1.20-compression/zlib-run-m83vbqrq/fixture.bin /var/tmp/chem-work-a1.20-compression/zlib-run-m83vbqrq/artifact-compress-l1",
+        "runtime_audit_allow_pthread": "/usr/bin/python3 /home/wakaztahir/work/Chemical/chemical/bench/competitive/harness/audit_runtime.py --json --allow-pthread /var/tmp/chem-work-a1.20-compression/zlib-run-m83vbqrq/zlib-compress-l1.bin",
+        "strip": "/usr/bin/strip --strip-all /var/tmp/chem-work-a1.20-compression/zlib-run-m83vbqrq/zlib-compress-l1.stripped",
+        "timing": "/var/tmp/chem-work-a1.20-compression/zlib-run-m83vbqrq/zlib-compress-l1.bin /var/tmp/chem-work-a1.20-compression/zlib-run-m83vbqrq/fixture.bin"
+      },
+      "compile": {
+        "binaries_retained": false,
+        "binary_bytes": 1016156,
+        "command": "/var/tmp/chem-bin-a1.20-compression/TCCCompiler /home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/zlib/compress-l1/chemical/chemical.mod -o /var/tmp/chem-work-a1.20-compression/zlib-run-m83vbqrq/zlib-compress-l1.bin --mode release_fast --no-cache --build-dir /var/tmp/chem-work-a1.20-compression/zlib-run-m83vbqrq/build-compress-l1",
+        "compile_ms": 1960.3421709907707,
+        "strip_command": "/usr/bin/strip --strip-all /var/tmp/chem-work-a1.20-compression/zlib-run-m83vbqrq/zlib-compress-l1.stripped",
+        "stripped_bytes": 1017800,
+        "stripped_kib": 993.9453125
+      },
+      "kind": "compress",
+      "measurements": {
+        "binary_bytes": 1016156,
+        "codec_ms_samples": [
+          142.827228,
+          144.022558,
+          157.284441,
+          205.748124,
+          174.171757
+        ],
+        "codec_ns_samples": [
+          142827228,
+          144022558,
+          157284441,
+          205748124,
+          174171757
+        ],
+        "compile_ms": 1960.3421709907707,
+        "mad_ms": 14.457212999999996,
+        "max_ms": 205.748124,
+        "mean_ms": 164.8108216,
+        "median_ms": 157.284441,
+        "median_rss_mib": 17.04296875,
+        "min_ms": 142.827228,
+        "peak_rss_mib": 17.04296875,
+        "rss_kb_samples": [
+          17452,
+          17452,
+          17452,
+          17452,
+          17432
+        ],
+        "runs": 5,
+        "stripped_bytes": 1017800,
+        "stripped_kib": 993.9453125,
+        "wall_max_ms": 248.87276500521693,
+        "wall_mean_ms": 200.57537120301276,
+        "wall_median_ms": 189.81715700647328,
+        "wall_min_ms": 174.65128299954813,
+        "wall_ms_samples": [
+          174.65128299954813,
+          177.1180350042414,
+          189.81715700647328,
+          248.87276500521693,
+          212.4176159995841
+        ],
+        "warmup": 2
+      },
+      "name": "compress-l1",
+      "parity": {
+        "artifact": {
+          "compressed_bytes": 225169,
+          "compressed_ratio": 0.4294757843017578,
+          "compressed_sha256": "66d84c9a8d47f8a8430a073afeb259b0c4ec745c2772bf4e4d4fa48020ad8a7d",
+          "format": "RFC1952 gzip wrapper around RFC1951 DEFLATE (fixed-Huffman blocks)",
+          "format_standard": "gzip RFC 1952 / DEFLATE RFC 1951",
+          "gzip_t": {
+            "command": "gzip -t (artifact bytes on stdin)",
+            "returncode": 0
+          },
+          "level": 1,
+          "mtime": 0,
+          "os": 3,
+          "python_gzip_decompress_exact": true,
+          "xfl": 4
+        },
+        "checksum_stdout_sha256": "8ec7606153c7031b9c108bbb30d997493c04b4bc72c6f380f8e2044584ff4e98",
+        "expected_checks": {
+          "input_crc32": 1403065889,
+          "input_len": 524288,
+          "level": 1,
+          "output_crc32": 1518621804,
+          "output_len": 225169
+        },
+        "mode": "checksum+artifact-exact-decompression",
+        "observed_checks": {
+          "input_crc32": 1403065889,
+          "input_len": 524288,
+          "level": 1,
+          "output_crc32": 1518621804,
+          "output_len": 225169
+        },
+        "ok": true,
+        "preflight": {
+          "codec_ns": 143045512,
+          "command": "/var/tmp/chem-work-a1.20-compression/zlib-run-m83vbqrq/zlib-compress-l1.bin /var/tmp/chem-work-a1.20-compression/zlib-run-m83vbqrq/fixture.bin /var/tmp/chem-work-a1.20-compression/zlib-run-m83vbqrq/artifact-compress-l1",
+          "maxrss_kb": 17752,
+          "rc": 0,
+          "wall_ms": 200.83015999989584
+        }
+      },
+      "rival_status": "unavailable",
+      "rivals": {
+        "entries": [
+          {
+            "name": "blood",
+            "pinned": "v0.0.17",
+            "status": "unavailable"
+          },
+          {
+            "name": "libdeflate",
+            "pinned": "re-pin-at-release",
+            "status": "unavailable"
+          }
+        ],
+        "measurements": null,
+        "status": "unavailable"
+      },
+      "runtime_audit": {
+        "allow_pthread": {
+          "command": "/usr/bin/python3 /home/wakaztahir/work/Chemical/chemical/bench/competitive/harness/audit_runtime.py --json --allow-pthread /var/tmp/chem-work-a1.20-compression/zlib-run-m83vbqrq/zlib-compress-l1.bin",
+          "rc": 0,
+          "result": {
+            "allow_pthread": true,
+            "audited_allowed_libs": [
+              "^libc\\.so(\\.[0-9]+)*$",
+              "^libm\\.so(\\.[0-9]+)*$",
+              "^ld-linux.*\\.so(\\.[0-9]+)*$",
+              "^linux-vdso\\.so(\\.[0-9]+)*$",
+              "^libpthread\\.so(\\.[0-9]+)*$"
+            ],
+            "audited_forbidden_patterns": [
+              "gc",
+              "scheduler",
+              "bendrt",
+              "refcount",
+              "unwind",
+              "runtime_vm"
+            ],
+            "binary_bytes": 1016156,
+            "binary_sha256": "f1f99e6735987b29ce4666069638e452586287e25ac37efbef7daa41a99f78f7",
+            "forbidden_count": 0,
+            "forbidden_runtime_symbols": [],
+            "forbidden_strings": [],
+            "linked_libs": [
+              "ld-linux-x86-64.so.2",
+              "libc.so.6",
+              "linux-vdso.so.1"
+            ],
+            "ok": true,
+            "pthread_symbols": [
+              "pthread_create",
+              "pthread_join"
+            ],
+            "reasons": [],
+            "symbols_checked": 102,
+            "unexpected_libs": []
+          }
+        },
+        "pthread_note": "import std/fs/environment pulls unused pthread_create/pthread_join symbols; workloads are single-threaded and declare explicit_threads=false, --allow-pthread is used for the clean audit.",
+        "strict": {
+          "command": "/usr/bin/python3 /home/wakaztahir/work/Chemical/chemical/bench/competitive/harness/audit_runtime.py --json /var/tmp/chem-work-a1.20-compression/zlib-run-m83vbqrq/zlib-compress-l1.bin",
+          "rc": 1,
+          "result": {
+            "allow_pthread": false,
+            "audited_allowed_libs": [
+              "^libc\\.so(\\.[0-9]+)*$",
+              "^libm\\.so(\\.[0-9]+)*$",
+              "^ld-linux.*\\.so(\\.[0-9]+)*$",
+              "^linux-vdso\\.so(\\.[0-9]+)*$"
+            ],
+            "audited_forbidden_patterns": [
+              "gc",
+              "scheduler",
+              "bendrt",
+              "refcount",
+              "unwind",
+              "runtime_vm"
+            ],
+            "binary_bytes": 1016156,
+            "binary_sha256": "f1f99e6735987b29ce4666069638e452586287e25ac37efbef7daa41a99f78f7",
+            "forbidden_count": 0,
+            "forbidden_runtime_symbols": [],
+            "forbidden_strings": [],
+            "linked_libs": [
+              "ld-linux-x86-64.so.2",
+              "libc.so.6",
+              "linux-vdso.so.1"
+            ],
+            "ok": false,
+            "pthread_symbols": [
+              "pthread_create",
+              "pthread_join"
+            ],
+            "reasons": [
+              "pthread symbols without explicit allow_pthread/threading flag: pthread_create, pthread_join"
+            ],
+            "symbols_checked": 102,
+            "unexpected_libs": []
+          }
+        }
+      },
+      "source_audit": {
+        "asm_tokens": 0,
+        "ffi_tokens": 0,
+        "files": [
+          "bench/competitive/suites/zlib/compress-l1/chemical/chemical.mod",
+          "bench/competitive/suites/zlib/compress-l1/chemical/src/codec.ch",
+          "bench/competitive/suites/zlib/compress-l1/chemical/src/main.ch"
+        ],
+        "raw_text_unsafe_token_count": 0,
+        "raw_tokens": 0,
+        "safe_tier_zero_unsafe": true,
+        "tokens_by_file": {
+          "bench/competitive/suites/zlib/compress-l1/chemical/chemical.mod": {
+            "asm_tokens": 0,
+            "bytes": 94,
+            "ffi_tokens": 0,
+            "lines": 6,
+            "path": "bench/competitive/suites/zlib/compress-l1/chemical/chemical.mod",
+            "raw_tokens": 0,
+            "sha256": "b7cffb50e5d2b5641db44a8d0d0e4c59087572202efe5bb2f20cf39f3ccacad4",
+            "unsafe_tokens": 0
+          },
+          "bench/competitive/suites/zlib/compress-l1/chemical/src/codec.ch": {
+            "asm_tokens": 0,
+            "bytes": 12011,
+            "ffi_tokens": 0,
+            "lines": 387,
+            "path": "bench/competitive/suites/zlib/compress-l1/chemical/src/codec.ch",
+            "raw_tokens": 0,
+            "sha256": "8c4a4c2f03dd9003aeec43208d6cd40ca024bed1b94803ec6fefee3fb0f980a0",
+            "unsafe_tokens": 0
+          },
+          "bench/competitive/suites/zlib/compress-l1/chemical/src/main.ch": {
+            "asm_tokens": 0,
+            "bytes": 1689,
+            "ffi_tokens": 0,
+            "lines": 40,
+            "path": "bench/competitive/suites/zlib/compress-l1/chemical/src/main.ch",
+            "raw_tokens": 0,
+            "sha256": "db9d51625437ffac93af3bfe600b76dd3e70163c975062a8b7402183349d5857",
+            "unsafe_tokens": 0
+          }
+        },
+        "unsafe_tokens": 0
+      },
+      "status": "measured_exploratory",
+      "targets": {
+        "bars": {
+          "chemical_target_ms": 650,
+          "peak_rss_mib_max": 320,
+          "stripped_kib_max": 340
+        },
+        "claim_eligible": false,
+        "numeric_checks": [
+          {
+            "bar": 650,
+            "comparable": false,
+            "measured": 157.284441,
+            "name": "median_codec_ms_vs_target_ms",
+            "note": "target bar is for Silesia-12 (~202 MiB); this run uses 512 KiB synthetic fixture",
+            "numeric_pass": true
+          },
+          {
+            "bar": 320,
+            "comparable": true,
+            "measured": 17.04296875,
+            "name": "peak_rss_mib_vs_max",
+            "numeric_pass": true
+          },
+          {
+            "bar": 340,
+            "comparable": true,
+            "measured": 993.9453125,
+            "name": "stripped_kib_vs_max",
+            "numeric_pass": false
+          }
+        ],
+        "reason": "Exploratory local run: 512 KiB synthetic Silesia-like fixture (not Silesia-12, ~202 MiB), pinned rivals unavailable, shared-host load recorded; target bars are goals, not claimed results.",
+        "recorded_targets_from": "bench/competitive/targets.json",
+        "targets_met": false
+      },
+      "tier": "exploratory",
+      "workload_tier": "idiomatic-safe"
+    },
+    "compress-l6": {
+      "commands": {
+        "compile": "/var/tmp/chem-bin-a1.20-compression/TCCCompiler /home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/zlib/compress-l6/chemical/chemical.mod -o /var/tmp/chem-work-a1.20-compression/zlib-run-m83vbqrq/zlib-compress-l6.bin --mode release_fast --no-cache --build-dir /var/tmp/chem-work-a1.20-compression/zlib-run-m83vbqrq/build-compress-l6",
+        "parity": "/var/tmp/chem-work-a1.20-compression/zlib-run-m83vbqrq/zlib-compress-l6.bin /var/tmp/chem-work-a1.20-compression/zlib-run-m83vbqrq/fixture.bin /var/tmp/chem-work-a1.20-compression/zlib-run-m83vbqrq/artifact-compress-l6",
+        "runtime_audit_allow_pthread": "/usr/bin/python3 /home/wakaztahir/work/Chemical/chemical/bench/competitive/harness/audit_runtime.py --json --allow-pthread /var/tmp/chem-work-a1.20-compression/zlib-run-m83vbqrq/zlib-compress-l6.bin",
+        "strip": "/usr/bin/strip --strip-all /var/tmp/chem-work-a1.20-compression/zlib-run-m83vbqrq/zlib-compress-l6.stripped",
+        "timing": "/var/tmp/chem-work-a1.20-compression/zlib-run-m83vbqrq/zlib-compress-l6.bin /var/tmp/chem-work-a1.20-compression/zlib-run-m83vbqrq/fixture.bin"
+      },
+      "compile": {
+        "binaries_retained": false,
+        "binary_bytes": 1016156,
+        "command": "/var/tmp/chem-bin-a1.20-compression/TCCCompiler /home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/zlib/compress-l6/chemical/chemical.mod -o /var/tmp/chem-work-a1.20-compression/zlib-run-m83vbqrq/zlib-compress-l6.bin --mode release_fast --no-cache --build-dir /var/tmp/chem-work-a1.20-compression/zlib-run-m83vbqrq/build-compress-l6",
+        "compile_ms": 2525.113727009739,
+        "strip_command": "/usr/bin/strip --strip-all /var/tmp/chem-work-a1.20-compression/zlib-run-m83vbqrq/zlib-compress-l6.stripped",
+        "stripped_bytes": 1017800,
+        "stripped_kib": 993.9453125
+      },
+      "kind": "compress",
+      "measurements": {
+        "binary_bytes": 1016156,
+        "codec_ms_samples": [
+          474.530243,
+          457.623901,
+          586.848227,
+          479.263735,
+          436.240682
+        ],
+        "codec_ns_samples": [
+          474530243,
+          457623901,
+          586848227,
+          479263735,
+          436240682
+        ],
+        "compile_ms": 2525.113727009739,
+        "mad_ms": 16.906341999999995,
+        "max_ms": 586.848227,
+        "mean_ms": 486.9013575999999,
+        "median_ms": 474.530243,
+        "median_rss_mib": 18.234375,
+        "min_ms": 436.240682,
+        "peak_rss_mib": 18.27734375,
+        "rss_kb_samples": [
+          18672,
+          18672,
+          18672,
+          18716,
+          18672
+        ],
+        "runs": 5,
+        "stripped_bytes": 1017800,
+        "stripped_kib": 993.9453125,
+        "wall_max_ms": 651.2531669868622,
+        "wall_mean_ms": 539.3538661999628,
+        "wall_median_ms": 526.3196949963458,
+        "wall_min_ms": 479.5681469986448,
+        "wall_ms_samples": [
+          526.3196949963458,
+          506.68369700724725,
+          651.2531669868622,
+          532.9446250107139,
+          479.5681469986448
+        ],
+        "warmup": 2
+      },
+      "name": "compress-l6",
+      "parity": {
+        "artifact": {
+          "compressed_bytes": 212520,
+          "compressed_ratio": 0.4053497314453125,
+          "compressed_sha256": "5f1aafa77e3e1b06dbd33e5d09e19f5b776a562ea164fbb15ab085578e22c5b5",
+          "format": "RFC1952 gzip wrapper around RFC1951 DEFLATE (fixed-Huffman blocks)",
+          "format_standard": "gzip RFC 1952 / DEFLATE RFC 1951",
+          "gzip_t": {
+            "command": "gzip -t (artifact bytes on stdin)",
+            "returncode": 0
+          },
+          "level": 6,
+          "mtime": 0,
+          "os": 3,
+          "python_gzip_decompress_exact": true,
+          "xfl": 0
+        },
+        "checksum_stdout_sha256": "0cd5e49d16f6a6a68ca191493258cd62b8552e20b6613a3f1fe135fa81bbe972",
+        "expected_checks": {
+          "input_crc32": 1403065889,
+          "input_len": 524288,
+          "level": 6,
+          "output_crc32": 3987580871,
+          "output_len": 212520
+        },
+        "mode": "checksum+artifact-exact-decompression",
+        "observed_checks": {
+          "input_crc32": 1403065889,
+          "input_len": 524288,
+          "level": 6,
+          "output_crc32": 3987580871,
+          "output_len": 212520
+        },
+        "ok": true,
+        "preflight": {
+          "codec_ns": 403311053,
+          "command": "/var/tmp/chem-work-a1.20-compression/zlib-run-m83vbqrq/zlib-compress-l6.bin /var/tmp/chem-work-a1.20-compression/zlib-run-m83vbqrq/fixture.bin /var/tmp/chem-work-a1.20-compression/zlib-run-m83vbqrq/artifact-compress-l6",
+          "maxrss_kb": 18020,
+          "rc": 0,
+          "wall_ms": 452.36493699485436
+        }
+      },
+      "rival_status": "unavailable",
+      "rivals": {
+        "entries": [
+          {
+            "name": "blood",
+            "pinned": "v0.0.17",
+            "status": "unavailable"
+          },
+          {
+            "name": "libdeflate",
+            "pinned": "re-pin-at-release",
+            "status": "unavailable"
+          }
+        ],
+        "measurements": null,
+        "status": "unavailable"
+      },
+      "runtime_audit": {
+        "allow_pthread": {
+          "command": "/usr/bin/python3 /home/wakaztahir/work/Chemical/chemical/bench/competitive/harness/audit_runtime.py --json --allow-pthread /var/tmp/chem-work-a1.20-compression/zlib-run-m83vbqrq/zlib-compress-l6.bin",
+          "rc": 0,
+          "result": {
+            "allow_pthread": true,
+            "audited_allowed_libs": [
+              "^libc\\.so(\\.[0-9]+)*$",
+              "^libm\\.so(\\.[0-9]+)*$",
+              "^ld-linux.*\\.so(\\.[0-9]+)*$",
+              "^linux-vdso\\.so(\\.[0-9]+)*$",
+              "^libpthread\\.so(\\.[0-9]+)*$"
+            ],
+            "audited_forbidden_patterns": [
+              "gc",
+              "scheduler",
+              "bendrt",
+              "refcount",
+              "unwind",
+              "runtime_vm"
+            ],
+            "binary_bytes": 1016156,
+            "binary_sha256": "4f18723d8750b6b71a336fb0b8d0eefc31948481bef3c9a594a5866c9792d7d0",
+            "forbidden_count": 0,
+            "forbidden_runtime_symbols": [],
+            "forbidden_strings": [],
+            "linked_libs": [
+              "ld-linux-x86-64.so.2",
+              "libc.so.6",
+              "linux-vdso.so.1"
+            ],
+            "ok": true,
+            "pthread_symbols": [
+              "pthread_create",
+              "pthread_join"
+            ],
+            "reasons": [],
+            "symbols_checked": 102,
+            "unexpected_libs": []
+          }
+        },
+        "pthread_note": "import std/fs/environment pulls unused pthread_create/pthread_join symbols; workloads are single-threaded and declare explicit_threads=false, --allow-pthread is used for the clean audit.",
+        "strict": {
+          "command": "/usr/bin/python3 /home/wakaztahir/work/Chemical/chemical/bench/competitive/harness/audit_runtime.py --json /var/tmp/chem-work-a1.20-compression/zlib-run-m83vbqrq/zlib-compress-l6.bin",
+          "rc": 1,
+          "result": {
+            "allow_pthread": false,
+            "audited_allowed_libs": [
+              "^libc\\.so(\\.[0-9]+)*$",
+              "^libm\\.so(\\.[0-9]+)*$",
+              "^ld-linux.*\\.so(\\.[0-9]+)*$",
+              "^linux-vdso\\.so(\\.[0-9]+)*$"
+            ],
+            "audited_forbidden_patterns": [
+              "gc",
+              "scheduler",
+              "bendrt",
+              "refcount",
+              "unwind",
+              "runtime_vm"
+            ],
+            "binary_bytes": 1016156,
+            "binary_sha256": "4f18723d8750b6b71a336fb0b8d0eefc31948481bef3c9a594a5866c9792d7d0",
+            "forbidden_count": 0,
+            "forbidden_runtime_symbols": [],
+            "forbidden_strings": [],
+            "linked_libs": [
+              "ld-linux-x86-64.so.2",
+              "libc.so.6",
+              "linux-vdso.so.1"
+            ],
+            "ok": false,
+            "pthread_symbols": [
+              "pthread_create",
+              "pthread_join"
+            ],
+            "reasons": [
+              "pthread symbols without explicit allow_pthread/threading flag: pthread_create, pthread_join"
+            ],
+            "symbols_checked": 102,
+            "unexpected_libs": []
+          }
+        }
+      },
+      "source_audit": {
+        "asm_tokens": 0,
+        "ffi_tokens": 0,
+        "files": [
+          "bench/competitive/suites/zlib/compress-l6/chemical/chemical.mod",
+          "bench/competitive/suites/zlib/compress-l6/chemical/src/codec.ch",
+          "bench/competitive/suites/zlib/compress-l6/chemical/src/main.ch"
+        ],
+        "raw_text_unsafe_token_count": 0,
+        "raw_tokens": 0,
+        "safe_tier_zero_unsafe": true,
+        "tokens_by_file": {
+          "bench/competitive/suites/zlib/compress-l6/chemical/chemical.mod": {
+            "asm_tokens": 0,
+            "bytes": 94,
+            "ffi_tokens": 0,
+            "lines": 6,
+            "path": "bench/competitive/suites/zlib/compress-l6/chemical/chemical.mod",
+            "raw_tokens": 0,
+            "sha256": "6f697ce696123dba2e798728e720f4e83dff0dc0038078a3294ca09d51fc917d",
+            "unsafe_tokens": 0
+          },
+          "bench/competitive/suites/zlib/compress-l6/chemical/src/codec.ch": {
+            "asm_tokens": 0,
+            "bytes": 12011,
+            "ffi_tokens": 0,
+            "lines": 387,
+            "path": "bench/competitive/suites/zlib/compress-l6/chemical/src/codec.ch",
+            "raw_tokens": 0,
+            "sha256": "8c4a4c2f03dd9003aeec43208d6cd40ca024bed1b94803ec6fefee3fb0f980a0",
+            "unsafe_tokens": 0
+          },
+          "bench/competitive/suites/zlib/compress-l6/chemical/src/main.ch": {
+            "asm_tokens": 0,
+            "bytes": 1689,
+            "ffi_tokens": 0,
+            "lines": 40,
+            "path": "bench/competitive/suites/zlib/compress-l6/chemical/src/main.ch",
+            "raw_tokens": 0,
+            "sha256": "2ceeae07e6491b11942498ddc315759b8f5ab6323fab61d978aee5edf5fd2efd",
+            "unsafe_tokens": 0
+          }
+        },
+        "unsafe_tokens": 0
+      },
+      "status": "measured_exploratory",
+      "targets": {
+        "bars": {
+          "chemical_target_ms": 1730,
+          "peak_rss_mib_max": 320,
+          "stripped_kib_max": 340
+        },
+        "claim_eligible": false,
+        "numeric_checks": [
+          {
+            "bar": 1730,
+            "comparable": false,
+            "measured": 474.530243,
+            "name": "median_codec_ms_vs_target_ms",
+            "note": "target bar is for Silesia-12 (~202 MiB); this run uses 512 KiB synthetic fixture",
+            "numeric_pass": true
+          },
+          {
+            "bar": 320,
+            "comparable": true,
+            "measured": 18.27734375,
+            "name": "peak_rss_mib_vs_max",
+            "numeric_pass": true
+          },
+          {
+            "bar": 340,
+            "comparable": true,
+            "measured": 993.9453125,
+            "name": "stripped_kib_vs_max",
+            "numeric_pass": false
+          }
+        ],
+        "reason": "Exploratory local run: 512 KiB synthetic Silesia-like fixture (not Silesia-12, ~202 MiB), pinned rivals unavailable, shared-host load recorded; target bars are goals, not claimed results.",
+        "recorded_targets_from": "bench/competitive/targets.json",
+        "targets_met": false
+      },
+      "tier": "exploratory",
+      "workload_tier": "idiomatic-safe"
+    },
+    "compress-l9": {
+      "commands": {
+        "compile": "/var/tmp/chem-bin-a1.20-compression/TCCCompiler /home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/zlib/compress-l9/chemical/chemical.mod -o /var/tmp/chem-work-a1.20-compression/zlib-run-m83vbqrq/zlib-compress-l9.bin --mode release_fast --no-cache --build-dir /var/tmp/chem-work-a1.20-compression/zlib-run-m83vbqrq/build-compress-l9",
+        "parity": "/var/tmp/chem-work-a1.20-compression/zlib-run-m83vbqrq/zlib-compress-l9.bin /var/tmp/chem-work-a1.20-compression/zlib-run-m83vbqrq/fixture.bin /var/tmp/chem-work-a1.20-compression/zlib-run-m83vbqrq/artifact-compress-l9",
+        "runtime_audit_allow_pthread": "/usr/bin/python3 /home/wakaztahir/work/Chemical/chemical/bench/competitive/harness/audit_runtime.py --json --allow-pthread /var/tmp/chem-work-a1.20-compression/zlib-run-m83vbqrq/zlib-compress-l9.bin",
+        "strip": "/usr/bin/strip --strip-all /var/tmp/chem-work-a1.20-compression/zlib-run-m83vbqrq/zlib-compress-l9.stripped",
+        "timing": "/var/tmp/chem-work-a1.20-compression/zlib-run-m83vbqrq/zlib-compress-l9.bin /var/tmp/chem-work-a1.20-compression/zlib-run-m83vbqrq/fixture.bin"
+      },
+      "compile": {
+        "binaries_retained": false,
+        "binary_bytes": 1016140,
+        "command": "/var/tmp/chem-bin-a1.20-compression/TCCCompiler /home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/zlib/compress-l9/chemical/chemical.mod -o /var/tmp/chem-work-a1.20-compression/zlib-run-m83vbqrq/zlib-compress-l9.bin --mode release_fast --no-cache --build-dir /var/tmp/chem-work-a1.20-compression/zlib-run-m83vbqrq/build-compress-l9",
+        "compile_ms": 2947.889540999313,
+        "strip_command": "/usr/bin/strip --strip-all /var/tmp/chem-work-a1.20-compression/zlib-run-m83vbqrq/zlib-compress-l9.stripped",
+        "stripped_bytes": 1017784,
+        "stripped_kib": 993.9296875
+      },
+      "kind": "compress",
+      "measurements": {
+        "binary_bytes": 1016140,
+        "codec_ms_samples": [
+          1353.321424,
+          1355.672581,
+          1408.1739,
+          1680.50954,
+          1743.236075
+        ],
+        "codec_ns_samples": [
+          1353321424,
+          1355672581,
+          1408173900,
+          1680509540,
+          1743236075
+        ],
+        "compile_ms": 2947.889540999313,
+        "mad_ms": 54.852476000000024,
+        "max_ms": 1743.236075,
+        "mean_ms": 1508.182704,
+        "median_ms": 1408.1739,
+        "median_rss_mib": 18.6640625,
+        "min_ms": 1353.321424,
+        "peak_rss_mib": 18.76953125,
+        "rss_kb_samples": [
+          19112,
+          19112,
+          19220,
+          19112,
+          19112
+        ],
+        "runs": 5,
+        "stripped_bytes": 1017784,
+        "stripped_kib": 993.9296875,
+        "wall_max_ms": 1805.3140929987421,
+        "wall_mean_ms": 1550.1293226028793,
+        "wall_median_ms": 1444.7585080051795,
+        "wall_min_ms": 1388.1361789972289,
+        "wall_ms_samples": [
+          1394.104505001451,
+          1388.1361789972289,
+          1444.7585080051795,
+          1718.333328011795,
+          1805.3140929987421
+        ],
+        "warmup": 2
+      },
+      "name": "compress-l9",
+      "parity": {
+        "artifact": {
+          "compressed_bytes": 212188,
+          "compressed_ratio": 0.40471649169921875,
+          "compressed_sha256": "fbf378f92b08f99da9854451b9aecadd5fb951245cc80e27546865dd04a44db9",
+          "format": "RFC1952 gzip wrapper around RFC1951 DEFLATE (fixed-Huffman blocks)",
+          "format_standard": "gzip RFC 1952 / DEFLATE RFC 1951",
+          "gzip_t": {
+            "command": "gzip -t (artifact bytes on stdin)",
+            "returncode": 0
+          },
+          "level": 9,
+          "mtime": 0,
+          "os": 3,
+          "python_gzip_decompress_exact": true,
+          "xfl": 2
+        },
+        "checksum_stdout_sha256": "1ff9652f204ee8e47e3ee2a57b4083f86ddff363bf5dc4253b43171c946f474d",
+        "expected_checks": {
+          "input_crc32": 1403065889,
+          "input_len": 524288,
+          "level": 9,
+          "output_crc32": 2633669677,
+          "output_len": 212188
+        },
+        "mode": "checksum+artifact-exact-decompression",
+        "observed_checks": {
+          "input_crc32": 1403065889,
+          "input_len": 524288,
+          "level": 9,
+          "output_crc32": 2633669677,
+          "output_len": 212188
+        },
+        "ok": true,
+        "preflight": {
+          "codec_ns": 1910860856,
+          "command": "/var/tmp/chem-work-a1.20-compression/zlib-run-m83vbqrq/zlib-compress-l9.bin /var/tmp/chem-work-a1.20-compression/zlib-run-m83vbqrq/fixture.bin /var/tmp/chem-work-a1.20-compression/zlib-run-m83vbqrq/artifact-compress-l9",
+          "maxrss_kb": 18816,
+          "rc": 0,
+          "wall_ms": 1964.264775000629
+        }
+      },
+      "rival_status": "unavailable",
+      "rivals": {
+        "entries": [
+          {
+            "name": "blood",
+            "pinned": "v0.0.17",
+            "status": "unavailable"
+          },
+          {
+            "name": "libdeflate",
+            "pinned": "re-pin-at-release",
+            "status": "unavailable"
+          }
+        ],
+        "measurements": null,
+        "status": "unavailable"
+      },
+      "runtime_audit": {
+        "allow_pthread": {
+          "command": "/usr/bin/python3 /home/wakaztahir/work/Chemical/chemical/bench/competitive/harness/audit_runtime.py --json --allow-pthread /var/tmp/chem-work-a1.20-compression/zlib-run-m83vbqrq/zlib-compress-l9.bin",
+          "rc": 0,
+          "result": {
+            "allow_pthread": true,
+            "audited_allowed_libs": [
+              "^libc\\.so(\\.[0-9]+)*$",
+              "^libm\\.so(\\.[0-9]+)*$",
+              "^ld-linux.*\\.so(\\.[0-9]+)*$",
+              "^linux-vdso\\.so(\\.[0-9]+)*$",
+              "^libpthread\\.so(\\.[0-9]+)*$"
+            ],
+            "audited_forbidden_patterns": [
+              "gc",
+              "scheduler",
+              "bendrt",
+              "refcount",
+              "unwind",
+              "runtime_vm"
+            ],
+            "binary_bytes": 1016140,
+            "binary_sha256": "515e404bb0a8cb618803f6795d37bffc0074d3adc67588fc667b5f214a4419ac",
+            "forbidden_count": 0,
+            "forbidden_runtime_symbols": [],
+            "forbidden_strings": [],
+            "linked_libs": [
+              "ld-linux-x86-64.so.2",
+              "libc.so.6",
+              "linux-vdso.so.1"
+            ],
+            "ok": true,
+            "pthread_symbols": [
+              "pthread_create",
+              "pthread_join"
+            ],
+            "reasons": [],
+            "symbols_checked": 102,
+            "unexpected_libs": []
+          }
+        },
+        "pthread_note": "import std/fs/environment pulls unused pthread_create/pthread_join symbols; workloads are single-threaded and declare explicit_threads=false, --allow-pthread is used for the clean audit.",
+        "strict": {
+          "command": "/usr/bin/python3 /home/wakaztahir/work/Chemical/chemical/bench/competitive/harness/audit_runtime.py --json /var/tmp/chem-work-a1.20-compression/zlib-run-m83vbqrq/zlib-compress-l9.bin",
+          "rc": 1,
+          "result": {
+            "allow_pthread": false,
+            "audited_allowed_libs": [
+              "^libc\\.so(\\.[0-9]+)*$",
+              "^libm\\.so(\\.[0-9]+)*$",
+              "^ld-linux.*\\.so(\\.[0-9]+)*$",
+              "^linux-vdso\\.so(\\.[0-9]+)*$"
+            ],
+            "audited_forbidden_patterns": [
+              "gc",
+              "scheduler",
+              "bendrt",
+              "refcount",
+              "unwind",
+              "runtime_vm"
+            ],
+            "binary_bytes": 1016140,
+            "binary_sha256": "515e404bb0a8cb618803f6795d37bffc0074d3adc67588fc667b5f214a4419ac",
+            "forbidden_count": 0,
+            "forbidden_runtime_symbols": [],
+            "forbidden_strings": [],
+            "linked_libs": [
+              "ld-linux-x86-64.so.2",
+              "libc.so.6",
+              "linux-vdso.so.1"
+            ],
+            "ok": false,
+            "pthread_symbols": [
+              "pthread_create",
+              "pthread_join"
+            ],
+            "reasons": [
+              "pthread symbols without explicit allow_pthread/threading flag: pthread_create, pthread_join"
+            ],
+            "symbols_checked": 102,
+            "unexpected_libs": []
+          }
+        }
+      },
+      "source_audit": {
+        "asm_tokens": 0,
+        "ffi_tokens": 0,
+        "files": [
+          "bench/competitive/suites/zlib/compress-l9/chemical/chemical.mod",
+          "bench/competitive/suites/zlib/compress-l9/chemical/src/codec.ch",
+          "bench/competitive/suites/zlib/compress-l9/chemical/src/main.ch"
+        ],
+        "raw_text_unsafe_token_count": 0,
+        "raw_tokens": 0,
+        "safe_tier_zero_unsafe": true,
+        "tokens_by_file": {
+          "bench/competitive/suites/zlib/compress-l9/chemical/chemical.mod": {
+            "asm_tokens": 0,
+            "bytes": 94,
+            "ffi_tokens": 0,
+            "lines": 6,
+            "path": "bench/competitive/suites/zlib/compress-l9/chemical/chemical.mod",
+            "raw_tokens": 0,
+            "sha256": "f67fdac3c81b928524bf6ffb170630aeb41e865dd6eb637934155e175602904f",
+            "unsafe_tokens": 0
+          },
+          "bench/competitive/suites/zlib/compress-l9/chemical/src/codec.ch": {
+            "asm_tokens": 0,
+            "bytes": 12011,
+            "ffi_tokens": 0,
+            "lines": 387,
+            "path": "bench/competitive/suites/zlib/compress-l9/chemical/src/codec.ch",
+            "raw_tokens": 0,
+            "sha256": "8c4a4c2f03dd9003aeec43208d6cd40ca024bed1b94803ec6fefee3fb0f980a0",
+            "unsafe_tokens": 0
+          },
+          "bench/competitive/suites/zlib/compress-l9/chemical/src/main.ch": {
+            "asm_tokens": 0,
+            "bytes": 1689,
+            "ffi_tokens": 0,
+            "lines": 40,
+            "path": "bench/competitive/suites/zlib/compress-l9/chemical/src/main.ch",
+            "raw_tokens": 0,
+            "sha256": "7e0599ad25faa826cfce3bfb31afd95d9293869227c2c3dfebae9e9fefc6c3ae",
+            "unsafe_tokens": 0
+          }
+        },
+        "unsafe_tokens": 0
+      },
+      "status": "measured_exploratory",
+      "targets": {
+        "bars": {
+          "chemical_target_ms": 3790,
+          "peak_rss_mib_max": 320,
+          "stripped_kib_max": 340
+        },
+        "claim_eligible": false,
+        "numeric_checks": [
+          {
+            "bar": 3790,
+            "comparable": false,
+            "measured": 1408.1739,
+            "name": "median_codec_ms_vs_target_ms",
+            "note": "target bar is for Silesia-12 (~202 MiB); this run uses 512 KiB synthetic fixture",
+            "numeric_pass": true
+          },
+          {
+            "bar": 320,
+            "comparable": true,
+            "measured": 18.76953125,
+            "name": "peak_rss_mib_vs_max",
+            "numeric_pass": true
+          },
+          {
+            "bar": 340,
+            "comparable": true,
+            "measured": 993.9296875,
+            "name": "stripped_kib_vs_max",
+            "numeric_pass": false
+          }
+        ],
+        "reason": "Exploratory local run: 512 KiB synthetic Silesia-like fixture (not Silesia-12, ~202 MiB), pinned rivals unavailable, shared-host load recorded; target bars are goals, not claimed results.",
+        "recorded_targets_from": "bench/competitive/targets.json",
+        "targets_met": false
+      },
+      "tier": "exploratory",
+      "workload_tier": "idiomatic-safe"
+    },
+    "decompress": {
+      "commands": {
+        "compile": "/var/tmp/chem-bin-a1.20-compression/TCCCompiler /home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/zlib/decompress/chemical/chemical.mod -o /var/tmp/chem-work-a1.20-compression/zlib-run-m83vbqrq/zlib-decompress.bin --mode release_fast --no-cache --build-dir /var/tmp/chem-work-a1.20-compression/zlib-run-m83vbqrq/build-decompress",
+        "parity": "/var/tmp/chem-work-a1.20-compression/zlib-run-m83vbqrq/zlib-decompress.bin /var/tmp/chem-work-a1.20-compression/zlib-run-m83vbqrq/fixture-l6.gz /var/tmp/chem-work-a1.20-compression/zlib-run-m83vbqrq/artifact-decompress",
+        "runtime_audit_allow_pthread": "/usr/bin/python3 /home/wakaztahir/work/Chemical/chemical/bench/competitive/harness/audit_runtime.py --json --allow-pthread /var/tmp/chem-work-a1.20-compression/zlib-run-m83vbqrq/zlib-decompress.bin",
+        "strip": "/usr/bin/strip --strip-all /var/tmp/chem-work-a1.20-compression/zlib-run-m83vbqrq/zlib-decompress.stripped",
+        "timing": "/var/tmp/chem-work-a1.20-compression/zlib-run-m83vbqrq/zlib-decompress.bin /var/tmp/chem-work-a1.20-compression/zlib-run-m83vbqrq/fixture-l6.gz"
+      },
+      "compile": {
+        "binaries_retained": false,
+        "binary_bytes": 1115692,
+        "command": "/var/tmp/chem-bin-a1.20-compression/TCCCompiler /home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/zlib/decompress/chemical/chemical.mod -o /var/tmp/chem-work-a1.20-compression/zlib-run-m83vbqrq/zlib-decompress.bin --mode release_fast --no-cache --build-dir /var/tmp/chem-work-a1.20-compression/zlib-run-m83vbqrq/build-decompress",
+        "compile_ms": 3283.4295100037707,
+        "strip_command": "/usr/bin/strip --strip-all /var/tmp/chem-work-a1.20-compression/zlib-run-m83vbqrq/zlib-decompress.stripped",
+        "stripped_bytes": 1117336,
+        "stripped_kib": 1091.1484375
+      },
+      "kind": "decompress",
+      "measurements": {
+        "binary_bytes": 1115692,
+        "codec_ms_samples": [
+          262.950145,
+          196.11966,
+          251.648136,
+          176.738092,
+          234.250918
+        ],
+        "codec_ns_samples": [
+          262950145,
+          196119660,
+          251648136,
+          176738092,
+          234250918
+        ],
+        "compile_ms": 3283.4295100037707,
+        "mad_ms": 28.699227000000008,
+        "max_ms": 262.950145,
+        "mean_ms": 224.34139020000003,
+        "median_ms": 234.250918,
+        "median_rss_mib": 19.6796875,
+        "min_ms": 176.738092,
+        "peak_rss_mib": 19.78515625,
+        "rss_kb_samples": [
+          20260,
+          20152,
+          20152,
+          20152,
+          20156
+        ],
+        "runs": 5,
+        "stripped_bytes": 1117336,
+        "stripped_kib": 1091.1484375,
+        "wall_max_ms": 301.6154900105903,
+        "wall_mean_ms": 256.6124702017987,
+        "wall_median_ms": 265.6883680028841,
+        "wall_min_ms": 206.51476200146135,
+        "wall_ms_samples": [
+          301.6154900105903,
+          225.21446899918374,
+          284.0292619948741,
+          206.51476200146135,
+          265.6883680028841
+        ],
+        "warmup": 2
+      },
+      "name": "decompress",
+      "parity": {
+        "artifact": {
+          "decompressed_bytes": 524288,
+          "decompressed_sha256": "f736e5d51b4be1fdc6e9b8ca515b684d8e835723e11a8eb994dbb042466fc23e",
+          "format": "RFC1952 gzip / RFC1951 DEFLATE (input fixture produced by Python gzip level 6)",
+          "input_fixture_bytes": 174747,
+          "input_fixture_sha256": "7b8b41c4d54bf1c77a56229779d0efdeb88b5dfb0639369ab5b233999505c69e",
+          "output_sha256": "f736e5d51b4be1fdc6e9b8ca515b684d8e835723e11a8eb994dbb042466fc23e",
+          "python_gzip_fixture_exact": true,
+          "roundtrip_exact": true
+        },
+        "checksum_stdout_sha256": "5274a39d64ff63d3b568cfd5e046643dde3d9094c84df309157ae5503fb19f39",
+        "expected_checks": {
+          "input_crc32": 1825307807,
+          "input_len": 174747,
+          "output_crc32": 1403065889,
+          "output_len": 524288
+        },
+        "mode": "checksum+artifact-exact-decompression",
+        "observed_checks": {
+          "input_crc32": 1825307807,
+          "input_len": 174747,
+          "output_crc32": 1403065889,
+          "output_len": 524288
+        },
+        "ok": true,
+        "preflight": {
+          "codec_ns": 198292547,
+          "command": "/var/tmp/chem-work-a1.20-compression/zlib-run-m83vbqrq/zlib-decompress.bin /var/tmp/chem-work-a1.20-compression/zlib-run-m83vbqrq/fixture-l6.gz /var/tmp/chem-work-a1.20-compression/zlib-run-m83vbqrq/artifact-decompress",
+          "maxrss_kb": 19128,
+          "rc": 0,
+          "wall_ms": 252.40612799825612
+        }
+      },
+      "rival_status": "unavailable",
+      "rivals": {
+        "entries": [
+          {
+            "name": "blood",
+            "pinned": "v0.0.17",
+            "status": "unavailable"
+          },
+          {
+            "name": "libdeflate",
+            "pinned": "re-pin-at-release",
+            "status": "unavailable"
+          }
+        ],
+        "measurements": null,
+        "status": "unavailable"
+      },
+      "runtime_audit": {
+        "allow_pthread": {
+          "command": "/usr/bin/python3 /home/wakaztahir/work/Chemical/chemical/bench/competitive/harness/audit_runtime.py --json --allow-pthread /var/tmp/chem-work-a1.20-compression/zlib-run-m83vbqrq/zlib-decompress.bin",
+          "rc": 0,
+          "result": {
+            "allow_pthread": true,
+            "audited_allowed_libs": [
+              "^libc\\.so(\\.[0-9]+)*$",
+              "^libm\\.so(\\.[0-9]+)*$",
+              "^ld-linux.*\\.so(\\.[0-9]+)*$",
+              "^linux-vdso\\.so(\\.[0-9]+)*$",
+              "^libpthread\\.so(\\.[0-9]+)*$"
+            ],
+            "audited_forbidden_patterns": [
+              "gc",
+              "scheduler",
+              "bendrt",
+              "refcount",
+              "unwind",
+              "runtime_vm"
+            ],
+            "binary_bytes": 1115692,
+            "binary_sha256": "bec91fdf9d179b02725a22d9f18a6eb51aaeacb516694c58fc95f8ea8218d206",
+            "forbidden_count": 0,
+            "forbidden_runtime_symbols": [],
+            "forbidden_strings": [],
+            "linked_libs": [
+              "ld-linux-x86-64.so.2",
+              "libc.so.6",
+              "linux-vdso.so.1"
+            ],
+            "ok": true,
+            "pthread_symbols": [
+              "pthread_create",
+              "pthread_join"
+            ],
+            "reasons": [],
+            "symbols_checked": 102,
+            "unexpected_libs": []
+          }
+        },
+        "pthread_note": "import std/fs/environment pulls unused pthread_create/pthread_join symbols; workloads are single-threaded and declare explicit_threads=false, --allow-pthread is used for the clean audit.",
+        "strict": {
+          "command": "/usr/bin/python3 /home/wakaztahir/work/Chemical/chemical/bench/competitive/harness/audit_runtime.py --json /var/tmp/chem-work-a1.20-compression/zlib-run-m83vbqrq/zlib-decompress.bin",
+          "rc": 1,
+          "result": {
+            "allow_pthread": false,
+            "audited_allowed_libs": [
+              "^libc\\.so(\\.[0-9]+)*$",
+              "^libm\\.so(\\.[0-9]+)*$",
+              "^ld-linux.*\\.so(\\.[0-9]+)*$",
+              "^linux-vdso\\.so(\\.[0-9]+)*$"
+            ],
+            "audited_forbidden_patterns": [
+              "gc",
+              "scheduler",
+              "bendrt",
+              "refcount",
+              "unwind",
+              "runtime_vm"
+            ],
+            "binary_bytes": 1115692,
+            "binary_sha256": "bec91fdf9d179b02725a22d9f18a6eb51aaeacb516694c58fc95f8ea8218d206",
+            "forbidden_count": 0,
+            "forbidden_runtime_symbols": [],
+            "forbidden_strings": [],
+            "linked_libs": [
+              "ld-linux-x86-64.so.2",
+              "libc.so.6",
+              "linux-vdso.so.1"
+            ],
+            "ok": false,
+            "pthread_symbols": [
+              "pthread_create",
+              "pthread_join"
+            ],
+            "reasons": [
+              "pthread symbols without explicit allow_pthread/threading flag: pthread_create, pthread_join"
+            ],
+            "symbols_checked": 102,
+            "unexpected_libs": []
+          }
+        }
+      },
+      "source_audit": {
+        "asm_tokens": 0,
+        "ffi_tokens": 0,
+        "files": [
+          "bench/competitive/suites/zlib/decompress/chemical/chemical.mod",
+          "bench/competitive/suites/zlib/decompress/chemical/src/codec.ch",
+          "bench/competitive/suites/zlib/decompress/chemical/src/main.ch"
+        ],
+        "raw_text_unsafe_token_count": 0,
+        "raw_tokens": 0,
+        "safe_tier_zero_unsafe": true,
+        "tokens_by_file": {
+          "bench/competitive/suites/zlib/decompress/chemical/chemical.mod": {
+            "asm_tokens": 0,
+            "bytes": 112,
+            "ffi_tokens": 0,
+            "lines": 7,
+            "path": "bench/competitive/suites/zlib/decompress/chemical/chemical.mod",
+            "raw_tokens": 0,
+            "sha256": "5590745b8b71315798e75f1129e31e6353204504ac17545dce6de817b883cd4e",
+            "unsafe_tokens": 0
+          },
+          "bench/competitive/suites/zlib/decompress/chemical/src/codec.ch": {
+            "asm_tokens": 0,
+            "bytes": 915,
+            "ffi_tokens": 0,
+            "lines": 35,
+            "path": "bench/competitive/suites/zlib/decompress/chemical/src/codec.ch",
+            "raw_tokens": 0,
+            "sha256": "a19fd22379832745458529866b1117d82b6a57cc96b8dd728d7f6e89174718ca",
+            "unsafe_tokens": 0
+          },
+          "bench/competitive/suites/zlib/decompress/chemical/src/main.ch": {
+            "asm_tokens": 0,
+            "bytes": 1571,
+            "ffi_tokens": 0,
+            "lines": 37,
+            "path": "bench/competitive/suites/zlib/decompress/chemical/src/main.ch",
+            "raw_tokens": 0,
+            "sha256": "0860421a9fbd14dc292bda2f056cd1748d24df6567b648da04c10a733f02f221",
+            "unsafe_tokens": 0
+          }
+        },
+        "unsafe_tokens": 0
+      },
+      "status": "measured_exploratory",
+      "targets": {
+        "bars": {
+          "chemical_target_ms": 900,
+          "peak_rss_mib_max": 320,
+          "stripped_kib_max": 340
+        },
+        "claim_eligible": false,
+        "numeric_checks": [
+          {
+            "bar": 900,
+            "comparable": false,
+            "measured": 234.250918,
+            "name": "median_codec_ms_vs_target_ms",
+            "note": "target bar is for Silesia-12 (~202 MiB); this run uses 512 KiB synthetic fixture",
+            "numeric_pass": true
+          },
+          {
+            "bar": 320,
+            "comparable": true,
+            "measured": 19.78515625,
+            "name": "peak_rss_mib_vs_max",
+            "numeric_pass": true
+          },
+          {
+            "bar": 340,
+            "comparable": true,
+            "measured": 1091.1484375,
+            "name": "stripped_kib_vs_max",
+            "numeric_pass": false
+          }
+        ],
+        "reason": "Exploratory local run: 512 KiB synthetic Silesia-like fixture (not Silesia-12, ~202 MiB), pinned rivals unavailable, shared-host load recorded; target bars are goals, not claimed results.",
+        "recorded_targets_from": "bench/competitive/targets.json",
+        "targets_met": false
+      },
+      "tier": "exploratory",
+      "workload_tier": "idiomatic-safe"
+    }
+  }
+}

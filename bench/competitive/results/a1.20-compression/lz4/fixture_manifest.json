@@ -1,0 +1,31 @@
+{
+  "schema": "chemical-a1.20-fixture.v1",
+  "name": "synthetic-silesia-like-12-segment",
+  "real_silesia_present": false,
+  "silesia_note": "No Silesia-12 corpus files found in the repo or /tmp/opencode; deterministic synthetic 12-segment fixture used and clearly labelled.",
+  "generator": "bench/competitive/suites/lz4/fixture.py::make_fixture",
+  "generator_sha256": "73d5a0ecd5755002813551b53f069db6e8bd60eeafdc7b342e31f9c792356da7",
+  "size_bytes": 524288,
+  "sha256": "f736e5d51b4be1fdc6e9b8ca515b684d8e835723e11a8eb994dbb042466fc23e",
+  "block_decompress_input": {
+    "producer": "bench/competitive/suites/lz4/lz4_oracle.py::lz4_block_encode",
+    "size_bytes": 243910,
+    "sha256": "b1c998a17918c07d6be4f6765762d36801e6144ceac04cadd86adc655465621c"
+  },
+  "frame_decompress_input": {
+    "producer": "bench/competitive/suites/lz4/lz4_oracle.py::lz4_frame_encode",
+    "size_bytes": 245726,
+    "sha256": "e0e546888c3649df518c11a642a40953e561ee235e15d18dd24925627857d572",
+    "header": {
+      "valid_magic": true,
+      "magic_hex": "04224d18",
+      "flg": 104,
+      "bd": 64,
+      "version": 1,
+      "block_independent": true,
+      "content_size_present": true,
+      "content_size": 524288,
+      "header_checksum": 178
+    }
+  }
+}

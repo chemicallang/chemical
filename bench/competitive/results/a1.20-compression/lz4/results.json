@@ -1,0 +1,1370 @@
+{
+  "artifacts": {
+    "fixture_manifest_json": "/home/wakaztahir/work/Chemical/chemical/bench/competitive/results/a1.20-compression/lz4/fixture_manifest.json",
+    "raw_runs_json": "/home/wakaztahir/work/Chemical/chemical/bench/competitive/results/a1.20-compression/lz4/raw_runs.json",
+    "results_json": "/home/wakaztahir/work/Chemical/chemical/bench/competitive/results/a1.20-compression/lz4/results.json",
+    "rival_probes_json": "/home/wakaztahir/work/Chemical/chemical/bench/competitive/results/a1.20-compression/lz4/rival_probes.json",
+    "summary_md": "/home/wakaztahir/work/Chemical/chemical/bench/competitive/results/a1.20-compression/lz4/summary.md"
+  },
+  "claim": false,
+  "commit": {
+    "head": "66d994e5433879af3a2d1e5a81430769e7f6cc14",
+    "head_dirty": true
+  },
+  "compiler": {
+    "flags": [
+      "--mode",
+      "release_fast",
+      "--no-cache"
+    ],
+    "kind": "tcc",
+    "note": "A single copied TCCCompiler (+ required libtcc.so beside it) was used for all runs; worktree was not rebuilt.",
+    "path": "/var/tmp/chem-bin-a1.20-compression/TCCCompiler",
+    "sha256": "c66af1816471ee08af6c2b251625f70390e60f2fca24df0720cc6e33ef80ccc7",
+    "version": "Chemical v0.6.10"
+  },
+  "environment": {
+    "arch": "x86_64",
+    "cpu": "AMD Ryzen 5 7430U with Radeon Graphics",
+    "cpu_pin": 11,
+    "kernel": "7.0.0-48-generic",
+    "load_1m_max": 6.61,
+    "load_1m_start": 6.15,
+    "load_ok": false,
+    "os": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
+    "pin_mechanism": "sched_setaffinity in forked child",
+    "pinned": true,
+    "vcpus": 12
+  },
+  "fixture": {
+    "block_decompress_input": {
+      "producer": "bench/competitive/suites/lz4/lz4_oracle.py::lz4_block_encode",
+      "sha256": "b1c998a17918c07d6be4f6765762d36801e6144ceac04cadd86adc655465621c",
+      "size_bytes": 243910
+    },
+    "frame_decompress_input": {
+      "header": {
+        "bd": 64,
+        "block_independent": true,
+        "content_size": 524288,
+        "content_size_present": true,
+        "flg": 104,
+        "header_checksum": 178,
+        "magic_hex": "04224d18",
+        "valid_magic": true,
+        "version": 1
+      },
+      "producer": "bench/competitive/suites/lz4/lz4_oracle.py::lz4_frame_encode",
+      "sha256": "e0e546888c3649df518c11a642a40953e561ee235e15d18dd24925627857d572",
+      "size_bytes": 245726
+    },
+    "generator": "bench/competitive/suites/lz4/fixture.py::make_fixture",
+    "generator_sha256": "73d5a0ecd5755002813551b53f069db6e8bd60eeafdc7b342e31f9c792356da7",
+    "name": "synthetic-silesia-like-12-segment",
+    "real_silesia_present": false,
+    "schema": "chemical-a1.20-fixture.v1",
+    "sha256": "f736e5d51b4be1fdc6e9b8ca515b684d8e835723e11a8eb994dbb042466fc23e",
+    "silesia_note": "No Silesia-12 corpus files found in the repo or /tmp/opencode; deterministic synthetic 12-segment fixture used and clearly labelled.",
+    "size_bytes": 524288
+  },
+  "format_oracle": {
+    "host_liblz4_note": "Runtime .so used only for format decode validation, never for rival timing; pinned liblz4 dev package remains unavailable in rival row.",
+    "host_liblz4_runtime": {
+      "available": true,
+      "soname": "liblz4.so.1",
+      "version": "1.10.0"
+    },
+    "python_oracle": "bench/competitive/suites/lz4/lz4_oracle.py",
+    "python_oracle_sha256": "51b71c7716ed16fe8f97555596672d70bf7a41b02a63744279d3157d733b45cc"
+  },
+  "generated_at": "2026-12-27T14:45:37Z",
+  "harness_validation": {
+    "attempted": false,
+    "reason": "Custom exploratory results schema used because pinned rivals are unavailable: harness run would emit an unavailable-only status receipt with no Chemical measurements. This results JSON records raw commands, samples, parity and honest unavailable rows; no claim is made.",
+    "validator_command": "python3 bench/competitive/harness/run.py validate --receipts <receipts-dir> --host-policy current"
+  },
+  "labels": [
+    "exploratory",
+    "not-a-claim",
+    "a1.20",
+    "synthetic-silesia-like-fixture",
+    "rivals-unavailable"
+  ],
+  "limitations": [
+    "Silesia-12 corpus absent on host; 512 KiB deterministic synthetic 12-segment fixture used, not directly comparable to Silesia-12 timing bars.",
+    "Pinned Blood v0.0.17 and liblz4 1.10.0 dev package rivals unavailable; host liblz4.so.1 runtime is used only as a format decode oracle, never for rival timing; no rival numbers fabricated.",
+    "Chemical matcher is a benchmark-local greedy hash4 LZ4 compressor (no liblz4 acceleration-level tuning); block-compress and frame-compress emit standard LZ4 block/frame formats validated by both a pure-Python oracle and host liblz4 1.10.0 runtime.",
+    "Block decompression needs the independent expected-size argument (standard LZ4 block format has no header); max_out is set to the fixture length.",
+    "Source has 0 unsafe tokens; runtime audit is clean only with --allow-pthread disclosure of unused std/fs/environment pthread_create/join symbols.",
+    "Host is shared and not claim-grade; load may exceed 0.5; exploratory only, no target bar claimed met."
+  ],
+  "rivals": {
+    "note": "Unavailable rivals carry no zero/fabricated measurements. Host runtime .so is a format oracle only.",
+    "probed_at_utc": "2026-12-27T14:45:25Z",
+    "rivals": [
+      {
+        "minimum_install": [
+          "Install anomalous/blood v0.0.17 (or latest re-pinned release) into bench/competitive/.cache/toolchains/blood.",
+          "Verify the upstream release artifact SHA-256 and record binary_sha256 in the receipt.",
+          "Run `blood --version` and re-run the lz4 suite same-host on the pinned host."
+        ],
+        "name": "blood",
+        "pinned": "v0.0.17",
+        "probe": {
+          "command": "blood --version",
+          "found": false,
+          "returncode": null,
+          "stderr": "not found",
+          "stdout": ""
+        },
+        "reason": "Blood v0.0.17 compiler/runtime not installed on host",
+        "status": "unavailable",
+        "tier": "safe-tuned"
+      },
+      {
+        "minimum_install": [
+          "Provision pinned lz4 v1.10.0 source/tarball with verified SHA-256 (or distro liblz4-dev matching 1.10.0).",
+          "Build/install headers lz4.h/lz4frame.h, liblz4.so and pkg-config liblz4.pc; verify `pkg-config --exists liblz4`.",
+          "Record the library SHA-256 and re-run same-host on the pinned host."
+        ],
+        "name": "liblz4",
+        "pinned": "1.10.0",
+        "probe": {
+          "ctypes_find_library": "liblz4.so.1",
+          "dev_link_liblz4.so": false,
+          "header_/usr/include/lz4.h": false,
+          "header_/usr/include/lz4frame.h": false,
+          "pkg_config_exists_liblz4": {
+            "command": "pkg-config --exists liblz4",
+            "found": true,
+            "returncode": 1,
+            "stderr": "",
+            "stdout": ""
+          },
+          "runtime_liblz4.so.1": true,
+          "runtime_version_string": "1.10.0"
+        },
+        "reason": "pinned liblz4 1.10.0 development package/headers/link artifact not provisioned; host runtime liblz4.so.1 is used only for format validation, not rival timing",
+        "status": "unavailable",
+        "tier": "native-library"
+      }
+    ],
+    "schema": "chemical-rival-probe.v1",
+    "suite": "lz4"
+  },
+  "schema": "chemical-a1.20-compression.v1",
+  "status": "exploratory",
+  "suite": "lz4",
+  "targets_source": {
+    "gates": {
+      "parity": "exact output parity; record block/frame levels",
+      "peak_rss_mib_max": 330,
+      "stripped_kib_max": 200
+    },
+    "path": "bench/competitive/targets.json",
+    "suite": "lz4",
+    "workloads": {
+      "block-compress": {
+        "chemical_target_ms": 1250,
+        "recorded": {
+          "blood_ms": 1328,
+          "liblz4_ms": 1343
+        }
+      },
+      "block-decompress": {
+        "chemical_target_ms": 990,
+        "recorded": {
+          "blood_ms": 1116,
+          "liblz4_ms": 1046,
+          "loss": true
+        }
+      },
+      "frame-compress": {
+        "chemical_target_ms": 1090,
+        "recorded": {
+          "blood_ms": 1190,
+          "liblz4_ms": 1128,
+          "loss": true
+        }
+      },
+      "frame-decompress": {
+        "chemical_target_ms": 910,
+        "recorded": {
+          "blood_ms": 981.2,
+          "liblz4_ms": 938.9,
+          "loss": true
+        }
+      }
+    }
+  },
+  "tier": "exploratory",
+  "workload_tier": "idiomatic-safe",
+  "workloads": {
+    "block-compress": {
+      "commands": {
+        "compile": "/var/tmp/chem-bin-a1.20-compression/TCCCompiler /home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/lz4/block-compress/chemical/chemical.mod -o /var/tmp/chem-work-a1.20-compression/lz4-run-y4adsymu/lz4-block-compress.bin --mode release_fast --no-cache --build-dir /var/tmp/chem-work-a1.20-compression/lz4-run-y4adsymu/build-block-compress",
+        "parity": "/var/tmp/chem-work-a1.20-compression/lz4-run-y4adsymu/lz4-block-compress.bin /var/tmp/chem-work-a1.20-compression/lz4-run-y4adsymu/fixture.bin /var/tmp/chem-work-a1.20-compression/lz4-run-y4adsymu/artifact-block-compress",
+        "runtime_audit_allow_pthread": "/usr/bin/python3 /home/wakaztahir/work/Chemical/chemical/bench/competitive/harness/audit_runtime.py --json --allow-pthread /var/tmp/chem-work-a1.20-compression/lz4-run-y4adsymu/lz4-block-compress.bin",
+        "strip": "/usr/bin/strip --strip-all /var/tmp/chem-work-a1.20-compression/lz4-run-y4adsymu/lz4-block-compress.stripped",
+        "timing": "/var/tmp/chem-work-a1.20-compression/lz4-run-y4adsymu/lz4-block-compress.bin /var/tmp/chem-work-a1.20-compression/lz4-run-y4adsymu/fixture.bin"
+      },
+      "compile": {
+        "binaries_retained": false,
+        "binary_bytes": 1019452,
+        "command": "/var/tmp/chem-bin-a1.20-compression/TCCCompiler /home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/lz4/block-compress/chemical/chemical.mod -o /var/tmp/chem-work-a1.20-compression/lz4-run-y4adsymu/lz4-block-compress.bin --mode release_fast --no-cache --build-dir /var/tmp/chem-work-a1.20-compression/lz4-run-y4adsymu/build-block-compress",
+        "compile_ms": 2175.618773995666,
+        "strip_command": "/usr/bin/strip --strip-all /var/tmp/chem-work-a1.20-compression/lz4-run-y4adsymu/lz4-block-compress.stripped",
+        "stripped_bytes": 1021096,
+        "stripped_kib": 997.1640625
+      },
+      "kind": "compress",
+      "measurements": {
+        "binary_bytes": 1019452,
+        "codec_ms_samples": [
+          61.188592,
+          60.093648,
+          59.39156,
+          62.777921,
+          60.784936
+        ],
+        "codec_ns_samples": [
+          61188592,
+          60093648,
+          59391560,
+          62777921,
+          60784936
+        ],
+        "compile_ms": 2175.618773995666,
+        "mad_ms": 0.6912880000000001,
+        "max_ms": 62.777921,
+        "mean_ms": 60.847331399999995,
+        "median_ms": 60.784936,
+        "median_rss_mib": 23.49609375,
+        "min_ms": 59.39156,
+        "peak_rss_mib": 23.49609375,
+        "rss_kb_samples": [
+          24060,
+          24060,
+          23996,
+          24060,
+          24060
+        ],
+        "runs": 5,
+        "stripped_bytes": 1021096,
+        "stripped_kib": 997.1640625,
+        "wall_max_ms": 94.05246999813244,
+        "wall_mean_ms": 91.46410580142401,
+        "wall_median_ms": 91.65562799898908,
+        "wall_min_ms": 89.69865999824833,
+        "wall_ms_samples": [
+          91.7570150049869,
+          90.15675600676332,
+          89.69865999824833,
+          94.05246999813244,
+          91.65562799898908
+        ],
+        "warmup": 2
+      },
+      "name": "block-compress",
+      "parity": {
+        "artifact": {
+          "block_level": "benchmark greedy hash4 matcher (single latest candidate per hash, 64 KiB max offset; not a liblz4 acceleration level)",
+          "compressed_bytes": 249275,
+          "compressed_ratio": 0.47545433044433594,
+          "compressed_sha256": "88e0451a468b3d65365a81abfb044c146277c53d52d90dea18de1851cad95678",
+          "format": "LZ4 raw block (standard LZ4 block format; no frame header)",
+          "liblz4_runtime_decode_exact": true,
+          "liblz4_runtime_version": "1.10.0",
+          "python_oracle_decode_exact": true
+        },
+        "checksum_stdout_sha256": "d75b97688bfa786b9ccfb998c5b468d5b71c9c0dd58c8a2269f08e8103923271",
+        "expected_checks": {
+          "input_crc32": 1403065889,
+          "input_len": 524288,
+          "output_crc32": 1371391982,
+          "output_len": 249275
+        },
+        "mode": "checksum+artifact-exact-roundtrip+format-oracle",
+        "observed_checks": {
+          "input_crc32": 1403065889,
+          "input_len": 524288,
+          "output_crc32": 1371391982,
+          "output_len": 249275
+        },
+        "ok": true,
+        "preflight": {
+          "codec_ns": 88023101,
+          "command": "/var/tmp/chem-work-a1.20-compression/lz4-run-y4adsymu/lz4-block-compress.bin /var/tmp/chem-work-a1.20-compression/lz4-run-y4adsymu/fixture.bin /var/tmp/chem-work-a1.20-compression/lz4-run-y4adsymu/artifact-block-compress",
+          "maxrss_kb": 24048,
+          "rc": 0,
+          "wall_ms": 152.00118100619875
+        }
+      },
+      "rival_status": "unavailable",
+      "rivals": {
+        "entries": [
+          {
+            "name": "blood",
+            "pinned": "v0.0.17",
+            "status": "unavailable"
+          },
+          {
+            "name": "liblz4",
+            "pinned": "1.10.0",
+            "status": "unavailable"
+          }
+        ],
+        "measurements": null,
+        "status": "unavailable"
+      },
+      "runtime_audit": {
+        "allow_pthread": {
+          "command": "/usr/bin/python3 /home/wakaztahir/work/Chemical/chemical/bench/competitive/harness/audit_runtime.py --json --allow-pthread /var/tmp/chem-work-a1.20-compression/lz4-run-y4adsymu/lz4-block-compress.bin",
+          "rc": 0,
+          "result": {
+            "allow_pthread": true,
+            "audited_allowed_libs": [
+              "^libc\\.so(\\.[0-9]+)*$",
+              "^libm\\.so(\\.[0-9]+)*$",
+              "^ld-linux.*\\.so(\\.[0-9]+)*$",
+              "^linux-vdso\\.so(\\.[0-9]+)*$",
+              "^libpthread\\.so(\\.[0-9]+)*$"
+            ],
+            "audited_forbidden_patterns": [
+              "gc",
+              "scheduler",
+              "bendrt",
+              "refcount",
+              "unwind",
+              "runtime_vm"
+            ],
+            "binary_bytes": 1019452,
+            "binary_sha256": "f9b8609fc90930366aa2d63139190de3db64264079a1f31c97fd7be98d9ece21",
+            "forbidden_count": 0,
+            "forbidden_runtime_symbols": [],
+            "forbidden_strings": [],
+            "linked_libs": [
+              "ld-linux-x86-64.so.2",
+              "libc.so.6",
+              "linux-vdso.so.1"
+            ],
+            "ok": true,
+            "pthread_symbols": [
+              "pthread_create",
+              "pthread_join"
+            ],
+            "reasons": [],
+            "symbols_checked": 102,
+            "unexpected_libs": []
+          }
+        },
+        "pthread_note": "import std/fs/environment pulls unused pthread_create/pthread_join symbols; workloads are single-threaded and declare explicit_threads=false, --allow-pthread is used for the clean audit.",
+        "strict": {
+          "command": "/usr/bin/python3 /home/wakaztahir/work/Chemical/chemical/bench/competitive/harness/audit_runtime.py --json /var/tmp/chem-work-a1.20-compression/lz4-run-y4adsymu/lz4-block-compress.bin",
+          "rc": 1,
+          "result": {
+            "allow_pthread": false,
+            "audited_allowed_libs": [
+              "^libc\\.so(\\.[0-9]+)*$",
+              "^libm\\.so(\\.[0-9]+)*$",
+              "^ld-linux.*\\.so(\\.[0-9]+)*$",
+              "^linux-vdso\\.so(\\.[0-9]+)*$"
+            ],
+            "audited_forbidden_patterns": [
+              "gc",
+              "scheduler",
+              "bendrt",
+              "refcount",
+              "unwind",
+              "runtime_vm"
+            ],
+            "binary_bytes": 1019452,
+            "binary_sha256": "f9b8609fc90930366aa2d63139190de3db64264079a1f31c97fd7be98d9ece21",
+            "forbidden_count": 0,
+            "forbidden_runtime_symbols": [],
+            "forbidden_strings": [],
+            "linked_libs": [
+              "ld-linux-x86-64.so.2",
+              "libc.so.6",
+              "linux-vdso.so.1"
+            ],
+            "ok": false,
+            "pthread_symbols": [
+              "pthread_create",
+              "pthread_join"
+            ],
+            "reasons": [
+              "pthread symbols without explicit allow_pthread/threading flag: pthread_create, pthread_join"
+            ],
+            "symbols_checked": 102,
+            "unexpected_libs": []
+          }
+        }
+      },
+      "source_audit": {
+        "asm_tokens": 0,
+        "ffi_tokens": 0,
+        "files": [
+          "bench/competitive/suites/lz4/block-compress/chemical/chemical.mod",
+          "bench/competitive/suites/lz4/block-compress/chemical/src/codec.ch",
+          "bench/competitive/suites/lz4/block-compress/chemical/src/main.ch"
+        ],
+        "raw_text_unsafe_token_count": 0,
+        "raw_tokens": 0,
+        "safe_tier_zero_unsafe": true,
+        "tokens_by_file": {
+          "bench/competitive/suites/lz4/block-compress/chemical/chemical.mod": {
+            "asm_tokens": 0,
+            "bytes": 96,
+            "ffi_tokens": 0,
+            "lines": 6,
+            "path": "bench/competitive/suites/lz4/block-compress/chemical/chemical.mod",
+            "raw_tokens": 0,
+            "sha256": "788977d65637c168880e664e5b99f976b2abc1042c5275f75506770869a6c770",
+            "unsafe_tokens": 0
+          },
+          "bench/competitive/suites/lz4/block-compress/chemical/src/codec.ch": {
+            "asm_tokens": 0,
+            "bytes": 13670,
+            "ffi_tokens": 0,
+            "lines": 448,
+            "path": "bench/competitive/suites/lz4/block-compress/chemical/src/codec.ch",
+            "raw_tokens": 0,
+            "sha256": "1e27b8e4745fba669eeedde04409bca7432d84bd1fbd2a4986dfda2c96a23587",
+            "unsafe_tokens": 0
+          },
+          "bench/competitive/suites/lz4/block-compress/chemical/src/main.ch": {
+            "asm_tokens": 0,
+            "bytes": 1569,
+            "ffi_tokens": 0,
+            "lines": 37,
+            "path": "bench/competitive/suites/lz4/block-compress/chemical/src/main.ch",
+            "raw_tokens": 0,
+            "sha256": "912d8e13688a3be4cb4b376833692fe6328fcf180649ad5f94798cbc349053a5",
+            "unsafe_tokens": 0
+          }
+        },
+        "unsafe_tokens": 0
+      },
+      "status": "measured_exploratory",
+      "targets": {
+        "bars": {
+          "chemical_target_ms": 1250,
+          "peak_rss_mib_max": 330,
+          "stripped_kib_max": 200
+        },
+        "claim_eligible": false,
+        "numeric_checks": [
+          {
+            "bar": 1250,
+            "comparable": false,
+            "measured": 60.784936,
+            "name": "median_codec_ms_vs_target_ms",
+            "note": "target bar is for Silesia-12 (~202 MiB); this run uses 512 KiB synthetic fixture",
+            "numeric_pass": true
+          },
+          {
+            "bar": 330,
+            "comparable": true,
+            "measured": 23.49609375,
+            "name": "peak_rss_mib_vs_max",
+            "numeric_pass": true
+          },
+          {
+            "bar": 200,
+            "comparable": true,
+            "measured": 997.1640625,
+            "name": "stripped_kib_vs_max",
+            "numeric_pass": false
+          }
+        ],
+        "reason": "Exploratory local run: 512 KiB synthetic Silesia-like fixture (not Silesia-12, ~202 MiB), pinned rivals unavailable, shared-host load recorded; target bars are goals, not claimed results.",
+        "recorded_targets_from": "bench/competitive/targets.json",
+        "targets_met": false
+      },
+      "tier": "exploratory",
+      "workload_tier": "idiomatic-safe"
+    },
+    "block-decompress": {
+      "commands": {
+        "compile": "/var/tmp/chem-bin-a1.20-compression/TCCCompiler /home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/lz4/block-decompress/chemical/chemical.mod -o /var/tmp/chem-work-a1.20-compression/lz4-run-y4adsymu/lz4-block-decompress.bin --mode release_fast --no-cache --build-dir /var/tmp/chem-work-a1.20-compression/lz4-run-y4adsymu/build-block-decompress",
+        "parity": "/var/tmp/chem-work-a1.20-compression/lz4-run-y4adsymu/lz4-block-decompress.bin /var/tmp/chem-work-a1.20-compression/lz4-run-y4adsymu/fixture.lz4b 524288 /var/tmp/chem-work-a1.20-compression/lz4-run-y4adsymu/artifact-block-decompress",
+        "runtime_audit_allow_pthread": "/usr/bin/python3 /home/wakaztahir/work/Chemical/chemical/bench/competitive/harness/audit_runtime.py --json --allow-pthread /var/tmp/chem-work-a1.20-compression/lz4-run-y4adsymu/lz4-block-decompress.bin",
+        "strip": "/usr/bin/strip --strip-all /var/tmp/chem-work-a1.20-compression/lz4-run-y4adsymu/lz4-block-decompress.stripped",
+        "timing": "/var/tmp/chem-work-a1.20-compression/lz4-run-y4adsymu/lz4-block-decompress.bin /var/tmp/chem-work-a1.20-compression/lz4-run-y4adsymu/fixture.lz4b 524288"
+      },
+      "compile": {
+        "binaries_retained": false,
+        "binary_bytes": 1020444,
+        "command": "/var/tmp/chem-bin-a1.20-compression/TCCCompiler /home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/lz4/block-decompress/chemical/chemical.mod -o /var/tmp/chem-work-a1.20-compression/lz4-run-y4adsymu/lz4-block-decompress.bin --mode release_fast --no-cache --build-dir /var/tmp/chem-work-a1.20-compression/lz4-run-y4adsymu/build-block-decompress",
+        "compile_ms": 2140.2802009979496,
+        "strip_command": "/usr/bin/strip --strip-all /var/tmp/chem-work-a1.20-compression/lz4-run-y4adsymu/lz4-block-decompress.stripped",
+        "stripped_bytes": 1022080,
+        "stripped_kib": 998.125
+      },
+      "kind": "decompress",
+      "measurements": {
+        "binary_bytes": 1020444,
+        "codec_ms_samples": [
+          18.515096,
+          18.306771,
+          18.71174,
+          18.407937,
+          19.245386
+        ],
+        "codec_ns_samples": [
+          18515096,
+          18306771,
+          18711740,
+          18407937,
+          19245386
+        ],
+        "compile_ms": 2140.2802009979496,
+        "mad_ms": 0.19664399999999915,
+        "max_ms": 19.245386,
+        "mean_ms": 18.637386,
+        "median_ms": 18.515096,
+        "median_rss_mib": 23.91015625,
+        "min_ms": 18.306771,
+        "peak_rss_mib": 23.91015625,
+        "rss_kb_samples": [
+          24484,
+          24484,
+          24484,
+          24484,
+          24484
+        ],
+        "runs": 5,
+        "stripped_bytes": 1022080,
+        "stripped_kib": 998.125,
+        "wall_max_ms": 49.01851899921894,
+        "wall_mean_ms": 47.4810702027753,
+        "wall_median_ms": 47.046122010215186,
+        "wall_min_ms": 46.64244600280654,
+        "wall_ms_samples": [
+          47.02741699293256,
+          49.01851899921894,
+          47.046122010215186,
+          46.64244600280654,
+          47.67084700870328
+        ],
+        "warmup": 2
+      },
+      "name": "block-decompress",
+      "parity": {
+        "artifact": {
+          "block_level": "benchmark greedy hash4 matcher fixture (liblz4 acceleration level not used)",
+          "decompressed_bytes": 524288,
+          "decompressed_sha256": "f736e5d51b4be1fdc6e9b8ca515b684d8e835723e11a8eb994dbb042466fc23e",
+          "format": "LZ4 raw block input fixture -> exact raw output",
+          "input_fixture_bytes": 243910,
+          "input_fixture_sha256": "b1c998a17918c07d6be4f6765762d36801e6144ceac04cadd86adc655465621c",
+          "liblz4_runtime_fixture_decode_exact": true,
+          "python_oracle_fixture_exact": true,
+          "roundtrip_exact": true
+        },
+        "checksum_stdout_sha256": "1b7802f1c3ac95f121a23de321b9c7eec08ea74b54a5dcde718fc67b78f4de3c",
+        "expected_checks": {
+          "input_crc32": 3256659822,
+          "input_len": 243910,
+          "max_out": 524288,
+          "output_crc32": 1403065889,
+          "output_len": 524288
+        },
+        "mode": "checksum+artifact-exact-roundtrip+format-oracle",
+        "observed_checks": {
+          "input_crc32": 3256659822,
+          "input_len": 243910,
+          "max_out": 524288,
+          "output_crc32": 1403065889,
+          "output_len": 524288
+        },
+        "ok": true,
+        "preflight": {
+          "codec_ns": 25038317,
+          "command": "/var/tmp/chem-work-a1.20-compression/lz4-run-y4adsymu/lz4-block-decompress.bin /var/tmp/chem-work-a1.20-compression/lz4-run-y4adsymu/fixture.lz4b 524288 /var/tmp/chem-work-a1.20-compression/lz4-run-y4adsymu/artifact-block-decompress",
+          "maxrss_kb": 24064,
+          "rc": 0,
+          "wall_ms": 98.94434599846136
+        }
+      },
+      "rival_status": "unavailable",
+      "rivals": {
+        "entries": [
+          {
+            "name": "blood",
+            "pinned": "v0.0.17",
+            "status": "unavailable"
+          },
+          {
+            "name": "liblz4",
+            "pinned": "1.10.0",
+            "status": "unavailable"
+          }
+        ],
+        "measurements": null,
+        "status": "unavailable"
+      },
+      "runtime_audit": {
+        "allow_pthread": {
+          "command": "/usr/bin/python3 /home/wakaztahir/work/Chemical/chemical/bench/competitive/harness/audit_runtime.py --json --allow-pthread /var/tmp/chem-work-a1.20-compression/lz4-run-y4adsymu/lz4-block-decompress.bin",
+          "rc": 0,
+          "result": {
+            "allow_pthread": true,
+            "audited_allowed_libs": [
+              "^libc\\.so(\\.[0-9]+)*$",
+              "^libm\\.so(\\.[0-9]+)*$",
+              "^ld-linux.*\\.so(\\.[0-9]+)*$",
+              "^linux-vdso\\.so(\\.[0-9]+)*$",
+              "^libpthread\\.so(\\.[0-9]+)*$"
+            ],
+            "audited_forbidden_patterns": [
+              "gc",
+              "scheduler",
+              "bendrt",
+              "refcount",
+              "unwind",
+              "runtime_vm"
+            ],
+            "binary_bytes": 1020444,
+            "binary_sha256": "f009d54cd6d807454967c4442344253c81be9da7d25de9b85d6e08fafe230474",
+            "forbidden_count": 0,
+            "forbidden_runtime_symbols": [],
+            "forbidden_strings": [],
+            "linked_libs": [
+              "ld-linux-x86-64.so.2",
+              "libc.so.6",
+              "linux-vdso.so.1"
+            ],
+            "ok": true,
+            "pthread_symbols": [
+              "pthread_create",
+              "pthread_join"
+            ],
+            "reasons": [],
+            "symbols_checked": 102,
+            "unexpected_libs": []
+          }
+        },
+        "pthread_note": "import std/fs/environment pulls unused pthread_create/pthread_join symbols; workloads are single-threaded and declare explicit_threads=false, --allow-pthread is used for the clean audit.",
+        "strict": {
+          "command": "/usr/bin/python3 /home/wakaztahir/work/Chemical/chemical/bench/competitive/harness/audit_runtime.py --json /var/tmp/chem-work-a1.20-compression/lz4-run-y4adsymu/lz4-block-decompress.bin",
+          "rc": 1,
+          "result": {
+            "allow_pthread": false,
+            "audited_allowed_libs": [
+              "^libc\\.so(\\.[0-9]+)*$",
+              "^libm\\.so(\\.[0-9]+)*$",
+              "^ld-linux.*\\.so(\\.[0-9]+)*$",
+              "^linux-vdso\\.so(\\.[0-9]+)*$"
+            ],
+            "audited_forbidden_patterns": [
+              "gc",
+              "scheduler",
+              "bendrt",
+              "refcount",
+              "unwind",
+              "runtime_vm"
+            ],
+            "binary_bytes": 1020444,
+            "binary_sha256": "f009d54cd6d807454967c4442344253c81be9da7d25de9b85d6e08fafe230474",
+            "forbidden_count": 0,
+            "forbidden_runtime_symbols": [],
+            "forbidden_strings": [],
+            "linked_libs": [
+              "ld-linux-x86-64.so.2",
+              "libc.so.6",
+              "linux-vdso.so.1"
+            ],
+            "ok": false,
+            "pthread_symbols": [
+              "pthread_create",
+              "pthread_join"
+            ],
+            "reasons": [
+              "pthread symbols without explicit allow_pthread/threading flag: pthread_create, pthread_join"
+            ],
+            "symbols_checked": 102,
+            "unexpected_libs": []
+          }
+        }
+      },
+      "source_audit": {
+        "asm_tokens": 0,
+        "ffi_tokens": 0,
+        "files": [
+          "bench/competitive/suites/lz4/block-decompress/chemical/chemical.mod",
+          "bench/competitive/suites/lz4/block-decompress/chemical/src/codec.ch",
+          "bench/competitive/suites/lz4/block-decompress/chemical/src/main.ch"
+        ],
+        "raw_text_unsafe_token_count": 0,
+        "raw_tokens": 0,
+        "safe_tier_zero_unsafe": true,
+        "tokens_by_file": {
+          "bench/competitive/suites/lz4/block-decompress/chemical/chemical.mod": {
+            "asm_tokens": 0,
+            "bytes": 98,
+            "ffi_tokens": 0,
+            "lines": 6,
+            "path": "bench/competitive/suites/lz4/block-decompress/chemical/chemical.mod",
+            "raw_tokens": 0,
+            "sha256": "e2e984ba38810c5b27ad789c5672c40bdbb13bd505af8b71f930b58ea23aa4f3",
+            "unsafe_tokens": 0
+          },
+          "bench/competitive/suites/lz4/block-decompress/chemical/src/codec.ch": {
+            "asm_tokens": 0,
+            "bytes": 13670,
+            "ffi_tokens": 0,
+            "lines": 448,
+            "path": "bench/competitive/suites/lz4/block-decompress/chemical/src/codec.ch",
+            "raw_tokens": 0,
+            "sha256": "1e27b8e4745fba669eeedde04409bca7432d84bd1fbd2a4986dfda2c96a23587",
+            "unsafe_tokens": 0
+          },
+          "bench/competitive/suites/lz4/block-decompress/chemical/src/main.ch": {
+            "asm_tokens": 0,
+            "bytes": 1800,
+            "ffi_tokens": 0,
+            "lines": 43,
+            "path": "bench/competitive/suites/lz4/block-decompress/chemical/src/main.ch",
+            "raw_tokens": 0,
+            "sha256": "6f020a77e4ad3e8c5fa9fa080c4822c37fb2f5a1134c7757a8cf7e92982afea3",
+            "unsafe_tokens": 0
+          }
+        },
+        "unsafe_tokens": 0
+      },
+      "status": "measured_exploratory",
+      "targets": {
+        "bars": {
+          "chemical_target_ms": 990,
+          "peak_rss_mib_max": 330,
+          "stripped_kib_max": 200
+        },
+        "claim_eligible": false,
+        "numeric_checks": [
+          {
+            "bar": 990,
+            "comparable": false,
+            "measured": 18.515096,
+            "name": "median_codec_ms_vs_target_ms",
+            "note": "target bar is for Silesia-12 (~202 MiB); this run uses 512 KiB synthetic fixture",
+            "numeric_pass": true
+          },
+          {
+            "bar": 330,
+            "comparable": true,
+            "measured": 23.91015625,
+            "name": "peak_rss_mib_vs_max",
+            "numeric_pass": true
+          },
+          {
+            "bar": 200,
+            "comparable": true,
+            "measured": 998.125,
+            "name": "stripped_kib_vs_max",
+            "numeric_pass": false
+          }
+        ],
+        "reason": "Exploratory local run: 512 KiB synthetic Silesia-like fixture (not Silesia-12, ~202 MiB), pinned rivals unavailable, shared-host load recorded; target bars are goals, not claimed results.",
+        "recorded_targets_from": "bench/competitive/targets.json",
+        "targets_met": false
+      },
+      "tier": "exploratory",
+      "workload_tier": "idiomatic-safe"
+    },
+    "frame-compress": {
+      "commands": {
+        "compile": "/var/tmp/chem-bin-a1.20-compression/TCCCompiler /home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/lz4/frame-compress/chemical/chemical.mod -o /var/tmp/chem-work-a1.20-compression/lz4-run-y4adsymu/lz4-frame-compress.bin --mode release_fast --no-cache --build-dir /var/tmp/chem-work-a1.20-compression/lz4-run-y4adsymu/build-frame-compress",
+        "parity": "/var/tmp/chem-work-a1.20-compression/lz4-run-y4adsymu/lz4-frame-compress.bin /var/tmp/chem-work-a1.20-compression/lz4-run-y4adsymu/fixture.bin /var/tmp/chem-work-a1.20-compression/lz4-run-y4adsymu/artifact-frame-compress",
+        "runtime_audit_allow_pthread": "/usr/bin/python3 /home/wakaztahir/work/Chemical/chemical/bench/competitive/harness/audit_runtime.py --json --allow-pthread /var/tmp/chem-work-a1.20-compression/lz4-run-y4adsymu/lz4-frame-compress.bin",
+        "strip": "/usr/bin/strip --strip-all /var/tmp/chem-work-a1.20-compression/lz4-run-y4adsymu/lz4-frame-compress.stripped",
+        "timing": "/var/tmp/chem-work-a1.20-compression/lz4-run-y4adsymu/lz4-frame-compress.bin /var/tmp/chem-work-a1.20-compression/lz4-run-y4adsymu/fixture.bin"
+      },
+      "compile": {
+        "binaries_retained": false,
+        "binary_bytes": 1019468,
+        "command": "/var/tmp/chem-bin-a1.20-compression/TCCCompiler /home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/lz4/frame-compress/chemical/chemical.mod -o /var/tmp/chem-work-a1.20-compression/lz4-run-y4adsymu/lz4-frame-compress.bin --mode release_fast --no-cache --build-dir /var/tmp/chem-work-a1.20-compression/lz4-run-y4adsymu/build-frame-compress",
+        "compile_ms": 1988.7189220025903,
+        "strip_command": "/usr/bin/strip --strip-all /var/tmp/chem-work-a1.20-compression/lz4-run-y4adsymu/lz4-frame-compress.stripped",
+        "stripped_bytes": 1021112,
+        "stripped_kib": 997.1796875
+      },
+      "kind": "compress",
+      "measurements": {
+        "binary_bytes": 1019468,
+        "codec_ms_samples": [
+          96.877414,
+          86.257677,
+          94.454052,
+          92.618328,
+          98.855041
+        ],
+        "codec_ns_samples": [
+          96877414,
+          86257677,
+          94454052,
+          92618328,
+          98855041
+        ],
+        "compile_ms": 1988.7189220025903,
+        "mad_ms": 2.4233619999999974,
+        "max_ms": 98.855041,
+        "mean_ms": 93.8125024,
+        "median_ms": 94.454052,
+        "median_rss_mib": 24.1640625,
+        "min_ms": 86.257677,
+        "peak_rss_mib": 24.26953125,
+        "rss_kb_samples": [
+          24852,
+          24744,
+          24552,
+          24744,
+          24744
+        ],
+        "runs": 5,
+        "stripped_bytes": 1021112,
+        "stripped_kib": 997.1796875,
+        "wall_max_ms": 135.38972599781118,
+        "wall_mean_ms": 129.58332740236074,
+        "wall_median_ms": 131.342182008666,
+        "wall_min_ms": 119.96496400388423,
+        "wall_ms_samples": [
+          134.86564700724557,
+          119.96496400388423,
+          131.342182008666,
+          126.35411799419671,
+          135.38972599781118
+        ],
+        "warmup": 2
+      },
+      "name": "frame-compress",
+      "parity": {
+        "artifact": {
+          "compressed_bytes": 250616,
+          "compressed_ratio": 0.4780120849609375,
+          "compressed_sha256": "084c2a1d04af859ccb217ce3db0d8542400e658ddbd70c25ca9eb7f0f5f27b50",
+          "format": "LZ4 frame v1.6.x (magic 04 22 4d 18, FLG 0x68 block-independent+content-size, BD 0x40 64 KiB, XXH32 header checksum, end mark)",
+          "frame_level": "64 KiB independent blocks, 64 KiB max block size, content size present, no block/content checksums",
+          "header": {
+            "bd": 64,
+            "block_independent": true,
+            "content_size": 524288,
+            "content_size_present": true,
+            "flg": 104,
+            "header_checksum": 178,
+            "magic_hex": "04224d18",
+            "valid_magic": true,
+            "version": 1
+          },
+          "liblz4_runtime_decode_exact": true,
+          "liblz4_runtime_version": "1.10.0",
+          "python_oracle_decode_exact": true
+        },
+        "checksum_stdout_sha256": "9a95635c9436f99d5e03ef72ee4e9f619a495f5e43719fea98a5f6efae4ffd0f",
+        "expected_checks": {
+          "input_crc32": 1403065889,
+          "input_len": 524288,
+          "output_crc32": 2862743464,
+          "output_len": 250616
+        },
+        "mode": "checksum+artifact-exact-roundtrip+format-oracle",
+        "observed_checks": {
+          "input_crc32": 1403065889,
+          "input_len": 524288,
+          "output_crc32": 2862743464,
+          "output_len": 250616
+        },
+        "ok": true,
+        "preflight": {
+          "codec_ns": 81784035,
+          "command": "/var/tmp/chem-work-a1.20-compression/lz4-run-y4adsymu/lz4-frame-compress.bin /var/tmp/chem-work-a1.20-compression/lz4-run-y4adsymu/fixture.bin /var/tmp/chem-work-a1.20-compression/lz4-run-y4adsymu/artifact-frame-compress",
+          "maxrss_kb": 24492,
+          "rc": 0,
+          "wall_ms": 144.04193399241194
+        }
+      },
+      "rival_status": "unavailable",
+      "rivals": {
+        "entries": [
+          {
+            "name": "blood",
+            "pinned": "v0.0.17",
+            "status": "unavailable"
+          },
+          {
+            "name": "liblz4",
+            "pinned": "1.10.0",
+            "status": "unavailable"
+          }
+        ],
+        "measurements": null,
+        "status": "unavailable"
+      },
+      "runtime_audit": {
+        "allow_pthread": {
+          "command": "/usr/bin/python3 /home/wakaztahir/work/Chemical/chemical/bench/competitive/harness/audit_runtime.py --json --allow-pthread /var/tmp/chem-work-a1.20-compression/lz4-run-y4adsymu/lz4-frame-compress.bin",
+          "rc": 0,
+          "result": {
+            "allow_pthread": true,
+            "audited_allowed_libs": [
+              "^libc\\.so(\\.[0-9]+)*$",
+              "^libm\\.so(\\.[0-9]+)*$",
+              "^ld-linux.*\\.so(\\.[0-9]+)*$",
+              "^linux-vdso\\.so(\\.[0-9]+)*$",
+              "^libpthread\\.so(\\.[0-9]+)*$"
+            ],
+            "audited_forbidden_patterns": [
+              "gc",
+              "scheduler",
+              "bendrt",
+              "refcount",
+              "unwind",
+              "runtime_vm"
+            ],
+            "binary_bytes": 1019468,
+            "binary_sha256": "3a1043c413459eae2a93b8d286f3d451d680670bf9e813a5a88c591de7db764b",
+            "forbidden_count": 0,
+            "forbidden_runtime_symbols": [],
+            "forbidden_strings": [],
+            "linked_libs": [
+              "ld-linux-x86-64.so.2",
+              "libc.so.6",
+              "linux-vdso.so.1"
+            ],
+            "ok": true,
+            "pthread_symbols": [
+              "pthread_create",
+              "pthread_join"
+            ],
+            "reasons": [],
+            "symbols_checked": 102,
+            "unexpected_libs": []
+          }
+        },
+        "pthread_note": "import std/fs/environment pulls unused pthread_create/pthread_join symbols; workloads are single-threaded and declare explicit_threads=false, --allow-pthread is used for the clean audit.",
+        "strict": {
+          "command": "/usr/bin/python3 /home/wakaztahir/work/Chemical/chemical/bench/competitive/harness/audit_runtime.py --json /var/tmp/chem-work-a1.20-compression/lz4-run-y4adsymu/lz4-frame-compress.bin",
+          "rc": 1,
+          "result": {
+            "allow_pthread": false,
+            "audited_allowed_libs": [
+              "^libc\\.so(\\.[0-9]+)*$",
+              "^libm\\.so(\\.[0-9]+)*$",
+              "^ld-linux.*\\.so(\\.[0-9]+)*$",
+              "^linux-vdso\\.so(\\.[0-9]+)*$"
+            ],
+            "audited_forbidden_patterns": [
+              "gc",
+              "scheduler",
+              "bendrt",
+              "refcount",
+              "unwind",
+              "runtime_vm"
+            ],
+            "binary_bytes": 1019468,
+            "binary_sha256": "3a1043c413459eae2a93b8d286f3d451d680670bf9e813a5a88c591de7db764b",
+            "forbidden_count": 0,
+            "forbidden_runtime_symbols": [],
+            "forbidden_strings": [],
+            "linked_libs": [
+              "ld-linux-x86-64.so.2",
+              "libc.so.6",
+              "linux-vdso.so.1"
+            ],
+            "ok": false,
+            "pthread_symbols": [
+              "pthread_create",
+              "pthread_join"
+            ],
+            "reasons": [
+              "pthread symbols without explicit allow_pthread/threading flag: pthread_create, pthread_join"
+            ],
+            "symbols_checked": 102,
+            "unexpected_libs": []
+          }
+        }
+      },
+      "source_audit": {
+        "asm_tokens": 0,
+        "ffi_tokens": 0,
+        "files": [
+          "bench/competitive/suites/lz4/frame-compress/chemical/chemical.mod",
+          "bench/competitive/suites/lz4/frame-compress/chemical/src/codec.ch",
+          "bench/competitive/suites/lz4/frame-compress/chemical/src/main.ch"
+        ],
+        "raw_text_unsafe_token_count": 0,
+        "raw_tokens": 0,
+        "safe_tier_zero_unsafe": true,
+        "tokens_by_file": {
+          "bench/competitive/suites/lz4/frame-compress/chemical/chemical.mod": {
+            "asm_tokens": 0,
+            "bytes": 96,
+            "ffi_tokens": 0,
+            "lines": 6,
+            "path": "bench/competitive/suites/lz4/frame-compress/chemical/chemical.mod",
+            "raw_tokens": 0,
+            "sha256": "4025962af332d0bb30bb95fb995379cf9088ecfdb43cf8a35c2d05aaa5013f03",
+            "unsafe_tokens": 0
+          },
+          "bench/competitive/suites/lz4/frame-compress/chemical/src/codec.ch": {
+            "asm_tokens": 0,
+            "bytes": 13670,
+            "ffi_tokens": 0,
+            "lines": 448,
+            "path": "bench/competitive/suites/lz4/frame-compress/chemical/src/codec.ch",
+            "raw_tokens": 0,
+            "sha256": "1e27b8e4745fba669eeedde04409bca7432d84bd1fbd2a4986dfda2c96a23587",
+            "unsafe_tokens": 0
+          },
+          "bench/competitive/suites/lz4/frame-compress/chemical/src/main.ch": {
+            "asm_tokens": 0,
+            "bytes": 1569,
+            "ffi_tokens": 0,
+            "lines": 37,
+            "path": "bench/competitive/suites/lz4/frame-compress/chemical/src/main.ch",
+            "raw_tokens": 0,
+            "sha256": "314646c4400d7fcdff2e1b448587694013ffc3d8e56b3ff34506b62d3cdb0ba6",
+            "unsafe_tokens": 0
+          }
+        },
+        "unsafe_tokens": 0
+      },
+      "status": "measured_exploratory",
+      "targets": {
+        "bars": {
+          "chemical_target_ms": 1090,
+          "peak_rss_mib_max": 330,
+          "stripped_kib_max": 200
+        },
+        "claim_eligible": false,
+        "numeric_checks": [
+          {
+            "bar": 1090,
+            "comparable": false,
+            "measured": 94.454052,
+            "name": "median_codec_ms_vs_target_ms",
+            "note": "target bar is for Silesia-12 (~202 MiB); this run uses 512 KiB synthetic fixture",
+            "numeric_pass": true
+          },
+          {
+            "bar": 330,
+            "comparable": true,
+            "measured": 24.26953125,
+            "name": "peak_rss_mib_vs_max",
+            "numeric_pass": true
+          },
+          {
+            "bar": 200,
+            "comparable": true,
+            "measured": 997.1796875,
+            "name": "stripped_kib_vs_max",
+            "numeric_pass": false
+          }
+        ],
+        "reason": "Exploratory local run: 512 KiB synthetic Silesia-like fixture (not Silesia-12, ~202 MiB), pinned rivals unavailable, shared-host load recorded; target bars are goals, not claimed results.",
+        "recorded_targets_from": "bench/competitive/targets.json",
+        "targets_met": false
+      },
+      "tier": "exploratory",
+      "workload_tier": "idiomatic-safe"
+    },
+    "frame-decompress": {
+      "commands": {
+        "compile": "/var/tmp/chem-bin-a1.20-compression/TCCCompiler /home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/lz4/frame-decompress/chemical/chemical.mod -o /var/tmp/chem-work-a1.20-compression/lz4-run-y4adsymu/lz4-frame-decompress.bin --mode release_fast --no-cache --build-dir /var/tmp/chem-work-a1.20-compression/lz4-run-y4adsymu/build-frame-decompress",
+        "parity": "/var/tmp/chem-work-a1.20-compression/lz4-run-y4adsymu/lz4-frame-decompress.bin /var/tmp/chem-work-a1.20-compression/lz4-run-y4adsymu/fixture.lz4f /var/tmp/chem-work-a1.20-compression/lz4-run-y4adsymu/artifact-frame-decompress",
+        "runtime_audit_allow_pthread": "/usr/bin/python3 /home/wakaztahir/work/Chemical/chemical/bench/competitive/harness/audit_runtime.py --json --allow-pthread /var/tmp/chem-work-a1.20-compression/lz4-run-y4adsymu/lz4-frame-decompress.bin",
+        "strip": "/usr/bin/strip --strip-all /var/tmp/chem-work-a1.20-compression/lz4-run-y4adsymu/lz4-frame-decompress.stripped",
+        "timing": "/var/tmp/chem-work-a1.20-compression/lz4-run-y4adsymu/lz4-frame-decompress.bin /var/tmp/chem-work-a1.20-compression/lz4-run-y4adsymu/fixture.lz4f"
+      },
+      "compile": {
+        "binaries_retained": false,
+        "binary_bytes": 1019468,
+        "command": "/var/tmp/chem-bin-a1.20-compression/TCCCompiler /home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/lz4/frame-decompress/chemical/chemical.mod -o /var/tmp/chem-work-a1.20-compression/lz4-run-y4adsymu/lz4-frame-decompress.bin --mode release_fast --no-cache --build-dir /var/tmp/chem-work-a1.20-compression/lz4-run-y4adsymu/build-frame-decompress",
+        "compile_ms": 1927.7153510047356,
+        "strip_command": "/usr/bin/strip --strip-all /var/tmp/chem-work-a1.20-compression/lz4-run-y4adsymu/lz4-frame-decompress.stripped",
+        "stripped_bytes": 1021112,
+        "stripped_kib": 997.1796875
+      },
+      "kind": "decompress",
+      "measurements": {
+        "binary_bytes": 1019468,
+        "codec_ms_samples": [
+          29.987739,
+          29.95585,
+          30.00439,
+          30.132247,
+          30.147465
+        ],
+        "codec_ns_samples": [
+          29987739,
+          29955850,
+          30004390,
+          30132247,
+          30147465
+        ],
+        "compile_ms": 1927.7153510047356,
+        "mad_ms": 0.04853999999999914,
+        "max_ms": 30.147465,
+        "mean_ms": 30.0455382,
+        "median_ms": 30.00439,
+        "median_rss_mib": 24.1640625,
+        "min_ms": 29.95585,
+        "peak_rss_mib": 24.19921875,
+        "rss_kb_samples": [
+          24744,
+          24744,
+          24744,
+          24744,
+          24780
+        ],
+        "runs": 5,
+        "stripped_bytes": 1021112,
+        "stripped_kib": 997.1796875,
+        "wall_max_ms": 57.55543500708882,
+        "wall_mean_ms": 57.30367700452916,
+        "wall_median_ms": 57.27162900438998,
+        "wall_min_ms": 57.13229200046044,
+        "wall_ms_samples": [
+          57.55543500708882,
+          57.265869007096626,
+          57.293160003609955,
+          57.27162900438998,
+          57.13229200046044
+        ],
+        "warmup": 2
+      },
+      "name": "frame-decompress",
+      "parity": {
+        "artifact": {
+          "decompressed_bytes": 524288,
+          "decompressed_sha256": "f736e5d51b4be1fdc6e9b8ca515b684d8e835723e11a8eb994dbb042466fc23e",
+          "format": "LZ4 frame v1.6.x input fixture -> exact raw output",
+          "frame_level": "64 KiB independent blocks, content size present (Python oracle fixture)",
+          "header": {
+            "bd": 64,
+            "block_independent": true,
+            "content_size": 524288,
+            "content_size_present": true,
+            "flg": 104,
+            "header_checksum": 178,
+            "magic_hex": "04224d18",
+            "valid_magic": true,
+            "version": 1
+          },
+          "input_fixture_bytes": 245726,
+          "input_fixture_sha256": "e0e546888c3649df518c11a642a40953e561ee235e15d18dd24925627857d572",
+          "liblz4_runtime_fixture_decode_exact": true,
+          "python_oracle_fixture_exact": true,
+          "roundtrip_exact": true
+        },
+        "checksum_stdout_sha256": "035f9ebad03d3906a691e6c0e5e6e89f95351ea39142aa28f2437cddedf9ac09",
+        "expected_checks": {
+          "input_crc32": 2083298738,
+          "input_len": 245726,
+          "output_crc32": 1403065889,
+          "output_len": 524288
+        },
+        "mode": "checksum+artifact-exact-roundtrip+format-oracle",
+        "observed_checks": {
+          "input_crc32": 2083298738,
+          "input_len": 245726,
+          "output_crc32": 1403065889,
+          "output_len": 524288
+        },
+        "ok": true,
+        "preflight": {
+          "codec_ns": 29722059,
+          "command": "/var/tmp/chem-work-a1.20-compression/lz4-run-y4adsymu/lz4-frame-decompress.bin /var/tmp/chem-work-a1.20-compression/lz4-run-y4adsymu/fixture.lz4f /var/tmp/chem-work-a1.20-compression/lz4-run-y4adsymu/artifact-frame-decompress",
+          "maxrss_kb": 24744,
+          "rc": 0,
+          "wall_ms": 73.2995970029151
+        }
+      },
+      "rival_status": "unavailable",
+      "rivals": {
+        "entries": [
+          {
+            "name": "blood",
+            "pinned": "v0.0.17",
+            "status": "unavailable"
+          },
+          {
+            "name": "liblz4",
+            "pinned": "1.10.0",
+            "status": "unavailable"
+          }
+        ],
+        "measurements": null,
+        "status": "unavailable"
+      },
+      "runtime_audit": {
+        "allow_pthread": {
+          "command": "/usr/bin/python3 /home/wakaztahir/work/Chemical/chemical/bench/competitive/harness/audit_runtime.py --json --allow-pthread /var/tmp/chem-work-a1.20-compression/lz4-run-y4adsymu/lz4-frame-decompress.bin",
+          "rc": 0,
+          "result": {
+            "allow_pthread": true,
+            "audited_allowed_libs": [
+              "^libc\\.so(\\.[0-9]+)*$",
+              "^libm\\.so(\\.[0-9]+)*$",
+              "^ld-linux.*\\.so(\\.[0-9]+)*$",
+              "^linux-vdso\\.so(\\.[0-9]+)*$",
+              "^libpthread\\.so(\\.[0-9]+)*$"
+            ],
+            "audited_forbidden_patterns": [
+              "gc",
+              "scheduler",
+              "bendrt",
+              "refcount",
+              "unwind",
+              "runtime_vm"
+            ],
+            "binary_bytes": 1019468,
+            "binary_sha256": "40164f75d6907413cc5f11753ec0e54db57a78394495921315d593af74cc3a83",
+            "forbidden_count": 0,
+            "forbidden_runtime_symbols": [],
+            "forbidden_strings": [],
+            "linked_libs": [
+              "ld-linux-x86-64.so.2",
+              "libc.so.6",
+              "linux-vdso.so.1"
+            ],
+            "ok": true,
+            "pthread_symbols": [
+              "pthread_create",
+              "pthread_join"
+            ],
+            "reasons": [],
+            "symbols_checked": 102,
+            "unexpected_libs": []
+          }
+        },
+        "pthread_note": "import std/fs/environment pulls unused pthread_create/pthread_join symbols; workloads are single-threaded and declare explicit_threads=false, --allow-pthread is used for the clean audit.",
+        "strict": {
+          "command": "/usr/bin/python3 /home/wakaztahir/work/Chemical/chemical/bench/competitive/harness/audit_runtime.py --json /var/tmp/chem-work-a1.20-compression/lz4-run-y4adsymu/lz4-frame-decompress.bin",
+          "rc": 1,
+          "result": {
+            "allow_pthread": false,
+            "audited_allowed_libs": [
+              "^libc\\.so(\\.[0-9]+)*$",
+              "^libm\\.so(\\.[0-9]+)*$",
+              "^ld-linux.*\\.so(\\.[0-9]+)*$",
+              "^linux-vdso\\.so(\\.[0-9]+)*$"
+            ],
+            "audited_forbidden_patterns": [
+              "gc",
+              "scheduler",
+              "bendrt",
+              "refcount",
+              "unwind",
+              "runtime_vm"
+            ],
+            "binary_bytes": 1019468,
+            "binary_sha256": "40164f75d6907413cc5f11753ec0e54db57a78394495921315d593af74cc3a83",
+            "forbidden_count": 0,
+            "forbidden_runtime_symbols": [],
+            "forbidden_strings": [],
+            "linked_libs": [
+              "ld-linux-x86-64.so.2",
+              "libc.so.6",
+              "linux-vdso.so.1"
+            ],
+            "ok": false,
+            "pthread_symbols": [
+              "pthread_create",
+              "pthread_join"
+            ],
+            "reasons": [
+              "pthread symbols without explicit allow_pthread/threading flag: pthread_create, pthread_join"
+            ],
+            "symbols_checked": 102,
+            "unexpected_libs": []
+          }
+        }
+      },
+      "source_audit": {
+        "asm_tokens": 0,
+        "ffi_tokens": 0,
+        "files": [
+          "bench/competitive/suites/lz4/frame-decompress/chemical/chemical.mod",
+          "bench/competitive/suites/lz4/frame-decompress/chemical/src/codec.ch",
+          "bench/competitive/suites/lz4/frame-decompress/chemical/src/main.ch"
+        ],
+        "raw_text_unsafe_token_count": 0,
+        "raw_tokens": 0,
+        "safe_tier_zero_unsafe": true,
+        "tokens_by_file": {
+          "bench/competitive/suites/lz4/frame-decompress/chemical/chemical.mod": {
+            "asm_tokens": 0,
+            "bytes": 98,
+            "ffi_tokens": 0,
+            "lines": 6,
+            "path": "bench/competitive/suites/lz4/frame-decompress/chemical/chemical.mod",
+            "raw_tokens": 0,
+            "sha256": "7a6d5872e4d3dd23953d540aa59ba1204151815f219cf80195e1a83a8a762cc5",
+            "unsafe_tokens": 0
+          },
+          "bench/competitive/suites/lz4/frame-decompress/chemical/src/codec.ch": {
+            "asm_tokens": 0,
+            "bytes": 13670,
+            "ffi_tokens": 0,
+            "lines": 448,
+            "path": "bench/competitive/suites/lz4/frame-decompress/chemical/src/codec.ch",
+            "raw_tokens": 0,
+            "sha256": "1e27b8e4745fba669eeedde04409bca7432d84bd1fbd2a4986dfda2c96a23587",
+            "unsafe_tokens": 0
+          },
+          "bench/competitive/suites/lz4/frame-decompress/chemical/src/main.ch": {
+            "asm_tokens": 0,
+            "bytes": 1488,
+            "ffi_tokens": 0,
+            "lines": 36,
+            "path": "bench/competitive/suites/lz4/frame-decompress/chemical/src/main.ch",
+            "raw_tokens": 0,
+            "sha256": "c532a03e680cfc73ddeec4d5f6f3d16eb62d9fdd746d6eca124d887ba8cc65e7",
+            "unsafe_tokens": 0
+          }
+        },
+        "unsafe_tokens": 0
+      },
+      "status": "measured_exploratory",
+      "targets": {
+        "bars": {
+          "chemical_target_ms": 910,
+          "peak_rss_mib_max": 330,
+          "stripped_kib_max": 200
+        },
+        "claim_eligible": false,
+        "numeric_checks": [
+          {
+            "bar": 910,
+            "comparable": false,
+            "measured": 30.00439,
+            "name": "median_codec_ms_vs_target_ms",
+            "note": "target bar is for Silesia-12 (~202 MiB); this run uses 512 KiB synthetic fixture",
+            "numeric_pass": true
+          },
+          {
+            "bar": 330,
+            "comparable": true,
+            "measured": 24.19921875,
+            "name": "peak_rss_mib_vs_max",
+            "numeric_pass": true
+          },
+          {
+            "bar": 200,
+            "comparable": true,
+            "measured": 997.1796875,
+            "name": "stripped_kib_vs_max",
+            "numeric_pass": false
+          }
+        ],
+        "reason": "Exploratory local run: 512 KiB synthetic Silesia-like fixture (not Silesia-12, ~202 MiB), pinned rivals unavailable, shared-host load recorded; target bars are goals, not claimed results.",
+        "recorded_targets_from": "bench/competitive/targets.json",
+        "targets_met": false
+      },
+      "tier": "exploratory",
+      "workload_tier": "idiomatic-safe"
+    }
+  }
+}

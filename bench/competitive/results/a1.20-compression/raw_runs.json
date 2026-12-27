@@ -1,0 +1,528 @@
+{
+  "schema": "chemical-a1.20-compression.raw-runs.v1",
+  "suites": {
+    "lz4": {
+      "fixture_sha256": "f736e5d51b4be1fdc6e9b8ca515b684d8e835723e11a8eb994dbb042466fc23e",
+      "schema": "chemical-a1.20-compression.raw-runs.v1",
+      "suite": "lz4",
+      "workloads": {
+        "block-compress": {
+          "checksum_outputs": [
+            {
+              "input_crc32": 1403065889,
+              "input_len": 524288,
+              "output_crc32": 1371391982,
+              "output_len": 249275
+            },
+            {
+              "input_crc32": 1403065889,
+              "input_len": 524288,
+              "output_crc32": 1371391982,
+              "output_len": 249275
+            },
+            {
+              "input_crc32": 1403065889,
+              "input_len": 524288,
+              "output_crc32": 1371391982,
+              "output_len": 249275
+            },
+            {
+              "input_crc32": 1403065889,
+              "input_len": 524288,
+              "output_crc32": 1371391982,
+              "output_len": 249275
+            },
+            {
+              "input_crc32": 1403065889,
+              "input_len": 524288,
+              "output_crc32": 1371391982,
+              "output_len": 249275
+            }
+          ],
+          "codec_ns_samples": [
+            61188592,
+            60093648,
+            59391560,
+            62777921,
+            60784936
+          ],
+          "commands": [
+            "/var/tmp/chem-bin-a1.20-compression/TCCCompiler /home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/lz4/block-compress/chemical/chemical.mod -o /var/tmp/chem-work-a1.20-compression/lz4-run-y4adsymu/lz4-block-compress.bin --mode release_fast --no-cache --build-dir /var/tmp/chem-work-a1.20-compression/lz4-run-y4adsymu/build-block-compress",
+            "/var/tmp/chem-work-a1.20-compression/lz4-run-y4adsymu/lz4-block-compress.bin /var/tmp/chem-work-a1.20-compression/lz4-run-y4adsymu/fixture.bin /var/tmp/chem-work-a1.20-compression/lz4-run-y4adsymu/artifact-block-compress",
+            "/var/tmp/chem-work-a1.20-compression/lz4-run-y4adsymu/lz4-block-compress.bin /var/tmp/chem-work-a1.20-compression/lz4-run-y4adsymu/fixture.bin"
+          ],
+          "parity_stdout": "checksum input_len 524288\nchecksum input_crc32 1403065889\nchecksum output_len 249275\nchecksum output_crc32 1371391982\ntiming codec_ns 88023101\n",
+          "rss_kb_samples": [
+            24060,
+            24060,
+            23996,
+            24060,
+            24060
+          ],
+          "wall_ms_samples": [
+            91.7570150049869,
+            90.15675600676332,
+            89.69865999824833,
+            94.05246999813244,
+            91.65562799898908
+          ]
+        },
+        "block-decompress": {
+          "checksum_outputs": [
+            {
+              "input_crc32": 3256659822,
+              "input_len": 243910,
+              "max_out": 524288,
+              "output_crc32": 1403065889,
+              "output_len": 524288
+            },
+            {
+              "input_crc32": 3256659822,
+              "input_len": 243910,
+              "max_out": 524288,
+              "output_crc32": 1403065889,
+              "output_len": 524288
+            },
+            {
+              "input_crc32": 3256659822,
+              "input_len": 243910,
+              "max_out": 524288,
+              "output_crc32": 1403065889,
+              "output_len": 524288
+            },
+            {
+              "input_crc32": 3256659822,
+              "input_len": 243910,
+              "max_out": 524288,
+              "output_crc32": 1403065889,
+              "output_len": 524288
+            },
+            {
+              "input_crc32": 3256659822,
+              "input_len": 243910,
+              "max_out": 524288,
+              "output_crc32": 1403065889,
+              "output_len": 524288
+            }
+          ],
+          "codec_ns_samples": [
+            18515096,
+            18306771,
+            18711740,
+            18407937,
+            19245386
+          ],
+          "commands": [
+            "/var/tmp/chem-bin-a1.20-compression/TCCCompiler /home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/lz4/block-decompress/chemical/chemical.mod -o /var/tmp/chem-work-a1.20-compression/lz4-run-y4adsymu/lz4-block-decompress.bin --mode release_fast --no-cache --build-dir /var/tmp/chem-work-a1.20-compression/lz4-run-y4adsymu/build-block-decompress",
+            "/var/tmp/chem-work-a1.20-compression/lz4-run-y4adsymu/lz4-block-decompress.bin /var/tmp/chem-work-a1.20-compression/lz4-run-y4adsymu/fixture.lz4b 524288 /var/tmp/chem-work-a1.20-compression/lz4-run-y4adsymu/artifact-block-decompress",
+            "/var/tmp/chem-work-a1.20-compression/lz4-run-y4adsymu/lz4-block-decompress.bin /var/tmp/chem-work-a1.20-compression/lz4-run-y4adsymu/fixture.lz4b 524288"
+          ],
+          "parity_stdout": "checksum max_out 524288\nchecksum input_len 243910\nchecksum input_crc32 3256659822\nchecksum output_len 524288\nchecksum output_crc32 1403065889\ntiming codec_ns 25038317\n",
+          "rss_kb_samples": [
+            24484,
+            24484,
+            24484,
+            24484,
+            24484
+          ],
+          "wall_ms_samples": [
+            47.02741699293256,
+            49.01851899921894,
+            47.046122010215186,
+            46.64244600280654,
+            47.67084700870328
+          ]
+        },
+        "frame-compress": {
+          "checksum_outputs": [
+            {
+              "input_crc32": 1403065889,
+              "input_len": 524288,
+              "output_crc32": 2862743464,
+              "output_len": 250616
+            },
+            {
+              "input_crc32": 1403065889,
+              "input_len": 524288,
+              "output_crc32": 2862743464,
+              "output_len": 250616
+            },
+            {
+              "input_crc32": 1403065889,
+              "input_len": 524288,
+              "output_crc32": 2862743464,
+              "output_len": 250616
+            },
+            {
+              "input_crc32": 1403065889,
+              "input_len": 524288,
+              "output_crc32": 2862743464,
+              "output_len": 250616
+            },
+            {
+              "input_crc32": 1403065889,
+              "input_len": 524288,
+              "output_crc32": 2862743464,
+              "output_len": 250616
+            }
+          ],
+          "codec_ns_samples": [
+            96877414,
+            86257677,
+            94454052,
+            92618328,
+            98855041
+          ],
+          "commands": [
+            "/var/tmp/chem-bin-a1.20-compression/TCCCompiler /home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/lz4/frame-compress/chemical/chemical.mod -o /var/tmp/chem-work-a1.20-compression/lz4-run-y4adsymu/lz4-frame-compress.bin --mode release_fast --no-cache --build-dir /var/tmp/chem-work-a1.20-compression/lz4-run-y4adsymu/build-frame-compress",
+            "/var/tmp/chem-work-a1.20-compression/lz4-run-y4adsymu/lz4-frame-compress.bin /var/tmp/chem-work-a1.20-compression/lz4-run-y4adsymu/fixture.bin /var/tmp/chem-work-a1.20-compression/lz4-run-y4adsymu/artifact-frame-compress",
+            "/var/tmp/chem-work-a1.20-compression/lz4-run-y4adsymu/lz4-frame-compress.bin /var/tmp/chem-work-a1.20-compression/lz4-run-y4adsymu/fixture.bin"
+          ],
+          "parity_stdout": "checksum input_len 524288\nchecksum input_crc32 1403065889\nchecksum output_len 250616\nchecksum output_crc32 2862743464\ntiming codec_ns 81784035\n",
+          "rss_kb_samples": [
+            24852,
+            24744,
+            24552,
+            24744,
+            24744
+          ],
+          "wall_ms_samples": [
+            134.86564700724557,
+            119.96496400388423,
+            131.342182008666,
+            126.35411799419671,
+            135.38972599781118
+          ]
+        },
+        "frame-decompress": {
+          "checksum_outputs": [
+            {
+              "input_crc32": 2083298738,
+              "input_len": 245726,
+              "output_crc32": 1403065889,
+              "output_len": 524288
+            },
+            {
+              "input_crc32": 2083298738,
+              "input_len": 245726,
+              "output_crc32": 1403065889,
+              "output_len": 524288
+            },
+            {
+              "input_crc32": 2083298738,
+              "input_len": 245726,
+              "output_crc32": 1403065889,
+              "output_len": 524288
+            },
+            {
+              "input_crc32": 2083298738,
+              "input_len": 245726,
+              "output_crc32": 1403065889,
+              "output_len": 524288
+            },
+            {
+              "input_crc32": 2083298738,
+              "input_len": 245726,
+              "output_crc32": 1403065889,
+              "output_len": 524288
+            }
+          ],
+          "codec_ns_samples": [
+            29987739,
+            29955850,
+            30004390,
+            30132247,
+            30147465
+          ],
+          "commands": [
+            "/var/tmp/chem-bin-a1.20-compression/TCCCompiler /home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/lz4/frame-decompress/chemical/chemical.mod -o /var/tmp/chem-work-a1.20-compression/lz4-run-y4adsymu/lz4-frame-decompress.bin --mode release_fast --no-cache --build-dir /var/tmp/chem-work-a1.20-compression/lz4-run-y4adsymu/build-frame-decompress",
+            "/var/tmp/chem-work-a1.20-compression/lz4-run-y4adsymu/lz4-frame-decompress.bin /var/tmp/chem-work-a1.20-compression/lz4-run-y4adsymu/fixture.lz4f /var/tmp/chem-work-a1.20-compression/lz4-run-y4adsymu/artifact-frame-decompress",
+            "/var/tmp/chem-work-a1.20-compression/lz4-run-y4adsymu/lz4-frame-decompress.bin /var/tmp/chem-work-a1.20-compression/lz4-run-y4adsymu/fixture.lz4f"
+          ],
+          "parity_stdout": "checksum input_len 245726\nchecksum input_crc32 2083298738\nchecksum output_len 524288\nchecksum output_crc32 1403065889\ntiming codec_ns 29722059\n",
+          "rss_kb_samples": [
+            24744,
+            24744,
+            24744,
+            24744,
+            24780
+          ],
+          "wall_ms_samples": [
+            57.55543500708882,
+            57.265869007096626,
+            57.293160003609955,
+            57.27162900438998,
+            57.13229200046044
+          ]
+        }
+      }
+    },
+    "zlib": {
+      "fixture_sha256": "f736e5d51b4be1fdc6e9b8ca515b684d8e835723e11a8eb994dbb042466fc23e",
+      "schema": "chemical-a1.20-compression.raw-runs.v1",
+      "suite": "zlib",
+      "workloads": {
+        "compress-l1": {
+          "checksum_outputs": [
+            {
+              "input_crc32": 1403065889,
+              "input_len": 524288,
+              "level": 1,
+              "output_crc32": 1518621804,
+              "output_len": 225169
+            },
+            {
+              "input_crc32": 1403065889,
+              "input_len": 524288,
+              "level": 1,
+              "output_crc32": 1518621804,
+              "output_len": 225169
+            },
+            {
+              "input_crc32": 1403065889,
+              "input_len": 524288,
+              "level": 1,
+              "output_crc32": 1518621804,
+              "output_len": 225169
+            },
+            {
+              "input_crc32": 1403065889,
+              "input_len": 524288,
+              "level": 1,
+              "output_crc32": 1518621804,
+              "output_len": 225169
+            },
+            {
+              "input_crc32": 1403065889,
+              "input_len": 524288,
+              "level": 1,
+              "output_crc32": 1518621804,
+              "output_len": 225169
+            }
+          ],
+          "codec_ns_samples": [
+            142827228,
+            144022558,
+            157284441,
+            205748124,
+            174171757
+          ],
+          "commands": [
+            "/var/tmp/chem-bin-a1.20-compression/TCCCompiler /home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/zlib/compress-l1/chemical/chemical.mod -o /var/tmp/chem-work-a1.20-compression/zlib-run-m83vbqrq/zlib-compress-l1.bin --mode release_fast --no-cache --build-dir /var/tmp/chem-work-a1.20-compression/zlib-run-m83vbqrq/build-compress-l1",
+            "/var/tmp/chem-work-a1.20-compression/zlib-run-m83vbqrq/zlib-compress-l1.bin /var/tmp/chem-work-a1.20-compression/zlib-run-m83vbqrq/fixture.bin /var/tmp/chem-work-a1.20-compression/zlib-run-m83vbqrq/artifact-compress-l1",
+            "/var/tmp/chem-work-a1.20-compression/zlib-run-m83vbqrq/zlib-compress-l1.bin /var/tmp/chem-work-a1.20-compression/zlib-run-m83vbqrq/fixture.bin"
+          ],
+          "parity_stdout": "checksum level 1\nchecksum input_len 524288\nchecksum input_crc32 1403065889\nchecksum output_len 225169\nchecksum output_crc32 1518621804\ntiming codec_ns 143045512\n",
+          "rss_kb_samples": [
+            17452,
+            17452,
+            17452,
+            17452,
+            17432
+          ],
+          "wall_ms_samples": [
+            174.65128299954813,
+            177.1180350042414,
+            189.81715700647328,
+            248.87276500521693,
+            212.4176159995841
+          ]
+        },
+        "compress-l6": {
+          "checksum_outputs": [
+            {
+              "input_crc32": 1403065889,
+              "input_len": 524288,
+              "level": 6,
+              "output_crc32": 3987580871,
+              "output_len": 212520
+            },
+            {
+              "input_crc32": 1403065889,
+              "input_len": 524288,
+              "level": 6,
+              "output_crc32": 3987580871,
+              "output_len": 212520
+            },
+            {
+              "input_crc32": 1403065889,
+              "input_len": 524288,
+              "level": 6,
+              "output_crc32": 3987580871,
+              "output_len": 212520
+            },
+            {
+              "input_crc32": 1403065889,
+              "input_len": 524288,
+              "level": 6,
+              "output_crc32": 3987580871,
+              "output_len": 212520
+            },
+            {
+              "input_crc32": 1403065889,
+              "input_len": 524288,
+              "level": 6,
+              "output_crc32": 3987580871,
+              "output_len": 212520
+            }
+          ],
+          "codec_ns_samples": [
+            474530243,
+            457623901,
+            586848227,
+            479263735,
+            436240682
+          ],
+          "commands": [
+            "/var/tmp/chem-bin-a1.20-compression/TCCCompiler /home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/zlib/compress-l6/chemical/chemical.mod -o /var/tmp/chem-work-a1.20-compression/zlib-run-m83vbqrq/zlib-compress-l6.bin --mode release_fast --no-cache --build-dir /var/tmp/chem-work-a1.20-compression/zlib-run-m83vbqrq/build-compress-l6",
+            "/var/tmp/chem-work-a1.20-compression/zlib-run-m83vbqrq/zlib-compress-l6.bin /var/tmp/chem-work-a1.20-compression/zlib-run-m83vbqrq/fixture.bin /var/tmp/chem-work-a1.20-compression/zlib-run-m83vbqrq/artifact-compress-l6",
+            "/var/tmp/chem-work-a1.20-compression/zlib-run-m83vbqrq/zlib-compress-l6.bin /var/tmp/chem-work-a1.20-compression/zlib-run-m83vbqrq/fixture.bin"
+          ],
+          "parity_stdout": "checksum level 6\nchecksum input_len 524288\nchecksum input_crc32 1403065889\nchecksum output_len 212520\nchecksum output_crc32 3987580871\ntiming codec_ns 403311053\n",
+          "rss_kb_samples": [
+            18672,
+            18672,
+            18672,
+            18716,
+            18672
+          ],
+          "wall_ms_samples": [
+            526.3196949963458,
+            506.68369700724725,
+            651.2531669868622,
+            532.9446250107139,
+            479.5681469986448
+          ]
+        },
+        "compress-l9": {
+          "checksum_outputs": [
+            {
+              "input_crc32": 1403065889,
+              "input_len": 524288,
+              "level": 9,
+              "output_crc32": 2633669677,
+              "output_len": 212188
+            },
+            {
+              "input_crc32": 1403065889,
+              "input_len": 524288,
+              "level": 9,
+              "output_crc32": 2633669677,
+              "output_len": 212188
+            },
+            {
+              "input_crc32": 1403065889,
+              "input_len": 524288,
+              "level": 9,
+              "output_crc32": 2633669677,
+              "output_len": 212188
+            },
+            {
+              "input_crc32": 1403065889,
+              "input_len": 524288,
+              "level": 9,
+              "output_crc32": 2633669677,
+              "output_len": 212188
+            },
+            {
+              "input_crc32": 1403065889,
+              "input_len": 524288,
+              "level": 9,
+              "output_crc32": 2633669677,
+              "output_len": 212188
+            }
+          ],
+          "codec_ns_samples": [
+            1353321424,
+            1355672581,
+            1408173900,
+            1680509540,
+            1743236075
+          ],
+          "commands": [
+            "/var/tmp/chem-bin-a1.20-compression/TCCCompiler /home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/zlib/compress-l9/chemical/chemical.mod -o /var/tmp/chem-work-a1.20-compression/zlib-run-m83vbqrq/zlib-compress-l9.bin --mode release_fast --no-cache --build-dir /var/tmp/chem-work-a1.20-compression/zlib-run-m83vbqrq/build-compress-l9",
+            "/var/tmp/chem-work-a1.20-compression/zlib-run-m83vbqrq/zlib-compress-l9.bin /var/tmp/chem-work-a1.20-compression/zlib-run-m83vbqrq/fixture.bin /var/tmp/chem-work-a1.20-compression/zlib-run-m83vbqrq/artifact-compress-l9",
+            "/var/tmp/chem-work-a1.20-compression/zlib-run-m83vbqrq/zlib-compress-l9.bin /var/tmp/chem-work-a1.20-compression/zlib-run-m83vbqrq/fixture.bin"
+          ],
+          "parity_stdout": "checksum level 9\nchecksum input_len 524288\nchecksum input_crc32 1403065889\nchecksum output_len 212188\nchecksum output_crc32 2633669677\ntiming codec_ns 1910860856\n",
+          "rss_kb_samples": [
+            19112,
+            19112,
+            19220,
+            19112,
+            19112
+          ],
+          "wall_ms_samples": [
+            1394.104505001451,
+            1388.1361789972289,
+            1444.7585080051795,
+            1718.333328011795,
+            1805.3140929987421
+          ]
+        },
+        "decompress": {
+          "checksum_outputs": [
+            {
+              "input_crc32": 1825307807,
+              "input_len": 174747,
+              "output_crc32": 1403065889,
+              "output_len": 524288
+            },
+            {
+              "input_crc32": 1825307807,
+              "input_len": 174747,
+              "output_crc32": 1403065889,
+              "output_len": 524288
+            },
+            {
+              "input_crc32": 1825307807,
+              "input_len": 174747,
+              "output_crc32": 1403065889,
+              "output_len": 524288
+            },
+            {
+              "input_crc32": 1825307807,
+              "input_len": 174747,
+              "output_crc32": 1403065889,
+              "output_len": 524288
+            },
+            {
+              "input_crc32": 1825307807,
+              "input_len": 174747,
+              "output_crc32": 1403065889,
+              "output_len": 524288
+            }
+          ],
+          "codec_ns_samples": [
+            262950145,
+            196119660,
+            251648136,
+            176738092,
+            234250918
+          ],
+          "commands": [
+            "/var/tmp/chem-bin-a1.20-compression/TCCCompiler /home/wakaztahir/work/Chemical/chemical/bench/competitive/suites/zlib/decompress/chemical/chemical.mod -o /var/tmp/chem-work-a1.20-compression/zlib-run-m83vbqrq/zlib-decompress.bin --mode release_fast --no-cache --build-dir /var/tmp/chem-work-a1.20-compression/zlib-run-m83vbqrq/build-decompress",
+            "/var/tmp/chem-work-a1.20-compression/zlib-run-m83vbqrq/zlib-decompress.bin /var/tmp/chem-work-a1.20-compression/zlib-run-m83vbqrq/fixture-l6.gz /var/tmp/chem-work-a1.20-compression/zlib-run-m83vbqrq/artifact-decompress",
+            "/var/tmp/chem-work-a1.20-compression/zlib-run-m83vbqrq/zlib-decompress.bin /var/tmp/chem-work-a1.20-compression/zlib-run-m83vbqrq/fixture-l6.gz"
+          ],
+          "parity_stdout": "checksum input_len 174747\nchecksum input_crc32 1825307807\nchecksum output_len 524288\nchecksum output_crc32 1403065889\ntiming codec_ns 198292547\n",
+          "rss_kb_samples": [
+            20260,
+            20152,
+            20152,
+            20152,
+            20156
+          ],
+          "wall_ms_samples": [
+            301.6154900105903,
+            225.21446899918374,
+            284.0292619948741,
+            206.51476200146135,
+            265.6883680028841
+          ]
+        }
+      }
+    }
+  },
+  "task": "A1.20 compression track"
+}

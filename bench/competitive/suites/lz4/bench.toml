@@ -1,0 +1,39 @@
+schema = "bench-suite-manifest.v1"
+suite = "lz4"
+tier = "idiomatic-safe"
+labels = ["exploratory", "not-a-claim", "a1.20", "synthetic-silesia-like-fixture", "rivals-unavailable"]
+description = "Silesia-12 block/frame lz4 vs Blood v0.0.17 and liblz4 1.10.0 (benchmark-local safe standard LZ4 block/frame codec)"
+host_note = "Blood v0.0.17 and liblz4 1.10.0 pinned dev package marked unavailable by probes; host liblz4.so.1 runtime used only as format decode oracle, never rival timing; no rival numbers fabricated; shared host load is recorded honestly; Silesia-12 corpus absent so deterministic synthetic Silesia-like fixture is used."
+claim_policy = "No claims. targets.json bars are goals, not results. Suite-local exploratory results only; pinned rivals unavailable; fixture is synthetic 512 KiB not full Silesia-12."
+results_dir = "bench/competitive/results/a1.20-compression/lz4"
+runner = "bench/competitive/suites/lz4/runner.py"
+fixture_generator = "bench/competitive/suites/lz4/fixture.py"
+target_bars_source = "bench/competitive/targets.json"
+gates = { peak_rss_mib_max = 330, stripped_kib_max = 200, parity = "exact output parity; record block/frame levels" }
+labels_note = "Every result row is exploratory and not-a-claim; target bars copied from targets.json are never quoted as measured results."
+commands = [
+  "python3 bench/competitive/suites/lz4/runner.py --compiler /var/tmp/chem-bin-a1.20-compression/TCCCompiler --runs 5 --warmup 2 --out-dir bench/competitive/results/a1.20-compression/lz4",
+  "python3 bench/competitive/suites/lz4/rivals/probe.py --json",
+]
+workload_order = ["block-compress", "block-decompress", "frame-compress", "frame-decompress"]
+
+[workloads."block-compress"]
+dir = "bench/competitive/suites/lz4/block-compress"
+target_bar = { chemical_target_ms = 1250, peak_rss_mib_max = 330, stripped_kib_max = 200 }
+status = "exploratory-fixture-synthetic-rivals-unavailable"
+
+[workloads."block-decompress"]
+dir = "bench/competitive/suites/lz4/block-decompress"
+target_bar = { chemical_target_ms = 990, peak_rss_mib_max = 330, stripped_kib_max = 200 }
+status = "exploratory-fixture-synthetic-rivals-unavailable"
+
+[workloads."frame-compress"]
+dir = "bench/competitive/suites/lz4/frame-compress"
+target_bar = { chemical_target_ms = 1090, peak_rss_mib_max = 330, stripped_kib_max = 200 }
+status = "exploratory-fixture-synthetic-rivals-unavailable"
+
+[workloads."frame-decompress"]
+dir = "bench/competitive/suites/lz4/frame-decompress"
+target_bar = { chemical_target_ms = 910, peak_rss_mib_max = 330, stripped_kib_max = 200 }
+status = "exploratory-fixture-synthetic-rivals-unavailable"
+

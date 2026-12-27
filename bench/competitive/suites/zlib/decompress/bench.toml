@@ -1,0 +1,52 @@
+schema = "bench-suite.v1"
+suite = "zlib"
+workload = "decompress"
+tier = "exploratory"
+workload_tier = "idiomatic-safe"
+claim_kind = "perf"
+title = "A1.20 gzip/DEFLATE decompress via std compression::gunzip (safe Chemical, exploratory)"
+runs = 5
+warmup = 2
+order = "ABBA"
+max_load_1m = 0.5
+explicit_threads = false
+
+[scope]
+process_included = true
+single_threaded = true
+allocator = "glibc via Chemical std vector/fs; TCC release_fast"
+linker = "system"
+fma = "not applicable (integer codec)"
+notes = "Safe-tier benchmark source has 0 unsafe/FFI/raw/asm tokens; safe std compression::gunzip decoder over a standard Python gzip level-6 fixture. Deterministic synthetic 512 KiB Silesia-like fixture (real Silesia-12 corpus absent); pinned rivals unavailable. Exploratory only."
+
+[parity]
+mode = "digest"
+expected = "exact checksum map (input compressed/output raw lengths+CRC32); decompressed bytes identical to raw fixture via Python gzip fixture"
+scrub_env = []
+
+[chemical]
+language = "chemical"
+source_dir = "chemical"
+entry = "chemical/chemical.mod"
+source_files = ["chemical/chemical.mod", "chemical/src/main.ch", "chemical/src/codec.ch"]
+compiler = "TCCCompiler"
+mode = "release_fast"
+flags = ["--no-cache"]
+overflow_policy = "release_fast legacy wrapping (opt-in checked profile not wired); indices checked by safe vector access"
+safety_requirement = "0 unsafe/FFI/raw/asm tokens in benchmark sources; clean zero-runtime audit with explicit --allow-pthread disclosure of unused std/fs/environment pthread_create/join symbols"
+
+[rival]
+name = "blood"
+language = "blood"
+compiler = "blood"
+pinned = "v0.0.17"
+tier = "safe-tuned"
+status = "unavailable-on-host"
+note = "Blood v0.0.17 and libdeflate x86-64-v3 marked unavailable by probes; no rival timing/size/RSS values fabricated"
+
+[target_bar]
+chemical_target_ms = 900
+peak_rss_mib_max = 320
+stripped_kib_max = 340
+recorded_from_targets_json = { blood_ms = 945.8, libdeflate_ms = 1204 }
+note = "bars copied from targets.json as goals only; synthetic 512 KiB fixture is not Silesia-12; rivals unavailable; no target claimed met"

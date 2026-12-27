@@ -1,0 +1,111 @@
+{
+  "schema": "chemical-a1.20-rival-probes.v1",
+  "suites": {
+    "lz4": {
+      "note": "Unavailable rivals carry no zero/fabricated measurements. Host runtime .so is a format oracle only.",
+      "probed_at_utc": "2026-12-27T14:45:25Z",
+      "rivals": [
+        {
+          "minimum_install": [
+            "Install anomalous/blood v0.0.17 (or latest re-pinned release) into bench/competitive/.cache/toolchains/blood.",
+            "Verify the upstream release artifact SHA-256 and record binary_sha256 in the receipt.",
+            "Run `blood --version` and re-run the lz4 suite same-host on the pinned host."
+          ],
+          "name": "blood",
+          "pinned": "v0.0.17",
+          "probe": {
+            "command": "blood --version",
+            "found": false,
+            "returncode": null,
+            "stderr": "not found",
+            "stdout": ""
+          },
+          "reason": "Blood v0.0.17 compiler/runtime not installed on host",
+          "status": "unavailable",
+          "tier": "safe-tuned"
+        },
+        {
+          "minimum_install": [
+            "Provision pinned lz4 v1.10.0 source/tarball with verified SHA-256 (or distro liblz4-dev matching 1.10.0).",
+            "Build/install headers lz4.h/lz4frame.h, liblz4.so and pkg-config liblz4.pc; verify `pkg-config --exists liblz4`.",
+            "Record the library SHA-256 and re-run same-host on the pinned host."
+          ],
+          "name": "liblz4",
+          "pinned": "1.10.0",
+          "probe": {
+            "ctypes_find_library": "liblz4.so.1",
+            "dev_link_liblz4.so": false,
+            "header_/usr/include/lz4.h": false,
+            "header_/usr/include/lz4frame.h": false,
+            "pkg_config_exists_liblz4": {
+              "command": "pkg-config --exists liblz4",
+              "found": true,
+              "returncode": 1,
+              "stderr": "",
+              "stdout": ""
+            },
+            "runtime_liblz4.so.1": true,
+            "runtime_version_string": "1.10.0"
+          },
+          "reason": "pinned liblz4 1.10.0 development package/headers/link artifact not provisioned; host runtime liblz4.so.1 is used only for format validation, not rival timing",
+          "status": "unavailable",
+          "tier": "native-library"
+        }
+      ],
+      "schema": "chemical-rival-probe.v1",
+      "suite": "lz4"
+    },
+    "zlib": {
+      "note": "Unavailable rivals carry no zero/fabricated measurements.",
+      "probed_at_utc": "2026-12-27T14:44:48Z",
+      "rivals": [
+        {
+          "minimum_install": [
+            "Install anomalous/blood v0.0.17 (or latest re-pinned release) into bench/competitive/.cache/toolchains/blood.",
+            "Verify the upstream release artifact SHA-256 and record binary_sha256 in the receipt.",
+            "Run `blood --version` and re-run the zlib suite same-host on the pinned host."
+          ],
+          "name": "blood",
+          "pinned": "v0.0.17",
+          "probe": {
+            "command": "blood --version",
+            "found": false,
+            "returncode": null,
+            "stderr": "not found",
+            "stdout": ""
+          },
+          "reason": "Blood v0.0.17 compiler/runtime not installed on host",
+          "status": "unavailable",
+          "tier": "safe-tuned"
+        },
+        {
+          "minimum_install": [
+            "Select and record an exact libdeflate release tag/archive SHA-256 at release provisioning.",
+            "Build from source with `cmake -DLIBDEFLATE_BUILD_SHARED_LIB=ON -DCMAKE_C_FLAGS='-O3 -march=x86-64-v3'` and install headers + libdeflate.so.",
+            "Verify `pkg-config --exists libdeflate` and record library SHA-256; re-run same-host."
+          ],
+          "name": "libdeflate",
+          "pinned": "re-pin-at-release",
+          "probe": {
+            "header_/usr/include/libdeflate.h": false,
+            "ldconfig_libdeflate_lines": [
+              "libdeflate.so.0 (libc6,x86-64) => /usr/lib/x86_64-linux-gnu/libdeflate.so.0"
+            ],
+            "pkg_config_exists_libdeflate": {
+              "command": "pkg-config --exists libdeflate",
+              "found": true,
+              "returncode": 1,
+              "stderr": "",
+              "stdout": ""
+            }
+          },
+          "reason": "pinned libdeflate x86-64-v3 development release not provisioned (no libdeflate.h / pkg-config package; unpinned runtime .so presence is not a pinned rival)",
+          "status": "unavailable",
+          "tier": "native-library x86-64-v3"
+        }
+      ],
+      "schema": "chemical-rival-probe.v1",
+      "suite": "zlib"
+    }
+  }
+}

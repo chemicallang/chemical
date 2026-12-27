@@ -1,0 +1,52 @@
+{
+  "note": "Unavailable rivals carry no zero/fabricated measurements.",
+  "probed_at_utc": "2026-12-27T14:44:48Z",
+  "rivals": [
+    {
+      "minimum_install": [
+        "Install anomalous/blood v0.0.17 (or latest re-pinned release) into bench/competitive/.cache/toolchains/blood.",
+        "Verify the upstream release artifact SHA-256 and record binary_sha256 in the receipt.",
+        "Run `blood --version` and re-run the zlib suite same-host on the pinned host."
+      ],
+      "name": "blood",
+      "pinned": "v0.0.17",
+      "probe": {
+        "command": "blood --version",
+        "found": false,
+        "returncode": null,
+        "stderr": "not found",
+        "stdout": ""
+      },
+      "reason": "Blood v0.0.17 compiler/runtime not installed on host",
+      "status": "unavailable",
+      "tier": "safe-tuned"
+    },
+    {
+      "minimum_install": [
+        "Select and record an exact libdeflate release tag/archive SHA-256 at release provisioning.",
+        "Build from source with `cmake -DLIBDEFLATE_BUILD_SHARED_LIB=ON -DCMAKE_C_FLAGS='-O3 -march=x86-64-v3'` and install headers + libdeflate.so.",
+        "Verify `pkg-config --exists libdeflate` and record library SHA-256; re-run same-host."
+      ],
+      "name": "libdeflate",
+      "pinned": "re-pin-at-release",
+      "probe": {
+        "header_/usr/include/libdeflate.h": false,
+        "ldconfig_libdeflate_lines": [
+          "libdeflate.so.0 (libc6,x86-64) => /usr/lib/x86_64-linux-gnu/libdeflate.so.0"
+        ],
+        "pkg_config_exists_libdeflate": {
+          "command": "pkg-config --exists libdeflate",
+          "found": true,
+          "returncode": 1,
+          "stderr": "",
+          "stdout": ""
+        }
+      },
+      "reason": "pinned libdeflate x86-64-v3 development release not provisioned (no libdeflate.h / pkg-config package; unpinned runtime .so presence is not a pinned rival)",
+      "status": "unavailable",
+      "tier": "native-library x86-64-v3"
+    }
+  ],
+  "schema": "chemical-rival-probe.v1",
+  "suite": "zlib"
+}

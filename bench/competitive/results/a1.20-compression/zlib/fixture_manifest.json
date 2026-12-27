@@ -1,0 +1,15 @@
+{
+  "schema": "chemical-a1.20-fixture.v1",
+  "name": "synthetic-silesia-like-12-segment",
+  "real_silesia_present": false,
+  "silesia_note": "No Silesia-12 corpus files found in the repo or /tmp/opencode; deterministic synthetic 12-segment fixture used and clearly labelled.",
+  "generator": "bench/competitive/suites/zlib/fixture.py::make_fixture",
+  "generator_sha256": "73d5a0ecd5755002813551b53f069db6e8bd60eeafdc7b342e31f9c792356da7",
+  "size_bytes": 524288,
+  "sha256": "f736e5d51b4be1fdc6e9b8ca515b684d8e835723e11a8eb994dbb042466fc23e",
+  "decompress_input": {
+    "producer": "Python gzip.compress(level=6, mtime=0)",
+    "size_bytes": 174747,
+    "sha256": "7b8b41c4d54bf1c77a56229779d0efdeb88b5dfb0639369ab5b233999505c69e"
+  }
+}

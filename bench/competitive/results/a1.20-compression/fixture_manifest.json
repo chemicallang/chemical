@@ -1,0 +1,51 @@
+{
+  "schema": "chemical-a1.20-fixture-manifest.v1",
+  "suites": {
+    "lz4": {
+      "block_decompress_input": {
+        "producer": "bench/competitive/suites/lz4/lz4_oracle.py::lz4_block_encode",
+        "sha256": "b1c998a17918c07d6be4f6765762d36801e6144ceac04cadd86adc655465621c",
+        "size_bytes": 243910
+      },
+      "frame_decompress_input": {
+        "header": {
+          "bd": 64,
+          "block_independent": true,
+          "content_size": 524288,
+          "content_size_present": true,
+          "flg": 104,
+          "header_checksum": 178,
+          "magic_hex": "04224d18",
+          "valid_magic": true,
+          "version": 1
+        },
+        "producer": "bench/competitive/suites/lz4/lz4_oracle.py::lz4_frame_encode",
+        "sha256": "e0e546888c3649df518c11a642a40953e561ee235e15d18dd24925627857d572",
+        "size_bytes": 245726
+      },
+      "generator": "bench/competitive/suites/lz4/fixture.py::make_fixture",
+      "generator_sha256": "73d5a0ecd5755002813551b53f069db6e8bd60eeafdc7b342e31f9c792356da7",
+      "name": "synthetic-silesia-like-12-segment",
+      "real_silesia_present": false,
+      "schema": "chemical-a1.20-fixture.v1",
+      "sha256": "f736e5d51b4be1fdc6e9b8ca515b684d8e835723e11a8eb994dbb042466fc23e",
+      "silesia_note": "No Silesia-12 corpus files found in the repo or /tmp/opencode; deterministic synthetic 12-segment fixture used and clearly labelled.",
+      "size_bytes": 524288
+    },
+    "zlib": {
+      "decompress_input": {
+        "producer": "Python gzip.compress(level=6, mtime=0)",
+        "sha256": "7b8b41c4d54bf1c77a56229779d0efdeb88b5dfb0639369ab5b233999505c69e",
+        "size_bytes": 174747
+      },
+      "generator": "bench/competitive/suites/zlib/fixture.py::make_fixture",
+      "generator_sha256": "73d5a0ecd5755002813551b53f069db6e8bd60eeafdc7b342e31f9c792356da7",
+      "name": "synthetic-silesia-like-12-segment",
+      "real_silesia_present": false,
+      "schema": "chemical-a1.20-fixture.v1",
+      "sha256": "f736e5d51b4be1fdc6e9b8ca515b684d8e835723e11a8eb994dbb042466fc23e",
+      "silesia_note": "No Silesia-12 corpus files found in the repo or /tmp/opencode; deterministic synthetic 12-segment fixture used and clearly labelled.",
+      "size_bytes": 524288
+    }
+  }
+}

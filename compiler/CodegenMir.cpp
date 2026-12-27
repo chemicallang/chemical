@@ -1460,7 +1460,8 @@ bool Codegen::mir_emit_function(const mir::MIRModule& m, const mir::MIRFunction&
                   << " have=" << fields << "\n";
     };
     auto resolve_addr = [&](const MIROperand& base, const MIROperand* selector,
-                            TypeId* out_pointee) -> llvm::Value* {
+                            TypeId* out_pointee,
+                            TypeId expected_pointee = MIR_INVALID_ID) -> llvm::Value* {
         if (base.kind() == MIROperandKind::Place) {
             llvm::Value* bp = place_ptr(base.id);
             TypeId bt = fn.places[base.id].type;
@@ -1503,9 +1504,13 @@ bool Codegen::mir_emit_function(const mir::MIRModule& m, const mir::MIRFunction&
                 if (ptr_like) {
                     TypeId elem = m.types.get(bt).element;
                     // `&[N]T` / `&mut [N]T` (and pointer-to-array): index inside
-                    // the pointee array, not by whole arrays.
+                    // the pointee array, not by whole arrays. A pointer that is
+                    // itself indexing over whole arrays (e.g. the decayed row
+                    // pointer of a `[M][N]T` global) has the array type as its
+                    // expected pointee and keeps the whole-array stride.
                     if (elem < m.types.size() &&
-                        m.types.get(elem).kind == MIRTypeKind::Array) {
+                        m.types.get(elem).kind == MIRTypeKind::Array &&
+                        expected_pointee != elem) {
                         if (out_pointee) *out_pointee = m.types.get(elem).element;
                         return builder->CreateInBoundsGEP(
                             mir_type(m, elem), base_ptr,
@@ -1582,7 +1587,8 @@ bool Codegen::mir_emit_function(const mir::MIRModule& m, const mir::MIRFunction&
                 if ((br.kind == MIRTypeKind::Pointer ||
                      br.kind == MIRTypeKind::Reference) &&
                     br.element != MIR_INVALID_ID && br.element < m.types.size() &&
-                    m.types.get(br.element).kind == MIRTypeKind::Array) {
+                    m.types.get(br.element).kind == MIRTypeKind::Array &&
+                    expected_pointee != br.element) {
                     // value holds a pointer/reference to a fixed array
                     const MIRTypeRecord& ar = m.types.get(br.element);
                     if (out_pointee) *out_pointee = ar.element;
@@ -1799,7 +1805,8 @@ bool Codegen::mir_emit_function(const mir::MIRModule& m, const mir::MIRFunction&
                     // {base, Type} | {base, selector(Constant|Value), Type}
                     const MIROperand* sel = (inst.operand_count >= 3) ? arg(1) : nullptr;
                     TypeId pointee = fn.values[v].type;
-                    llvm::Value* ptr = resolve_addr(*b, sel, &pointee);
+                    llvm::Value* ptr =
+                        resolve_addr(*b, sel, &pointee, fn.values[v].type);
                     if (!ptr) {
                         if (kMirLlvmTrace)
                             std::cerr << "[MIR-LLVM] null-load-base in "
@@ -1832,7 +1839,17 @@ bool Codegen::mir_emit_function(const mir::MIRModule& m, const mir::MIRFunction&
                         src = arg(2);
                     }
                     TypeId dst_ty = MIR_INVALID_ID;
-                    llvm::Value* dst = resolve_addr(*b, sel, &dst_ty);
+                    TypeId expected_dst = MIR_INVALID_ID;
+                    if (src) {
+                        if (src->kind() == MIROperandKind::Value &&
+                            src->id < fn.values.size())
+                            expected_dst = fn.values[src->id].type;
+                        else if (src->kind() == MIROperandKind::Place &&
+                                 src->id < fn.places.size())
+                            expected_dst = fn.places[src->id].type;
+                    }
+                    llvm::Value* dst =
+                        resolve_addr(*b, sel, &dst_ty, expected_dst);
                     llvm::Value* sv = nullptr;
                     if (src) {
                         sv = op_val(*src);
@@ -1898,8 +1915,9 @@ bool Codegen::mir_emit_function(const mir::MIRModule& m, const mir::MIRFunction&
                     const MIROperand* b = arg(0);
                     const MIROperand* sel = arg(1);
                     if (!b || !sel) break;
-                    TypeId pointee = MIR_INVALID_ID;
-                    llvm::Value* ptr = resolve_addr(*b, sel, &pointee);
+                    TypeId pointee = fn.values[v].type;
+                    llvm::Value* ptr =
+                        resolve_addr(*b, sel, &pointee, fn.values[v].type);
                     if (ptr) {
                         vals[v] = ptr;
                     } else if (kMirLlvmTrace) {

@@ -129,14 +129,21 @@ bool MIRLowerer::lower_stmt(ASTNode* node, std::string& error) {
                     binding_init_ = true;
                     temp_extension_operand_ = false;
                     extension_anchor_ = place;
-                    r = vi->known_type()
-                            ? lower_arg_converted(vi->value, vi->known_type(), error)
-                            : lower_expr(vi->value, error);
+                    MIRConstructDest vdest = dest_for_place(
+                        place, vt != MIR_INVALID_ID
+                                   ? vt : builder_->function().places[place].type);
+                    r = lower_value_into(vi->value, vi->known_type(), vdest,
+                                         vi->known_type() != nullptr, error);
                     binding_init_ = saved_binding;
                     temp_extension_operand_ = saved_extension;
                     extension_anchor_ = saved_anchor;
                 }
                 if (!r.ok()) return false;
+                if (r.constructed_in_dest) {
+                    // A1.11: the initializer was constructed directly into the
+                    // variable's storage; no temp/move_init is needed.
+                    return true;
+                }
                 if (r.kind == MIRExprKind::Place) {
                     const PlaceId src = static_cast<PlaceId>(r.id);
                     const TypeId spt = builder_->function().places[src].type;
@@ -1788,7 +1795,8 @@ bool MIRLowerer::lower_stmt(ASTNode* node, std::string& error) {
             MIRExprResult r;
             if (sret_) {
                 // convert to the declared return type first (implicit constructors)
-                r = lower_arg_converted(rs->value, return_type_, error);
+                MIRConstructDest sret_dest = dest_for_ptr(sret_ptr_, sret_ret_type_);
+                r = lower_value_into(rs->value, return_type_, sret_dest, true, error);
             } else {
                 r = lower_expr(rs->value, error);
             }
@@ -1801,6 +1809,13 @@ bool MIRLowerer::lower_stmt(ASTNode* node, std::string& error) {
                 return true;
             }
             if (sret_) {
+                if (r.constructed_in_dest) {
+                    // A1.11: the returned value was constructed directly into the
+                    // caller's sret slot; no temporary store/copy is emitted.
+                    emit_drops();
+                    builder_->ret_void();
+                    return true;
+                }
                 if (r.kind == MIRExprKind::Place) {
                     builder_->emit(MIROpcode::Store, MIR_NULL,
                                    {MIROperand::value(sret_ptr_, sret_ptr_type_),
@@ -2015,8 +2030,16 @@ bool MIRLowerer::lower_stmt(ASTNode* node, std::string& error) {
                 break_value_dests_.back() != MIR_INVALID_ID) {
                 const PlaceId dest = break_value_dests_.back();
                 const TypeId vt = break_value_types_.back();
-                MIRExprResult r = lower_expr(bs->value, error);
+                MIRConstructDest bdest = dest_for_place(dest, vt);
+                MIRExprResult r = lower_value_into(bs->value, nullptr, bdest, false, error);
                 if (!r.ok()) return false;
+                if (r.constructed_in_dest) {
+                    if (!loop_destructible_marks_.empty()) {
+                        emit_drops_from(loop_destructible_marks_.back());
+                    }
+                    builder_->br(break_targets_.back());
+                    return true;
+                }
                 if (r.kind == MIRExprKind::Place) {
                     builder_->store(dest, builder_->load(static_cast<PlaceId>(r.id), vt));
                 } else if (r.kind == MIRExprKind::Address) {
@@ -2398,8 +2421,10 @@ bool MIRLowerer::lower_scope_value(Scope& scope, PlaceId dest, TypeId dest_t,
                 // moved out of its source variant; clear the source's drop flag
                 // so its destructor does not free the payload again.
                 clear_moved_ref(v);
-                MIRExprResult r = lower_expr(v, error);
+                MIRConstructDest scope_dest = dest_for_place(dest, dest_t);
+                MIRExprResult r = lower_value_into(v, nullptr, scope_dest, false, error);
                 if (!r.ok()) return false;
+                if (r.constructed_in_dest) break;
                 if (r.kind == MIRExprKind::Place) {
                     // the trailing local is moved out into the result, so its
                     // destructor must not run at scope exit

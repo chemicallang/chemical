@@ -431,6 +431,10 @@ private:
         return slot;
     }
     std::string pname(PlaceId id) {
+        if (fn_ != nullptr && id < fn_->places.size() &&
+            fn_->places[id].alias_value != MIR_INVALID_ID) {
+            return vname(fn_->places[id].alias_value);
+        }
         if (!options_.mangle_names) return "p" + std::to_string(id);
         if (id >= short_places_.size()) short_places_.resize(id + 1);
         std::string& slot = short_places_[id];
@@ -1598,6 +1602,7 @@ bool ModuleEmitter::emit_function(const MIRFunction& fn, std::string& out) {
     }
     for (uint32_t i = 0; i < fn.places.size(); ++i) {
         const MIRPlaceDef& pd = fn.places[i];
+        if (pd.alias_value != MIR_INVALID_ID) continue;
         if (pd.storage_class == static_cast<uint8_t>(MIRStorageClass::FrameField)) {
             // Bound to the frame field by the first store/load of that field.
             std::string_view field;

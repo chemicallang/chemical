@@ -75,6 +75,19 @@ enum class MIRExprKind : uint8_t {
     Error = 4,   // unsupported / malformed
 };
 
+// A destination for construct-in-destination lowering (A1.11). Either a MIR
+// place or an addressable pointer value (a field/element address or the hidden
+// sret pointer) with the value's MIR type. When `place` is valid it is used for
+// place-based instructions; otherwise stores/field writes go through `ptr`.
+struct MIRConstructDest {
+    PlaceId place = MIR_INVALID_ID;
+    ValueId ptr = MIR_INVALID_ID;
+    TypeId type = MIR_INVALID_ID;
+    bool is_place() const { return place != MIR_INVALID_ID; }
+    bool has_ptr() const { return ptr != MIR_INVALID_ID; }
+    bool valid() const { return place != MIR_INVALID_ID || has_ptr(); }
+};
+
 struct MIRExprResult {
     uint32_t id = MIR_NULL;
     TypeId type = MIR_INVALID_ID;
@@ -87,6 +100,9 @@ struct MIRExprResult {
     ValueId base_index_value = MIR_INVALID_ID;
     // The index one level above `base_index_value` (`i` in `arr[i][0][j]`).
     ValueId base_outer_index_value = MIR_INVALID_ID;
+    // True when the value was constructed directly into the active destination
+    // and must not be stored/moved again by the caller.
+    bool constructed_in_dest = false;
 
     static MIRExprResult value(ValueId v, TypeId t) { return MIRExprResult{v, t, MIRExprKind::Value}; }
     static MIRExprResult place(PlaceId p, TypeId t) { return MIRExprResult{p, t, MIRExprKind::Place}; }
@@ -1308,7 +1324,8 @@ private:
     MIRExprResult lower_receiver(const std::vector<Value*>& values, size_t count,
                                  std::string& error);
     MIRExprResult lower_method_call(MIRExprResult recv, BaseType* recv_type, FunctionCall* call,
-                                    std::string& error);
+                                    std::string& error,
+                                    const MIRConstructDest* dest = nullptr);
     /** Register a struct-returning call temporary for destruction. */
     void maybe_register_call_temp(Value* v, MIRExprResult r);
     /** Destroy a call-returning-struct temporary immediately (statement-local). */
@@ -1388,7 +1405,45 @@ private:
     /** Emit a resolved scalar/sret call and destroy the argument temporaries. */
     MIRExprResult emit_resolved_call(SymbolId sym, TypeId ret_type,
                                      std::vector<MIROperand>& args, size_t cmark,
-                                     std::string& error);
+                                     std::string& error,
+                                     const MIRConstructDest* dest = nullptr);
+    /** True unless CHEM_DISABLE_CONSTRUCT_IN_DEST is set (A1.11 rollback). */
+    bool construct_in_dest_enabled() const;
+    /** Lower a value while an explicit destination context is active. */
+    MIRExprResult lower_expr_with_dest(Value* value, bool has_dest,
+                                       const MIRConstructDest& dest,
+                                       std::string& error);
+    /**
+     * Lower `value` (optionally converting to `conv_type`) and construct it
+     * directly into `dest` when sound. The returned result has
+     * `constructed_in_dest` set when the destination was written; otherwise the
+     * caller performs the original store/move from the returned result.
+     */
+    MIRExprResult lower_value_into(Value* value, BaseType* conv_type,
+                                   const MIRConstructDest& dest, bool convert,
+                                   std::string& error);
+    MIRConstructDest dest_for_place(PlaceId place, TypeId type) const;
+    MIRConstructDest dest_for_ptr(ValueId ptr, TypeId type) const;
+    /**
+     * True when a value of `type` contains a reference/borrow view whose
+     * field facts MIRBorrowCheck tracks through Place-based stores. Direct
+     * construction through a pointer destination (sret/field/element) does
+     * not publish those field facts, so it conservatively falls back to the
+     * temp + whole-value store path for such types.
+     */
+    bool type_has_borrow_tracking(TypeId type, int depth = 0) const;
+    /** Zero, address, store helpers for a MIRConstructDest. */
+    void zero_dest(const MIRConstructDest& dest);
+    ValueId dest_field_addr(const MIRConstructDest& dest, ConstantId field,
+                            TypeId field_type);
+    void dest_field_store(const MIRConstructDest& dest, ConstantId field, ValueId value);
+    void dest_field_store_place(const MIRConstructDest& dest, ConstantId field,
+                                PlaceId src, TypeId field_type);
+    /** Destination-aware struct defaults (inherited bases + default fields). */
+    bool apply_struct_defaults_into(const MIRConstructDest& dest,
+                                    ExtendableMembersContainerNode* def,
+                                    const MIRFieldNameSet& explicit_fields,
+                                    std::string& error);
     /** Lower an overloaded binary operator by calling its `core::ops` method. */
     MIRExprResult lower_operator_overload(Value* lhs_v, MIRExprResult lhs, Value* rhs_v,
                                           MIRExprResult rhs, const std::string& method,
@@ -1819,6 +1874,9 @@ private:
      */
     bool binding_init_ = false;
     bool temp_extension_operand_ = false;
+    /** Active construct-in-destination context (A1.11); taken by lower_expr. */
+    bool has_pending_dest_ = false;
+    MIRConstructDest pending_dest_;
     PlaceId extension_anchor_ = MIR_INVALID_ID;
     FunctionTypeBody* current_func_ = nullptr;
     /** The `self` parameter of the function currently being lowered (if any). */

@@ -7870,6 +7870,14 @@ void MIRLowerer::flush_stmt_temps(size_t mark) {
 }
 MIRExprResult MIRLowerer::lower_arg_converted(Value* arg, BaseType* param_type,
                                               std::string& error) {
+    // A1.11: take a pending construct-in-destination context for this value.
+    MIRConstructDest dest;
+    bool has_dest = false;
+    if (has_pending_dest_) {
+        dest = pending_dest_;
+        has_dest = true;
+        has_pending_dest_ = false;
+    }
     BaseType* conv_type = param_type;
     if (param_type) {
         if (param_type->kind() == BaseTypeKind::Reference) {
@@ -7917,7 +7925,11 @@ MIRExprResult MIRLowerer::lower_arg_converted(Value* arg, BaseType* param_type,
                 FunctionDeclaration* ctor = sd->constructor_func(acall->values);
                 if (!ctor && acall->values.empty()) ctor = conv_type->get_def_constructor();
                 const TypeId mt = types_.map(conv_type);
-                const PlaceId tmp = builder_->alloc_place(mt, MIRStorageClass::Temporary);
+                const bool use_dest_place = has_dest && dest.is_place() &&
+                                            dest.type == mt && construct_in_dest_enabled();
+                const PlaceId tmp = use_dest_place
+                    ? dest.place
+                    : builder_->alloc_place(mt, MIRStorageClass::Temporary);
                 MIRArgScope _ag_scope(*this);
                 std::vector<MIROperand>& cargs = _ag_scope.v;
                 const bool ctor_self = ctor && ctor->get_self_param() != nullptr;
@@ -7930,14 +7942,16 @@ MIRExprResult MIRLowerer::lower_arg_converted(Value* arg, BaseType* param_type,
                 }
                 if (ctor && ctor->is_comptime() && comptime_eval_) {
                     Value* ev = comptime_eval_(acall, ctor);
-                    if (ev) return lower_expr(ev, error);
+                    if (ev) return lower_expr_with_dest(ev, has_dest, dest, error);
                 }
                 if (ctor) {
                     const SymbolId sym = intern_function(ctor);
                     builder_->zero_init(tmp);
                     builder_->init(tmp, sym, cargs.data(), static_cast<uint32_t>(cargs.size()));
                 }
-                return MIRExprResult::place(tmp, mt);
+                MIRExprResult out = MIRExprResult::place(tmp, mt);
+                if (use_dest_place) out.constructed_in_dest = true;
+                return out;
             }
         }
     }
@@ -8001,7 +8015,7 @@ MIRExprResult MIRLowerer::lower_arg_converted(Value* arg, BaseType* param_type,
             if (!an) {
                 BaseType* saved = expected_struct_type_;
                 expected_struct_type_ = conv_type;
-                MIRExprResult r = lower_expr(arg, error);
+                MIRExprResult r = lower_expr_with_dest(arg, has_dest, dest, error);
                 expected_struct_type_ = saved;
                 return r;
             }
@@ -8070,17 +8084,23 @@ MIRExprResult MIRLowerer::lower_arg_converted(Value* arg, BaseType* param_type,
                 }
                 if (imp->is_comptime() && comptime_ctor_eval_) {
                     Value* ev = comptime_ctor_eval_(imp, lambda_arg);
-                    if (ev) return lower_expr(ev, error);
+                    if (ev) return lower_expr_with_dest(ev, has_dest, dest, error);
                 }
                 const TypeId mt = types_.map(inst);
-                const PlaceId tmp = builder_->alloc_place(mt, MIRStorageClass::Temporary);
+                const bool use_dest_place = has_dest && dest.is_place() &&
+                                            dest.type == mt && construct_in_dest_enabled();
+                const PlaceId tmp = use_dest_place
+                    ? dest.place
+                    : builder_->alloc_place(mt, MIRStorageClass::Temporary);
                 MIRArgScope _ag_scope(*this);
                 std::vector<MIROperand>& cargs = _ag_scope.v;
                 std::vector<Value*> one{lambda_arg};
                 if (!lower_call_args(one, cargs, error)) return MIRExprResult::error();
                 const SymbolId sym = intern_function(imp);
                 builder_->init(tmp, sym, cargs.data(), static_cast<uint32_t>(cargs.size()));
-                return MIRExprResult::place(tmp, mt);
+                MIRExprResult out = MIRExprResult::place(tmp, mt);
+                if (use_dest_place) out.constructed_in_dest = true;
+                return out;
             }
         }
         FunctionDeclaration* imp = nullptr;
@@ -8099,20 +8119,26 @@ MIRExprResult MIRLowerer::lower_arg_converted(Value* arg, BaseType* param_type,
             }
             if (imp->is_comptime() && comptime_ctor_eval_) {
                 Value* ev = comptime_ctor_eval_(imp, arg);
-                if (ev) return lower_expr(ev, error);
+                if (ev) return lower_expr_with_dest(ev, has_dest, dest, error);
             }
             const TypeId mt = types_.map(conv_type);
-            const PlaceId tmp = builder_->alloc_place(mt, MIRStorageClass::Temporary);
+            const bool use_dest_place = has_dest && dest.is_place() &&
+                                        dest.type == mt && construct_in_dest_enabled();
+            const PlaceId tmp = use_dest_place
+                ? dest.place
+                : builder_->alloc_place(mt, MIRStorageClass::Temporary);
             MIRArgScope _ag_scope(*this);
             std::vector<MIROperand>& cargs = _ag_scope.v;
             std::vector<Value*> one{arg};
             if (!lower_call_args(one, cargs, error)) return MIRExprResult::error();
             const SymbolId sym = intern_function(imp);
             builder_->init(tmp, sym, cargs.data(), static_cast<uint32_t>(cargs.size()));
-            return MIRExprResult::place(tmp, mt);
+            MIRExprResult out = MIRExprResult::place(tmp, mt);
+            if (use_dest_place) out.constructed_in_dest = true;
+            return out;
         }
     }
-    return lower_expr(arg, error);
+    return lower_expr_with_dest(arg, has_dest, dest, error);
 }
 
 bool MIRLowerer::push_call_arg(MIRExprResult r, std::vector<MIROperand>& args,
@@ -9469,7 +9495,8 @@ MIRExprResult MIRLowerer::lower_receiver(const std::vector<Value*>& values, size
 }
 
 MIRExprResult MIRLowerer::lower_method_call(MIRExprResult recv, BaseType* recv_type,
-                                            FunctionCall* call, std::string& error) {
+                                            FunctionCall* call, std::string& error,
+                                            const MIRConstructDest* dest) {
     ASTNode* lk = call->parent_val ? call->parent_val->linked_node() : nullptr;
     FunctionDeclaration* fd = lk ? lk->as_function() : nullptr;
     if (!fd && call->parent_val && call->parent_val->val_kind() == ValueKind::AccessChain) {
@@ -9632,7 +9659,7 @@ MIRExprResult MIRLowerer::lower_method_call(MIRExprResult recv, BaseType* recv_t
 
     const SymbolId sym = intern_method_function(fd, recv_type);
     const TypeId type = types_.map(call->getType());
-    return emit_resolved_call(sym, type, args, cmark, error);
+    return emit_resolved_call(sym, type, args, cmark, error, dest);
 }
 
 bool MIRLowerer::append_receiver_arg(MIRExprResult recv, BaseType* recv_type,
@@ -9838,7 +9865,8 @@ bool MIRLowerer::append_receiver_arg(MIRExprResult recv, BaseType* recv_type,
 
 MIRExprResult MIRLowerer::emit_resolved_call(SymbolId sym, TypeId ret_type,
                                              std::vector<MIROperand>& args, size_t cmark,
-                                             std::string& error) {
+                                             std::string& error,
+                                             const MIRConstructDest* dest) {
     // A call expression nested in a generic body can reach MIR with an opaque
     // return type while the callee's finalized signature already returns an
     // aggregate through a hidden sret pointer. Recover the concrete return
@@ -9868,14 +9896,20 @@ MIRExprResult MIRLowerer::emit_resolved_call(SymbolId sym, TypeId ret_type,
         return MIRExprResult::void_result();
     }
     if (abi::needs_sret(module_, ret_type)) {
-        const PlaceId res = builder_->alloc_place(ret_type, MIRStorageClass::Temporary);
+        const bool use_dest_place = dest != nullptr && dest->is_place() &&
+                                    dest->type == ret_type && construct_in_dest_enabled();
+        const PlaceId res = use_dest_place
+            ? dest->place
+            : builder_->alloc_place(ret_type, MIRStorageClass::Temporary);
         if (res == MIR_INVALID_ID) {
             error = "failed to allocate call result place";
             return MIRExprResult::error();
         }
         builder_->call_sret(sym, res, args.data(), static_cast<uint32_t>(args.size()));
         destroy_call_temps_from(cmark, error);
-        return MIRExprResult::place(res, ret_type);
+        MIRExprResult out = MIRExprResult::place(res, ret_type);
+        if (use_dest_place) out.constructed_in_dest = true;
+        return out;
     }
     const ValueId v =
         builder_->call_scalar(sym, ret_type, args.data(), static_cast<uint32_t>(args.size()));

@@ -330,6 +330,14 @@ PlaceId MIRBuilder::alloc_place(TypeId type, MIRStorageClass sc) {
     return p;
 }
 
+PlaceId MIRBuilder::alloc_alias_place(TypeId type, uint32_t c_arg_index, ValueId ptr) {
+    PlaceId p = new_place(type, MIRStorageClass::Parameter);
+    func_.places[p].alias_value = ptr;
+    func_.places[p].alias_param_index = c_arg_index;
+    func_.places[p].init_state = static_cast<uint8_t>(MIRInitState::Initialized);
+    return p;
+}
+
 PlaceId MIRBuilder::alloca_frame(TypeId type, ConstantId field_name) {
     PlaceId p = new_place(type, MIRStorageClass::FrameField);
     func_.places[p].frame_field = field_name;

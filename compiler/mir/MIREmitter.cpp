@@ -146,6 +146,12 @@ void append_place_name(const MIRModule& module, const MIRFunction& fn, PlaceId i
     }
     if (id < fn.places.size()) {
         const MIRPlaceDef& pd = fn.places[id];
+        if (pd.alias_param_index != MIR_INVALID_ID) {
+            out += "(*__chx_a";
+            append_uint(out, pd.alias_param_index);
+            out += ")";
+            return;
+        }
         if (pd.storage_class == static_cast<uint8_t>(MIRStorageClass::FramePtr)) {
             out += "__chx__af";
             return;

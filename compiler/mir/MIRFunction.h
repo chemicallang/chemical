@@ -49,6 +49,13 @@ struct MIRPlaceDef {
     bool field_wise_drop = false;
     /** A mutable raw pointer escaped from this place (unsafe: trust writes). */
     bool raw_escaped = false;
+    // A1.11 aggregate by-value parameter aliasing: this place has no stack
+    // storage of its own; its storage is the pointee of `alias_value` (the
+    // hidden ABI argument pointer). `alias_param_index` is the C argument
+    // ordinal for the pointer parameter so the C emitter can spell `*__chx_aN`
+    // without relying on a materialized Param value.
+    uint32_t alias_value = MIR_INVALID_ID;
+    uint32_t alias_param_index = MIR_INVALID_ID;
     uint32_t move_path_id = MIR_INVALID_ID; // MIR_INVALID_ID = no ownership
     /** For a by-value/reference parameter place: its declaration index. */
     uint32_t param_index = MIR_INVALID_ID;

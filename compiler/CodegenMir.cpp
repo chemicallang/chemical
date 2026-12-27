@@ -868,6 +868,7 @@ bool Codegen::mir_emit_function(const mir::MIRModule& m, const mir::MIRFunction&
         for (uint32_t p = 0; p < fn.places.size(); ++p) {
             const uint8_t sc = fn.places[p].storage_class;
             if (sc == static_cast<uint8_t>(MIRStorageClass::FrameField)) continue;
+            if (fn.places[p].alias_value != MIR_INVALID_ID) continue;
             if (sc == static_cast<uint8_t>(MIRStorageClass::FramePtr) && frame_place < 0) {
                 frame_place = static_cast<int>(p);
             }
@@ -1260,6 +1261,10 @@ bool Codegen::mir_emit_function(const mir::MIRModule& m, const mir::MIRFunction&
         if (places[p]) return places[p];
         if (p >= fn.places.size()) return nullptr;
         const MIRPlaceDef& pd = fn.places[p];
+        if (pd.alias_value != MIR_INVALID_ID) {
+            if (pd.alias_value >= vals.size()) return nullptr;
+            return vals[pd.alias_value];
+        }
         if (pd.storage_class != static_cast<uint8_t>(MIRStorageClass::FrameField)) {
             return nullptr;
         }

@@ -1471,7 +1471,13 @@ bool MIRLowerer::lower_function(FunctionDeclaration* decl, MIRArena& arena,
     // parameters: materialize an SSA param value, spill to a place, bind it
     const size_t bind_param_count = (decl->isVariadic() && !decl->params.empty())
         ? decl->params.size() - 1 : decl->params.size();
+    // C argument ordinal of the next Param instruction (sret/self are emitted
+    // before the declared parameters).
+    uint32_t param_c_index = 0;
+    if (sret_) ++param_c_index;
+    if (self_param) ++param_c_index;
     for (size_t pi = 0; pi < bind_param_count; ++pi) {
+        const uint32_t this_c_index = param_c_index++;
         FunctionParam* p = decl->params[pi];
         const TypeId declared = p && p->type ? types_.map(p->type) : types_.opaque_type();
         const bool is_array = declared != MIR_INVALID_ID &&
@@ -1494,11 +1500,25 @@ bool MIRLowerer::lower_function(FunctionDeclaration* decl, MIRArena& arena,
         if (static_self && abi_pt != pt) pv = b.cast(pv, pt);
         PlaceId place;
         if (is_aggregate) {
-            // the aggregate is passed by a hidden pointer; materialize a
-            // by-value copy so the body sees the value, not the pointer
-            place = b.alloc_place(declared, MIRStorageClass::Parameter);
-            ValueId val = b.load_indirect(pv, declared);
-            b.store(place, val);
+            // A1.11: a non-Copy aggregate parameter is moved into the callee;
+            // use the ABI argument pointer as the parameter's storage instead
+            // of copying the whole value into a local spill. Copyable
+            // aggregates and async/frame functions keep the conservative copy.
+            const bool alias_param =
+                construct_in_dest_enabled() && !async_ && !decl->is_extern() &&
+                !mir_needs_c_abi(decl) && declared != MIR_INVALID_ID &&
+                declared < module_.types.size() &&
+                !mir_type_is_copy(module_.types, declared) &&
+                (p == nullptr || !p->type || p->type->kind() != BaseTypeKind::Array);
+            if (alias_param) {
+                place = b.alloc_alias_place(declared, this_c_index, pv);
+            } else {
+                // the aggregate is passed by a hidden pointer; materialize a
+                // by-value copy so the body sees the value, not the pointer
+                place = b.alloc_place(declared, MIRStorageClass::Parameter);
+                ValueId val = b.load_indirect(pv, declared);
+                b.store(place, val);
+            }
             // remember the argument pointer for escaping addresses (`dyn<T>(p)`)
             aggregate_param_ptrs_[p] = pv;
         } else {

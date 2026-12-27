@@ -1,0 +1,35 @@
+schema = "bench-suite.v1"
+suite = "micro"
+workload = "construct-dest"
+tier = "exploratory"
+claim_kind = "perf"
+title = "A1.11 construct-in-destination + move/copy elision micro (TCC release)"
+runs = 6
+warmup = 2
+order = "ABBA"
+max_load_1m = 0.5
+explicit_threads = false
+
+[scope]
+process_included = true
+single_threaded = true
+allocator = "glibc"
+linker = "system"
+fma = "off"
+notes = "Exploratory receipt only; no claim. Safe-tier Chemical workload (0 unsafe tokens) comparing default A1.11 construct-in-destination lowering against the exact baseline selected by CHEM_DISABLE_CONSTRUCT_IN_DEST=1. Reports checksum/drop/drop_sum parity, structural MIR copy counts, ABBA timing, RSS, compile time and stripped binary size."
+
+[parity]
+mode = "exit_and_stdout_checksum"
+expected = "checksum/drops/drop_sum identical between arms"
+scrub_env = ["CHEM_DISABLE_CONSTRUCT_IN_DEST"]
+
+[chemical]
+language = "chemical"
+source_dir = "chemical"
+entry = "chemical/chemical.mod"
+source_files = ["chemical/chemical.mod", "chemical/src/main.ch"]
+compiler = "TCCCompiler"
+mode = "release_fast"
+flags = ["--mode", "release_fast", "--no-cache"]
+rollback_env = "CHEM_DISABLE_CONSTRUCT_IN_DEST=1"
+overflow_policy = "legacy-release-wrap (release_fast default)"

@@ -2082,12 +2082,13 @@ MIRBorrowCheckResult check_function_borrows(const MIRModule& module,
                     }
                 }
                 // Start at operand 1; operand 1 may be the sret result place.
-                uint32_t first = 1;
-                if (ops[1].kind() == MIROperandKind::Place &&
+                // Distinguish ValueId (scalar return) from PlaceId (sret return):
+                // the two id spaces overlap numerically.
+                const bool sret_result =
+                    ops[1].kind() == MIROperandKind::Place &&
                     inst.result_or_place != MIR_INVALID_ID &&
-                    ops[1].id == inst.result_or_place) {
-                    first = 2;
-                }
+                    ops[1].id == inst.result_or_place;
+                uint32_t first = sret_result ? 2 : 1;
                 // S4.5: use the callee's signature. A known callee that does
                 // not return a reference cannot retain it (its own checker
                 // would reject an escape), so the loan ends at the call. A
@@ -2126,7 +2127,13 @@ MIRBorrowCheckResult check_function_borrows(const MIRModule& module,
                             // type; the view fact is on the result place/value.
                             TypeId result_type = ret;
                             if (inst.result_or_place != MIR_INVALID_ID) {
-                                if (inst.result_or_place < function.places.size()) {
+                                if (sret_result &&
+                                    inst.result_or_place < function.places.size()) {
+                                    result_type = function.places[inst.result_or_place].type;
+                                } else if (!sret_result &&
+                                           inst.result_or_place < function.values.size()) {
+                                    result_type = function.values[inst.result_or_place].type;
+                                } else if (inst.result_or_place < function.places.size()) {
                                     result_type = function.places[inst.result_or_place].type;
                                 } else if (inst.result_or_place < function.values.size()) {
                                     result_type = function.values[inst.result_or_place].type;
@@ -2163,7 +2170,11 @@ MIRBorrowCheckResult check_function_borrows(const MIRModule& module,
                     known = callsite_hrtb;
                     TypeId result_type = MIR_INVALID_ID;
                     if (inst.result_or_place != MIR_INVALID_ID) {
-                        if (inst.result_or_place < function.values.size()) {
+                        if (sret_result && inst.result_or_place < function.places.size()) {
+                            result_type = function.places[inst.result_or_place].type;
+                        } else if (!sret_result && inst.result_or_place < function.values.size()) {
+                            result_type = function.values[inst.result_or_place].type;
+                        } else if (inst.result_or_place < function.values.size()) {
                             result_type = function.values[inst.result_or_place].type;
                         } else if (inst.result_or_place < function.places.size()) {
                             result_type = function.places[inst.result_or_place].type;
@@ -2793,7 +2804,11 @@ MIRBorrowCheckResult check_function_borrows(const MIRModule& module,
                 // the correct loan alive instead of dropping both.
                 TypeId mapped_result_type = MIR_INVALID_ID;
                 if (inst.result_or_place != MIR_INVALID_ID) {
-                    if (inst.result_or_place < function.places.size()) {
+                    if (sret_result && inst.result_or_place < function.places.size()) {
+                        mapped_result_type = function.places[inst.result_or_place].type;
+                    } else if (!sret_result && inst.result_or_place < function.values.size()) {
+                        mapped_result_type = function.values[inst.result_or_place].type;
+                    } else if (inst.result_or_place < function.places.size()) {
                         mapped_result_type = function.places[inst.result_or_place].type;
                     } else if (inst.result_or_place < function.values.size()) {
                         mapped_result_type = function.values[inst.result_or_place].type;
@@ -3113,10 +3128,10 @@ MIRBorrowCheckResult check_function_borrows(const MIRModule& module,
                     if (returns_reference) {
                         value_origin_masks[inst.result_or_place].unite(
                             call_result_origin);
-                    } else if (inst.result_or_place < function.places.size()) {
+                    } else if (sret_result) {
                         place_origin_masks[inst.result_or_place].unite(
                             call_result_origin);
-                    } else if (inst.result_or_place < function.values.size()) {
+                    } else {
                         value_origin_masks[inst.result_or_place].unite(
                             call_result_origin);
                     }
@@ -3126,6 +3141,7 @@ MIRBorrowCheckResult check_function_borrows(const MIRModule& module,
                 // reference argument (a borrow guard) carries that loan in its
                 // place, so drop order can be checked by SAFE-LIFE-002.
                 if (known && ref_args.size() == 1 &&
+                    sret_result &&
                     inst.result_or_place != MIR_INVALID_ID &&
                     inst.result_or_place < function.places.size()) {
                     const TypeId result_type =
@@ -3148,6 +3164,7 @@ MIRBorrowCheckResult check_function_borrows(const MIRModule& module,
                 // `&raw`/address target (`span(&raw mut a[0], 3)`).
                 if ((known || has_callsite_sig) &&
                     (returns_view || future_result) && !static_return &&
+                    sret_result &&
                     inst.result_or_place != MIR_INVALID_ID &&
                     inst.result_or_place < function.places.size()) {
                     uint32_t view_loan = mapped_loan;
@@ -3211,8 +3228,7 @@ MIRBorrowCheckResult check_function_borrows(const MIRModule& module,
                 if ((known || has_callsite_sig) && returns_reference_aggregate &&
                     !static_return && mapped_loan != MIR_INVALID_ID &&
                     inst.result_or_place != MIR_INVALID_ID) {
-                    const bool result_is_place =
-                        inst.result_or_place < function.places.size();
+                    const bool result_is_place = sret_result;
                     if (result_is_place) {
                         place_loans[inst.result_or_place] = mapped_loan;
                     } else {

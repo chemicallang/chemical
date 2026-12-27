@@ -332,6 +332,83 @@ static bool test_emitter() {
     return true;
 }
 
+// ── construct-in-destination parameter alias place (A1.11) ─────────────────
+static bool test_construct_dest_alias_place() {
+    MIRModule module;
+    MIRTypeRecord ir;
+    ir.kind = MIRTypeKind::Int;
+    ir.flags = TF_SIGNED;
+    ir.size = 4;
+    ir.alignment = 4;
+    const TypeId i32 = module.types.intern(ir);
+    MIRTypeRecord vr;
+    vr.kind = MIRTypeKind::Void;
+    const TypeId void_t = module.types.intern(vr);
+
+    MIRTypeRecord sr;
+    sr.kind = MIRTypeKind::Struct;
+    sr.size = 4;
+    sr.alignment = 4;
+    sr.data_count = 1;
+    MIRFieldInfo fx;
+    fx.type = i32;
+    fx.kind = static_cast<uint8_t>(MIRFieldKind::Direct);
+    fx.index = 0;
+    fx.name_offset = module.types.append_field_name("x", 1);
+    fx.name_length = 1;
+    std::vector<MIRFieldInfo> sfs{fx};
+    sr.field_index = module.types.append_fields(sfs);
+    const TypeId st = module.types.push(sr);
+    module.types.set_name(st, "AliasStruct", 11);
+
+    MIRTypeRecord pr;
+    pr.kind = MIRTypeKind::Pointer;
+    pr.element = st;
+    pr.size = 8;
+    pr.alignment = 8;
+    const TypeId ptr_t = module.types.intern(pr);
+
+    TypeId ptypes[1] = {ptr_t};
+    MIRTypeRecord fr;
+    fr.kind = MIRTypeKind::Function;
+    fr.element = void_t;
+    fr.data_offset = module.types.append_data(ptypes, 1);
+    fr.data_count = 1;
+    fr.size = 0;
+    fr.alignment = 8;
+    const TypeId ftype = module.types.intern(fr);
+
+    MIRSymbolRecord sym_rec;
+    sym_rec.kind = MIRSymbolKind::Function;
+    sym_rec.type = ftype;
+    const SymbolId sym = module.symbols.add(sym_rec, "cd_alias", 8, "cd_alias", 8);
+
+    MIRArena arena;
+    MIRFunction fn;
+    fn.symbol = sym;
+    fn.function_type = ftype;
+    MIRBuilder b(arena, module, fn);
+    const BlockId entry = b.create_block();
+    fn.entry_block = entry;
+    b.set_block(entry);
+    const ValueId pv = b.param(ptr_t);
+    const PlaceId p = b.alloc_alias_place(st, 0, pv);
+    CHECK(p != MIR_INVALID_ID);
+    CHECK(fn.places[p].alias_value == pv);
+    CHECK(fn.places[p].alias_param_index == 0u);
+    const ConstantId fx_c = module.constants.add_string(MIR_INVALID_ID, "x", 1);
+    b.field_store(p, fx_c, b.const_int(i32, module.constants.add_int(i32, 5)));
+    b.ret_void();
+    CHECK(b.ok());
+    CHECK(verify_function(fn).ok());
+    CHECK(check_function_moves(module, fn, 0).ok());
+    std::string out, err;
+    CHECK(emit_function_c(fn, module, out, err));
+    CHECK(out.find("__chx_a0") != std::string::npos);
+    CHECK(out.find("(*__chx_a0).x") != std::string::npos);
+    return true;
+}
+
 // ── borrow opcodes (S4.3) ──────────────────────────────────────────────────
 static bool test_borrow_opcodes() {
     MIRModule module;
@@ -3515,6 +3592,7 @@ int main() {
     ok &= test_function_build_dump();
     ok &= test_builder();
     ok &= test_emitter();
+    ok &= test_construct_dest_alias_place();
     ok &= test_interpreter_roundtrip();
     ok &= test_move_paths();
     ok &= test_move_check();

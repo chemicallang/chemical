@@ -8,6 +8,261 @@
 
 namespace mir {
 
+bool MIRLowerer::construct_in_dest_enabled() const {
+    // Rollback/A-B toggle: any presence disables destination-aware lowering and
+    // restores the pre-A1.11 temp+move/copy path exactly.
+    return std::getenv("CHEM_DISABLE_CONSTRUCT_IN_DEST") == nullptr;
+}
+
+MIRConstructDest MIRLowerer::dest_for_place(PlaceId place, TypeId type) const {
+    MIRConstructDest d;
+    d.place = place;
+    d.type = type;
+    return d;
+}
+
+MIRConstructDest MIRLowerer::dest_for_ptr(ValueId ptr, TypeId type) const {
+    MIRConstructDest d;
+    d.ptr = ptr;
+    d.type = type;
+    return d;
+}
+
+bool MIRLowerer::type_has_borrow_tracking(TypeId type, int depth) const {
+    if (type == MIR_INVALID_ID || type >= module_.types.size()) return true;
+    if (depth > 32) return true;
+    const MIRTypeRecord& rec = module_.types.get(type);
+    if (rec.kind == MIRTypeKind::Reference) return true;
+    if (rec.contains_borrow_view || rec.contains_future_handle) return true;
+    {
+        const std::string_view name = module_.types.name_view(type);
+        if (name.find("DynBox") == std::string_view::npos) {
+            if (name == "std_stdstr" ||
+                name.find("slice_pair") != std::string_view::npos ||
+                name.find("span_window") != std::string_view::npos ||
+                name.find("span_chunk") != std::string_view::npos ||
+                name.find("string_view") != std::string_view::npos ||
+                name.find("span") != std::string_view::npos ||
+                name.find("Chunk") != std::string_view::npos) {
+                return true;
+            }
+        }
+    }
+    if (rec.kind == MIRTypeKind::Array) {
+        return type_has_borrow_tracking(rec.element, depth + 1);
+    }
+    if (rec.kind == MIRTypeKind::Struct || rec.kind == MIRTypeKind::Union ||
+        rec.kind == MIRTypeKind::Variant) {
+        for (uint32_t i = 0; i < rec.data_count; ++i) {
+            const MIRFieldInfo* fi = module_.types.field_of(type, i);
+            if (!fi) return true;
+            if (type_has_borrow_tracking(fi->type, depth + 1)) return true;
+        }
+    }
+    return false;
+}
+
+void MIRLowerer::zero_dest(const MIRConstructDest& dest) {
+    if (!dest.valid()) return;
+    if (dest.is_place()) {
+        builder_->zero_init(dest.place);
+        return;
+    }
+    if (dest.type == MIR_INVALID_ID || dest.type >= module_.types.size()) return;
+    const uint64_t size = module_.types.get(dest.type).size;
+    if (size == 0) return;
+    const TypeId u8 = types_.char_type();
+    const TypeId usz = types_.u64_type();
+    const ValueId byte = builder_->const_int(u8, module_.constants.add_int(u8, 0));
+    const ValueId bytes = builder_->const_int(usz, module_.constants.add_int(usz, size));
+    builder_->memset_ptr(dest.ptr, byte, bytes);
+}
+
+ValueId MIRLowerer::dest_field_addr(const MIRConstructDest& dest, ConstantId field,
+                                    TypeId field_type) {
+    if (dest.is_place()) return builder_->field_addr(dest.place, field, field_type);
+    return builder_->field_addr_ptr(dest.ptr, field, field_type);
+}
+
+void MIRLowerer::dest_field_store(const MIRConstructDest& dest, ConstantId field,
+                                  ValueId value) {
+    if (dest.is_place()) {
+        builder_->field_store(dest.place, field, value);
+    } else {
+        builder_->field_store_ptr(dest.ptr, field, value);
+    }
+}
+
+void MIRLowerer::dest_field_store_place(const MIRConstructDest& dest, ConstantId field,
+                                        PlaceId src, TypeId field_type) {
+    if (dest.is_place()) {
+        builder_->field_store_place(dest.place, field, src);
+        return;
+    }
+    const ValueId addr = builder_->field_addr_ptr(dest.ptr, field, field_type);
+    const ValueId loaded = builder_->load(src, field_type);
+    builder_->store_indirect(addr, loaded);
+}
+
+MIRExprResult MIRLowerer::lower_expr_with_dest(Value* value, bool has_dest,
+                                               const MIRConstructDest& dest,
+                                               std::string& error) {
+    if (!value) {
+        error = "null value node";
+        return MIRExprResult::error();
+    }
+    if (!has_dest) return lower_expr(value, error);
+    const bool saved_has = has_pending_dest_;
+    const MIRConstructDest saved_dest = pending_dest_;
+    has_pending_dest_ = true;
+    pending_dest_ = dest;
+    MIRExprResult r = lower_expr(value, error);
+    has_pending_dest_ = saved_has;
+    pending_dest_ = saved_dest;
+    return r;
+}
+
+MIRExprResult MIRLowerer::lower_value_into(Value* value, BaseType* conv_type,
+                                           const MIRConstructDest& dest, bool convert,
+                                           std::string& error) {
+    if (!value) {
+        error = "null value node";
+        return MIRExprResult::error();
+    }
+    bool use_dest = construct_in_dest_enabled() && dest.valid() &&
+                    dest.type != MIR_INVALID_ID && dest.type < module_.types.size();
+    if (use_dest) {
+        const MIRTypeRecord& dr = module_.types.get(dest.type);
+        const bool aggregate_dest = abi::is_aggregate(module_, dest.type) ||
+                                    dr.kind == MIRTypeKind::Array ||
+                                    dr.kind == MIRTypeKind::Variant ||
+                                    dr.kind == MIRTypeKind::Union;
+        if (!aggregate_dest) use_dest = false;
+        // Keep the existing Place-based temp+store path whenever the value
+        // contains tracked references/borrow views and the destination is a
+        // pointer: MIRBorrowCheck publishes field loans/origins only for
+        // Place stores, so pointer-direct construction would hide them.
+        if (use_dest && !dest.is_place() && type_has_borrow_tracking(dest.type)) {
+            use_dest = false;
+        }
+    }
+    if (use_dest) {
+        TypeId expected = conv_type ? types_.map(conv_type) : MIR_INVALID_ID;
+        if (expected != dest.type && value->getType()) {
+            const TypeId vt = types_.map(value->getType());
+            if (vt == dest.type) expected = vt;
+        }
+        if (expected != dest.type) use_dest = false;
+    }
+    const bool saved_has = has_pending_dest_;
+    const MIRConstructDest saved_dest = pending_dest_;
+    if (use_dest) {
+        has_pending_dest_ = true;
+        pending_dest_ = dest;
+    }
+    MIRExprResult r = convert ? lower_arg_converted(value, conv_type, error)
+                              : lower_expr(value, error);
+    has_pending_dest_ = saved_has;
+    pending_dest_ = saved_dest;
+    return r;
+}
+
+bool MIRLowerer::apply_struct_defaults_into(const MIRConstructDest& dest,
+                                            ExtendableMembersContainerNode* def,
+                                            const MIRFieldNameSet& explicit_fields,
+                                            std::string& error) {
+    if (!def) return true;
+    for (InheritedType& inh : def->inherited) {
+        BaseType* bt = inh.type;
+        ASTNode* base = bt ? bt->get_direct_linked_canonical_node() : nullptr;
+        if (!base) continue;
+        auto* bec = base->as_extendable_member_container();
+        if (!bec) continue;
+        const chem::string_view bn = bec->name_view();
+        if (bn.empty()) continue;
+        if (explicit_fields.contains(bn)) continue;
+        const ConstantId bfc = module_.constants.add_string(
+            MIR_INVALID_ID, bn.data(), static_cast<uint32_t>(bn.size()));
+        const TypeId bmt = types_.map(bt);
+        const MIRConstructDest bfd = dest_for_ptr(
+            dest_field_addr(dest, bfc, bmt), bmt);
+        FunctionDeclaration* dc = nullptr;
+        if (base->kind() == ASTNodeKind::StructDecl) {
+            dc = base->as_struct_def_unsafe()->default_constructor_func();
+        }
+        if (dc && dc->is_generated_fn()) dc = nullptr;
+        const bool base_covers =
+            (dc && constructor_writes_whole_value(dc)) || default_init_writes_all_fields(bec);
+        if (dc) {
+            const PlaceId btmp = builder_->alloc_place(bmt, MIRStorageClass::Temporary);
+            if (btmp == MIR_INVALID_ID) continue;
+            if (!base_covers) builder_->zero_init(btmp);
+            builder_->init(btmp, intern_function(dc), nullptr, 0);
+            dest_field_store_place(dest, bfc, btmp, bmt);
+        } else {
+            if (!base_covers) zero_dest(bfd);
+            if (!apply_struct_defaults_into(bfd, bec, {}, error)) return false;
+        }
+    }
+    for (BaseDefMember* var : def->variables()) {
+        if (!var) continue;
+        if (explicit_fields.contains(var->name)) continue;
+        const ConstantId fc = module_.constants.add_string(
+            MIR_INVALID_ID, var->name.data(), static_cast<uint32_t>(var->name.size()));
+        BaseType* mt = var->known_type();
+        Value* dv = var->default_value();
+        if (!dv) {
+            ASTNode* mn = mt ? mt->get_direct_linked_canonical_node() : nullptr;
+            if (mn && mn->kind() == ASTNodeKind::StructDecl) {
+                auto* msd = mn->as_struct_def_unsafe();
+                FunctionDeclaration* dc = msd->default_constructor_func();
+                const TypeId mtid = types_.map(mt);
+                const MIRConstructDest mfd = dest_for_ptr(
+                    dest_field_addr(dest, fc, mtid), mtid);
+                const bool member_covers =
+                    (dc && !dc->is_generated_fn()) ? constructor_writes_whole_value(dc)
+                                                   : default_init_writes_all_fields(msd);
+                if (dc && !dc->is_generated_fn()) {
+                    const PlaceId mtmp = builder_->alloc_place(mtid, MIRStorageClass::Temporary);
+                    if (mtmp != MIR_INVALID_ID) {
+                        if (!member_covers) builder_->zero_init(mtmp);
+                        builder_->init(mtmp, intern_function(dc), nullptr, 0);
+                        dest_field_store_place(dest, fc, mtmp, mtid);
+                    }
+                } else {
+                    if (!member_covers) zero_dest(mfd);
+                    if (!apply_struct_defaults_into(mfd, msd, {}, error)) return false;
+                }
+            }
+            continue;
+        }
+        const TypeId mtid = mt ? types_.map(mt) : MIR_INVALID_ID;
+        MIRConstructDest fd;
+        if (mtid != MIR_INVALID_ID) {
+            fd = dest_for_ptr(dest_field_addr(dest, fc, mtid), mtid);
+        }
+        MIRExprResult r = (mtid != MIR_INVALID_ID)
+                              ? lower_value_into(dv, mt, fd, true, error)
+                              : lower_arg_converted(dv, mt, error);
+        if (!r.ok()) return false;
+        if (r.constructed_in_dest) continue;
+        if (r.kind == MIRExprKind::Place) {
+            dest_field_store_place(dest, fc, static_cast<PlaceId>(r.id),
+                                   mtid != MIR_INVALID_ID ? mtid : r.type);
+        } else if (r.kind == MIRExprKind::Value) {
+            dest_field_store(dest, fc, static_cast<ValueId>(r.id));
+        } else if (r.kind == MIRExprKind::Address) {
+            dest_field_store(dest, fc,
+                             builder_->load_indirect(static_cast<ValueId>(r.id),
+                                                     mtid != MIR_INVALID_ID ? mtid : r.type));
+        } else {
+            error = "unsupported struct field default value";
+            return false;
+        }
+    }
+    return true;
+}
+
 bool MIRLowerer::apply_struct_defaults(PlaceId temp, ExtendableMembersContainerNode* def,
                                        const MIRFieldNameSet& explicit_fields,
                                        std::string& error) {

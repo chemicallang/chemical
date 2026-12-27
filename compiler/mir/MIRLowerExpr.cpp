@@ -11,10 +11,68 @@
 
 namespace mir {
 
+// Shapes that can be constructed directly through a pointer destination
+// (sret/field/element). Used before emitting a speculative FieldAddr/IndexAddr
+// so fallback paths emit nothing.
+static bool value_can_target_pointer_dest(Value* v) {
+    for (int guard = 0; v && guard < 6; ++guard) {
+        if (v->val_kind() == ValueKind::UnsafeValue) {
+            v = static_cast<UnsafeValue*>(v)->getValue();
+            continue;
+        }
+        if (v->val_kind() == ValueKind::AccessChain) {
+            auto* c = v->as_access_chain_unsafe();
+            if (c->values.size() == 1) { v = c->values[0]; continue; }
+        }
+        if (v->val_kind() == ValueKind::ComptimeValue) {
+            v = static_cast<ComptimeValue*>(v)->getValue();
+            continue;
+        }
+        if (v->val_kind() == ValueKind::AwaitExpr) {
+            auto* aw = v->as_await_expression_unsafe();
+            if (aw && aw->getInner()) { v = aw->getInner(); continue; }
+        }
+        break;
+    }
+    if (!v) return false;
+    switch (v->val_kind()) {
+        case ValueKind::StructValue:
+        case ValueKind::ArrayValue:
+        case ValueKind::ZeroedValue:
+            return true;
+        case ValueKind::FunctionCall: {
+            auto* call = v->as_func_call_unsafe();
+            ASTNode* leaf = nullptr;
+            if (call && call->parent_val) {
+                if (call->parent_val->val_kind() == ValueKind::AccessChain) {
+                    auto* ch = call->parent_val->as_access_chain_unsafe();
+                    if (!ch->values.empty()) leaf = ch->values.back()->linked_node();
+                } else {
+                    leaf = call->parent_val->linked_node();
+                }
+            }
+            return leaf && leaf->kind() == ASTNodeKind::VariantMember;
+        }
+        default:
+            return false;
+    }
+}
+
 MIRExprResult MIRLowerer::lower_expr(Value* value, std::string& error) {
     if (!value) {
         error = "null value node";
         return MIRExprResult::error();
+    }
+
+    // A1.11: consume any active destination context once at this expression
+    // level. Recursive subexpression lowering starts with no pending dest, so a
+    // nested value can never mistakenly construct into an enclosing destination.
+    MIRConstructDest dest;
+    bool has_dest = false;
+    if (has_pending_dest_) {
+        dest = pending_dest_;
+        has_dest = true;
+        has_pending_dest_ = false;
     }
 
     const TypeId type = types_.map(value->getType());
@@ -411,7 +469,7 @@ MIRExprResult MIRLowerer::lower_expr(Value* value, std::string& error) {
         case ValueKind::AccessChain: {
             auto* chain = value->as_access_chain_unsafe();
             if (chain->values.size() == 1) {
-                return lower_expr(chain->values[0], error);
+                return lower_expr_with_dest(chain->values[0], has_dest, dest, error);
             }
             // enum member access: `EnumName.Member` -> its constant value
             if (ASTNode* lk = chain->linked_node()) {
@@ -540,11 +598,34 @@ MIRExprResult MIRLowerer::lower_expr(Value* value, std::string& error) {
                 }
                 return nullptr;
             };
-            const PlaceId temp = builder_->alloc_place(st, MIRStorageClass::Temporary);
-            if (temp == MIR_INVALID_ID) {
+            // Empty struct literals keep the pre-A1.11 temp+move path: there
+            // are no field stores, and the existing move dataflow rejects the
+            // uninitialized empty temporary (preserved by negative tests;
+            // zero-field structs gain nothing from destination elision).
+            const bool use_dest = has_dest && dest.valid() && dest.type == st &&
+                                  construct_in_dest_enabled() &&
+                                  st < module_.types.size() &&
+                                  module_.types.get(st).data_count != 0;
+            const PlaceId temp = use_dest ? dest.place
+                                          : builder_->alloc_place(st, MIRStorageClass::Temporary);
+            const ValueId dest_ptr = use_dest ? dest.ptr : MIR_INVALID_ID;
+            if (temp == MIR_INVALID_ID && dest_ptr == MIR_INVALID_ID) {
                 error = "failed to allocate struct temporary";
                 return MIRExprResult::error();
             }
+            const MIRConstructDest sd_dest = use_dest ? dest : dest_for_place(temp, st);
+            auto zero_into = [&]() {
+                if (temp != MIR_INVALID_ID) builder_->zero_init(temp);
+                else zero_dest(sd_dest);
+            };
+            auto field_addr_into = [&](ConstantId fc, TypeId ft) -> ValueId {
+                return temp != MIR_INVALID_ID ? builder_->field_addr(temp, fc, ft)
+                                              : builder_->field_addr_ptr(dest_ptr, fc, ft);
+            };
+            auto field_store_value = [&](ConstantId fc, ValueId value) {
+                if (temp != MIR_INVALID_ID) builder_->field_store(temp, fc, value);
+                else builder_->field_store_ptr(dest_ptr, fc, value);
+            };
             // The names the literal sets explicitly, computed before emission so
             // the zero_init can be skipped when nothing is left unset.
             MIRFieldNameSet explicit_fields;
@@ -579,8 +660,8 @@ MIRExprResult MIRLowerer::lower_expr(Value* value, std::string& error) {
             // backend never emitted (evaluation §1.2, action C1).
             const bool all_defined =
                 sd && struct_literal_defines_all_fields(sd, zero_defined_fields);
-            if (!all_defined) {
-                builder_->zero_init(temp);
+            if (!all_defined || (use_dest && temp != MIR_INVALID_ID)) {
+                zero_into();
             }
             auto it = sv->values.begin();
             while (it != sv->values.end()) {
@@ -629,7 +710,7 @@ MIRExprResult MIRLowerer::lower_expr(Value* value, std::string& error) {
                     if (mn && (mn->kind() == ASTNodeKind::UnnamedUnion ||
                                mn->kind() == ASTNodeKind::UnnamedStruct)) {
                         const TypeId mt = types_.map(member_type);
-                        const ValueId faddr = builder_->field_addr(temp, fc, mt);
+                        const ValueId faddr = field_addr_into(fc, mt);
                         if (!store_anon_aggregate(faddr, init.value->as_struct_value_unsafe(),
                                                   error, !all_defined)) {
                             return MIRExprResult::error();
@@ -646,9 +727,12 @@ MIRExprResult MIRLowerer::lower_expr(Value* value, std::string& error) {
                             std::vector<Value*>{init.value}, error);
                         if (!er.ok()) return er;
                         if (er.kind == MIRExprKind::Place) {
-                            builder_->field_store_place(temp, fc, static_cast<PlaceId>(er.id));
+                            const PlaceId sp = static_cast<PlaceId>(er.id);
+                            dest_field_store_place(sd_dest, fc, sp,
+                                member_type ? types_.map(member_type)
+                                            : builder_->function().places[sp].type);
                         } else if (er.kind == MIRExprKind::Value) {
-                            builder_->field_store(temp, fc, static_cast<ValueId>(er.id));
+                            field_store_value(fc, static_cast<ValueId>(er.id));
                         } else {
                             error = "comptime constructor did not produce a value";
                             return MIRExprResult::error();
@@ -662,9 +746,12 @@ MIRExprResult MIRLowerer::lower_expr(Value* value, std::string& error) {
                             MIRExprResult er = lower_expr(evaluated, error);
                             if (!er.ok()) return er;
                             if (er.kind == MIRExprKind::Place) {
-                                builder_->field_store_place(temp, fc, static_cast<PlaceId>(er.id));
+                                const PlaceId sp = static_cast<PlaceId>(er.id);
+                                dest_field_store_place(sd_dest, fc, sp,
+                                    member_type ? types_.map(member_type)
+                                                : builder_->function().places[sp].type);
                             } else if (er.kind == MIRExprKind::Value) {
-                                builder_->field_store(temp, fc, static_cast<ValueId>(er.id));
+                                field_store_value(fc, static_cast<ValueId>(er.id));
                             } else {
                                 error = "comptime constructor did not produce a value";
                                 return MIRExprResult::error();
@@ -682,14 +769,36 @@ MIRExprResult MIRLowerer::lower_expr(Value* value, std::string& error) {
                     const SymbolId sym = intern_function(implicit);
                     builder_->zero_init(tmp);
                     builder_->init(tmp, sym, cargs.data(), static_cast<uint32_t>(cargs.size()));
-                    builder_->field_store_place(temp, fc, tmp);
+                    dest_field_store_place(sd_dest, fc, tmp, mt);
                     ++it;
                     continue;
                 }
-                MIRExprResult r = member_type
-                                      ? lower_arg_converted(init.value, member_type, error)
-                                      : lower_expr(init.value, error);
+                MIRConstructDest field_dest;
+                bool have_field_dest = false;
+                if (member_type && value_can_target_pointer_dest(init.value) &&
+                    construct_in_dest_enabled()) {
+                    const TypeId mtid = types_.map(member_type);
+                    if (mtid != MIR_INVALID_ID &&
+                        !type_has_borrow_tracking(mtid) &&
+                        (abi::is_aggregate(module_, mtid) ||
+                         (mtid < module_.types.size() &&
+                          module_.types.get(mtid).kind == MIRTypeKind::Array))) {
+                        field_dest = dest_for_ptr(field_addr_into(fc, mtid), mtid);
+                        have_field_dest = true;
+                    }
+                }
+                MIRExprResult r = have_field_dest
+                                      ? lower_value_into(init.value, member_type,
+                                                         field_dest, true, error)
+                                      : (member_type
+                                             ? lower_arg_converted(init.value, member_type, error)
+                                             : lower_expr(init.value, error));
                 if (!r.ok()) return r;
+                if (r.constructed_in_dest) {
+                    mark_init_moved(init.value);
+                    ++it;
+                    continue;
+                }
                 // an array initializer for a pointer/reference field decays to a
                 // pointer to its first element (never a byte copy, which would
                 // overrun the pointer-sized field)
@@ -701,8 +810,8 @@ MIRExprResult MIRLowerer::lower_expr(Value* value, std::string& error) {
                                 mtc->kind() == BaseTypeKind::Reference) &&
                         atc && atc->kind() == BaseTypeKind::Array) {
                         const TypeId ptr_t = types_.map(member_type);
-                        builder_->field_store(
-                            temp, fc, builder_->address_of(static_cast<PlaceId>(r.id), ptr_t));
+                        field_store_value(
+                            fc, builder_->address_of(static_cast<PlaceId>(r.id), ptr_t));
                         ++it;
                         continue;
                     }
@@ -728,14 +837,16 @@ MIRExprResult MIRLowerer::lower_expr(Value* value, std::string& error) {
                                      : builder_->address_of(static_cast<PlaceId>(r.id),
                                                             types_.pointer_type(pt, true));
                         }
-                        builder_->field_store(temp, fc, pv);
+                        field_store_value(fc, pv);
                         ++it;
                         continue;
                     }
                 }
                 if (r.kind == MIRExprKind::Place) {
                     const PlaceId src = static_cast<PlaceId>(r.id);
-                    builder_->field_store_place(temp, fc, src);
+                    const TypeId spt = builder_->function().places[src].type;
+                    dest_field_store_place(sd_dest, fc, src,
+                        member_type ? types_.map(member_type) : spt);
                     // a destructible local moved into the struct must not be
                     // destroyed again at scope exit (a pattern-bound payload
                     // clears its owning variant's flag, not its own)
@@ -747,8 +858,8 @@ MIRExprResult MIRLowerer::lower_expr(Value* value, std::string& error) {
                     // an lvalue address as a field initializer: load the pointee
                     if (!member_type) member_type = lookup_member_type(init.name);
                     const TypeId ft = member_type ? types_.map(member_type) : r.type;
-                    builder_->field_store(
-                        temp, fc,
+                    field_store_value(
+                        fc,
                         builder_->load_indirect(static_cast<ValueId>(r.id), ft));
                     if (is_pattern_bound_value(init.value)) {
                         // A destructured payload is an alias into its variant, not
@@ -775,8 +886,8 @@ MIRExprResult MIRLowerer::lower_expr(Value* value, std::string& error) {
                     if ((rt.kind == MIRTypeKind::Pointer ||
                          rt.kind == MIRTypeKind::Reference) &&
                         abi::is_aggregate(module_, types_.map(member_type))) {
-                        builder_->field_store(
-                            temp, fc,
+                        field_store_value(
+                            fc,
                             builder_->load_indirect(r.id, types_.map(member_type)));
                         // the pointee's bytes were copied into the field, so the
                         // value they came from owns them no longer: a
@@ -786,7 +897,7 @@ MIRExprResult MIRLowerer::lower_expr(Value* value, std::string& error) {
                         continue;
                     }
                 }
-                builder_->field_store(temp, fc, r.id);
+                field_store_value(fc, r.id);
                 // the initializer was loaded into the field: a destructible moved
                 // in this way must not be dropped by its old owner too
                 mark_init_moved(init.value);
@@ -798,9 +909,19 @@ MIRExprResult MIRLowerer::lower_expr(Value* value, std::string& error) {
                 ExtendableMembersContainerNode* defc =
                     sd ? static_cast<ExtendableMembersContainerNode*>(sd)
                        : (ud ? static_cast<ExtendableMembersContainerNode*>(ud) : nullptr);
-                if (defc && !apply_struct_defaults(temp, defc, explicit_fields, error)) {
-                    return MIRExprResult::error();
+                if (defc) {
+                    const bool ok = use_dest
+                        ? apply_struct_defaults_into(sd_dest, defc, explicit_fields, error)
+                        : apply_struct_defaults(temp, defc, explicit_fields, error);
+                    if (!ok) return MIRExprResult::error();
                 }
+            }
+            if (use_dest) {
+                MIRExprResult out = temp != MIR_INVALID_ID
+                    ? MIRExprResult::place(temp, st)
+                    : MIRExprResult::address(dest_ptr, st);
+                out.constructed_in_dest = true;
+                return out;
             }
             return MIRExprResult::place(temp, st);
         }
@@ -838,7 +959,26 @@ MIRExprResult MIRLowerer::lower_expr(Value* value, std::string& error) {
                     auto* vm = vleaf->as_variant_member_unsafe();
                     VariantDefinition* vd = vm->parent();
                     const TypeId vt = types_.map(call->getType());
-                    const PlaceId temp = builder_->alloc_place(vt, MIRStorageClass::Temporary);
+                    const bool use_dest = has_dest && dest.valid() && dest.type == vt &&
+                                          construct_in_dest_enabled();
+                    const PlaceId temp = use_dest
+                        ? dest.place
+                        : builder_->alloc_place(vt, MIRStorageClass::Temporary);
+                    const ValueId dest_ptr = use_dest ? dest.ptr : MIR_INVALID_ID;
+                    if (temp == MIR_INVALID_ID && dest_ptr == MIR_INVALID_ID) {
+                        error = "failed to allocate variant temporary";
+                        return MIRExprResult::error();
+                    }
+                    const MIRConstructDest vdest = use_dest ? dest
+                                                            : dest_for_place(temp, vt);
+                    auto vfield_addr = [&](ConstantId fc, TypeId ft) -> ValueId {
+                        return temp != MIR_INVALID_ID ? builder_->field_addr(temp, fc, ft)
+                                                      : builder_->field_addr_ptr(dest_ptr, fc, ft);
+                    };
+                    auto vfield_store = [&](ConstantId fc, ValueId value) {
+                        if (temp != MIR_INVALID_ID) builder_->field_store(temp, fc, value);
+                        else builder_->field_store_ptr(dest_ptr, fc, value);
+                    };
                     // The whole-temp zero defines the bytes the active case does
                     // not write -- but the only bytes ever read for a variant case
                     // are its discriminator and its own payload, so the zero is
@@ -874,8 +1014,12 @@ MIRExprResult MIRLowerer::lower_expr(Value* value, std::string& error) {
                             }
                         }
                     }
-                    if (!(payload_defined && vd && vd->inherited.empty())) {
-                        builder_->zero_init(temp);
+                    const bool need_zero =
+                        !(payload_defined && vd && vd->inherited.empty()) ||
+                        (use_dest && vdest.is_place());
+                    if (need_zero) {
+                        if (temp != MIR_INVALID_ID) builder_->zero_init(temp);
+                        else zero_dest(vdest);
                     }
                     const std::string tag_name("__chx__vt_621827");
                     const ConstantId tag_fc = module_.constants.add_string(
@@ -885,7 +1029,7 @@ MIRExprResult MIRLowerer::lower_expr(Value* value, std::string& error) {
                     const ValueId tag = builder_->const_int(
                         it, module_.constants.add_int(
                                 it, static_cast<uint64_t>(idx < 0 ? 0 : idx)));
-                    builder_->field_store(temp, tag_fc, tag);
+                    vfield_store(tag_fc, tag);
                     size_t ai = 0;
                     for (auto& entry : vm->values) {
                         VariantMemberParam* param = entry.second;
@@ -906,12 +1050,44 @@ MIRExprResult MIRLowerer::lower_expr(Value* value, std::string& error) {
                         fname.append(entry.first.data(), entry.first.size());
                         const ConstantId fc = module_.constants.add_string(
                             MIR_INVALID_ID, fname.data(), static_cast<uint32_t>(fname.size()));
-                        MIRExprResult r = lower_arg_converted(
-                            arg, param ? param->type : nullptr, error);
+                        BaseType* ptype = param ? param->type : nullptr;
+                        MIRConstructDest field_dest;
+                        bool have_field_dest = false;
+                        if (ptype && value_can_target_pointer_dest(arg) &&
+                            construct_in_dest_enabled()) {
+                            const TypeId ft = types_.map(ptype);
+                            if (ft != MIR_INVALID_ID && !type_has_borrow_tracking(ft) &&
+                                (abi::is_aggregate(module_, ft) ||
+                                 (ft < module_.types.size() &&
+                                  module_.types.get(ft).kind == MIRTypeKind::Array))) {
+                                field_dest = dest_for_ptr(vfield_addr(fc, ft), ft);
+                                have_field_dest = true;
+                            }
+                        }
+                        MIRExprResult r = have_field_dest
+                            ? lower_value_into(arg, ptype, field_dest, true, error)
+                            : lower_arg_converted(arg, ptype, error);
                         if (!r.ok()) return r;
+                        if (r.constructed_in_dest) {
+                            // moved-in pattern payloads still clear their source
+                            Value* v0 = arg;
+                            if (v0 && v0->val_kind() == ValueKind::AccessChain) {
+                                auto* ch = v0->as_access_chain_unsafe();
+                                if (ch->values.size() == 1) v0 = ch->values[0];
+                            }
+                            if (v0 && v0->val_kind() == ValueKind::Identifier &&
+                                v0->as_identifier_unsafe()->linked &&
+                                v0->as_identifier_unsafe()->linked->kind() ==
+                                    ASTNodeKind::PatternMatchId) {
+                                clear_moved_ref(v0);
+                            }
+                            continue;
+                        }
                         if (r.kind == MIRExprKind::Place) {
                             const PlaceId src = static_cast<PlaceId>(r.id);
-                            builder_->field_store_place(temp, fc, src);
+                            const TypeId spt = builder_->function().places[src].type;
+                            dest_field_store_place(vdest, fc, src,
+                                ptype ? types_.map(ptype) : spt);
                             // a destructible local moved into the variant must not
                             // be destroyed again at scope exit (mirrors the
                             // function-call argument move handling). The argument
@@ -933,13 +1109,21 @@ MIRExprResult MIRLowerer::lower_expr(Value* value, std::string& error) {
                             const TypeId ft = param && param->type ? types_.map(param->type) : r.type;
                             const ValueId loaded =
                                 builder_->load_indirect(static_cast<ValueId>(r.id), ft);
-                            builder_->field_store(temp, fc, loaded);
+                            vfield_store(fc, loaded);
                         } else {
-                            builder_->field_store(temp, fc, static_cast<ValueId>(r.id));
+                            vfield_store(fc, static_cast<ValueId>(r.id));
                         }
                     }
-                    if (!apply_struct_defaults(temp, vd, {}, error)) {
-                        return MIRExprResult::error();
+                    const bool def_ok = use_dest
+                        ? apply_struct_defaults_into(vdest, vd, {}, error)
+                        : apply_struct_defaults(temp, vd, {}, error);
+                    if (!def_ok) return MIRExprResult::error();
+                    if (use_dest) {
+                        MIRExprResult out = temp != MIR_INVALID_ID
+                            ? MIRExprResult::place(temp, vt)
+                            : MIRExprResult::address(dest_ptr, vt);
+                        out.constructed_in_dest = true;
+                        return out;
                     }
                     return MIRExprResult::place(temp, vt);
                 }
@@ -987,7 +1171,11 @@ MIRExprResult MIRLowerer::lower_expr(Value* value, std::string& error) {
             if (ctor_node) {
                 BaseType* ctype = call->getType();
                 const TypeId st = types_.map(ctype);
-                const PlaceId place = builder_->alloc_place(st, MIRStorageClass::Temporary);
+                const bool use_dest_place = has_dest && dest.is_place() &&
+                                            dest.type == st && construct_in_dest_enabled();
+                const PlaceId place = use_dest_place
+                    ? dest.place
+                    : builder_->alloc_place(st, MIRStorageClass::Temporary);
                 StructDefinition* sd = nullptr;
                 if (ctype) {
                     ASTNode* cn = ctype->get_direct_linked_canonical_node();
@@ -1007,7 +1195,7 @@ MIRExprResult MIRLowerer::lower_expr(Value* value, std::string& error) {
                 // (they may be comptime-only values such as expressive strings)
                 if (ctor && ctor->is_comptime() && comptime_eval_) {
                     Value* ev = comptime_eval_(call, ctor);
-                    if (ev) return lower_expr(ev, error);
+                    if (ev) return lower_expr_with_dest(ev, use_dest_place, dest, error);
                 }
                 MIRArgScope _ag_scope(*this);
                 std::vector<MIROperand>& cargs = _ag_scope.v;
@@ -1040,7 +1228,13 @@ MIRExprResult MIRLowerer::lower_expr(Value* value, std::string& error) {
                     error = "no matching constructor for aggregate construction";
                     return MIRExprResult::error();
                 }
-                return MIRExprResult::place(place, st);            }
+                if (use_dest_place) {
+                    MIRExprResult out = MIRExprResult::place(place, st);
+                    out.constructed_in_dest = true;
+                    return out;
+                }
+                return MIRExprResult::place(place, st);
+            }
 
             // method call: `receiver.method(args)`
             if (call->parent_val && call->parent_val->val_kind() == ValueKind::AccessChain) {
@@ -1075,7 +1269,11 @@ MIRExprResult MIRLowerer::lower_expr(Value* value, std::string& error) {
                         callee_node && callee_node->kind() == ASTNodeKind::StructMember;
                     if (!mfd && !recv_is_place && !callee_is_field &&
                         abi::is_aggregate(module_, ct)) {
-                        const PlaceId place = builder_->alloc_place(ct, MIRStorageClass::Temporary);
+                        const bool use_dest_place = has_dest && dest.is_place() &&
+                                                    dest.type == ct && construct_in_dest_enabled();
+                        const PlaceId place = use_dest_place
+                            ? dest.place
+                            : builder_->alloc_place(ct, MIRStorageClass::Temporary);
                         FunctionDeclaration* ctor = nullptr;
                         if (call->getType()) {
                             ASTNode* cn = call->getType()->get_direct_linked_canonical_node();
@@ -1098,7 +1296,7 @@ MIRExprResult MIRLowerer::lower_expr(Value* value, std::string& error) {
                         }
                         if (ctor && ctor->is_comptime() && comptime_eval_) {
                             Value* ev = comptime_eval_(call, ctor);
-                            if (ev) return lower_expr(ev, error);
+                            if (ev) return lower_expr_with_dest(ev, use_dest_place, dest, error);
                         }
                         if (ctor) {
                             const SymbolId sym = intern_function(ctor);
@@ -1117,6 +1315,11 @@ MIRExprResult MIRLowerer::lower_expr(Value* value, std::string& error) {
                             error = "no matching constructor for aggregate construction";
                             return MIRExprResult::error();
                         }
+                        if (use_dest_place) {
+                            MIRExprResult out = MIRExprResult::place(place, ct);
+                            out.constructed_in_dest = true;
+                            return out;
+                        }
                         return MIRExprResult::place(place, ct);
                     }
                     const bool needs_receiver =
@@ -1126,7 +1329,8 @@ MIRExprResult MIRLowerer::lower_expr(Value* value, std::string& error) {
                         MIRExprResult recv = lower_receiver(chain->values, n - 1, error);
                         if (!recv.ok()) return recv;
                         BaseType* rtype = chain->values[n - 2]->getType();
-                        return lower_method_call(recv, rtype, call, error);
+                        return lower_method_call(recv, rtype, call, error,
+                                                 has_dest ? &dest : nullptr);
                     }
                     // a non-self method called on a call receiver: evaluate the
                     // receiver for its side effects (no receiver is passed)
@@ -1234,14 +1438,20 @@ MIRExprResult MIRLowerer::lower_expr(Value* value, std::string& error) {
                                     return MIRExprResult::void_result();
                                 }
                                 if (abi::needs_sret(module_, crt)) {
-                                    const PlaceId tmp =
-                                        builder_->alloc_place(crt, MIRStorageClass::Temporary);
+                                    const bool use_dest_place = has_dest && dest.is_place() &&
+                                                                dest.type == crt &&
+                                                                construct_in_dest_enabled();
+                                    const PlaceId tmp = use_dest_place
+                                        ? dest.place
+                                        : builder_->alloc_place(crt, MIRStorageClass::Temporary);
                                     builder_->zero_init(tmp);
                                     call_indirect_sret_with_regions(
                                         fnptr, tmp, cargs.data(),
                                         static_cast<uint32_t>(cargs.size()), ft_fn);
                                     destroy_call_temps_from(cmark, error);
-                                    return MIRExprResult::place(tmp, crt);
+                                    MIRExprResult out = MIRExprResult::place(tmp, crt);
+                                    if (use_dest_place) out.constructed_in_dest = true;
+                                    return out;
                                 }
                                 const ValueId v = call_indirect_with_regions(
                                     fnptr, crt, cargs.data(),
@@ -1286,14 +1496,20 @@ MIRExprResult MIRLowerer::lower_expr(Value* value, std::string& error) {
                                 return MIRExprResult::void_result();
                             }
                             if (abi::needs_sret(module_, rt)) {
-                                const PlaceId tmp =
-                                    builder_->alloc_place(rt, MIRStorageClass::Temporary);
+                                const bool use_dest_place = has_dest && dest.is_place() &&
+                                                            dest.type == rt &&
+                                                            construct_in_dest_enabled();
+                                const PlaceId tmp = use_dest_place
+                                    ? dest.place
+                                    : builder_->alloc_place(rt, MIRStorageClass::Temporary);
                                 builder_->zero_init(tmp);
                                 call_indirect_sret_with_regions(
                                     fnptr, tmp, cargs.data(),
                                     static_cast<uint32_t>(cargs.size()), ft_fn);
                                 destroy_call_temps_from(cmark, error);
-                                return MIRExprResult::place(tmp, rt);
+                                MIRExprResult out = MIRExprResult::place(tmp, rt);
+                                if (use_dest_place) out.constructed_in_dest = true;
+                                return out;
                             }
                             const ValueId v =
                                 call_indirect_with_regions(
@@ -1381,13 +1597,19 @@ MIRExprResult MIRLowerer::lower_expr(Value* value, std::string& error) {
                     if (abi::needs_sret(module_, rt)) {
                         // aggregate return: use the sret convention (the callee
                         // returns void and writes through a leading pointer)
-                        const PlaceId tmp = builder_->alloc_place(rt, MIRStorageClass::Temporary);
+                        const bool use_dest_place = has_dest && dest.is_place() &&
+                                                    dest.type == rt && construct_in_dest_enabled();
+                        const PlaceId tmp = use_dest_place
+                            ? dest.place
+                            : builder_->alloc_place(rt, MIRStorageClass::Temporary);
                         builder_->zero_init(tmp);
                         call_indirect_sret_with_regions(
                             fnptr, tmp, cargs.data(),
                             static_cast<uint32_t>(cargs.size()), ast_fn);
                         destroy_call_temps_from(cmark, error);
-                        return MIRExprResult::place(tmp, rt);
+                        MIRExprResult out = MIRExprResult::place(tmp, rt);
+                        if (use_dest_place) out.constructed_in_dest = true;
+                        return out;
                     }
                     const ValueId v = call_indirect_with_regions(
                         fnptr, rt, cargs.data(),
@@ -1405,7 +1627,8 @@ MIRExprResult MIRLowerer::lower_expr(Value* value, std::string& error) {
                 self_id.linked = current_self_param_;
                 MIRExprResult recv = lower_expr(&self_id, error);
                 if (!recv.ok()) return recv;
-                return lower_method_call(recv, current_self_param_->type, call, error);
+                return lower_method_call(recv, current_self_param_->type, call, error,
+                                         has_dest ? &dest : nullptr);
             }
             // `intrinsics::forget(x)` clears x's drop flag (the value is
             // deliberately not destroyed at scope exit); it has no runtime
@@ -1470,14 +1693,20 @@ MIRExprResult MIRLowerer::lower_expr(Value* value, std::string& error) {
                 return MIRExprResult::void_result();
             }
             if (abi::needs_sret(module_, type)) {
-                const PlaceId res = builder_->alloc_place(type, MIRStorageClass::Temporary);
+                const bool use_dest_place = has_dest && dest.is_place() &&
+                                            dest.type == type && construct_in_dest_enabled();
+                const PlaceId res = use_dest_place
+                    ? dest.place
+                    : builder_->alloc_place(type, MIRStorageClass::Temporary);
                 if (res == MIR_INVALID_ID) {
                     error = "failed to allocate struct-return result place";
                     return MIRExprResult::error();
                 }
                 builder_->call_sret(sym, res, args.data(), static_cast<uint32_t>(args.size()));
                 destroy_call_temps_from(cmark, error);
-                return MIRExprResult::place(res, type);
+                MIRExprResult out = MIRExprResult::place(res, type);
+                if (use_dest_place) out.constructed_in_dest = true;
+                return out;
             }
             ValueId v = builder_->call_scalar(sym, type, args.data(), static_cast<uint32_t>(args.size()));
             destroy_call_temps_from(cmark, error);
@@ -1569,7 +1798,36 @@ MIRExprResult MIRLowerer::lower_expr(Value* value, std::string& error) {
                                              static_cast<uint32_t>(arr->values.size()));
                 decay = true;
             }
-            const PlaceId place = builder_->alloc_place(at, MIRStorageClass::Temporary);
+            const bool use_dest = !decay && has_dest && dest.valid() &&
+                                  dest.type == at && construct_in_dest_enabled();
+            const PlaceId place = use_dest
+                ? dest.place
+                : builder_->alloc_place(at, MIRStorageClass::Temporary);
+            const ValueId dest_ptr = use_dest ? dest.ptr : MIR_INVALID_ID;
+            if (place == MIR_INVALID_ID && dest_ptr == MIR_INVALID_ID) {
+                error = "failed to allocate array temporary";
+                return MIRExprResult::error();
+            }
+            const MIRConstructDest adest = use_dest ? dest
+                                                    : dest_for_place(place, at);
+            const TypeId elem_tid =
+                (at != MIR_INVALID_ID && at < module_.types.size() &&
+                 module_.types.get(at).kind == MIRTypeKind::Array)
+                    ? module_.types.get(at).element : elem_t;
+            auto elem_addr_into = [&](ValueId idx, TypeId et) -> ValueId {
+                return place != MIR_INVALID_ID
+                    ? builder_->index_addr(place, idx, et)
+                    : builder_->index_addr_ptr(dest_ptr, idx, et);
+            };
+            auto elem_store_val = [&](ValueId idx, ValueId val, TypeId et) {
+                if (place != MIR_INVALID_ID) builder_->element_store(place, idx, val);
+                else builder_->store_indirect(elem_addr_into(idx, et), val);
+            };
+            auto elem_store_place_into = [&](ValueId idx, PlaceId src, TypeId ft) {
+                if (place != MIR_INVALID_ID) builder_->element_store_place(place, idx, src);
+                else builder_->store_indirect(elem_addr_into(idx, ft),
+                                              builder_->load(src, ft));
+            };
             // Zero the array so elements not covered by the literal are 0 -- but
             // only when the literal leaves tail elements. A literal that fills
             // the array (the common case, including the decayed unsized form,
@@ -1581,22 +1839,38 @@ MIRExprResult MIRLowerer::lower_expr(Value* value, std::string& error) {
                 module_.types.get(at).kind == MIRTypeKind::Array &&
                 arr->values.size() >=
                     static_cast<size_t>(module_.types.get(at).data_count);
-            if (!full_literal) {
-                builder_->zero_init(place);
+            if (!full_literal || (use_dest && place != MIR_INVALID_ID)) {
+                if (use_dest && place == MIR_INVALID_ID) zero_dest(adest);
+                else builder_->zero_init(place);
             }
             const TypeId ut = types_.u32_type();
             BaseType* elem_bt = arr->known_elem_type();
             for (size_t i = 0; i < arr->values.size(); ++i) {
-                MIRExprResult e = lower_arg_converted(arr->values[i], elem_bt, error);
+                const ValueId idx = builder_->const_int(
+                    ut, module_.constants.add_int(ut, static_cast<uint64_t>(i)));
+                MIRExprResult e;
+                MIRConstructDest ed;
+                bool have_ed = false;
+                if (elem_bt && value_can_target_pointer_dest(arr->values[i]) &&
+                    construct_in_dest_enabled() && elem_tid != MIR_INVALID_ID &&
+                    !type_has_borrow_tracking(elem_tid) &&
+                    (abi::is_aggregate(module_, elem_tid) ||
+                     (elem_tid < module_.types.size() &&
+                      module_.types.get(elem_tid).kind == MIRTypeKind::Array))) {
+                    ed = dest_for_ptr(elem_addr_into(idx, elem_tid), elem_tid);
+                    have_ed = true;
+                }
+                e = have_ed
+                    ? lower_value_into(arr->values[i], elem_bt, ed, true, error)
+                    : lower_arg_converted(arr->values[i], elem_bt, error);
                 if (!e.ok()) return e;
+                if (e.constructed_in_dest) continue;
                 ValueId val = MIR_NULL;
                 if (e.kind == MIRExprKind::Place) {
                     const PlaceId pid = static_cast<PlaceId>(e.id);
                     const TypeId pt = builder_->function().places[pid].type;
-                    const ValueId idx = builder_->const_int(
-                        ut, module_.constants.add_int(ut, static_cast<uint64_t>(i)));
                     if (abi::is_aggregate(module_, pt)) {
-                        builder_->element_store_place(place, idx, pid);
+                        elem_store_place_into(idx, pid, pt);
                         // a destructible local moved into the array must not be
                         // destroyed again at scope exit
                         Value* ev = arr->values[i];
@@ -1605,8 +1879,8 @@ MIRExprResult MIRLowerer::lower_expr(Value* value, std::string& error) {
                             if (ch->values.size() == 1) ev = ch->values[0];
                         }
                         if (ev && ev->val_kind() == ValueKind::Identifier) {
-                            BaseType* at = ev->getType();
-                            BaseType* canon = at ? at->canonical() : nullptr;
+                            BaseType* at_ev = ev->getType();
+                            BaseType* canon = at_ev ? at_ev->canonical() : nullptr;
                             if (!(canon && canon->kind() == BaseTypeKind::Array)) {
                                 mark_moved(pid);
                             }
@@ -1614,22 +1888,19 @@ MIRExprResult MIRLowerer::lower_expr(Value* value, std::string& error) {
                         continue;
                     }
                     val = builder_->load(pid, pt);
-                    builder_->element_store(place, idx, val);
+                    elem_store_val(idx, val, pt);
                     continue;
                 }
-                const ValueId idx = builder_->const_int(
-                    ut, module_.constants.add_int(ut, static_cast<uint64_t>(i)));
                 if (e.kind == MIRExprKind::Address) {
                     const TypeId et = types_.map(elem_bt);
                     if (abi::is_aggregate(module_, et)) {
                         // `*ptr` element: copy the pointee into the element
-                        builder_->element_store(place, idx,
-                                                builder_->load_indirect(e.id, et));
+                        elem_store_val(idx, builder_->load_indirect(e.id, et), et);
                         if (!mark_field_moved(arr->values[i], e, error)) {
                             return MIRExprResult::error();
                         }
                     } else {
-                        builder_->element_store(place, idx, static_cast<ValueId>(e.id));
+                        elem_store_val(idx, static_cast<ValueId>(e.id), et);
                     }
                     continue;
                 }
@@ -1639,11 +1910,18 @@ MIRExprResult MIRLowerer::lower_expr(Value* value, std::string& error) {
                     error = "unsupported array element expression";
                     return MIRExprResult::error();
                 }
-                builder_->element_store(place, idx, val);
+                elem_store_val(idx, val, elem_tid);
             }
             if (decay) {
                 const TypeId ptrt = types_.pointer_type(elem_t, true);
                 return MIRExprResult::value(builder_->address_of(place, ptrt), ptrt);
+            }
+            if (use_dest) {
+                MIRExprResult out = place != MIR_INVALID_ID
+                    ? MIRExprResult::place(place, at)
+                    : MIRExprResult::address(dest_ptr, at);
+                out.constructed_in_dest = true;
+                return out;
             }
             return MIRExprResult::place(place, at);
         }
@@ -1816,6 +2094,20 @@ MIRExprResult MIRLowerer::lower_expr(Value* value, std::string& error) {
             Scope* scope = &bv->scope;
             Value* calculated = bv->getCalculatedValue();
             const TypeId vt = type;
+            if (has_dest && dest.is_place() && dest.type == vt && !calculated &&
+                construct_in_dest_enabled()) {
+                if (!lower_scope_value(*scope, dest.place, vt, error))
+                    return MIRExprResult::error();
+                if (abi::is_aggregate(module_, vt)) {
+                    MIRExprResult r = MIRExprResult::place(dest.place, vt);
+                    r.constructed_in_dest = true;
+                    return r;
+                }
+                MIRExprResult r = MIRExprResult::value(
+                    builder_->load(dest.place, vt), vt);
+                r.constructed_in_dest = true;
+                return r;
+            }
             const PlaceId dest = builder_->alloc_place(vt, MIRStorageClass::Temporary);
             if (calculated) {
                 const size_t mark = destructibles_.size();
@@ -1921,13 +2213,43 @@ MIRExprResult MIRLowerer::lower_expr(Value* value, std::string& error) {
             return MIRExprResult::error();
         }
         case ValueKind::IfValue: {
-            return lower_if_value(value->as_if_value_unsafe(), error);
+            auto* iv = value->as_if_value_unsafe();
+            const TypeId vt = types_.map(iv->getType());
+            if (has_dest && dest.is_place() && dest.type == vt &&
+                construct_in_dest_enabled()) {
+                if (!lower_if_stmt_into(iv->stmt, dest.place, vt, error))
+                    return MIRExprResult::error();
+                MIRExprResult r = MIRExprResult::place(dest.place, vt);
+                r.constructed_in_dest = true;
+                return r;
+            }
+            return lower_if_value(iv, error);
         }
         case ValueKind::SwitchValue: {
-            return lower_switch_value(value->as_switch_value_unsafe(), error);
+            auto* sv = value->as_switch_value_unsafe();
+            const TypeId vt = types_.map(sv->getType());
+            if (has_dest && dest.is_place() && dest.type == vt &&
+                construct_in_dest_enabled()) {
+                if (!lower_switch_into(sv->stmt, dest.place, vt, error))
+                    return MIRExprResult::error();
+                MIRExprResult r = MIRExprResult::place(dest.place, vt);
+                r.constructed_in_dest = true;
+                return r;
+            }
+            return lower_switch_value(sv, error);
         }
         case ValueKind::LoopValue: {
-            return lower_loop_value(value->as_loop_value_unsafe(), error);
+            auto* lv = value->as_loop_value_unsafe();
+            const TypeId vt = types_.map(lv->getType());
+            if (has_dest && dest.is_place() && dest.type == vt &&
+                construct_in_dest_enabled()) {
+                if (!lower_loop_block_into(lv->stmt, dest.place, vt, error))
+                    return MIRExprResult::error();
+                MIRExprResult r = MIRExprResult::place(dest.place, vt);
+                r.constructed_in_dest = true;
+                return r;
+            }
+            return lower_loop_value(lv, error);
         }
         case ValueKind::SizeOfValue: {
             auto* s = value->as_sizeof_value_unsafe();
@@ -1960,12 +2282,25 @@ MIRExprResult MIRLowerer::lower_expr(Value* value, std::string& error) {
         case ValueKind::UnsafeValue: {
             // `unsafe(expr)` is a compile-time safety marker only
             auto* u = static_cast<UnsafeValue*>(value);
-            if (u->getValue()) return lower_expr(u->getValue(), error);
+            if (u->getValue())
+                return lower_expr_with_dest(u->getValue(), has_dest, dest, error);
             error = "unsafe value has no inner expression";
             return MIRExprResult::error();
         }
         case ValueKind::ZeroedValue: {
             const TypeId zt = type;
+            if (has_dest && dest.valid() && dest.type == zt &&
+                construct_in_dest_enabled() &&
+                (abi::is_aggregate(module_, zt) ||
+                 (zt < module_.types.size() &&
+                  module_.types.get(zt).kind == MIRTypeKind::Array))) {
+                zero_dest(dest);
+                MIRExprResult r = dest.is_place()
+                                      ? MIRExprResult::place(dest.place, zt)
+                                      : MIRExprResult::address(dest.ptr, zt);
+                r.constructed_in_dest = true;
+                return r;
+            }
             const PlaceId tmp = builder_->alloc_place(zt, MIRStorageClass::Temporary);
             builder_->zero_init(tmp);
             if (abi::is_aggregate(module_, zt)) return MIRExprResult::place(tmp, zt);
@@ -2031,7 +2366,8 @@ MIRExprResult MIRLowerer::lower_expr(Value* value, std::string& error) {
             return MIRExprResult::place(temp, ft);
         }
         case ValueKind::ComptimeValue:
-            return lower_expr(static_cast<ComptimeValue*>(value)->getValue(), error);
+            return lower_expr_with_dest(static_cast<ComptimeValue*>(value)->getValue(),
+                                        has_dest, dest, error);
         case ValueKind::LambdaFunc: {
             return lower_lambda(value->as_lambda_func_unsafe(), error);
         }
@@ -2044,7 +2380,7 @@ MIRExprResult MIRLowerer::lower_expr(Value* value, std::string& error) {
                 error = "await expression has no operand";
                 return MIRExprResult::error();
             }
-            return lower_expr(aw->getInner(), error);
+            return lower_expr_with_dest(aw->getInner(), has_dest, dest, error);
         }
         case ValueKind::EmbeddedValue: {
             auto* ev = value->as_embedded_value_unsafe();

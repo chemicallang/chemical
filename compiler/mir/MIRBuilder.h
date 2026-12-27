@@ -111,6 +111,8 @@ public:
     /** Address of a function (function pointer): `symbol`. */
     ValueId function_addr(SymbolId symbol, TypeId pointer_type);
     PlaceId alloc_place(TypeId type, MIRStorageClass sc = MIRStorageClass::Local);
+    /** A parameter place whose storage is the pointee of `ptr` (no Alloca). */
+    PlaceId alloc_alias_place(TypeId type, uint32_t c_arg_index, ValueId ptr);
     /** A coroutine frame field: `__chx__af-><field>`, declared by the frame struct. */
     PlaceId alloca_frame(TypeId type, ConstantId field_name);
     /** Allocate the coroutine frame; result is a `frame_type*`. */

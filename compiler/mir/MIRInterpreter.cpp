@@ -1375,6 +1375,12 @@ struct MIRInterpreter::Impl {
                 ++ai;
             }
         }
+        for (size_t i = 0; i < fn.places.size(); ++i) {
+            const uint32_t av = fn.places[i].alias_value;
+            if (av != MIR_INVALID_ID && av < f.values.size()) {
+                f.places[i] = reinterpret_cast<uint8_t*>(f.values[av]);
+            }
+        }
 
         uint32_t ip = fn.blocks[fn.entry_block].inst_start;
         uint64_t result = 0;

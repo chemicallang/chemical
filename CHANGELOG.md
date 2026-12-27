@@ -61,8 +61,10 @@ Release A placeholder template with committed work on `chemical` `main` as of
 2026-12-27 (A1.21a documentation pass, A1.20 bounded sync, committed A1.22
 linear types `1ed64e057` and A1.25 parser-only call-site markers `82a325ded`).
 Independent final no-breaking-leak audit and release gate (A1.21b), remaining
-Phase A tasks, the pending API compatibility fix plan, and OD-13/OD-22/OD-17
-remain pending; only a **preliminary** audit exists
+Phase A tasks, OD-13/OD-22/OD-17, and final audit rechecks remain pending;
+the initial API compatibility signature exceptions were fixed additively in
+`c315a1406` (report `docs/memory-safety-release-a-api-compat.md`).
+Only a **preliminary** audit exists
 (`docs/memory-safety-release-a-audit-preliminary.md`), explicitly not sign-off.
 `v0.7.0` is a proposed label only (OD-01 pending); no tag or release claim is
 made. Feature guide:
@@ -198,8 +200,9 @@ default, caps default-deny, call-mode enforcement, closure default rejection).
   feature guide + this changelog draft (A1.21a, DRAFT/NOT RELEASED);
   preliminary A1.21b no-breaking-leak audit
   (`docs/memory-safety-release-a-audit-preliminary.md`, **preliminary only,
-  not sign-off**); pending API compatibility fix plan
-  (`docs/memory-safety-release-a-api-compat-plan.md`, not implemented);
+  not sign-off**); API compatibility fix implemented in `c315a1406` (report
+  `docs/memory-safety-release-a-api-compat.md`; restored pre-A gzip void
+  wrappers + `try_gz_*`, 7-arg `body_check` + `body_check_with_resolver`);
   design-only specs for A1.15 cache
   (`docs/memory-safety-a1.15-cache-design.md`), A1.17 parallel/SIMD loops
   (`docs/memory-safety-a1.17-parallel-design.md`) and A1.27 wrapper summaries
@@ -336,12 +339,15 @@ default, caps default-deny, call-mode enforcement, closure default rejection).
   migration and A1.24 evidence bundle are not started/owner-gated; the
   deletion gate reports **NOT READY** (35,546 legacy lifetime uses in 60 files;
   OD-19/20/21 pending). Release B migration scaffolding remains pending.
-- **Open compatibility item:** preliminary A1.21b audit flags two non-std
-  public signature changes from Phase 0 fixes (gzip `gz_build_lengths`/
-  `gz_assign_codes` void→bool; `universal_cbi::body_check` added resolver
-  param); `docs/memory-safety-release-a-api-compat-plan.md` is a **pending fix
-  plan, not implemented** (additive wrappers/`try_gz_*`/`body_check_with_resolver`
-  recommended). Must be fixed or owner-dispositioned before sign-off.
+- **Compatibility item fixed additively:** preliminary A1.21b audit flagged
+  two non-std public signature changes from Phase 0 fixes (gzip
+  `gz_build_lengths`/`gz_assign_codes` void→bool; `universal_cbi::body_check`
+  added resolver param); commit `c315a1406` restored the pre-A void wrappers
+  over `try_gz_*` and the 7-arg `body_check` wrapper over
+  `body_check_with_resolver`, with updated compression/universal_cbi snapshots
+  and targeted tests. Legacy void gzip callers still cannot observe OOM;
+  WEB-BODY-009 stays active on the compiler path. Final audit must recheck;
+  full LLVM/suite evidence is still pending.
 
 ### Honest gaps/losses
 
@@ -385,9 +391,8 @@ default, caps default-deny, call-mode enforcement, closure default rejection).
   destructor payloads through `Option.map`/`result_or_else` is
   pre-existing/unfixed.
 - **Process/audit gaps:** OD-13, OD-22 and OD-17 pending; only preliminary
-  A1.21b audit exists (not sign-off) and it flags two non-std public signature
-  changes (gzip builders void→bool; `universal_cbi::body_check` added resolver
-  param) with the API compatibility fix plan **pending/not implemented**;
+  A1.21b audit exists (not sign-off); its two non-std signature exceptions
+  were restored additively in `c315a1406` pending final audit recheck;
   `safety-audit.sh` baseline stale/red (63 growth entries/11 modules; not
   re-baselined); raw-surface 276 pre-existing offenders; API audit pre-existing
   failures; `--tcc --plugins` 1324/1328 pre-existing failures; stale

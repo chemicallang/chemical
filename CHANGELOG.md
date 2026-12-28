@@ -8,7 +8,15 @@ under `bench/competitive/results/<version>/` and a generated report
 unmeasured rival numbers, never include Bend in runtime/RSS/binary-size rows,
 and never delete a loss or unavailable-rival note.
 
-**Status of this file (2026-12-28, post A1.15 M1b `d0d4b82c4` and OD-17/OD-22): Release A is a DRAFT, not released.**
+**Status of this file (2026-12-28, post OD-15 size reduction `00789df58`, A1.15 M1b `d0d4b82c4` and OD-17/OD-22): Release A is a DRAFT, not released.**
+**Latest current-status update (2026-12-28, post OD-15 size reduction commit chemical `00789df58` / report setup `475a240`; supersedes stale current-status wording above/elsewhere in this file such as "release size NOT measured after M1b", "latest measured release TCC remains 4,817,216 B", "size-reduction implementation in progress", and "`metrics.json` is the latest measured size" as current status; prior size values/history remain historical evidence):**
+
+- **OD-15 size reduction implemented/committed — 2026-12-28:** chemical `CMakeLists.txt` commit **`00789df58`** (report `docs/memory-safety-size-reduction.md`, setup `475a240`). Release `TCCCompiler`: post-M1b baseline **4,837,824 B** → **3,924,616 B** (**−913,208 B / −18.88%**), now **75,384 B under the 4 MB goal** and **1,075,384 B under the 5 MB hard ceiling**; sha256 **`e8875dfa0533de624807597c275fae1f03546e5589f06ec3281a9f59082eea42`**; `safety-sharpen-metrics.sh` **PASS** (`release_tcc_compiler_bytes = 3924616`, exploratory single-run sample ~516–517 ms / 55.9 MB max RSS; host-load noisy, not a claim). Changes: RELR link packing `-Wl,-z,pack-relative-relocs` behind a configure-time linker probe with `-DCHEM_TCC_ENABLE_RELR=OFF` (~143 KB; requires glibc >= 2.36 or musl >= 1.2.4, older/cross sysroots can disable); extended cold TU list (cache/MIR analyzers/capability/preprocess/cold utils) at `-Oz`; non-test `ast/` + `parser/` at `-Os` for Release `TCCCompiler` only. Hot `symres`/`typeverify`/MIR core remain `-O2`; Debug/LLVM/Windows/macOS unaffected. Hello smoke passed `--no-cache` and cache-enabled; ELF64 PIE/stripped/link dependencies verified and `DT_RELR`/`DT_RELRSZ`/`DT_RELRENT` + `FLAGS_1: NOW PIE` confirmed; exploratory compile-time A/B **+3.3% median / +4.4% mean** on `--check --no-cache` and **+4.5% wall** on full safety compile, within the 5% guard (not claim-grade). Limitations/rollback in the report.
+- **Latest measured release size:** **3,924,616 B** (post-M1b + size reduction), superseding the OD-17/pre-M1b **4,817,216 B** value (kept as history). Committed `metrics.json` still contains **4,817,216 B** and is now stale vs 3,924,616 B; it has **not** been refreshed yet and will be refreshed after post-M1b/post-size verification.
+- **OD-15 remains pending/conditional — no owner acceptance recorded:** owner direction 2026-12-28 required further size reduction and did not accept 4,817,216 B as-is; requested reduction is implemented at **3,924,616 B under the 4 MB goal**, **awaiting owner acceptance** (do not mark approved/accepted).
+- **Post-M1b/post-size full verification in progress/uncommitted:** final audit re-audit is **NOT done**; final A1.21b artifact `docs/memory-safety-release-a-audit.md` (setup `c1ce8d7`) still carries the old **NOT READY TO TAG / NOT SIGNED OFF / blocked** verdict and must be updated/re-audited after M1b `d0d4b82c4` + size `00789df58` + docs; no confirmed breaking source/runtime leak in its inspected OD-23-approved changes (its 19-item register predates OD-17/OD-22/M1b/size work).
+- **Unchanged current gates/status:** OD-17/OD-22 approved/done (docs/README/research cleanup done OD-17; `safety-audit.sh` exit 0 / 96 modules / 0 growth, raw-surface 276 pre-existing); OD-08 pending/no M3; OD-13/01/19/20/21 and all B pending; A1.15 M1a+M1b implemented/committed (`56a32aabf` + `d0d4b82c4`, TCC `--check` only, LLVM M1b not integrated/tested); release LLVM unbuilt/unmeasured; deletion gate NOT READY 35,630/64 (A1.23 absent); pre-existing raw-surface/API audit red; full LLVM negative/ASAN/UBSAN/TSAN/exhaustive corpus missing; 0 claim-grade receipts; C6 unpublished; A1.23/B owner-gated; **DRAFT / NOT RELEASED / not signed off**.
+
 The Release A entry below was populated from completed, committed Phase A tasks
 for documentation review (A1.21a) and updated for the committed A1.22 opt-in
 linear types, A1.25 parser-only call-site markers, A1.27 wrapper escape
@@ -18,7 +26,8 @@ A1.17 M1+M2 parallel/SIMD loops +
 `distinct`, pre-A compatibility corpus
 preparation, A1.20 benchmark suites and preliminary A1.21b audit notes; it is
 **not** an announcement, version bump,
-tag, claim-grade benchmark report or release sign-off. **A1.15 M1b update
+tag, claim-grade benchmark report or release sign-off. **OD-15 size-reduction update (2026-12-28):** chemical `CMakeLists.txt` commit **`00789df58`** (report `docs/memory-safety-size-reduction.md`, setup `475a240`) reduces release `TCCCompiler` from post-M1b **4,837,824 B** to **3,924,616 B** (**−913,208 B / −18.88%**), now **75,384 B under the 4 MB goal** and **1,075,384 B under the 5 MB hard ceiling**; sha256 **`e8875dfa0533de624807597c275fae1f03546e5589f06ec3281a9f59082eea42`**. Changes: RELR `-Wl,-z,pack-relative-relocs` behind configure-time linker probe plus `-DCHEM_TCC_ENABLE_RELR=OFF` (~143 KB; glibc >= 2.36 or musl >= 1.2.4 required, older/cross sysroots can disable); extended cold list (cache/MIR analyzers/capability/preprocess/cold utils) at `-Oz`; non-test `ast/` + `parser/` at `-Os` for Release `TCCCompiler` only; hot `symres`/`typeverify`/MIR core remain `-O2`; Debug/LLVM/Windows/macOS unaffected. `safety-sharpen-metrics.sh` PASS (`release_tcc_compiler_bytes = 3924616`, exploratory single-run sample ~516–517 ms / 55.9 MB; host-load noisy, not claim-grade); Hello smoke passed `--no-cache` and cached; ELF64 PIE/stripped/link deps and `DT_RELR`/`FLAGS_1: NOW PIE` verified; exploratory compile-time A/B +3.3% median/+4.4% mean within 5% guard. Limitations/rollback in report. **Latest measured release size is 3,924,616 B, superseding OD-17/pre-M1b 4,817,216 B (history retained); committed `metrics.json` still contains 4,817,216 B and has not been refreshed yet.** **OD-15 remains pending/conditional** — requested reduction implemented under the 4 MB goal, **awaiting owner acceptance**, not approved. **Post-M1b/post-size full verification is in progress/uncommitted and final audit re-audit is NOT done**; final A1.21b artifact `docs/memory-safety-release-a-audit.md` (setup `c1ce8d7`) retains the old NOT READY TO TAG verdict pending update/re-audit; 0 claim-grade receipts, C6 unpublished, DRAFT/NOT RELEASED, OD-17/OD-22 approved/done, OD-08 pending/no M3, OD-13/01/19/20/21 and B pending.
+**A1.15 M1b update
 (2026-12-28):** M1b committed in chemical `d0d4b82c4` (report
 `docs/memory-safety-a1.15-m1b.md`, setup `46a6d0e`) adds TCC `--check`
 per-module `ModuleCheck` cache, dependency interface Merkle hashes, whitelist
@@ -35,10 +44,11 @@ vs 902.4 (0.436), leaf-body 393.0 vs 941.7 (0.417), mid-body 397.8 vs 952.5
 cold normalized pre-existing TCC warning; leaf parsed 6/54, full-checked 5,
 materialized `pkg_48`, 49/54 hits; debug binary 117,882,008 B; conservative
 whitelist/fallback (`std`/`app`/`cstd`/`core` full rechecks on edit; no AST/MIR
-serialization). **Release size NOT measured after M1b** — latest measured
-release TCC remains 4,817,216 B pre-M1b and size-reduction implementation is in
-progress; final A1.21b audit report remains **NOT READY TO TAG** and needs
-update/re-audit after size/M1b/docs. **Post-OD-17/OD-22
+serialization). **Latest measured release size is 3,924,616 B** (post-M1b + size reduction
+`00789df58`; supersedes 4,817,216 B pre-M1b/OD-17 value, history retained; see
+OD-15 update below); final A1.21b audit report remains **NOT READY TO TAG** and
+needs update/re-audit after size/M1b/docs, with post-M1b/post-size verification
+still in progress/uncommitted. **Post-OD-17/OD-22
 update (2026-12-28):** **OD-22 approved** — reviewed safety-audit re-baseline
 committed in chemical `bce619419` (only reviewed 64 growth entries/17 totals
 across 96 modules; baseline sha256
@@ -58,12 +68,12 @@ retained; rollback = revert `5da179610`, old sha256 `4b4202e5…2036d`).
 implicit thread launch, **not approving M3 now** (maybe later if benefits
 explained); A1.17 M3 remains unimplemented/not approved, M1+M2 sequential
 `syntax`/`simd` remain `9b7c2f5e1`. **OD-15 pending/conditional** — owner
-requires further size-reduction attempt before Release A ("try to decrease size
-wherever we can, at least try"), 4,817,216 B not accepted as-is; analysis
-`docs/memory-safety-size-reduction-analysis.md` (setup `46863c0`: RELR
-~143.6 KB, extended cold `-Os` list ~220–320 KB, broader options/risks);
-A1.15 M1a+M1b now implemented/committed (`d0d4b82c4`), **release size NOT
-measured after M1b**, and size-reduction implementation is now in progress.
+required further size reduction before Release A and did not accept 4,817,216 B
+as-is; requested reduction is now implemented/committed (`00789df58`, report
+`docs/memory-safety-size-reduction.md` setup `475a240`) at **3,924,616 B under
+the 4 MB goal**, **awaiting owner acceptance** (not approved; analysis
+`docs/memory-safety-size-reduction-analysis.md` setup `46863c0` historical;
+A1.15 M1a+M1b implemented/committed `d0d4b82c4`).
 **A1.21b final audit
 artifact is committed** as `docs/memory-safety-release-a-audit.md` (setup
 `c1ce8d7`) with verdict **Release A NOT certified, NOT signed off, NOT READY
@@ -74,12 +84,15 @@ blocker register predates OD-17/OD-22 resolution. Remaining blockers: pending
 owner decisions OD-01/13/19/20/21 and all B; pre-existing red raw-surface 276,
 API audit 276 raw + 2 `*_safe` with partial/omitted `universal_cbi`; deletion
 gate NOT READY 35,630 uses/64 files and A1.23 absent; release LLVM
-unbuilt/unmeasured, release TCC 4,817,216 B PASS under 5 MB hard ceiling but
-817,216 B over 4 MB goal with OD-15 further size-reduction direction; full
+unbuilt/unmeasured, latest measured release TCC **3,924,616 B** PASS under
+5 MB hard ceiling and 75,384 B under 4 MB goal (supersedes 4,817,216 B pre-M1b;
+`metrics.json` not yet refreshed), OD-15 remaining pending/conditional awaiting
+owner acceptance of the implemented reduction; full
 LLVM negative/ASAN/UBSAN/TSAN/exhaustive TCC+LLVM pre-A corpus missing;
 A1.15 M1a+M1b implemented/committed `d0d4b82c4` (TCC `--check`, targeted tests
-only, LLVM M1b not integrated/tested; release size NOT measured after M1b),
-A1.17 M3 not implemented/OD-08-gated; 0
+only, LLVM M1b not integrated/tested), OD-15 size reduction committed
+`00789df58` (3,924,616 B; awaiting owner acceptance; post-size verification in
+progress/uncommitted), A1.17 M3 not implemented/OD-08-gated; 0
 claim-grade receipts; C6
 unpublished with stale playground scripts and PageHead OG/Twitter gap;
 pre-existing moved-payload lambda issue; plugins 1324/1328; stale web
@@ -124,8 +137,9 @@ ASAN/UBSAN/TSAN matrices, LLVM API/layout/ABI recheck, benchmark runtime
 re-audit, exhaustive pre-A corpus and release sign-off remain pending/blocked;
 all Phase A owner-approved implementation is in place (A1.15 M1a+M1b
 implemented/committed `d0d4b82c4`, bounded TCC `--check` with targeted tests/
-exploratory receipts, LLVM M1b not integrated/tested, release size NOT measured
-after M1b and reduction in progress; A1.17 M3 not implemented/deferred/
+exploratory receipts, LLVM M1b not integrated/tested, latest measured release
+size 3,924,616 B post-M1b/size reduction (`00789df58`) with OD-15 awaiting
+owner acceptance; A1.17 M3 not implemented/deferred/
 OD-08-gated);
 A1.23/B remain owner-gated; the
 committed `docs/memory-safety-release-a-audit-preliminary.md` is preliminary

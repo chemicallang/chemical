@@ -846,27 +846,26 @@ if(NOT MSVC)
     )
 endif()
 
-# ── P3.6 selective size optimization (release TCCCompiler only) ──────────────
-# The 4 MB goal needs more than target-wide -O2, but a blanket -Os regresses
-# the sample compile time (~339-382 ms idle -> ~427 ms), so -Os is applied
-# *only* to translation units that are provably off the per-expression hot path
-# of a normal compile:
+# ── P3.6 / OD-15 selective size optimization (release TCCCompiler only) ─────
+# The release size goal is < 4 MB (5 MB hard ceiling). A blanket -Os of the
+# whole compiler regressed the sample compile time by 12-25%, so size flags are
+# tiered:
 #
-#   compiler/mir/MIREmitterJs.cpp   JS target emission (not C/TCC builds)
-#   compiler/mir/MIRInterpreter.cpp MIR interpretation / comptime execution
-#   compiler/mir/MIRComptime.cpp    lowering-time comptime driver
-#   core/main/CompilerMain.cpp      one-shot CLI argument parsing/setup
-#   compiler/lab/LabBuildCompiler.cpp  build orchestration (JSON/mod parsing,
-#                                     job setup; not AST lowering/typecheck)
-#
-# The hot lowering/type-check/symres/generic-instantiation units listed in
-# PHASE3_REMAINING.md deliberately keep the target -O2 and are NOT in this list.
+#   1. TCC_RELEASE_OS_COLD_LIST below covers translation units off the
+#      per-expression hot path (CLI/build orchestration, CBI bindings, cache,
+#      MIR/check reports/analyzers, cold utils) and uses -Oz in Release
+#      TCCCompiler (-Oz measured 12 KB smaller than -Os on this list).
+#   2. Remaining ast/ and parser/ front-end TUs use -Os in Release TCCCompiler.
+#      Exploratory A/B against the cold-only build measured sample --check
+#      ~+3.3% median / +4.4% mean and full safety-module compile ~+4.5% wall,
+#      within the 5% guard; this brought release under the 4 MB goal.
+#      Hot compiler/symres, compiler/typeverify and compiler/mir core keep -O2.
 #
 # We guard the source-level option with a target property so only TCCCompiler
 # opts in (the same sources are also compiled by the Compiler/MIRTests targets),
 # and with $<CONFIG:Release> so debug/sanitizer builds are untouched. GCC/Clang
 # use the last -O flag on the command line; source COMPILE_OPTIONS are emitted
-# after the target's options, so -Os overrides -O2 for exactly these files.
+# after the target's options, so -Oz/-Os override -O2 for exactly these files.
 if(NOT MSVC)
     set_property(TARGET TCCCompiler PROPERTY TCC_RELEASE_OS_COLD_SOURCES 1)
     set(TCC_RELEASE_OS_COLD_LIST
@@ -896,12 +895,77 @@ if(NOT MSVC)
             compiler/cbi/bindings/PtrVecCBI.cpp
             compiler/cbi/bindings/ASTDiagnoserCBI.cpp
             compiler/cbi/bindings/BatchAllocatorCBI.cpp
+            # Incremental check cache: cold/warm module cache serialization and
+            # content hashing. Not on the per-expression compile hot path.
+            compiler/cache/ContentHash.cpp
+            compiler/cache/CanonicalSource.cpp
+            compiler/cache/CacheEntry.cpp
+            compiler/cache/CacheKey.cpp
+            compiler/cache/FileHashCache.cpp
+            compiler/cache/DiagnosticBuffer.cpp
+            compiler/cache/IncrementalCache.cpp
+            compiler/cache/ModuleInterface.cpp
+            # MIR analysis/check/report passes: run per function during safety
+            # checking or on opt-in syntax (linear/parallel), not per expression.
+            compiler/mir/MIRRangeAnalysis.cpp
+            compiler/mir/MIRRangeReport.cpp
+            compiler/mir/MIRAliasFacts.cpp
+            compiler/mir/MIRLinearCheck.cpp
+            compiler/mir/MIRParallel.cpp
+            compiler/mir/MIRCheckElision.cpp
+            # Capability manifests are opt-in; usual compiles never enter this.
+            compiler/typeverify/CapabilityCheck.cpp
+            # Cold path/translation-emission helpers.
+            preprocess/ImportPathHandler.cpp
+            preprocess/2c/TranslationContext.cpp
+            preprocess/utils/RepresentationUtils.cpp
+            # Misc cold utilities: CLI/module setup, reports, mangling, mod
+            # conversion, timestamps, diagnostics formatting, file/json helpers.
+            compiler/mangler/NameMangler.cpp
+            compiler/safety/SafetyReport.cpp
+            compiler/SelfInvocation.cpp
+            compiler/ModuleOptionRegistry.cpp
+            compiler/async/AwaitNormalizePass.cpp
+            compiler/async/AsyncCTypes.cpp
+            compiler/lab/LabJob.cpp
+            compiler/lab/mod_conv/ModToLabConverter.cpp
+            compiler/lab/timestamp/Timestamp.cpp
+            compiler/frontend/AnnotationController.cpp
+            compiler/mir/MIRDump.cpp
+            compiler/ASTDiagnoser.cpp
+            integration/libtcc/LibTcc.cpp
+            stream/InputSource.cpp
+            parser/CompilerBinder.cpp
+            utils/Utils.cpp
+            utils/FileUtils.cpp
+            utils/CmdUtils.cpp
+            utils/Benchmark.cpp
+            utils/JsonUtils.cpp
+            utils/StringHelpers.cpp
+            utils/StackSpace.cpp
+            core/diag/Diagnostic.cpp
     )
     set(TCC_RELEASE_OS_COLD_FLAG
-            "$<$<AND:$<CONFIG:Release>,$<BOOL:$<TARGET_PROPERTY:TCC_RELEASE_OS_COLD_SOURCES>>>:-Os>")
+            "$<$<AND:$<CONFIG:Release>,$<BOOL:$<TARGET_PROPERTY:TCC_RELEASE_OS_COLD_SOURCES>>>:-Oz>")
     foreach(TCC_RELEASE_OS_SOURCE IN LISTS TCC_RELEASE_OS_COLD_LIST)
         set_source_files_properties(${TCC_RELEASE_OS_SOURCE} PROPERTIES
                 COMPILE_OPTIONS "${TCC_RELEASE_OS_COLD_FLAG}")
+    endforeach()
+
+    # Front-end AST/parser TUs: -Os (not -Oz) balances size against front-end
+    # compile-time regression; cold-list files keep their -Oz flag above.
+    file(GLOB_RECURSE TCC_RELEASE_FRONTEND_SIZE_SOURCES
+            CONFIGURE_DEPENDS
+            RELATIVE ${CMAKE_CURRENT_SOURCE_DIR}
+            ${CMAKE_CURRENT_SOURCE_DIR}/ast/*.cpp
+            ${CMAKE_CURRENT_SOURCE_DIR}/parser/*.cpp)
+    list(FILTER TCC_RELEASE_FRONTEND_SIZE_SOURCES EXCLUDE REGEX "(^|/)tests/")
+    list(REMOVE_ITEM TCC_RELEASE_FRONTEND_SIZE_SOURCES ast/utils/GlobalFunctions.cpp)
+    set(TCC_RELEASE_FRONTEND_SIZE_FLAG
+            "$<$<AND:$<CONFIG:Release>,$<BOOL:$<TARGET_PROPERTY:TCC_RELEASE_OS_COLD_SOURCES>>>:-Os>")
+    foreach(TCC_RELEASE_FRONTEND_SOURCE IN LISTS TCC_RELEASE_FRONTEND_SIZE_SOURCES)
+        set_source_files_properties(${TCC_RELEASE_FRONTEND_SOURCE} PROPERTIES
+                COMPILE_OPTIONS "${TCC_RELEASE_FRONTEND_SIZE_FLAG}")
     endforeach()
 endif()
 
@@ -1094,7 +1158,9 @@ target_include_directories(CacheTests PRIVATE ${COMMON_INCLUDE_DIRS})
 
 # The cache hashing/key/encoding code is tiny and runs on the cold/warm critical
 # path; keep it optimized even in Debug compiler builds so content hashing does
-# not regress cold-check timing (A1.15).
+# not regress cold-check timing (A1.15). In Release TCCCompiler the cold-list
+# property above appends -Oz after -O2 (GCC/Clang use the last -O), so cache
+# TUs shrink with the rest of the cold list while Debug/CacheTests keep -O2.
 if(NOT MSVC)
     set_source_files_properties(
             compiler/cache/ContentHash.cpp
@@ -1104,7 +1170,8 @@ if(NOT MSVC)
             compiler/cache/FileHashCache.cpp
             compiler/cache/DiagnosticBuffer.cpp
             compiler/cache/IncrementalCache.cpp
-            PROPERTIES COMPILE_OPTIONS "-O2"
+            compiler/cache/ModuleInterface.cpp
+            PROPERTIES COMPILE_OPTIONS "-O2;${TCC_RELEASE_OS_COLD_FLAG}"
     )
 endif()
 
@@ -1136,6 +1203,28 @@ elseif(UNIX AND NOT APPLE)
         target_link_options(Compiler PRIVATE -static-libstdc++ -static-libgcc)
     endif()
     target_link_options(TCCCompiler PRIVATE -static-libstdc++ -static-libgcc)
+
+    # Release TCCCompiler size: pack PIE R_X86_64_RELATIVE entries into DT_RELR
+    # (~140 KB saved) while keeping PIE/ASLR. Requires GNU ld >= 2.38 or lld
+    # and a runtime loader with DT_RELR support (glibc >= 2.36; musl >= 1.2.4).
+    # Probe the linker so older/cross toolchains omit the flag; cross builds
+    # targeting an older loader can also pass -DCHEM_TCC_ENABLE_RELR=OFF.
+    option(CHEM_TCC_ENABLE_RELR
+            "Pack Release TCCCompiler PIE relative relocations into DT_RELR" ON)
+    if(CHEM_TCC_ENABLE_RELR AND CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+        include(CheckCXXSourceCompiles)
+        set(_CHEM_SAVED_REQUIRED_LINK_OPTIONS "${CMAKE_REQUIRED_LINK_OPTIONS}")
+        set(CMAKE_REQUIRED_LINK_OPTIONS "-Wl,-z,pack-relative-relocs")
+        check_cxx_source_compiles(
+                "int main() { return 0; }"
+                CHEM_LINKER_SUPPORTS_PACK_RELATIVE_RELOCS)
+        set(CMAKE_REQUIRED_LINK_OPTIONS "${_CHEM_SAVED_REQUIRED_LINK_OPTIONS}")
+        unset(_CHEM_SAVED_REQUIRED_LINK_OPTIONS)
+        if(CHEM_LINKER_SUPPORTS_PACK_RELATIVE_RELOCS)
+            target_link_options(TCCCompiler PRIVATE
+                    $<$<CONFIG:Release>:-Wl,-z,pack-relative-relocs>)
+        endif()
+    endif()
 elseif(APPLE)
     # macOS: do nothing, can't fully statically link libc++
     message(STATUS "macOS detected, skipping static linking of standard libraries")

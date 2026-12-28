@@ -1,13 +1,13 @@
 {
   "measured_at": "2026-12-28",
-  "measurement_source": "docs/memory-safety-release-a-final-audit-tcc.md (read-only safety-sharpen-metrics.sh gate run, 2026-12-28)",
-  "notes": "Refreshed under OD-17. release_llvm_compiler_bytes is a numeric 0 placeholder for backward compatibility, not a measured 0-byte binary; the release LLVM compiler is unbuilt/unmeasured. safety-sharpen-metrics.sh --update writes only the original numeric keys and would drop these added metadata fields.",
+  "measurement_source": "docs/memory-safety-size-reduction.md + docs/memory-safety-final-post-m1b-verification.md (read-only safety-sharpen-metrics.sh gate runs, 2026-12-28)",
+  "notes": "Refreshed under OD-17 and updated after OD-15 size reduction / A1.15 M1b (release TCC 3,924,616 B PASS under 4 MB goal). release_llvm_compiler_bytes is a numeric 0 placeholder for backward compatibility, not a measured 0-byte binary; the release LLVM compiler is unbuilt/unmeasured. safety-sharpen-metrics.sh --update writes only the original numeric keys and would drop these added metadata fields.",
   "release_llvm_compiler_bytes": 0,
   "release_llvm_compiler_measured": false,
   "release_llvm_compiler_status": "unbuilt/unmeasured",
-  "release_tcc_compiler_bytes": 4817216,
-  "release_tcc_compiler_stripped_bytes": 4817216,
-  "safety_sample_compile_ms": 917,
-  "safety_sample_max_rss_kb": 58812,
+  "release_tcc_compiler_bytes": 3924616,
+  "release_tcc_compiler_stripped_bytes": 3924616,
+  "safety_sample_compile_ms": 662,
+  "safety_sample_max_rss_kb": 57596,
   "size_limit_bytes": 5000000
 }

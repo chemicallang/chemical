@@ -10,7 +10,19 @@ and never delete a loss or unavailable-rival note.
 
 **Status of this file (2026-12-28, post final post-M1b verification setup `75e55de`, metrics chemical `46fc06c83`, revised final audit, OD-15 size reduction `00789df58`, A1.15 M1b `d0d4b82c4` and OD-17/OD-22): Release A is a DRAFT, not released.**
 
-> **Latest current-status update (2026-12-28, post final post-M1b verification setup `75e55de`, metrics chemical `46fc06c83`, revised final audit, and OD-15 size reduction `00789df58`/setup `475a240`; supersedes prior "post-M1b verification in progress/uncommitted", "`metrics.json` not refreshed/still 4,817,216 B", "final audit needs update/re-audit" and "size-reduction in progress" current status; earlier dated updates/addenda remain history):**
+> **Latest owner-decision update (2026-12-28, owner decision round; supersedes prior pending/awaiting wording for the rows decided; earlier dated updates remain history):**
+>
+> - **Release A remains DRAFT / NOT RELEASED; NOT certified / NOT signed off / NOT READY TO TAG; 0 claim-grade receipts.** Verification gaps remain; no release/tag/publish approval.
+> - **OD-15 accepted 2026-12-28:** owner explicitly accepted Release A TCC release compiler **3,924,616 B** (chemical `00789df58`, report `docs/memory-safety-size-reduction.md` setup `475a240`; under 4 MB goal by **75,384 B**, under 5 MB ceiling by **1,075,384 B**; post-M1b **4,837,824 → 3,924,616 B**). Caveats retained: RELR needs glibc >= 2.36 / musl >= 1.2.4 with `-DCHEM_TCC_ENABLE_RELR=OFF` fallback; exploratory compile overhead +3.3% median/+4.4% mean; release LLVM still unbuilt/unmeasured; current-HEAD remeasure pending after external commit `958cd7cac` (acceptance stays 3,924,616 B unless later report measured differs).
+> - **OD-13 resolved 2026-12-28:** keep current A1.12 `[no_panic]` behavior in Release A (no new default tightening/rejections); stricter opt-in propagation deferred to B with enumerated rejected shapes/evidence + migration diagnostics.
+> - **OD-01 policy approved 2026-12-28:** Release A = **`v0.6.11`** (patch bump from `0.6.10`); next breaking Release B = **`v0.7.0`** (minor bump; **no `v1.0.0`**); pre-A baseline commit `6d2e95dd6` (fresh build reports `v0.6.10-21-g6d2e95dd6`); one release branch; version bump/tag only at release-branch cut after final sign-off + owner approval; **no tag/publish now** (tag action pending sign-off; `CMakeLists.txt` remains `0.6.10`).
+> - **OD-08 decided/rejected-or-disabled 2026-12-28:** keep M3 disabled; explicit thread APIs are the only thread-launch mechanism; `par for`/`simd for` remain M1/M2 deterministic sequential lowering + static checks/metadata; no implicit thread launch/M3; revisit requires new owner decision.
+> - **Claim-grade/benchmark scope 2026-12-28 (OD-10 in principle; OD-11/16/18 restricted; OD-12 note):** pinned host, core suites only **C / clang / Rust / self**; **do not provision Blood/Goose/UI**; Blood/Goose unavailable/out of claim scope, UI unavailable/no UI rows, Bend excluded/skip; no rival/UI/Bend claims; no unapproved compile-scale/target claims; exploratory results stay exploratory; pinned host **not yet provisioned**; **0 claim-grade receipts**; C6 blocked on fresh claim-grade receipts/tag/owner approval, no placeholders.
+> - **OD-21 migration authorized now; B2 removal NOT approved 2026-12-28:** A1.23 first-party origin-only migration + migration tool/tests/corpus + `--deny-legacy-lifetimes` authorized while legacy lifetime syntax stays accepted; B2 actual removal in Release B only after deletion gate (100% first-party migrated/zero usage, full TCC+LLVM, migration golden/bench green) **and separate recorded removal approval**; OD-19/OD-20 remain gated; do not record B2 removal approved; legacy stays accepted; A1.23 not started yet (priority: finish Release A verification first).
+> - **All B scope deferred until after Release A ships (2026-12-28):** B1, B3–B10 breaking/default-flip work deferred; all B rows remain gated/pending; no B implementation now.
+> - **Remaining blockers/verification:** clean exclusive TCC negative rerun + root cause of random failures/compiler crash (post-M1b 1167/1165/1167/1168 of 1169; captured `RUNTIME ERROR: invalid memory access` in `universal_cbi`; current clean verification in progress/uncommitted — do not mark done/claim clean until report exists); clean LLVM rebuild + full LLVM negative; sanitizer matrix; release LLVM build/measure size + zero-runtime re-audit; exhaustive frozen TCC+LLVM pre-A corpus; 0 claim-grade receipts/pinned host not provisioned; pre-existing raw-surface (276) and API audit red; deletion gate NOT READY (35,630 uses/64 files); A1.23 not started; B deferred; pre-existing known issues (moved-payload lambda/plugins 1324/1328/stale web baseline/370 TSAN races); C6 unpublished/blocked.
+
+> **Prior current-status update (2026-12-28, pre-decision-round; superseded for owner-decision/pending-status by the owner-decision update above; retained as history) — originally: post final post-M1b verification setup `75e55de`, metrics chemical `46fc06c83`, revised final audit, and OD-15 size reduction `00789df58`/setup `475a240`; supersedes prior "post-M1b verification in progress/uncommitted", "`metrics.json` not refreshed/still 4,817,216 B", "final audit needs update/re-audit" and "size-reduction in progress" current status; earlier dated updates/addenda remain history):**
 >
 > - **A1.15 M1b done/committed:** chemical `d0d4b82c4`/setup `46a6d0e` (report `docs/memory-safety-a1.15-m1b.md`) — TCC `--check` per-module `ModuleCheck` cache, dependency interface/Merkle hashes, body-elided interface hashing, lazy declaration-only materialization, quiet diagnostic window/counters, rollback `CHEM_DISABLE_CACHE_DECL_MATERIALIZATION=1`; CacheTests **363**, cache integration **147**, MIRTests **5817**; M1a whole-job cache (`56a32aabf`) remains. **LLVM M1b not integrated/tested** (`process_job_gen` keeps M1a whole-job cache); exploratory 50-package receipts only (`claim=false`; warm 18.3×, edits ~0.42×); no 60 ms/claim-grade claim.
 > - **OD-15 size reduction implemented/committed — 3,924,616 B under 4 MB goal, awaiting owner acceptance:** release TCC **4,837,824 → 3,924,616 B** (−913,208 B / −18.88%; sha256 `e8875dfa0533de624807597c275fae1f03546e5589f06ec3281a9f59082eea42`), **75,384 B under the 4 MB goal**, **1,075,384 B under the 5 MB hard ceiling**; RELR link packing behind configure probe with `-DCHEM_TCC_ENABLE_RELR=OFF` switch (requires glibc >= 2.36 / musl >= 1.2.4), extended cold TU list `-Oz`, non-test `ast/`+`parser/` `-Os` for Release TCC only; debug/LLVM/Windows/macOS unaffected; PIE/RELR/ldd and hello smoke no-cache/cache pass; exploratory compile-time **+3.3% median / +4.4% mean** within 5% guard (not claim-grade). **OD-15 remains pending/conditional — owner acceptance of 3,924,616 B not recorded.**
@@ -271,7 +283,7 @@ program; not a new safety/performance claim.
 
 ---
 
-## Unreleased / Release A (draft; v0.7.0 proposed — NOT RELEASED)
+## Unreleased / Release A (draft; v0.6.11 planned per OD-01 2026-12-28 — NOT RELEASED)
 
 **Status:** **DRAFT from completed Phase A tasks — not released, not
 version-bumped, not audited/signed off.** This entry reconciles the P0.9
@@ -315,7 +327,7 @@ exceptions were fixed additively in `c315a1406` (report
 `docs/memory-safety-release-a-api-compat.md`).
 The committed preliminary audit
 (`docs/memory-safety-release-a-audit-preliminary.md`) is historical/preliminary
-only, not sign-off. `v0.7.0` is a proposed label only (OD-01 pending); no tag
+only, not sign-off. OD-01 policy approved 2026-12-28: Release A is planned as `v0.6.11` (patch from `0.6.10`); next breaking B is `v0.7.0` (minor; no `v1.0.0`); bump/tag only at release-branch cut after final sign-off + owner approval. No tag
 or release claim is made. Feature guide:
 `docs/memory-safety-release-a-features.md`; reports under `docs/memory-safety-*.md`;
 receipts under `chemical/bench/competitive/results/`.
@@ -333,7 +345,7 @@ default, caps default-deny, call-mode enforcement, closure default rejection).
 - None. Legacy defaults, explicit lifetime syntax, existing APIs/layouts/ABI,
   `@repr("C")`/FFI layouts and `release_fast` behavior are preserved. Only
   documented bug fixes and fixes to explicitly opted-in policies change
-  behavior (see Bug fixes); OD-13 (`[no_panic]` strictness) remains pending.
+  behavior (see Bug fixes); OD-13 (`[no_panic]` strictness) resolved 2026-12-28: keep current A1.12 behavior in Release A (no new default tightening/rejections); stricter opt-in propagation deferred to B. OD-01 version policy approved 2026-12-28: Release A `v0.6.11` patch from `0.6.10`, next breaking B `v0.7.0` minor, no `v1.0.0`, no tag yet (pending sign-off).
   OD-22 safety-audit re-baseline was approved 2026-12-28 (reviewed baseline
   only; gate script unchanged; `safety-audit.sh` now exit 0 / 96 modules / 0
   growth; report `docs/memory-safety-od22-rebaseline.md`, setup `547fb0a`;

@@ -147,6 +147,12 @@ public:
 
     /** The dynamic-dispatch fat pointer type (`__chemical_fat_pointer__`). */
     TypeId fat_pointer_type() {
+        // Lazily initialized by both `map` (under the builder lock) and the
+        // lowerer's dynamic-value path (possibly outside it). Recursive lock:
+        // `map` already holds it, and the order (builder lock before table
+        // locks) matches the rest of the builder.
+        std::unique_lock<std::recursive_mutex> lk(builder_mtx_, std::defer_lock);
+        if (!module_.single_threaded()) lk.lock();
         if (fat_pointer_id_ != MIR_INVALID_ID) return fat_pointer_id_;
         MIRTypeRecord r;
         r.kind = MIRTypeKind::Struct;

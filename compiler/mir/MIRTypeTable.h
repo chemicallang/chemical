@@ -11,6 +11,7 @@
 #include "MIRStableArray.h"
 #include "MIRTableLock.h"
 
+#include <atomic>
 #include <cstdint>
 #include <mutex>
 #include <shared_mutex>
@@ -63,6 +64,48 @@ enum MIRIntKind : uint8_t {
 };
 
 /**
+ * A scalar record field that parallel lowering may publish after a type id has
+ * already been handed to another worker, while readers access records through
+ * lock-free `get()`/`types[]`. The storage stays a plain `T` (same size and
+ * alignment as before), and acquire-load/release-store atomic_ref operations
+ * synchronize concurrent publication without adding a lock to hot reads.
+ * Copy/move and implicit `T` conversion keep existing reads, assignments,
+ * hashing and equality source-compatible.
+ */
+template <typename T>
+class MIRAtomicScalar {
+    mutable T value;
+public:
+    constexpr MIRAtomicScalar() noexcept : value() {}
+    constexpr MIRAtomicScalar(T v) noexcept : value(v) {}
+
+    MIRAtomicScalar(const MIRAtomicScalar& other) : value(other.load()) {}
+    MIRAtomicScalar(MIRAtomicScalar&& other) noexcept : value(other.load()) {}
+
+    MIRAtomicScalar& operator=(const MIRAtomicScalar& other) {
+        store(other.load());
+        return *this;
+    }
+    MIRAtomicScalar& operator=(MIRAtomicScalar&& other) noexcept {
+        store(other.load());
+        return *this;
+    }
+
+    T load(std::memory_order order = std::memory_order_acquire) const noexcept {
+        return std::atomic_ref<T>(value).load(order);
+    }
+    void store(T v, std::memory_order order = std::memory_order_release) noexcept {
+        std::atomic_ref<T>(value).store(v, order);
+    }
+
+    operator T() const noexcept { return load(); }
+    MIRAtomicScalar& operator=(T v) noexcept {
+        store(v);
+        return *this;
+    }
+};
+
+/**
  * A canonical type record. Portable semantic identity only; target-dependent
  * size/alignment live here as a cache but do not affect interning (interning
  * is per module/target).
@@ -106,7 +149,7 @@ struct MIRTypeRecord {
      * example a type-erased generic container with a `*mut void` field).
      * MIR borrow tracking uses this as a conservative future-view fact.
      */
-    bool contains_future_handle = false;
+    MIRAtomicScalar<bool> contains_future_handle = false;
 
     /**
      * The source type carries a borrowed view: `dyn I` (a two-word
@@ -114,7 +157,7 @@ struct MIRTypeRecord {
      * representation stores one. MIR borrow tracking must keep the view's
      * source loan alive even though the representation is a raw pointer.
      */
-    bool contains_borrow_view = false;
+    MIRAtomicScalar<bool> contains_borrow_view = false;
 
     /** Function type: source requested the Windows x86 stdcall convention. */
     bool std_call = false;

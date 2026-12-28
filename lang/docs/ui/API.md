@@ -1204,8 +1204,9 @@ public func semantics_build_into(tree : &mut ui_internal::SemanticsTree,
 - Limitations (v1): the mirror is capped at 512 widgets (truncation is
   recorded); most widgets are offscreen with `can_focus(false)` and an empty
   event mask; text entries expose their current value and role but are read-only
-  (typed text is **not** routed back into the UI model); deep screen-reader traversal and
-  Windows/macOS accessibility are not implemented.
+  (typed text is **not** routed back into the UI model); deep screen-reader
+  traversal is not stress-tested. Windows has an MSAA `IAccessible` bridge but
+  no native UIA provider yet; macOS accessibility is not implemented.
 
 ---
 

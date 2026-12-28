@@ -6,12 +6,15 @@ your checkout/compiler location differs.
 
 ## 1.1 Prerequisites
 
-- Linux (the shipped native host is GTK3/X11/Wayland; headless works without a
-  display).
+- Linux (native host: GTK3/X11/Wayland) or Windows 10/11 x64 (native host: Win32);
+  headless works without a display.
 - A C++20 toolchain, CMake, and the repository's `scripts/setup.sh` dependencies.
-- GTK3 development packages only if you want to run the real window. Headless
-  builds/tests do not need a display.
-- Python 3 for the check/eval/MCP helper scripts (standard library only).
+  On Windows use `scripts/setup.ps1 -WithLlvm` + `scripts/build.ps1` (MSVC,
+  prebuilt LLVM; see [`../WINDOWS_HANDOFF.md`](../WINDOWS_HANDOFF.md)).
+- GTK3 development packages only if you want to run the real Linux window.
+  Headless builds/tests do not need a display.
+- Python 3 for the check/eval/MCP helper scripts (standard library only; use
+  `python` on Windows, not the Store `python3` alias).
 
 The compiler binaries used by the examples live at
 `cmake-build-debug/TCCCompiler` and `cmake-build-debug/Compiler`. If they do not
@@ -52,9 +55,13 @@ Settings is the smallest:
 ```bash
 cmake-build-debug/TCCCompiler lang/examples/ui_settings/app/chemical.mod \
     -o /tmp/ui_settings_tcc --mode release_fast --no-cache
-/tmp/ui_settings_tcc              # native GTK3 window
+/tmp/ui_settings_tcc              # native window (GTK3 on Linux, Win32 on Windows)
 /tmp/ui_settings_tcc --ui-headless  # one deterministic frame, no window
 ```
+
+On Windows build UI binaries with the LLVM `Compiler.exe` (`scripts/build.ps1`),
+not `TCCCompiler.exe`: TCC-native app linking and `vkCreateInstance` are
+currently broken on Windows (see [`../WINDOWS_HANDOFF.md`](../WINDOWS_HANDOFF.md)).
 
 ```bash
 cmake-build-debug/Compiler lang/examples/ui_settings/app/chemical.mod \
@@ -134,7 +141,8 @@ cmake-build-debug/Compiler lang/docs/ui/book/examples/hello/chemical.mod \
 /tmp/ui_hello_llvm --ui-headless
 ```
 
-Remove `--ui-headless` (and run under a display) for the GTK window. The
+Remove `--ui-headless` (and run under a display) for the native window (GTK3 on
+Linux, Win32 on Windows; on Windows build with the LLVM `Compiler.exe`). The
 `main()` shape is the same as all four examples: build an `Application`, call
 `ui_host::run`.
 
@@ -162,8 +170,10 @@ scripts/ui-bundle-test.sh --all
 ```
 
 The launcher sets `CHEMICAL_UI_ASSETS`; installed apps run from an arbitrary
-working directory. AppImage, Windows MSI/MSIX, macOS `.app`, and WASM packaging
-are **not** claimed. Details: [`../BUNDLES.md`](../BUNDLES.md).
+working directory. Windows has a relocatable ZIP + `.cmd` launcher
+(`scripts/ui-bundle-windows.ps1`), not MSI/MSIX; AppImage, macOS `.app`, and WASM
+packaging are **not** claimed. Details: [`../BUNDLES.md`](../BUNDLES.md) and
+[`../WINDOWS_HANDOFF.md`](../WINDOWS_HANDOFF.md).
 
 ## 1.6 Run tests and checks
 
@@ -191,6 +201,12 @@ scripts/ui-verify.sh --self-test
 
 Exit codes: `ui-test.sh` returns `0` pass, `1` test/build failure, `2` usage,
 `3` blocked (display/sanitizer runtime). A suite that was skipped is not a pass.
+
+On Windows use the PowerShell wrappers with the LLVM compiler:
+`scripts/ui-test.ps1 -Compiler llvm -Filter <group>`; GTK-only filters
+(`gtk`, `a11y`, `a11y_text`, `system_ime`, `native`, `multiwindow`, `*`) report
+`BLOCKED` (exit 3) on Windows. Full local gate:
+`scripts/ui-ci-windows.ps1 -Compiler llvm`.
 
 ## 1.7 Use `ui_cli` and MCP
 
@@ -229,9 +245,12 @@ python3 scripts/ui-mcp.py --help
 python3 scripts/ui-mcp.py --cli lang/tests/ui/build/cli/ui_cli
 ```
 
-Only the native GTK3 host starts the debug server today; headless runs do not.
-The CLI/MCP contract and the typed `Unsupported` methods are in
-[`../AGENT-TOOLS.md`](../AGENT-TOOLS.md) and [`../PROTOCOL.md`](../PROTOCOL.md).
+The native hosts (GTK3 on Linux, Win32 on Windows) start the debug server;
+headless runs do not. On Windows use `scripts/ui-cli-windows.ps1`,
+`scripts/ui-mcp-windows.ps1`, and `scripts/ui-probe-windows.ps1` with an
+LLVM-built app. The CLI/MCP contract and the typed `Unsupported` methods are in
+[`../AGENT-TOOLS.md`](../AGENT-TOOLS.md), [`../PROTOCOL.md`](../PROTOCOL.md), and
+[`../CLI.md`](../CLI.md).
 
 ## 1.8 Next steps
 

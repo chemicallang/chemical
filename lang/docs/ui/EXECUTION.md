@@ -1205,7 +1205,7 @@ Acceptance: Dashboard can use charts without hand-drawing; stage gate.
 
 #### P5.8 — Agent docs, skill, catalog, eval harness
 
-- `.agents/skills/ui/SKILL.md`, `lang/libs/ui/AGENTS.md`, `llms.txt` generated
+- `.agents/skills/ui/SKILL.md`, `lang/docs/ui/CONTRIBUTING.md`, `llms.txt` generated
   from the catalog, per-component docs (props, examples, a11y, do/don't).
 - Eval harness: 12 prompts, headless validation (compile, semantic tests,
   audit, screenshots), rubric; baseline scores.

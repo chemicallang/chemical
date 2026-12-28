@@ -144,7 +144,7 @@
   "artifacts": [
     "lang/libs/ui_debug/src/debug.ch",
     "lang/libs/ui_native/src/gtk.ch",
-    "lang/libs/ui_cli/README.md",
+    "lang/docs/ui/CLI.md",
     "lang/tests/ui_cli/src/main.ch",
     "scripts/ui_debug_probe.py",
     "scripts/ui-mcp.py",

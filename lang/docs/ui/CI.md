@@ -177,8 +177,10 @@ Actions (local Windows host only); do not report that job as green until it
 does. Native Windows UIA, live physical IME composition, real hardware device
 loss and full GPU renderer/golden parity remain open.
 `TCCCompiler.exe` builds and passes the contract check locally, but direct TCC
-app/hello linking on Windows still reports `unresolved reference to main`,
+app/hello linking on Windows still reports `unresolved reference to main` and
 TCC-built apps crash in `ui_gpu::resolve`/`vkCreateInstance` (`e06d7363`,
-reproduced in reduced C under TCC), and a TCC `ui_settings` build fails in
-pre-existing `RegOpenKeyExA` translation outside touched files; do not claim
-TCC-native app support on Windows until those are fixed.
+reproduced in reduced C under TCC). A TCC `ui_settings` build previously failed
+in `RegOpenKeyExA` translation; the type mismatch in
+`lang/libs/ui_fonts/win/registry.ch` was fixed in `56f34f0e3` (re-verification
+pending). Do not claim TCC-native app support on Windows until those are fixed;
+use the LLVM `Compiler.exe` for Windows UI binaries.

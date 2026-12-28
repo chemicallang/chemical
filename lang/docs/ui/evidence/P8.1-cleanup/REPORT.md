@@ -75,7 +75,7 @@ Changes:
 - Added `lang/examples/THIRD_PARTY.md`.
 - Added `lang/examples/ui_media/assets/covers/README.md` with per-file SHA-256
   and CC0 provenance.
-- Corrected `lang/libs/ui_icons/LICENSES.md`: surrounding source is **MIT**
+- Corrected `lang/docs/ui/ICONS-LICENSE.md`: surrounding source is **MIT**
   (was ISC), paths remain CC0-1.0.
 
 Evidence: `logs/license-audit.log` (includes `sha256sum` of all six covers and

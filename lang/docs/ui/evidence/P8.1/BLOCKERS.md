@@ -64,7 +64,7 @@ examples repo, B8 remains comparison/deferred work. Details and logs:
 - Added `lang/examples/ui_media/assets/covers/README.md` with per-file SHA-256
   and provenance: six original synthetic gradient/orb PNGs, CC0-1.0, no
   third-party imagery.
-- `lang/libs/ui_icons/LICENSES.md` now says surrounding source is MIT (matching
+- `lang/docs/ui/ICONS-LICENSE.md` now says surrounding source is MIT (matching
   root `LICENSE`) and icon paths are CC0-1.0.
 - Font provenance remains complete (`LiberationSans-OFL.txt` + `fonts.json`,
   OFL-1.1). Evidence: `../P8.1-cleanup/logs/license-audit.log`.

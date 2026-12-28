@@ -203,7 +203,7 @@
     "lang/docs/ui/STATUS.md",
     "lang/docs/ui/STATUS.json",
     "lang/docs/ui/evidence/P5.4c/",
-    "lang/libs/ui_cli/README.md"
+    "lang/docs/ui/CLI.md"
   ],
   "evidence": {
     "dir": "lang/docs/ui/evidence/P5.4c",

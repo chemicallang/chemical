@@ -1,7 +1,7 @@
 # 6. Agent guide
 
 This is the shortest reliable path for an AI agent working on this UI stack.
-The full internal rule sheet is [`lang/libs/ui/AGENTS.md`](../../../libs/ui/AGENTS.md);
+The full internal rule sheet is [`lang/docs/ui/CONTRIBUTING.md`](../CONTRIBUTING.md);
 the loaded skill is [`.agents/skills/ui/SKILL.md`](../../../../.agents/skills/ui/SKILL.md).
 Read both before changing public surface.
 
@@ -19,11 +19,11 @@ Read both before changing public surface.
 | Task | Do this |
 |---|---|
 | Build a screen | Use `ui_kit`; copy a pattern from [`lang/examples/`](../../../examples/) and [Cookbook](04-cookbook.md) |
-| Add/change a component | `lang/libs/ui/AGENTS.md` + `CATALOG.md` + `API.md` §11; update `scripts/ui_catalog.py`, catalog metadata, tests, catalog regeneration |
+| Add/change a component | `lang/docs/ui/CONTRIBUTING.md` + `CATALOG.md` + `API.md` §11; update `scripts/ui_catalog.py`, catalog metadata, tests, catalog regeneration |
 | Style/layout/responsive | `DESIGN.md`/`GUIDELINES.md`; tokens only; breakpoints 640/1024/1440 |
 | Semantics/a11y/focus | `semantics.ch`, `A11Y-CHECKLIST.md`, `assert_semantics`, `audit` |
-| Linux host/input/IME | `HOST.md` §3, `lang/libs/ui_native`; never branch into GTK from `ui`/`ui_kit` |
-| Live debug | [Debugging guide](05-debugging.md), `AGENT-TOOLS.md`, `scripts/ui-cli.sh` |
+| Linux GTK3 / Windows Win32 host/input/IME | `HOST.md` §3, `lang/libs/ui_native`; never branch into a host toolkit (GTK3/Win32) from `ui`/`ui_kit`; Windows gaps/build in `WINDOWS_HANDOFF.md` |
+| Live debug | [Debugging guide](05-debugging.md), `AGENT-TOOLS.md`, `scripts/ui-cli.sh` (Windows: `scripts/ui-cli-windows.ps1`) |
 | Test | `lang/libs/ui_test`, `scripts/ui-test.sh`, [`testing` skill](../../../../.agents/skills/testing/SKILL.md) |
 | Performance | `BENCHMARKS.md`; measure before/after; never invent a number |
 | Agent eval | `scripts/ui-eval.sh`; `lang/tests/ui_eval/` |
@@ -124,8 +124,9 @@ this harness), and renders a real PNG whose hash is recorded. Do not hand-edit
 4. **Do not lower a gate** or change a budget to make a result pass. Document a
    measured miss and link the evidence.
 5. **Do not claim runtime behavior that the host does not expose.** Examples:
-   runtime 200% reflow, GTK ASAN leak cleanliness, system IME, Windows/macOS/
-   WASM hosts, GPU rendering, AppImage, per-window independent a11y.
+   runtime 200% reflow, GTK ASAN leak cleanliness, live system IME, macOS/WASM
+   hosts, native Windows UIA (MSAA exists), Windows touch, clipboard images/drop
+   files, full GPU rendering, AppImage/MSI/MSIX, TCC-native Windows UI binaries.
 6. **Use tokens, not raw chrome.** No raw hex/pixel/font sizes/durations in app
    code; `ui_lint` will reject them.
 7. **No `unwrap`/`panic`/`unsafe` in the safe surface.** Expected failures are

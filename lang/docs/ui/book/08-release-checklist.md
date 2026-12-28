@@ -1,8 +1,10 @@
-# 8. Release checklist (P8.1 / P8.2b stub)
+# 8. Release checklist (P8.1 stub)
 
-**Status:** stub — P8.1 (release gate audit) and P8.2b (updates/crash/final
-validation) have **not** run. P8.2a (Linux bundles/assets) is implemented and
-evidenced. Do not use this chapter as a release certificate.
+**Status:** P8.1 (release gate audit) has **not** passed (blocked by budgets /
+PSS / public promotion; see [`../STATUS.md`](../STATUS.md)). P8.2a (Linux bundles,
+Windows relocatable ZIP + `.cmd`, assets) and P8.2b (update/crash reporting,
+Linux + Windows slice) are implemented and evidenced. Do not use this chapter as
+a release certificate.
 
 Canonical packet list: [`../EXECUTION.md`](../EXECUTION.md) Stage 8.
 Live status: [`../STATUS.md`](../STATUS.md).
@@ -13,9 +15,10 @@ Live status: [`../STATUS.md`](../STATUS.md).
 |---|---|---|
 | Four apps build/run (TCC + LLVM) | Implemented | [`../evidence/P7.8b/`](../evidence/P7.8b/REPORT.md) |
 | Linux `.deb` + portable `.tar.gz` | Implemented (P8.2a) | [`../evidence/P8.2a/`](../evidence/P8.2a/REPORT.md), [`../BUNDLES.md`](../BUNDLES.md) |
-| Windows/macOS/WASM/AppImage packaging | Not implemented / not claimed | typed stubs/scaffold |
-| Updates / crash reporting | Not started (P8.2b) | — |
-| Release gate audit | Not started (P8.1) | — |
+| Windows relocatable ZIP + `.cmd` launcher | Implemented (P8.2a Windows slice) | [`../evidence/windows-release/REPORT.md`](../evidence/windows-release/REPORT.md) |
+| MSI/MSIX, macOS `.app`, WASM, AppImage packaging | Not implemented / not claimed | typed stubs/scaffold |
+| Updates / crash reporting | Implemented (P8.2b Linux + Windows slice; no network upload/symbolization) | [`../evidence/P8.2b/REPORT.md`](../evidence/P8.2b/REPORT.md), [`../evidence/windows-release/REPORT.md`](../evidence/windows-release/REPORT.md) |
+| Release gate audit | Not passed (P8.1 blocked) | [`../evidence/P8.1d/REPORT.md`](../evidence/P8.1d/REPORT.md) |
 
 ## 8.2 Gate checklist (must be filled with real results)
 
@@ -50,9 +53,12 @@ pass.
   between machines.
 - Full-frame headless rebuilds and damage-only/event paths are distinct; do not
   merge them into one “8 ms” claim.
-- Runtime 200% reflow, system IME, GTK ASAN leak cleanliness, Windows/macOS/WASM
-  hosts, GPU rendering, AppImage, updates, and crash reporting are **not**
-  claimed until their packets are implemented and evidenced.
+- Runtime 200% reflow, live system IME, GTK ASAN leak cleanliness, macOS/WASM
+  hosts, native Windows UIA (MSAA is implemented), Windows touch, clipboard
+  images/drop files, a full GPU renderer, MSI/MSIX/AppImage packaging, and
+  TCC-native Windows UI binaries are **not** claimed until implemented and
+  evidenced. Windows Win32 host features and the Windows relocatable ZIP are
+  implemented and evidenced in [`../WINDOWS_HANDOFF.md`](../WINDOWS_HANDOFF.md).
 - If a gate cannot run in the release environment, record it as blocked with the
   exact reason; never convert it to a pass.
 

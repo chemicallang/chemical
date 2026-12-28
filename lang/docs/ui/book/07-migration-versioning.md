@@ -10,9 +10,11 @@ the amendment must be recorded there.
   [`../../../libs/ui/src/version.ch`](../../../libs/ui/src/version.ch).
 - Contract text: package version starts at `1.0.0`; `ui::API_VERSION = 1`
   ([`../API.md`](../API.md) §13).
-- This book describes the frozen **v1 CPU/headless/Linux-GTK3** surface. It does
-  not claim a tagged release, Windows/macOS/WASM host, GPU renderer, or an
-  AppImage.
+- This book describes the frozen **v1 CPU/headless/Linux-GTK3 and Windows Win32**
+  surface (Windows Win32 verified locally on Windows 11 x64; see
+  [`../WINDOWS_HANDOFF.md`](../WINDOWS_HANDOFF.md)). It does not claim a tagged
+  release, macOS/WASM host, full GPU renderer/presenter parity,
+  MSI/MSIX/AppImage packaging, or a passed P8.1 release gate.
 - Generated API index: [`../ui_api_index.json`](../ui_api_index.json) is the
   machine-checked freeze. `scripts/ui-api-index.sh --check` fails on a removed/
   renamed symbol, changed signature/default, or changed `Props`/slot.

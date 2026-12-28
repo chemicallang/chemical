@@ -22,6 +22,13 @@ validating, and committing each packet before the next one starts.
 | [`HOST.md`](HOST.md) | Host presenter/surface/units, frame trigger, input/IME, a11y, threading, macOS/WASM. |
 | [`PROTOCOL.md`](PROTOCOL.md) | JSON-RPC schema, auth/limits/redaction, CLI commands, WASM bridge. |
 | [`AGENT-TOOLS.md`](AGENT-TOOLS.md) | Exact `ui_cli`/`ui_test`/protocol/screenshot/capture/audit commands, exit codes, and result rules. |
+| [`CLI.md`](CLI.md) | `ui_cli` debug client reference: connection/discovery, commands, exit codes, MCP, Windows wrappers, remaining limits. |
+| [`CONTRIBUTING.md`](CONTRIBUTING.md) | Internal rules for changing `lang/libs/ui`: invariants, component changes, keys/state, semantics, tests, debug protocol. |
+| [`WINDOWS_HANDOFF.md`](WINDOWS_HANDOFF.md) | Windows build/test commands, verified Win32 host/DirectWrite/Vulkan/debug status, platform limitations, and remaining Windows work. |
+| [`ICONS-LICENSE.md`](ICONS-LICENSE.md) | `ui_icons` path-data provenance (original geometry, CC0-1.0 paths, MIT source). |
+| [`DIAGNOSTICS.md`](DIAGNOSTICS.md) | `diagnostics` opt-in crash/error bundle library. |
+| [`UPDATE-FEED.md`](UPDATE-FEED.md) | `update_feed` signed update manifest verification/install library. |
+| [`UPDATE-FEED-HTTP.md`](UPDATE-FEED-HTTP.md) | `update_feed_http` optional HTTP(S) download transport. |
 | [`components/`](components/README.md) | Generated per-component pages: props, usage, semantics, do/don't, test/golden reference. |
 | [`CHARTS-PATTERNS.md`](CHARTS-PATTERNS.md) | `ui_charts` and `ui_patterns` v1 API, do/don't, and real fixtures. |
 | [`llms.txt`](llms.txt) | Generated machine catalog for agents (props, examples, a11y, do/don't). |
@@ -29,8 +36,8 @@ validating, and committing each packet before the next one starts.
 | [`DESIGN.md`](DESIGN.md) | Exact v1 tokens: colors, spacing, type, elevation, motion, breakpoints, audit rules. |
 | [`GUIDELINES.md`](GUIDELINES.md) | Page-pattern hierarchy, spacing/density, type, colour, responsive, motion, a11y and do/don't rules with gallery screenshots + snippets. |
 | [`BENCHMARKS.md`](BENCHMARKS.md) | Hard performance budgets, scenarios, measurement method, CI gates, comparison policy. |
-| [`CI.md`](CI.md) | P6.5 Linux CI job matrix, blocked/not-applicable targets, and the flake/no-silent-skip policy. |
-| [`BUNDLES.md`](BUNDLES.md) | P8.2a Linux `.deb`/portable-tar bundles, asset manifests/resolver, installed-prefix launcher. |
+| [`CI.md`](CI.md) | P6.5 Linux + Windows CI job matrix, blocked/not-applicable targets, and the flake/no-silent-skip policy. |
+| [`BUNDLES.md`](BUNDLES.md) | P8.2a Linux `.deb`/portable-tar bundles (Windows relocatable ZIP/`.cmd` in `WINDOWS_HANDOFF.md`), asset manifests/resolver, installed-prefix launcher. |
 | [`EXECUTION.md`](EXECUTION.md) | The packet list, per-packet acceptance criteria, parent/subagent loop, anti-skip rules. |
 | [`RESEARCH.md`](RESEARCH.md) | Condensed web/codebase research and the decisions it forced. |
 | [`REVIEW_FINDINGS.md`](REVIEW_FINDINGS.md) | Six adversarial reviews and the resolution of every P0/P1 finding. |

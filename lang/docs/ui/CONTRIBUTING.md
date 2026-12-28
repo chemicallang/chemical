@@ -1,8 +1,8 @@
-# AGENTS.md — `ui` core library
+# Contributing to the `ui` library
 
 Internal rules for changing `lang/libs/ui`. User-facing guidance lives in
 [`.agents/skills/ui/SKILL.md`](../../../.agents/skills/ui/SKILL.md); contracts live in
-[`lang/docs/ui/`](../../docs/ui/).
+[`lang/docs/ui/`](README.md).
 
 ## Non-negotiables
 
@@ -32,7 +32,7 @@ Internal rules for changing `lang/libs/ui`. User-facing guidance lives in
    visual) and wire the filter in `lang/tests/ui/src/main.ch` and
    `scripts/ui-test.sh`.
 5. Update `window`-level behavior (`lang/libs/ui_native`) only via host APIs;
-   never branch into GTK from `ui`/`ui_kit`.
+   never branch into a platform host (GTK3 or Win32) from `ui`/`ui_kit`.
 
 ## Keys and state
 
@@ -61,7 +61,9 @@ Internal rules for changing `lang/libs/ui`. User-facing guidance lives in
 ## Tests and budgets
 
 - Run the narrow filter you changed, then `kit`, `semantics`, and `uitest`:
-  `scripts/ui-test.sh --tcc --filter <group>`.
+  `scripts/ui-test.sh --tcc --filter <group>`. On Windows use the LLVM compiler
+  and `scripts/ui-test.ps1 -Compiler llvm -Filter <group>` (GTK-only filters
+  report `BLOCKED` honestly; see `WINDOWS_HANDOFF.md`).
 - Visual changes need a reviewed golden (1x/2x, light/dark, compact where
   relevant) and no unexplained golden churn.
 - Also run `scripts/ui-lint.sh`, `scripts/ui-api-index.sh --check`,

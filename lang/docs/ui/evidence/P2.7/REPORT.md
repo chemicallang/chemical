@@ -120,7 +120,7 @@ vector is reused/dropped; no suppression is used.
 ## Licenses / provenance
 
 All path data is original simple geometry written for this packet and dedicated
-to the public domain under CC0-1.0 (`lang/libs/ui_icons/LICENSES.md`). No icon
+to the public domain under CC0-1.0 (`lang/docs/ui/ICONS-LICENSE.md`). No icon
 font, image, network resource, bundled header, or external build dependency is
 used. `ui` links only its existing C helpers plus libm on Linux/BSD for `atan2f`.
 

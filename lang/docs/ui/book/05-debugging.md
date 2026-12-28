@@ -10,13 +10,14 @@ ran and its log shows success; a skipped tool is not a pass. Canonical details:
 | Symptom | Likely host/path | Check |
 |---|---|---|
 | No window, exits immediately | `--ui-headless` or no display | Re-run without `--ui-headless` under a display |
-| Window opens then command times out | Native GTK smoke used `timeout` | That is the expected smoke result; inspect exit/log |
-| Debug CLI cannot connect | Headless run (server not started) or discovery not ready | Use native GTK with `Options.debug_port`, wait for `hello` |
+| Window opens then command times out | Native host smoke used `timeout` | That is the expected smoke result; inspect exit/log |
+| Debug CLI cannot connect | Headless run (server not started) or discovery not ready | Use a native host (GTK3 or Win32) with `Options.debug_port`, wait for `hello` |
 | Wrong/missing Media covers | Development asset root | Set `CHEMICAL_UI_ASSETS_DEV=1` or `CHEMICAL_UI_ASSETS=<...>/assets` |
 | GTK ASAN reports leaks in GTK/Pango/fontconfig | GTK leak detection blocked | Use headless ASAN for leak claims |
 
 Headless is the deterministic path used by tests/screenshots. The native debug
-server is GTK-only today.
+server runs on both real hosts (GTK3 on Linux, Win32 on Windows); headless runs
+do not start it.
 
 ## 5.2 Keys, semantics, and audit
 
@@ -135,7 +136,7 @@ scripts/ui-shot.sh --headless --theme dark --scale 2 --out /tmp/fixture.png
 
 It refuses to overwrite an existing file. Use a fresh path.
 
-## 5.6 GTK, AT-SPI, and IME
+## 5.6 Native hosts (GTK3/AT-SPI, Win32) and IME
 
 Automated AT-SPI (Linux/GTK3 only):
 
@@ -154,13 +155,16 @@ them into passes:
 - runtime 200% reflow.
 
 Known limits: the mirror is a zero-opacity pass-through GTK overlay, 512-node
-cap, read-only entry mirrors, ATK focus not routed back into `UiCtx`, extra
-P3.6a windows primary-only for a11y/IME/damage, and no Windows/macOS a11y.
+cap per window, read-only entry mirrors, and ATK focus round-trips into `UiCtx`
+(P6.6b). Windows has an MSAA `IAccessible` bridge verified by an external
+cross-process PowerShell probe (primary window); native UIA provider is not
+implemented, and macOS a11y is not implemented.
 
-IME: the GTK multicontext path is tested; a live system ibus/fcitx daemon and
-Windows/macOS IMEs are not exercised. Deterministic preedit/commit/cancel and
-composition screenshots are headless. Do not claim system IME support from the
-headless composition test.
+IME: the GTK multicontext path is tested; Windows has synthetic Imm32
+composition/commit/cancel and `WM_IME_*` routing tests. A live system
+ibus/fcitx daemon and live physical Windows IME candidate UI are not automated.
+Deterministic preedit/commit/cancel and composition screenshots are headless. Do
+not claim live system IME support from the headless composition test.
 
 ## 5.7 Common failures and exact responses
 
@@ -185,7 +189,7 @@ headless composition test.
 Collect, at minimum:
 
 1. Exact command(s) and working directory.
-2. Backend (`tcc`/`llvm`), host (`--ui-headless`/GTK), commit if available.
+2. Backend (`tcc`/`llvm`), host (`--ui-headless`/GTK3/Win32), commit if available.
 3. The JSON-RPC method/`ui_cli` exit code and `ui_code` for protocol failures.
 4. A real screenshot/hash or capture directory; do not hand-edit PNGs.
 5. `ui-test` log and the narrow filter that reproduces it.

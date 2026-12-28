@@ -26,7 +26,7 @@
     "lang/libs/ui/chemical.mod",
     "lang/libs/ui_icons/src/scaffold.ch",
     "lang/libs/ui_icons/chemical.mod",
-    "lang/libs/ui_icons/LICENSES.md",
+    "lang/docs/ui/ICONS-LICENSE.md",
     "lang/tests/ui/src/icons.ch",
     "lang/libs/ui/src/mask_cache.ch",
     "lang/libs/ui/src/app.ch",

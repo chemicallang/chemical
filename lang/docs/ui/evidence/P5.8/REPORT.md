@@ -24,7 +24,7 @@ rewriting.
 | File | Change |
 |---|---|
 | `.agents/skills/ui/SKILL.md` | Rewritten as a comprehensive agent guide: task routing, component/API rules, layout/style/tokens, semantics/a11y, hosts, debug CLI/protocol, `ui_test`, eval harness, failure modes, do/don't, canonical links. No longer generated (a guide, not a component dump). |
-| `lang/libs/ui/AGENTS.md` | New concise internal rules: no backend AST, safe API, keys/state, semantics/a11y, tests/budgets, debug protocol, definition of done. |
+| `lang/docs/ui/CONTRIBUTING.md` | New concise internal rules: no backend AST, safe API, keys/state, semantics/a11y, tests/budgets, debug protocol, definition of done. |
 | `scripts/ui_catalog.py` | Generates per-component pages `lang/docs/ui/components/*.md`; richer `llms.txt` (props, defaults, a11y, keyboard, examples, do/don't, docs/test refs); `catalog.generated.md` with a11y/do-don't; `--check` detects stale/missing/extra generated pages. The hand-written skill is excluded from generation. |
 | `lang/docs/ui/components/README.md` + 73 pages | Generated per-component docs: props/types/values, minimal usage, semantics/a11y, keyboard, do/don't, test filter + real golden fixture. |
 | `lang/docs/ui/llms.txt`, `catalog.generated.md` | Regenerated from `catalog.json`; 73 components. |

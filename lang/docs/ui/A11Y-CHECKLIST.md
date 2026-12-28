@@ -45,27 +45,33 @@ python3 scripts/ui_text200_live.py --backend tcc
    restore, toasts/status announcements.
 3. **High contrast / reduced motion** — verify token contrast, visible focus,
    and that motion is suppressed.
-4. **Multi-window (P3.6a)** — primary window is the a11y/IME surface; extra
-   windows currently share content and are not claimed as independently
-   accessible.
+4. **Multi-window (P3.6c)** — primary and extra windows have independent
+   per-window content/a11y/IME/damage on GTK3; the Windows external MSAA probe
+   is primary-window only.
 5. **Screen reader + IME** — compose text with the system IME (ibus/fcitx) and
    confirm preedit/commit/caret/candidate placement. The live GTK multicontext
-   path is tested, but system-daemon IME is not.
-6. **Windows/macOS** — UIA/MSAA and macOS AX are not implemented; this
-   checklist covers Linux GTK3/AT-SPI only.
+   path is tested, but system-daemon IME is not; Windows has synthetic Imm32
+   composition/commit/cancel + `WM_IME_*` routing tests (`ui_win32`), while a
+   live physical IME candidate UI is manual.
+6. **Windows/macOS** — Windows has an MSAA `IAccessible` bridge (native UIA
+   provider is not implemented); macOS AX is not implemented. Automated a11y
+   checks in this file cover Linux GTK3/AT-SPI; Windows evidence is in
+   [`WINDOWS_HANDOFF.md`](WINDOWS_HANDOFF.md).
 
 ## Known limits
 
 - The P3.8 mirror is a zero-opacity, pass-through GTK widget overlay; it is not
   a second visual tree.
-- The mirror caps at 512 nodes and is Linux/GTK3-only. Clipped scroll content
-  (labels/text/images) is included for screen readers; focusable controls are
-  mirrored as focusable ATK objects.
+- The mirror caps at 512 nodes per window and is Linux/GTK3-only. Clipped scroll
+  content (labels/text/images) is included for screen readers; focusable controls
+  are mirrored as focusable ATK objects.
 - ATK focus changes now route back into `UiCtx` (P6.6b), including after a
   scale/theme rebuild.
 - Entry mirrors are read-only; AT-SPI text editing is not round-tripped.
-- Extra P3.6a windows are primary-only for a11y, IME and damage present.
-- No Windows UI Automation/MSAA or macOS AX implementation yet.
+- Extra P3.6c windows own per-window a11y/IME/damage on GTK3; the Windows
+  external MSAA probe is primary-only.
+- Windows MSAA `IAccessible` is implemented (no native UIA provider); macOS AX
+  is not implemented.
 - On this XWayland host Orca must be started as the direct background job of the
   isolated `dbus-run-session` shell; a Python-child Orca can block before
   opening its debug log. `scripts/ui-orca-probe.sh` uses the working shape.

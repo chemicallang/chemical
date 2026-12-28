@@ -1,6 +1,8 @@
 # Chemical UI — host, present, input, and platform contract
 
-**Status:** normative, v1 · **Date:** 2026-11-27
+**Status:** normative, v1 · **Date:** 2026-11-27 · **Implemented hosts:** Linux
+GTK3 and Windows Win32 (see [`WINDOWS_HANDOFF.md`](WINDOWS_HANDOFF.md)); macOS
+and WASM hosts are planned.
 **Companions:** [`CONTRACTS.md`](CONTRACTS.md) §1/§9, [`API.md`](API.md) §1,
 [`EXECUTION.md`](EXECUTION.md) P3.1–P3.9.
 
@@ -400,6 +402,17 @@ including 1×1 and non-power-of-two sizes also read back with `diff=0`, and a
 | WASM | `<canvas>` + DOM overlay | `ImageData`/`putImageData` (damage rects) or WebGPU texture | `requestAnimationFrame` | pointer/key/wheel/textarea | hidden textarea composition |
 | headless | none | memory buffer | manual frame | synthetic | mock |
 
+Implemented today: Linux GTK3 (`lang/libs/ui_native/src/gtk.ch`) and Windows Win32
+(`lang/libs/ui_native/src/win32.ch`, selected by `def.windows` in `ui_host`). The
+Win32 host covers window/DIB/GDI present, input/Unicode text, multi-window,
+Imm32 IME, native popup menus + file/message dialogs, `Shell_NotifyIconW`
+tray-balloon notifications, Unicode `CF_UNICODETEXT` clipboard, damage-rect
+partial present + `DwmFlush` pacing, DirectWrite shaper/font discovery, MSAA
+`IAccessible`, Vulkan Win32 WSI, and the TCP debug server/inspector; native UIA
+provider, touch, clipboard images/drop files, and live physical IME automation
+remain open (see [`WINDOWS_HANDOFF.md`](WINDOWS_HANDOFF.md)). macOS Cocoa and
+WASM hosts are not implemented; macOS reports typed `PlatformNotSupported`.
+
 `lang/libs/window` is not sufficient as-is: it blocks in `window_run`, has one
 global loop, a 1 ms async pump, and no present/damage. P3.1/P3.2 either extend it
 with a per-window session API or add a UI-specific host. The old functions may
@@ -633,7 +646,11 @@ targeted audit is built from that window's published `DebugWindow.nodes`.
 
 Remaining limitations (documented, not hidden):
 
-- Linux GTK3 only; Windows/macOS/WASM multi-window is not implemented.
+- This section describes the Linux GTK3 host. Windows Win32 has its own real
+  multi-window implementation (`win32.ch`, independent per-window tree/DIB and
+  targeted screenshot/audit/input/capture; see
+  [`WINDOWS_HANDOFF.md`](WINDOWS_HANDOFF.md)). macOS/WASM multi-window is not
+  implemented.
 - Each extra loads its own font set; the existing 16-live-window limit bounds
   memory. The virtual clock is global. The AT-SPI mirror is capped at 512 nodes
   per window and entries stay read-only.
@@ -719,12 +736,15 @@ Rules:
   into the UI model. The
   probe asserts role and current value only, not editable text round-trip.
 - **Other limits:** the mirror is offscreen (shape is not exposed as pixels), it
-  is capped at 512 nodes, deep screen-reader navigation is not stress-tested,
-  focus is not mirrored back from ATK, and there is no Windows/macOS
-  accessibility implementation.
+  is capped at 512 nodes per window, deep screen-reader navigation is not
+  stress-tested, and ATK focus round-trips into `UiCtx` (P6.6b). Windows has an
+  MSAA `IAccessible` bridge (no native UIA provider yet); macOS accessibility is
+  not implemented.
 
-Windows and macOS native shells are not implemented by this packet; their hosts
-remain blocked as recorded in `STATUS.md`.
+The Windows Win32 host (including native popup menus, file/message dialogs and
+`Shell_NotifyIconW` tray-balloon notifications) was implemented in P3.3/P3.6
+follow-ups; see [`WINDOWS_HANDOFF.md`](WINDOWS_HANDOFF.md). macOS remains blocked
+as recorded in `STATUS.md`.
 
 ## 4. Input contract
 
@@ -840,9 +860,10 @@ remain blocked as recorded in `STATUS.md`.
 
 - The host consumes incremental `SemanticsUpdate` values from the core:
   node add/remove/update, role/name/value/states/actions, bounds, relations.
-- Linux: AT-SPI2 via D-Bus (`libatspi` C shim); Windows: UIA COM shim; macOS:
-  `NSAccessibility`; WASM: DOM overlay with ARIA nodes positioned over the
-  canvas.
+- Linux: AT-SPI2 via D-Bus (`libatspi` C shim); Windows: MSAA `IAccessible`
+  bridge (`oleacc`/`WM_GETOBJECT`; native UIA provider planned); macOS:
+  `NSAccessibility` (planned); WASM: DOM overlay with ARIA nodes positioned
+  over the canvas.
 - Actions (press/focus/set_value/scroll_into_view) are validated against the
   current semantic node; stale IDs are rejected, not redirected.
 - Secure text is redacted. Live regions/announcements and modal state are

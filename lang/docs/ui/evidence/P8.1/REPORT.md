@@ -305,7 +305,7 @@ cleanup did not change the frame/capture replay path. Evidence:
 - **License/attribution details (after cleanup):** `LICENSE` is MIT; the pinned
   test font has `LiberationSans-OFL.txt` + `fonts.json` (OFL-1.1, SHA-256,
   source); icons are original CC0 geometry with
-  `lang/libs/ui_icons/LICENSES.md`, which now correctly says the surrounding
+  `lang/docs/ui/ICONS-LICENSE.md`, which now correctly says the surrounding
   source is MIT (the repository license). Added `THIRD_PARTY.md` at the root and
   `lang/examples/THIRD_PARTY.md`, plus
   `lang/examples/ui_media/assets/covers/README.md` with per-file SHA-256 and

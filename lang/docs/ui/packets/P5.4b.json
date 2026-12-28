@@ -141,7 +141,7 @@
     "scripts/ui_cli_probe.py",
     "scripts/ui-test.sh",
     "lang/tests/ui_cli/src/main.ch",
-    "lang/libs/ui_cli/README.md",
+    "lang/docs/ui/CLI.md",
     "lang/docs/ui/PROTOCOL.md",
     "lang/docs/ui/AGENT-TOOLS.md",
     "lang/docs/ui/contracts/protocol.json",

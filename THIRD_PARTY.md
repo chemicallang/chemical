@@ -34,7 +34,7 @@ derived works of the font and are distributed under the same OFL-1.1 terms.
   not copied from an icon font, third-party icon set, or network asset.
 - License: paths dedicated to the public domain under **CC0-1.0**; the
   surrounding source remains MIT.
-- Details: `lang/libs/ui_icons/LICENSES.md`.
+- Details: `lang/docs/ui/ICONS-LICENSE.md`.
 
 ## Example cover art
 

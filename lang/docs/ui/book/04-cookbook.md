@@ -119,8 +119,9 @@ if(fld is Option.Some){var Some(fn)=fld else return pane;b.semantics(fn,kit_sem(
 b.child(comp,ta)
 ```
 
-The real native IME path is GTK-side; headless IME is deterministic. A live
-system ibus/fcitx daemon is not exercised by the suite.
+The real native IME path is host-specific (GTK3 on Linux, Imm32/`WM_IME_*` on
+Windows); headless IME is deterministic. A live system ibus/fcitx daemon and
+live physical Windows IME candidate UI are not automated by the suite.
 
 ```bash
 scripts/ui-test.sh --tcc --filter chat
@@ -314,14 +315,15 @@ scripts/ui-test.sh --llvm --filter uitest
 
 ## 4.12 Package and debug a real app
 
-Packaging (P8.2a, Linux only):
+Packaging (Linux `.deb` + portable `.tar.gz`; Windows relocatable ZIP + `.cmd`
+via `scripts/ui-bundle-windows.ps1`; no MSI/MSIX/AppImage):
 
 ```bash
 scripts/ui-bundle-linux.sh --app settings
 scripts/ui-bundle-test.sh --app settings
 ```
 
-Live debug (native GTK only):
+Live debug (native host: GTK3 on Linux, Win32 on Windows):
 
 ```bash
 scripts/ui-cli.sh run /tmp/ui_settings_llvm
@@ -334,5 +336,9 @@ scripts/ui-cli.sh --pid <pid> replay /tmp/settings-cap
 scripts/ui-cli.sh --pid <pid> shutdown
 ```
 
-See [`05-debugging.md`](05-debugging.md) for failure handling and
-[`../BUNDLES.md`](../BUNDLES.md) for the bundle layout.
+On Windows use the PowerShell wrappers (`scripts/ui-cli-windows.ps1`,
+`scripts/ui-probe-windows.ps1`) with LLVM-built UI binaries; see
+[`../WINDOWS_HANDOFF.md`](../WINDOWS_HANDOFF.md). See
+[`05-debugging.md`](05-debugging.md) for failure handling and
+[`../BUNDLES.md`](../BUNDLES.md), [`../CLI.md`](../CLI.md) for the bundle and CLI
+details.

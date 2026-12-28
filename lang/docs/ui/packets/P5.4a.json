@@ -108,7 +108,7 @@
     "lang/libs/ui_cli/src/types.ch",
     "lang/libs/ui_cli/src/client.ch",
     "lang/libs/ui_cli/src/json_util.ch",
-    "lang/libs/ui_cli/README.md",
+    "lang/docs/ui/CLI.md",
     "lang/tests/ui_cli/chemical.mod",
     "lang/tests/ui_cli/src/main.ch",
     "scripts/ui-cli.sh",

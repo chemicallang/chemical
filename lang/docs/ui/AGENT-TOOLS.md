@@ -1,7 +1,8 @@
 # Agent tools: `ui_cli`, `ui_test`, debug protocol, capture, audit
 
-**Status:** current for P5.1–P5.6 + P5.4b native GTK3/Linux. Normative details:
-[`PROTOCOL.md`](PROTOCOL.md), [`HOST.md`](HOST.md), [`API.md`](API.md) §10.
+**Status:** current for native GTK3/Linux and Win32/Windows; full details are in
+[`CLI.md`](CLI.md) and [`WINDOWS_HANDOFF.md`](WINDOWS_HANDOFF.md). Normative
+details: [`PROTOCOL.md`](PROTOCOL.md), [`HOST.md`](HOST.md), [`API.md`](API.md) §10.
 Component guide: [`.agents/skills/ui/SKILL.md`](../../.agents/skills/ui/SKILL.md).
 
 ---
@@ -13,6 +14,10 @@ Build (cached TCC):
 ```bash
 scripts/ui-cli.sh build          # binary: lang/tests/ui/build/cli/ui_cli
 ```
+
+On Windows the same flow is provided by `scripts/ui-cli-windows.ps1` (and
+`scripts/ui-mcp-windows.ps1`, `scripts/ui-probe-windows.ps1`) using the LLVM
+`Compiler.exe`; see [`CLI.md`](CLI.md).
 
 Connect with exactly one selector:
 
@@ -269,8 +274,8 @@ multi-window registry; focus/close wait for the published registry to change,
 stale ids are `NotFound`, and primary close is typed `Unsupported` because it
 quits the app. Focus raises the real toplevel and updates the registry flag;
 some compositors may still deny keyboard focus under their focus-stealing
-policy. `ui_relay` needs a WASM debug host; the native GTK server has no
-relay.
+policy. `ui_relay` needs a WASM debug host; the native hosts (GTK3/Win32) have
+no relay.
 
 Probe: `scripts/ui-mcp-probe.sh` launches the adapter as a subprocess and does
 a real MCP initialize/tools/list/tools/call flow (launch, snapshot, click/type/

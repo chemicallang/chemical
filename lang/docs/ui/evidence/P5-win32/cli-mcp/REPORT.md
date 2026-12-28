@@ -54,7 +54,7 @@ fallback), `logs/ui-mcp-probe.log` (`checks=147 tools=29`),
     `cmd_run_windows`/`spawn_detached`; non-Windows `cmd_run` is unchanged.
   - Windows `run` kills a spawned app if it never publishes discovery or the
     debug server is not ready, and reports the real app pid.
-- `lang/libs/ui_cli/README.md`: documents Windows discovery, PowerShell
+- `lang/docs/ui/CLI.md`: documents Windows discovery, PowerShell
   wrappers, `--compiler`/`--resources`, and the `--inherit` POSIX-only limit.
 
 ### Python probes and MCP adapter (Windows branches, Linux preserved)

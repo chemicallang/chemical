@@ -1,6 +1,6 @@
 # Chemical UI — Windows build and handoff
 
-**Snapshot:** `feature/ui-v1` workstream, updated **2026-12-24**.
+**Snapshot:** `feature/ui-v1` workstream, updated **2026-12-28**.
 **Authoritative status:** [`STATUS.md`](STATUS.md) (updated by the coordinator
 after each packet). This file is the Windows build-path and platform-gap guide,
 not a status ledger.
@@ -71,8 +71,10 @@ not a status ledger.
   Windows still fail at startup in `ui_gpu::resolve`/`vkCreateInstance`
   (`RUNTIME ERROR: caught exception e06d7363`, reproduced in reduced C under
   TCC), and direct TCC app/hello linking still reports `unresolved reference to
-  main`. Use the LLVM `Compiler.exe` for Windows UI binaries until those are
-  fixed.
+  main`. The TCC `ui_settings` `RegOpenKeyExA` type mismatch was fixed in
+  `56f34f0e3` (`ui_fonts/win/registry.ch`, DWORD/`ulong`); a TCC `ui_settings`
+  rebuild/re-verification is still pending. Use the LLVM `Compiler.exe` for
+  Windows UI binaries until those are fixed.
 - `windows-native` is structured and validated locally/structurally, but the
   GitHub Actions job **has not been run on GitHub yet** (local Windows host
   only). Final integrated local CI/probe verification **PASSED on final merged
@@ -269,7 +271,9 @@ NVIDIA RTX A2000 + Intel UHD, Vulkan loader 1.4.341 (`vulkan-1.dll`).
   bundler (`scripts/ui-bundle-windows.ps1`) produced a relocatable ZIP + `.cmd`
   launcher for the real `ui_settings` binary. A TCC build of `ui_settings`
   failed in pre-existing translated C (`RegOpenKeyExA` redefinition) outside
-  the touched files; the `ui_win32` test suite itself builds/passes under TCC.
+  the touched files; the type mismatch was fixed in `56f34f0e3`
+  (re-verification pending). The `ui_win32` test suite itself builds/passes
+  under TCC.
 
 ## Windows platform status / known limitations
 
@@ -391,8 +395,9 @@ NVIDIA RTX A2000 + Intel UHD, Vulkan loader 1.4.341 (`vulkan-1.dll`).
   direct TCC app/hello linking fails with `unresolved reference to main`;
   TCC-built binaries that execute `vkCreateInstance` crash with `e06d7363`
   (reproduced in reduced C under TCC); and a TCC build of `ui_settings` failed
-  in pre-existing `RegOpenKeyExA` translation outside touched files. Use LLVM
-  `Compiler.exe` for UI binaries and GPU execution.
+  in pre-existing `RegOpenKeyExA` translation outside touched files (type fix
+  landed in `56f34f0e3`, re-verification pending). Use LLVM `Compiler.exe` for
+  UI binaries and GPU execution.
 - **macOS**: remains **blocked** (no Cocoa host/SDK/runner, no CoreText
   shaper; do not fake Darling). **WASM**: host/GPU/backend todo.
 - Remaining cross-platform gaps tracked in `STATUS.md`: native Wayland (blocked
@@ -411,10 +416,10 @@ NVIDIA RTX A2000 + Intel UHD, Vulkan loader 1.4.341 (`vulkan-1.dll`).
    `ui_windows_release`/`ui-p82b-windows.ps1`, the
    `ui_windows_debug`/`probe.py` flow and the `ui-probe-windows.ps1` CLI/MCP
    probes into CI as explicit gates.
-2. Fix TCC Windows app linking (`unresolved reference to main`), the
-   TCC-built `vkCreateInstance` `e06d7363` crash, and the `ui_settings`
-   `RegOpenKeyExA` translation issue so TCC-native UI binaries and TCC
-   GPU/contract/app gates can be claimed.
+2. Fix TCC Windows app linking (`unresolved reference to main`) and the
+   TCC-built `vkCreateInstance` `e06d7363` crash, and re-verify the TCC
+   `ui_settings` build after the `RegOpenKeyExA` type fix (`56f34f0e3`) so
+   TCC-native UI binaries and TCC GPU/contract/app gates can be claimed.
 3. Close Windows host/feature gaps: native UIA provider (MSAA works), tray
    notification click events, drop files/clipboard images, live third-party
    physical IME and OS file-dialog automation, multi-window IME coverage,

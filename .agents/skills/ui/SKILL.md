@@ -15,6 +15,9 @@ Canonical docs:
 [`PROTOCOL`](../../../lang/docs/ui/PROTOCOL.md) ·
 [`AGENT-TOOLS`](../../../lang/docs/ui/AGENT-TOOLS.md) ·
 [`BENCHMARKS`](../../../lang/docs/ui/BENCHMARKS.md) ·
+[`CLI`](../../../lang/docs/ui/CLI.md) ·
+[`CONTRIBUTING`](../../../lang/docs/ui/CONTRIBUTING.md) ·
+[`WINDOWS_HANDOFF`](../../../lang/docs/ui/WINDOWS_HANDOFF.md) ·
 [`STATUS`](../../../lang/docs/ui/STATUS.md).
 Per-component pages: [`lang/docs/ui/components/`](../../../lang/docs/ui/components/README.md).
 Charts/patterns: [`CHARTS-PATTERNS`](../../../lang/docs/ui/CHARTS-PATTERNS.md).
@@ -28,11 +31,11 @@ Machine catalog: [`lang/docs/ui/llms.txt`](../../../lang/docs/ui/llms.txt),
 | Task | Read / do |
 |---|---|
 | Build a screen from kit components | §2, §3; `ui_kit` `components()` catalog; examples in `lang/examples/ui_*` |
-| Add or change a component | `lang/libs/ui/AGENTS.md`, `CATALOG.md`, `API.md` §11; update catalog metadata + tests |
+| Add or change a component | `CONTRIBUTING.md`, `CATALOG.md`, `API.md` §11; update catalog metadata + tests |
 | Style / layout / responsive | §3, `DESIGN.md`, `GUIDELINES.md`, `tokens.json` |
 | Semantics, focus, keyboard, a11y | §4, `A11Y-CHECKLIST.md`, `semantics_audit` |
-| Linux window/GTK/input/IME | `HOST.md` §3, `lang/libs/ui_native` |
-| Debug an app live | §6, `PROTOCOL.md`, `scripts/ui-cli.sh` |
+| Linux GTK3 / Windows Win32 window, input, IME | `HOST.md` §3, `lang/libs/ui_native`; Windows build/test/gaps in `WINDOWS_HANDOFF.md` |
+| Debug an app live | §6, `PROTOCOL.md`, `scripts/ui-cli.sh` (Windows: `scripts/ui-cli-windows.ps1`) |
 | Write a test | §7, `.agents/skills/testing`, `lang/libs/ui_test` |
 | Check agent-built screens | §8, `scripts/ui-eval.sh` |
 | Performance / budgets | `BENCHMARKS.md`; do not regress p95 or allocations |
@@ -164,14 +167,17 @@ Don't: rely on colour alone or hand-roll a focus trap.
 |---|---|
 | Headless | Real; first-class CI target (`Options.headless`, `ui_test`) |
 | Linux GTK3 (X11/Wayland via GTK) | Real native window, input, menus/dialogs/notifications, AT-SPI mirror |
-| Windows Win32 | Typed `PlatformNotSupported` stubs; no host |
+| Windows Win32 | Real native Win32 host (`ui_native/src/win32.ch`, selected by `if(def.windows)` in `ui_host`): window/DIB/GDI present, input/Unicode text, multi-window, Imm32 IME, native popup menus + file/message dialogs, `Shell_NotifyIconW` tray-balloon notifications, Unicode `CF_UNICODETEXT` clipboard, damage-rect partial present + `DwmFlush` pacing, DirectWrite shaper/font discovery, MSAA `IAccessible` a11y, Vulkan Win32 WSI, TCP debug server/inspector. Gaps: native UIA provider not implemented, `clipboard_images`/`drop_files` false, no touch, live physical IME/OS file dialog manual, TCC-native app linking/`vkCreateInstance` broken (use LLVM `Compiler.exe` for Windows UI binaries). See `WINDOWS_HANDOFF.md`. |
 | macOS Cocoa | Typed `PlatformNotSupported` stubs; no host |
 | WASM/browser | `ui_web` scaffold; not a shipped host |
-| GPU | Interface + Vulkan probe only; CPU is the reference |
+| GPU | Vulkan primitives, single-pass scene compositor and DisplayList conversion exist, but no full renderer wired to `select()`/presenter (`renderer_implemented=false`); CPU is the reference |
 
-Use `ui_host` to launch; `ui_native` for Linux windowing. Headless apps take the
+Use `ui_host` to launch; `ui_native` provides the Linux GTK3 host and the Windows
+Win32 host (`run_gtk_selected` / `run_win32_selected`). Headless apps take the
 same `Application` path (`on_start`/`view`/`update`/`paint`/`on_close`). The
-debug server is native GTK only today (headless does not start it).
+debug server runs on the native hosts (GTK3 and Win32; headless does not start
+it). Build Windows UI binaries with the LLVM `Compiler.exe` (`scripts/build.ps1`,
+`scripts/ui-test.ps1 -Compiler llvm`).
 
 ---
 
@@ -179,7 +185,10 @@ debug server is native GTK only today (headless does not start it).
 
 Start the server with `Options.debug_port` (or `--ui-debug-port=N`). Discovery
 is `$XDG_RUNTIME_DIR/chemical-ui-<pid>.json` (fallback `/tmp`), mode `0600`,
-removed on clean exit. Every request carries the 128-bit token.
+on Windows `%LOCALAPPDATA%\chemical-ui-<pid>.json` (fallback `%TEMP%`),
+removed on clean exit. Every request carries the 128-bit token. On Windows use
+the PowerShell wrappers: `scripts/ui-cli-windows.ps1`, `scripts/ui-mcp-windows.ps1`,
+`scripts/ui-probe-windows.ps1`.
 
 ```bash
 scripts/ui-cli.sh build
@@ -211,9 +220,13 @@ Implemented server surface: `hello`, `app.info`, `tree.snapshot`,
 move/press/release/drag/scroll/key/text/ime`, `input.status`, `frame.step`,
 `wait.idle`, `clock.*`, `animation.*`, `screenshot`, `capture.start/stop/replay`,
 `audit.run`, `perf.stats`, `log.tail`, `events.subscribe/unsubscribe`,
-`shutdown`. The P5.1–P5.6 host is one native TCP client; WebSocket/WASM relay,
-MCP, diff, and state snapshot/restore are not implemented yet and return typed
-`Unsupported`.
+`inspector.set/get`, `state.snapshot/restore`, `theme.set`/`density.set`/
+`scale.set`, `window.list/focus/close`, `shutdown`. MCP (`scripts/ui-mcp.py`),
+PNG `diff` (`scripts/ui-diff.py`), and state snapshot/restore are implemented.
+The native host is one TCP client at a time; Win32 uses its own DIB buffers and
+the same protocol. Typed `Unsupported`: WebSocket/WASM relay, live GPU/font/
+catalog RPCs, `window.open` (app-owned content), primary `window.close`, and
+non-press `action.invoke` verbs.
 
 Screenshots are PNG + Base64 + FNV-1a hash; capture writes a confined
 frame/input manifest. Verify the PNG and hash instead of trusting a path.
@@ -260,6 +273,19 @@ scripts/ui-api-index.sh --check
 scripts/ui-catalog.sh --check
 scripts/ui-verify.sh --packet P5.8
 ```
+
+On Windows (use the LLVM `Compiler.exe` for UI binaries):
+
+```powershell
+scripts/ui-test.ps1 -Compiler llvm -Filter uitest
+scripts/ui-ci-windows.ps1 -Compiler llvm
+scripts/ui-probe-windows.ps1 -Compiler cmake-build-debug\Compiler.exe -WithTempDiscovery -WithRawProbe
+```
+
+GTK/Linux-only filters (`gtk`, `a11y`, `a11y_text`, `system_ime`, `native`,
+`multiwindow`, `chat_native`, `media_native`, `*`) and unported bash probe
+filters report `BLOCKED` (exit 3) on Windows; use the PowerShell wrappers and
+`lang/tests/ui_windows_debug/probe.py` instead.
 
 `--filter` groups include `scaffold core design geometry error arena keys view
 reconcile style theme layout layout_v2 display raster headless input inputs
@@ -310,7 +336,7 @@ written. A pass is real evidence from that run; do not hand-edit scores.
 | duplicate-key finding | Keys must be stable and unique within a keyed list/block |
 | theme mismatch | Set `Options.theme`/`ThemeMode`; do not hard-code colours |
 | audit overflow | A visible node escapes its clip/viewport; scroll descendants are excluded |
-| CLI `Unsupported` (exit 4) | That verb is not implemented (MCP, diff, state restore, non-press actions) |
+| CLI `Unsupported` (exit 4) | That verb is not implemented (WebSocket/WASM relay, live GPU/font/catalog RPCs, `window.open`, primary `window.close`, non-press actions) |
 
 ---
 
@@ -333,7 +359,10 @@ written. A pass is real evidence from that run; do not hand-edit scores.
 - Don't mutate the model, start work, or dispatch commands in `view`.
 - Don't hand-roll form label/error relations, focus traps, or virtual scrolling.
 - Don't use raw colours/px in chrome, or colour alone for status.
-- Don't assume Windows/macOS/WASM hosts, tzdb/DST, multi/range table selection,
-  trailing pinned columns, or WebSocket/MCP debug transports exist.
+- Don't assume macOS/WASM hosts, tzdb/DST, multi/range table selection,
+  trailing pinned columns, or WebSocket/MCP relay transports exist. The Windows
+  Win32 host exists, but do not claim UIA (MSAA only), touch, clipboard images,
+  drop files, live physical IME automation, or TCC-native Windows binaries.
+  MCP, PNG diff, state snapshot/restore and window list/focus/close do exist.
 - Don't commit generated evidence by hand or claim a suite passed without the
   log.

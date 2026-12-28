@@ -211,5 +211,5 @@ scripts/ui-catalog.sh --check
 
 If you add or rename a component, update `scripts/ui_catalog.py` metadata,
 regenerate, add a real test/golden, and update `../CATALOG.md`/`../API.md` per
-[`lang/libs/ui/AGENTS.md`](../../../libs/ui/AGENTS.md). Do not hand-edit generated
+[`lang/docs/ui/CONTRIBUTING.md`](../CONTRIBUTING.md). Do not hand-edit generated
 pages or invent a thumbnail.

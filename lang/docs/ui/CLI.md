@@ -2,7 +2,8 @@
 
 `ui_cli` is the real `chemical ui` debug client: a typed JSON-RPC/NDJSON client
 (`lang/libs/ui_cli`) plus a self-built executable (`lang/tests/ui_cli`) compiled
-by the normal `TCCCompiler`. It does not embed a second protocol parser or a
+by the normal compiler (`TCCCompiler` on POSIX; the Windows PowerShell wrapper
+uses the LLVM `Compiler.exe`). It does not embed a second protocol parser or a
 second compiler.
 
 ## Build and run
@@ -122,9 +123,9 @@ missing-discovery failures.
 
 ## Remaining limits
 
-The native GTK debug server still has no WASM WebSocket relay and no
-GPU/font/catalog live RPCs; those commands/tools return a typed `Unsupported`
-result (exit 4) with a precise reason. `window.open` is also typed
+The native debug server (GTK3 on Linux, Win32 on Windows) still has no WASM
+WebSocket relay and no GPU/font/catalog live RPCs; those commands/tools return a
+typed `Unsupported` result (exit 4) with a precise reason. `window.open` is also typed
 `Unsupported` because only the app can supply a new window's content, and
 closing the primary window is typed `Unsupported` because it quits the app.
 `window.list/focus/close`, window-targeted input/screenshot/audit/capture/state,

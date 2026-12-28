@@ -99,7 +99,8 @@ The app boundary is small and strict:
 ## 2.5 Hosts and GTK
 
 `ui_host::run` selects the deterministic headless loop (`--ui-headless`,
-`Options.headless`) or the native Linux GTK3 host. Hosts own only windowing,
+`Options.headless`) or the native host: Linux GTK3 on Linux, Win32 on Windows
+(`if(def.windows)` in `lang/libs/ui_host/src/host.ch`). Hosts own only windowing,
 surfaces, input/IME, clipboard, present, native menus/dialogs/notifications, and
 the a11y bridge. They contain no widget logic.
 
@@ -107,24 +108,32 @@ the a11y bridge. They contain no widget logic.
 |---|---|
 | Headless | Real, first-class CI target; deterministic frames and screenshots |
 | Linux GTK3 (X11/Wayland via GTK) | Real window, input, menus/dialogs/notifications, AT-SPI mirror |
-| Windows Win32 | Typed `PlatformNotSupported` stubs; no host |
+| Windows Win32 | Real native host: window/DIB/GDI present, input/Unicode text, multi-window, Imm32 IME, native popup menus + file/message dialogs, tray-balloon notifications, Unicode clipboard, DirectWrite shaper, MSAA `IAccessible`, Vulkan Win32 WSI, TCP debug server/inspector. Gaps: native UIA provider, touch, clipboard images/drop files, live physical IME automation, TCC-native linking/`vkCreateInstance` (use LLVM `Compiler.exe`) |
 | macOS Cocoa | Typed `PlatformNotSupported` stubs; no host |
 | WASM/browser | `ui_web` scaffold; not a shipped host |
-| GPU | Interface + Vulkan probe only; CPU is the reference |
+| GPU | Vulkan primitives, scene compositor and DisplayList conversion; no full renderer wired to `select()`/presenter (`renderer_implemented=false`); CPU is the reference |
 
-Linux specifics:
+Linux GTK3 specifics:
 
-- Multi-window exists (P3.6a): extra windows share the app tree/content and are
-  primary-only for a11y/IME/damage present. Do not claim independent per-window
-  trees.
+- Multi-window exists (P3.6c): extra windows own independent per-window
+  tree/layout/display/buffer, damage, AT-SPI mirror and IME, so distinct content
+  and targeted audit/screenshot/capture work per window.
 - The P3.8 accessibility mirror is a zero-opacity, pass-through GTK overlay with
-  a 512-node cap; entry mirrors are read-only. ATK focus is not routed back into
-  `UiCtx`.
+  a 512-node cap per window; entry mirrors are read-only. ATK focus routes back
+  into `UiCtx` (P6.6b).
 - GTK ASAN leak detection is blocked by GTK/Pango/fontconfig; behavior checks
   still run. Headless ASAN is the clean leak path.
 
-See [`../HOST.md`](../HOST.md) §3 for the full Linux GTK3 contract and known
-limits.
+Windows specifics: the Win32 host (selected by `def.windows` in `ui_host`) has
+its own window, DIB present, multi-window, Imm32 IME, native popup menus/file and
+message dialogs, `Shell_NotifyIconW` tray-balloon notifications, Unicode
+`CF_UNICODETEXT` clipboard, DirectWrite shaper/font discovery, MSAA `IAccessible`
+bridge, Vulkan Win32 WSI, and TCP debug server/inspector. It is verified on a
+local Windows 11 host; native UIA provider, touch, clipboard images/drop files,
+live physical IME automation and TCC-native UI binaries are not implemented or
+claimed. See [`../WINDOWS_HANDOFF.md`](../WINDOWS_HANDOFF.md).
+
+See [`../HOST.md`](../HOST.md) §3 for the host contract and known limits.
 
 ## 2.6 The MIR / no-AST backend rule
 
@@ -151,28 +160,37 @@ and must not re-enter the GTK loop on a worker thread. The async design and
 remaining work are in [`../../async-await-design.md`](../../async-await-design.md)
 and [`../../async-remaining-work.md`](../../async-remaining-work.md).
 
-**IME.** `ui_native/src/ime_bridge.ch` and `text.ch`/`edit.ch` model preedit,
-commit, cancel, caret/anchor, replacement range, and candidate rect. The GTK
-filter orders raw key/text events so IME text is not duplicated. P3.5 proves the
-GTK multicontext path and headless IME deterministically; a system ibus/fcitx
-daemon and Windows/macOS IMEs are **not** exercised. See [`../TEXT.md`](../TEXT.md)
-and [`../HOST.md`](../HOST.md) §3/§4.
+**IME.** `ui_native/src/ime_bridge.ch` (GTK) / `win32_ime.ch` (Win32) and
+`text.ch`/`edit.ch` model preedit, commit, cancel, caret/anchor, replacement
+range, and candidate rect. The GTK filter orders raw key/text events so IME text
+is not duplicated; Win32 routes real `WM_IME_*` messages through Imm32 and an
+edit model. P3.5 proves the GTK multicontext path and headless IME
+deterministically; Windows has synthetic composition/commit/cancel +
+`WM_IME_*` routing tests (`ui_win32`). A live ibus/fcitx daemon, live physical
+Windows IME candidate UI, and macOS IME are **not** automated. See
+[`../TEXT.md`](../TEXT.md), [`../HOST.md`](../HOST.md) §3/§4, and
+[`../WINDOWS_HANDOFF.md`](../WINDOWS_HANDOFF.md).
 
 **A11y.** The semantic tree is the source of truth; the Linux GTK mirror projects
 it into AT-SPI widgets. Automated AT-SPI smoke covers the four examples; Orca,
 full keyboard-only traversal, and runtime 200% reflow remain manual and are
-reported as such by [`scripts/ui-a11y.sh`](../../../../scripts/ui-a11y.sh). See
-[`../A11Y-CHECKLIST.md`](../A11Y-CHECKLIST.md).
+reported as such by [`scripts/ui-a11y.sh`](../../../../scripts/ui-a11y.sh). On
+Windows an MSAA `IAccessible` bridge is verified by a cross-process PowerShell
+probe; native UI Automation (UIA) is not implemented, and macOS accessibility is
+not implemented. See [`../A11Y-CHECKLIST.md`](../A11Y-CHECKLIST.md) and
+[`../WINDOWS_HANDOFF.md`](../WINDOWS_HANDOFF.md).
 
 **Debug protocol.** `ui_debug` is a real NDJSON JSON-RPC 2.0 server on
 `127.0.0.1` with a discovery file and per-request token. It runs on a socket
 thread and executes tree/snapshot/input/screenshot/capture/audit/perf work on the
 UI thread. One native client at a time today. `ui_cli` is the reference client;
-`ui-mcp.py` is a stdio MCP adapter. Typed `Unsupported` is returned for
-unimplemented verbs (state restore, window selection, WASM relay, GPU/font RPCs,
-non-press `action.invoke`). The full method list, auth, limits, and redaction
-rules are in [`../PROTOCOL.md`](../PROTOCOL.md) and
-[`../AGENT-TOOLS.md`](../AGENT-TOOLS.md).
+`ui-mcp.py` is a stdio MCP adapter. Both the GTK3 and Win32 hosts run the real
+server; headless does not. `state.snapshot/restore`, `window.list/focus/close`,
+window-targeted input/screenshot/audit/capture, and PNG `diff` are implemented;
+typed `Unsupported` is returned for WebSocket/WASM relay, live GPU/font/catalog
+RPCs, `window.open`, primary `window.close`, and non-press `action.invoke`. The
+full method list, auth, limits, and redaction rules are in
+[`../PROTOCOL.md`](../PROTOCOL.md) and [`../AGENT-TOOLS.md`](../AGENT-TOOLS.md).
 
 ## 2.8 Determinism and verification
 

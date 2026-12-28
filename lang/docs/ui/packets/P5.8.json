@@ -79,7 +79,7 @@
   ],
   "artifacts": [
     ".agents/skills/ui/SKILL.md",
-    "lang/libs/ui/AGENTS.md",
+    "lang/docs/ui/CONTRIBUTING.md",
     "scripts/ui_catalog.py",
     "scripts/ui-eval.sh",
     "lang/docs/ui/llms.txt",

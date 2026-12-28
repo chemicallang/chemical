@@ -3,10 +3,74 @@
 #pragma once
 
 #include <utility>
+#include <atomic>
+#include <cstddef>
 
 #include "ast/base/BaseType.h"
 #include "ast/base/ASTNode.h"
 #include "std/chem_string_view.h"
+
+/**
+ * Thread-safe reference from a LinkedType (or a GenericType's referenced
+ * LinkedType) to the AST node it resolves to.
+ *
+ * Signature linking runs in parallel and may publish a link while other
+ * threads canonicalize or inspect the type, so every read and write goes
+ * through acquire/release atomic operations on the single stored pointer.
+ * The wrapper keeps the field pointer-sized and converts implicitly to
+ * ASTNode* so existing call sites remain source-compatible.
+ */
+class LinkedNodeRef {
+    mutable ASTNode* value;
+public:
+    constexpr explicit LinkedNodeRef(ASTNode* linked) : value(linked) {
+
+    }
+
+    constexpr LinkedNodeRef(std::nullptr_t) : value(nullptr) {
+
+    }
+
+    LinkedNodeRef(const LinkedNodeRef& other) : value(other.load()) {
+
+    }
+
+    LinkedNodeRef(LinkedNodeRef&& other) noexcept : value(other.load()) {
+
+    }
+
+    LinkedNodeRef& operator=(const LinkedNodeRef& other) {
+        store(other.load());
+        return *this;
+    }
+
+    LinkedNodeRef& operator=(LinkedNodeRef&& other) noexcept {
+        store(other.load());
+        return *this;
+    }
+
+    ASTNode* load(std::memory_order order = std::memory_order_acquire) const {
+        return std::atomic_ref<ASTNode*>(value).load(order);
+    }
+
+    void store(ASTNode* linked, std::memory_order order = std::memory_order_release) {
+        std::atomic_ref<ASTNode*>(value).store(linked, order);
+    }
+
+    operator ASTNode*() const {
+        return load();
+    }
+
+    ASTNode* operator->() const {
+        return load();
+    }
+
+    LinkedNodeRef& operator=(ASTNode* linked) {
+        store(linked);
+        return *this;
+    }
+
+};
 
 struct LinkedTypeAttrs {
 
@@ -19,7 +83,7 @@ struct LinkedTypeAttrs {
 class LinkedType : public BaseType {
 public:
 
-    ASTNode *linked;
+    LinkedNodeRef linked;
     LinkedTypeAttrs attrs;
 
     constexpr LinkedType(ASTNode* linked) : BaseType(BaseTypeKind::Linked), linked(linked) {

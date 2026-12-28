@@ -1889,7 +1889,7 @@ static bool generic_impl_arg_is_still_generic(BaseType* type) {
     if(type == nullptr) return false;
     switch(type->kind()) {
         case BaseTypeKind::Linked: {
-            auto* linked = type->as_linked_type_unsafe()->linked;
+            ASTNode* linked = type->as_linked_type_unsafe()->linked;
             return linked != nullptr && linked->kind() == ASTNodeKind::GenericTypeParam;
         }
         case BaseTypeKind::Generic: {
@@ -1897,7 +1897,7 @@ static bool generic_impl_arg_is_still_generic(BaseType* type) {
             for(auto& arg : generic->types) {
                 if(generic_impl_arg_is_still_generic((BaseType*) arg)) return true;
             }
-            auto* linked = generic->referenced ? generic->referenced->linked : nullptr;
+            ASTNode* linked = generic->referenced ? generic->referenced->linked : nullptr;
             return linked != nullptr && linked->kind() == ASTNodeKind::GenericTypeParam;
         }
         case BaseTypeKind::Pointer:
@@ -2217,7 +2217,7 @@ void SymResLinkBody::VisitImplDecl(ImplDefinition* node) {
         auto* target_type = const_cast<BaseType*>(node->struct_type.getType());
         if(target_type != nullptr && target_type->kind() == BaseTypeKind::Generic) {
             auto* target_gen = target_type->as_generic_type_unsafe();
-            auto* target_decl = target_gen->referenced->linked;
+            ASTNode* target_decl = target_gen->referenced->linked;
             std::vector<GenericTypeParameter*>* target_params = nullptr;
             if(target_decl != nullptr) {
                 switch(target_decl->kind()) {
@@ -4051,7 +4051,7 @@ static bool is_future_handle_ast_type(BaseType* type) {
     BaseType* canonical = type->canonical();
     if (canonical == nullptr || canonical->kind() != BaseTypeKind::Generic) return false;
     auto* gen = canonical->as_generic_type_unsafe();
-    auto* linked = gen->referenced != nullptr ? gen->referenced->linked : nullptr;
+    ASTNode* linked = gen->referenced != nullptr ? gen->referenced->linked : nullptr;
     return linked != nullptr && linked->kind() == ASTNodeKind::StructDecl &&
            linked->as_extendable_members_container_unsafe()->name_view() ==
                chem::string_view("FutureHandle");

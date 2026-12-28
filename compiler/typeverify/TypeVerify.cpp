@@ -4635,7 +4635,7 @@ static void verify_copy_impl(
     if(container == nullptr && target_type != nullptr && target_type->kind() == BaseTypeKind::Generic) {
         // The master impl targets the still-generic `Wrapper<T>`; its member
         // container lives on the generic struct declaration's master impl.
-        auto* linked = target_type->as_generic_type_unsafe()->referenced->linked;
+        ASTNode* linked = target_type->as_generic_type_unsafe()->referenced->linked;
         if(linked && linked->kind() == ASTNodeKind::GenericStructDecl) {
             container = linked->as_gen_struct_def_unsafe()->master_impl;
         }
@@ -7474,25 +7474,25 @@ void TypeVerifier::VisitLinkedType(LinkedType* type) {
         switch (type->linked->kind()) {
             case ASTNodeKind::GenericStructDecl:
                 if (!is_linkage_public(type->linked->as_gen_struct_def_unsafe()->master_impl->specifier())) {
-                    diagnoser.error(type->linked) << errStr;
+                    diagnoser.error(type->linked.load()) << errStr;
                     // diagnoser.info(type->linked) << infoStr;
                 }
                 break;
             case ASTNodeKind::GenericVariantDecl:
                 if (!is_linkage_public(type->linked->as_gen_variant_decl_unsafe()->master_impl->specifier())) {
-                    diagnoser.error(type->linked) << errStr;
+                    diagnoser.error(type->linked.load()) << errStr;
                     // diagnoser.info(type->linked) << infoStr;
                 }
                 break;
             case ASTNodeKind::GenericUnionDecl:
                 if (!is_linkage_public(type->linked->as_gen_union_decl_unsafe()->master_impl->specifier())) {
-                    diagnoser.error(type->linked) << errStr;
+                    diagnoser.error(type->linked.load()) << errStr;
                     // diagnoser.info(type->linked) << infoStr;
                 }
                 break;
             case ASTNodeKind::GenericInterfaceDecl:
                 if (!is_linkage_public(type->linked->as_gen_interface_decl_unsafe()->master_impl->specifier())) {
-                    diagnoser.error(type->linked) << errStr;
+                    diagnoser.error(type->linked.load()) << errStr;
                     // diagnoser.info(type->linked) << infoStr;
                 }
                 break;

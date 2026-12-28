@@ -1439,7 +1439,7 @@ void TopLevelLinkSignature::VisitGenericImplDecl(GenericImplDecl* node) {
                 << "generic negative implementation requires a generic target type";
             return;
         }
-        auto* target_decl = target_type->as_generic_type_unsafe()->referenced->linked;
+        ASTNode* target_decl = target_type->as_generic_type_unsafe()->referenced->linked;
         if(target_decl == nullptr ||
            (target_decl->kind() != ASTNodeKind::GenericStructDecl &&
             target_decl->kind() != ASTNodeKind::GenericUnionDecl &&

@@ -190,7 +190,7 @@ public:
                 return false;
             }
             case BaseTypeKind::Linked: {
-                auto* linked = type->as_linked_type_unsafe()->linked;
+                ASTNode* linked = type->as_linked_type_unsafe()->linked;
                 if (linked && linked->kind() == ASTNodeKind::TypealiasStmt) {
                     auto* alias = linked->as_typealias_unsafe();
                     if (alias && type_has_raw_pointer(const_cast<BaseType*>(alias->actual_type.getType()), depth + 1)) {

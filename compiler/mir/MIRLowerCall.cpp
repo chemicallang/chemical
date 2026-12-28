@@ -10206,7 +10206,7 @@ static bool ast_type_can_hold_borrow(BaseType* type,
                 visiting, depth + 1);
         case BaseTypeKind::Generic: {
             auto* gen = canonical->as_generic_type_unsafe();
-            auto* gen_linked = gen->referenced ? gen->referenced->linked : nullptr;
+            ASTNode* gen_linked = gen->referenced ? gen->referenced->linked : nullptr;
             if (gen_linked != nullptr && gen_linked->kind() == ASTNodeKind::StructDecl) {
                 const auto name = gen_linked->as_struct_def_unsafe()->name_view();
                 if (name == chem::string_view("span") ||

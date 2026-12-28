@@ -690,7 +690,7 @@ MIRExprResult MIRLowerer::lower_capturing_function_call(MIRExprResult recv, Base
         rt = rt->canonical();
         if (rt == nullptr || rt->kind() != BaseTypeKind::Generic) return false;
         auto* gen = rt->as_generic_type_unsafe();
-        auto* linked = gen->referenced != nullptr ? gen->referenced->linked : nullptr;
+        ASTNode* linked = gen->referenced != nullptr ? gen->referenced->linked : nullptr;
         return linked != nullptr && linked->kind() == ASTNodeKind::StructDecl &&
                linked->as_extendable_members_container_unsafe()->name_view() ==
                    chem::string_view("FutureHandle");

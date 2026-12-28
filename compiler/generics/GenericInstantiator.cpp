@@ -32,7 +32,7 @@ static BaseType* resolve_active_type(
 ) {
     unsigned guard = 0;
     while (type != nullptr && type->kind() == BaseTypeKind::Linked && guard++ < 16) {
-        auto* linked = type->as_linked_type_unsafe()->linked;
+        ASTNode* linked = type->as_linked_type_unsafe()->linked;
         if (linked == nullptr || linked->kind() != ASTNodeKind::GenericTypeParam) break;
         auto found = active_type_map.find(linked->as_generic_type_param_unsafe());
         if (found == active_type_map.end() || found->second == nullptr) break;
@@ -1871,7 +1871,7 @@ void GenericInstantiator::FinalizeBody(GenericImplDecl* decl, ImplDefinition* im
         auto* target_type = const_cast<BaseType*>(decl->master_impl->struct_type.getType());
         if(target_type != nullptr && target_type->kind() == BaseTypeKind::Generic) {
             auto* target_gen = target_type->as_generic_type_unsafe();
-            auto* target_decl = target_gen->referenced->linked;
+            ASTNode* target_decl = target_gen->referenced->linked;
             std::vector<GenericTypeParameter*>* target_params = nullptr;
             if(target_decl != nullptr) {
                 switch(target_decl->kind()) {

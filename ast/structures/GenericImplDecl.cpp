@@ -262,7 +262,7 @@ static BaseGenericDecl* generic_target_of(ImplDefinition* master) {
     auto* type = (BaseType*) master->struct_type;
     if(type == nullptr || type->kind() != BaseTypeKind::Generic) return nullptr;
     auto* generic = type->as_generic_type_unsafe();
-    auto* linked = generic->referenced ? generic->referenced->linked : nullptr;
+    ASTNode* linked = generic->referenced ? generic->referenced->linked : nullptr;
     if(linked == nullptr) return nullptr;
     switch(linked->kind()) {
         case ASTNodeKind::GenericStructDecl:
@@ -278,7 +278,7 @@ static BaseGenericDecl* generic_target_of(ImplDefinition* master) {
 
 static GenericTypeParameter* pattern_parameter(BaseType* type) {
     if(type == nullptr || type->kind() != BaseTypeKind::Linked) return nullptr;
-    auto* linked = type->as_linked_type_unsafe()->linked;
+    ASTNode* linked = type->as_linked_type_unsafe()->linked;
     if(linked && linked->kind() == ASTNodeKind::GenericTypeParam) {
         return linked->as_generic_type_param_unsafe();
     }
@@ -317,7 +317,7 @@ static bool collect_pattern_parameters(
     }
     if(pattern->kind() == BaseTypeKind::Generic) {
         auto* generic = pattern->as_generic_type_unsafe();
-        auto* linked = generic->referenced ? generic->referenced->linked : nullptr;
+        ASTNode* linked = generic->referenced ? generic->referenced->linked : nullptr;
         if(linked == nullptr) {
             diagnoser.error(impl) << "unresolved type in the implemented type pattern";
             failed = true;
@@ -352,8 +352,8 @@ static bool same_pattern(BaseType* a, BaseType* b) {
     if(a->kind() != b->kind()) return false;
     switch(a->kind()) {
         case BaseTypeKind::Linked: {
-            auto* al = a->as_linked_type_unsafe()->linked;
-            auto* bl = b->as_linked_type_unsafe()->linked;
+            ASTNode* al = a->as_linked_type_unsafe()->linked;
+            ASTNode* bl = b->as_linked_type_unsafe()->linked;
             if(al == bl) return true;
             // Type parameters are placeholders: two impls `Box<T>` and `Box<U>`
             // have the same target pattern even though the parameter nodes differ.
@@ -539,7 +539,7 @@ static bool contains_generic_parameter(BaseType* type) {
     if(type == nullptr) return false;
     switch(type->kind()) {
         case BaseTypeKind::Linked: {
-            auto* linked = type->as_linked_type_unsafe()->linked;
+            ASTNode* linked = type->as_linked_type_unsafe()->linked;
             return linked != nullptr && linked->kind() == ASTNodeKind::GenericTypeParam;
         }
         case BaseTypeKind::Generic: {
@@ -547,7 +547,7 @@ static bool contains_generic_parameter(BaseType* type) {
             for(auto& arg : generic->types) {
                 if(contains_generic_parameter((BaseType*) arg)) return true;
             }
-            auto* linked = generic->referenced ? generic->referenced->linked : nullptr;
+            ASTNode* linked = generic->referenced ? generic->referenced->linked : nullptr;
             return linked != nullptr && linked->kind() == ASTNodeKind::GenericTypeParam;
         }
         case BaseTypeKind::Pointer:
@@ -570,7 +570,7 @@ static bool actual_generic_parts(
     if(actual == nullptr) return false;
     if(actual->kind() == BaseTypeKind::Generic) {
         auto* generic = actual->as_generic_type_unsafe();
-        auto* linked = generic->referenced ? generic->referenced->linked : nullptr;
+        ASTNode* linked = generic->referenced ? generic->referenced->linked : nullptr;
         if(linked == nullptr) return false;
         switch(linked->kind()) {
             case ASTNodeKind::GenericStructDecl:
@@ -616,7 +616,7 @@ static PatternMatch match_pattern(
 
     if(pattern->kind() == BaseTypeKind::Generic) {
         auto* pg = pattern->as_generic_type_unsafe();
-        auto* pdecl = pg->referenced ? pg->referenced->linked : nullptr;
+        ASTNode* pdecl = pg->referenced ? pg->referenced->linked : nullptr;
         if(pdecl == nullptr) return PatternMatch::NoMatch;
         ASTNode* adecl = nullptr;
         std::vector<BaseType*> aargs;
@@ -636,7 +636,7 @@ static PatternMatch match_pattern(
     }
 
     if(pattern->kind() == BaseTypeKind::Linked) {
-        auto* pl = pattern->as_linked_type_unsafe()->linked;
+        ASTNode* pl = pattern->as_linked_type_unsafe()->linked;
         if(pl == nullptr) return PatternMatch::NoMatch;
         if(pl->kind() == ASTNodeKind::GenericTypeParam) {
             return PatternMatch::NoMatch; // handled above

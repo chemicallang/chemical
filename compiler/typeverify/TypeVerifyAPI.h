@@ -5,6 +5,7 @@
 #include <span>
 
 class ASTDiagnoser;
+class ASTNode;
 
 class ASTAllocator;
 
@@ -30,3 +31,5 @@ void type_verify(
     const TargetData& target_data,
     std::span<ASTNode*> nodes
 );
+
+void prepare_lifetime_elision(ASTDiagnoser& diagnoser, std::span<ASTNode*> nodes);

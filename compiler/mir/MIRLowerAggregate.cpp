@@ -456,8 +456,9 @@ std::string MIRLowerer::format_source_loc(uint64_t encoded_location) const {
     MIRSourceLoc loc;
     if (!source_loc_provider_(encoded_location, loc)) return std::string();
     std::string out(" at ");
-    if (loc.file < module_.source_files.size() && !module_.source_files[loc.file].empty()) {
-        out += module_.source_files[loc.file];
+    std::string path;
+    if (module_.source_file_at(loc.file, path) && !path.empty()) {
+        out += path;
         out += ':';
     }
     out += std::to_string(loc.line);

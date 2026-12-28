@@ -1866,15 +1866,23 @@ void SymResLinkBody::VisitGenericFuncDecl(GenericFuncDecl* node) {
     visit(node->master_impl);
     generic_context = prev_gen_context;
     table.scope_end();
-    node->body_linked = true;
+    std::vector<FunctionDeclaration*> snapshot;
+    {
+        std::lock_guard<std::recursive_mutex> lock(linker.generic_inst_reg_mutex);
+        snapshot = node->instantiations;
+        node->body_linked = true;
+    }
     // finalizing the body of every function that was instantiated before declare_and_link
     auto& allocator = getAstAllocator();
-    for(const auto inst : node->instantiations) {
+    for(const auto inst : snapshot) {
+        if (inst->generic_instantiation >= 0) {
+            generic_instantiator.waitSignatureFinalized(node, (size_t) inst->generic_instantiation);
+        }
         node->finalize_body(allocator, inst);
     }
     // finalize the body of all instantiations
     // this basically visits the instantiations body and makes the types concrete
-    generic_instantiator.FinalizeBody(node, node->instantiations);
+    generic_instantiator.FinalizeBody(node, std::span<FunctionDeclaration*>(snapshot));
 }
 
 static bool generic_impl_arg_is_still_generic(BaseType* type) {
@@ -1920,9 +1928,12 @@ void SymResLinkBody::VisitGenericImplDecl(GenericImplDecl* node) {
     // sees `body_linked == true` and finalizes its own body, so no instantiation
     // is lost (and the snapshot is not invalidated by a vector reallocation).
     std::vector<ImplDefinition*> snapshot;
+    std::vector<InstantiationType> inst_types;
     {
         std::lock_guard<std::recursive_mutex> lock(linker.generic_inst_reg_mutex);
         snapshot = node->instantiations;
+        auto types_span = generic_instantiator.getContainer().getInstantiationTypesFor(node);
+        inst_types.assign(types_span.begin(), types_span.end());
         node->body_linked = true;
     }
     // finalizing body of instantiations that occurred before declare_and_link.
@@ -1931,10 +1942,12 @@ void SymResLinkBody::VisitGenericImplDecl(GenericImplDecl* node) {
     auto& allocator = getAstAllocator();
     std::vector<ImplDefinition*> concrete_snapshot;
     concrete_snapshot.reserve(snapshot.size());
-    auto inst_types = generic_instantiator.getContainer().getInstantiationTypesFor(node);
     for(const auto inst : snapshot) {
-        bool still_generic = false;
         const int idx = inst->generic_instantiation;
+        if (idx >= 0) {
+            generic_instantiator.waitSignatureFinalized(node, (size_t) idx);
+        }
+        bool still_generic = false;
         if(idx >= 0 && static_cast<size_t>(idx) < inst_types.size()) {
             for(BaseType* type : inst_types[idx]) {
                 if(generic_impl_arg_is_still_generic(type)) {
@@ -1963,15 +1976,23 @@ void SymResLinkBody::VisitGenericInterfaceDecl(GenericInterfaceDecl* node) {
     visit(node->master_impl);
     generic_context = prev_gen_context;
     table.scope_end();
-    node->body_linked = true;
+    std::vector<InterfaceDefinition*> snapshot;
+    {
+        std::lock_guard<std::recursive_mutex> lock(linker.generic_inst_reg_mutex);
+        snapshot = node->instantiations;
+        node->body_linked = true;
+    }
     // finalizing body of instantiations that occurred before declare_and_link
     auto& allocator = getAstAllocator();
-    for(const auto inst : node->instantiations) {
+    for(const auto inst : snapshot) {
+        if (inst->generic_instantiation >= 0) {
+            generic_instantiator.waitSignatureFinalized(node, (size_t) inst->generic_instantiation);
+        }
         node->finalize_body(allocator, inst);
     }
     // finalize the body of all instantiations
     // this basically visits the instantiations body and makes the types concrete
-    generic_instantiator.FinalizeBody(node, node->instantiations);
+    generic_instantiator.FinalizeBody(node, std::span<InterfaceDefinition*>(snapshot));
 }
 
 void SymResLinkBody::VisitGenericStructDecl(GenericStructDecl* node) {
@@ -1985,15 +2006,23 @@ void SymResLinkBody::VisitGenericStructDecl(GenericStructDecl* node) {
     visit(node->master_impl);
     generic_context = prev_gen_context;
     table.scope_end();
-    node->body_linked = true;
+    std::vector<StructDefinition*> snapshot;
+    {
+        std::lock_guard<std::recursive_mutex> lock(linker.generic_inst_reg_mutex);
+        snapshot = node->instantiations;
+        node->body_linked = true;
+    }
     // finalizing body of instantiations that occurred before declare_and_link
     auto& allocator = getAstAllocator();
-    for(const auto inst : node->instantiations) {
+    for(const auto inst : snapshot) {
+        if (inst->generic_instantiation >= 0) {
+            generic_instantiator.waitSignatureFinalized(node, (size_t) inst->generic_instantiation);
+        }
         node->finalize_body(allocator, inst);
     }
     // finalize the body of all instantiations
     // this basically visits the instantiations body and makes the types concrete
-    generic_instantiator.FinalizeBody(node, node->instantiations);
+    generic_instantiator.FinalizeBody(node, std::span<StructDefinition*>(snapshot));
 }
 
 void SymResLinkBody::VisitGenericUnionDecl(GenericUnionDecl* node) {
@@ -2007,15 +2036,23 @@ void SymResLinkBody::VisitGenericUnionDecl(GenericUnionDecl* node) {
     visit(node->master_impl);
     generic_context = prev_gen_context;
     table.scope_end();
-    node->body_linked = true;
+    std::vector<UnionDef*> snapshot;
+    {
+        std::lock_guard<std::recursive_mutex> lock(linker.generic_inst_reg_mutex);
+        snapshot = node->instantiations;
+        node->body_linked = true;
+    }
     // finalizing body of instantiations that occurred before declare_and_link
     auto& allocator = getAstAllocator();
-    for(const auto inst : node->instantiations) {
+    for(const auto inst : snapshot) {
+        if (inst->generic_instantiation >= 0) {
+            generic_instantiator.waitSignatureFinalized(node, (size_t) inst->generic_instantiation);
+        }
         node->finalize_body(allocator, inst);
     }
     // finalize the body of all instantiations
     // this basically visits the instantiations body and makes the types concrete
-    generic_instantiator.FinalizeBody(node, node->instantiations);
+    generic_instantiator.FinalizeBody(node, std::span<UnionDef*>(snapshot));
 }
 
 void SymResLinkBody::VisitGenericVariantDecl(GenericVariantDecl* node) {
@@ -2029,15 +2066,23 @@ void SymResLinkBody::VisitGenericVariantDecl(GenericVariantDecl* node) {
     visit(node->master_impl);
     generic_context = prev_gen_context;
     table.scope_end();
-    node->body_linked = true;
+    std::vector<VariantDefinition*> snapshot;
+    {
+        std::lock_guard<std::recursive_mutex> lock(linker.generic_inst_reg_mutex);
+        snapshot = node->instantiations;
+        node->body_linked = true;
+    }
     // finalizing body of instantiations that occurred before declare_and_link
     auto& allocator = getAstAllocator();
-    for(const auto inst : node->instantiations) {
+    for(const auto inst : snapshot) {
+        if (inst->generic_instantiation >= 0) {
+            generic_instantiator.waitSignatureFinalized(node, (size_t) inst->generic_instantiation);
+        }
         node->finalize_body(allocator, inst);
     }
     // finalize the body of all instantiations
     // this basically visits the instantiations body and makes the types concrete
-    generic_instantiator.FinalizeBody(node, node->instantiations);
+    generic_instantiator.FinalizeBody(node, std::span<VariantDefinition*>(snapshot));
 }
 
 void link_body(
@@ -3307,7 +3352,7 @@ void SymResLinkBody::VisitLinkedType(LinkedType* type) {
         auto link_name = namedType->debug_link_name();
         const auto found = tld_find(link_name);
         if(found) {
-            type->linked = found;
+            if(type->linked != found) type->linked = found;
         } else if(type->linked == nullptr) {
             type->linked = get_unresolved_decl();
             diagnoser.error(type_location) << "unresolved symbol, couldn't find referenced type '" << link_name << '\'';
@@ -3320,7 +3365,7 @@ void SymResLinkBody::VisitLinkedType(LinkedType* type) {
         visit(value);
         const auto linked = value->get_chain_last_linked();
         if(linked) {
-            type->linked = linked;
+            if(type->linked != linked) type->linked = linked;
         } else {
             // no need to error because we visited value, which prob cased an error if unresolved
             type->linked = get_unresolved_decl();

@@ -841,19 +841,21 @@ int ASTProcessor::sym_res_module(LabModule* module, ctpl::thread_pool& pool, boo
     // Two-pass link body: pass 1 resolves generic declaration master bodies,
     // pass 2 does full link body (instantiate generics, resolve function bodies).
 
+    // Generic master bodies can reference and instantiate generic declarations
+    // owned by other files, and SymResLinkBody resolves those masters in place.
+    // Run this pass sequentially so one file never copies or materializes a master
+    // signature while another file is still mutating it.
+    bool generic_decl_body_errors = false;
     for(auto& file_ptr : module->direct_files) {
         auto& file = *file_ptr.result;
-        futures.emplace_back(pool.push([this, &file](int id){
-            auto res = link_body_generic_decls_task(resolver, &file);
-            if(!res.diagnostics.empty()) {
-                std::lock_guard<std::mutex> guard(print_mutex);
-                Diagnoser::print_diagnostics(res.diagnostics, chem::string_view(file.abs_path), "SymRes:gen_inst");
-            }
-            return res.has_errors;
-        }));
+        auto res = link_body_generic_decls_task(resolver, &file);
+        if(!res.diagnostics.empty()) {
+            std::lock_guard<std::mutex> guard(print_mutex);
+            Diagnoser::print_diagnostics(res.diagnostics, chem::string_view(file.abs_path), "SymRes:gen_inst");
+        }
+        if(res.has_errors) generic_decl_body_errors = true;
     }
-    // join every task before deciding, a pending task may not outlive this function
-    if(join_all(futures)) {
+    if(generic_decl_body_errors) {
         if(options->stop_on_file_error) return 1;
         errored = true;
     }
@@ -1066,6 +1068,14 @@ TypeVerifyFileResult type_verify_file_task(
 }
 
 bool ASTProcessor::type_verify_module_parallel(ctpl::thread_pool& pool, LabModule* module) {
+    // Apply signature lifetime elision in a sequential pre-pass: it mutates
+    // shared FunctionDeclaration / ReferenceType metadata that other files'
+    // type-check workers read (e.g. through ReferenceType::satisfies).
+    for (auto& fileData : module->direct_files) {
+        if (fileData.result == nullptr) continue;
+        ASTDiagnoser prep_diagnoser(loc_man);
+        prepare_lifetime_elision(prep_diagnoser, fileData.result->unit.scope.body.nodes);
+    }
     std::vector<std::future<TypeVerifyFileResult>> futures;
     futures.reserve(module->direct_files.size());
     // safety net : no task pushed here may outlive this function. The loop below joins

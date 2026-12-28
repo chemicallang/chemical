@@ -5401,6 +5401,57 @@ void apply_signature_lifetime_elision(FunctionDeclaration* decl, ASTDiagnoser& d
     }
 }
 
+namespace {
+
+/**
+ * Sequential pre-pass mirroring the declarations TypeVerifier visits: generic
+ * declarations contribute only their master implementation (instantiations are
+ * not type-checked here), so elision mutates each shared declaration once
+ * before parallel per-file verification begins.
+ */
+struct LifetimeElisionPreparation : RecursiveVisitor<LifetimeElisionPreparation> {
+    ASTDiagnoser& diagnoser;
+
+    explicit LifetimeElisionPreparation(ASTDiagnoser& diagnoser) : diagnoser(diagnoser) {}
+
+    void VisitFunctionDecl(FunctionDeclaration* node) {
+        if (node == nullptr) return;
+        apply_signature_lifetime_elision(node, diagnoser);
+        RecursiveVisitor<LifetimeElisionPreparation>::VisitFunctionDecl(node);
+    }
+
+    void VisitGenericFuncDecl(GenericFuncDecl* node) {
+        if (node != nullptr) visit(node->master_impl);
+    }
+    void VisitGenericTypeDecl(GenericTypeDecl* node) {
+        if (node != nullptr) visit(node->master_impl);
+    }
+    void VisitGenericStructDecl(GenericStructDecl* node) {
+        if (node != nullptr) visit(node->master_impl);
+    }
+    void VisitGenericUnionDecl(GenericUnionDecl* node) {
+        if (node != nullptr) visit(node->master_impl);
+    }
+    void VisitGenericInterfaceDecl(GenericInterfaceDecl* node) {
+        if (node != nullptr) visit(node->master_impl);
+    }
+    void VisitGenericVariantDecl(GenericVariantDecl* node) {
+        if (node != nullptr) visit(node->master_impl);
+    }
+    void VisitGenericImplDecl(GenericImplDecl* node) {
+        if (node != nullptr) visit(node->master_impl);
+    }
+};
+
+} // namespace
+
+void prepare_lifetime_elision(ASTDiagnoser& diagnoser, std::span<ASTNode*> nodes) {
+    LifetimeElisionPreparation prep(diagnoser);
+    for (auto* node : nodes) {
+        if (node != nullptr) prep.visit(node);
+    }
+}
+
 static bool is_lifetime_in_scope(const std::vector<chem::string_view>& scope, const chem::string_view& lifetime) {
     // Lexed lifetime values exclude the leading apostrophe (the lexer stores
     // `a` for `'a`), so the synthetic names use the same representation.

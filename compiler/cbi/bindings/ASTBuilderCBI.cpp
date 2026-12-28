@@ -1124,7 +1124,7 @@ void FunctionDeclarationgetAttributes(FuncDeclAttributesCBI* out, FunctionDeclar
     out->is_delete_fn = attrs.is_delete_fn;
     out->is_unsafe = attrs.is_unsafe;
     out->is_override = attrs.is_override;
-    out->has_usage = attrs.has_usage;
+    out->has_usage = decl->has_usage();
     out->no_mangle = attrs.no_mangle;
     out->is_generated = attrs.is_generated;
     out->std_call = attrs.std_call;
@@ -1149,7 +1149,7 @@ void FunctionDeclarationsetAttributes(FunctionDeclaration* decl, FuncDeclAttribu
     attrs.is_delete_fn = out->is_delete_fn;
     attrs.is_unsafe = out->is_unsafe;
     attrs.is_override = out->is_override;
-    attrs.has_usage = out->has_usage;
+    decl->set_has_usage(out->has_usage);
     attrs.no_mangle = out->no_mangle;
     attrs.is_generated = out->is_generated;
     attrs.std_call = out->std_call;

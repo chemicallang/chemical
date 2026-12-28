@@ -118,7 +118,7 @@ struct MIRModule {
      * body. Symbol ids are append-only; the vector grows to the symbol id.
      */
     std::vector<uint32_t> symbol_region_signatures;
-    std::mutex symbol_region_mutex;
+    mutable std::mutex symbol_region_mutex;
     void set_symbol_region_signature(SymbolId symbol, uint32_t signature) {
         std::lock_guard<std::mutex> lock(symbol_region_mutex);
         if (symbol >= symbol_region_signatures.size()) {
@@ -127,6 +127,7 @@ struct MIRModule {
         symbol_region_signatures[symbol] = signature;
     }
     uint32_t symbol_region_signature(SymbolId symbol) const {
+        std::lock_guard<std::mutex> lock(symbol_region_mutex);
         return symbol < symbol_region_signatures.size()
                    ? symbol_region_signatures[symbol]
                    : MIR_INVALID_ID;
@@ -159,7 +160,7 @@ struct MIRModule {
      */
     std::vector<std::string> module_names;
     std::vector<uint32_t> symbol_modules;
-    std::mutex symbol_module_mutex;
+    mutable std::mutex symbol_module_mutex;
     /** The module currently being lowered; its symbols are attributed to it. */
     uint32_t lowering_module = MIR_INVALID_ID;
 
@@ -181,6 +182,7 @@ struct MIRModule {
     }
     /** The Chemical module that defined `symbol`, or `MIR_INVALID_ID`. */
     uint32_t module_of_symbol(SymbolId symbol) const {
+        std::lock_guard<std::mutex> lock(symbol_module_mutex);
         if (symbol >= symbol_modules.size()) return MIR_INVALID_ID;
         return symbol_modules[symbol];
     }
@@ -204,9 +206,10 @@ struct MIRModule {
         }
         return {};
     }
-    /** The name of module `id` (`""` when unknown). */
-    std::string_view module_name_of(uint32_t id) const {
-        if (id == MIR_INVALID_ID || id >= module_names.size()) return std::string_view();
+    /** The name of module `id` (`""` when unknown), copied under the lock. */
+    std::string module_name_of(uint32_t id) const {
+        std::lock_guard<std::mutex> lock(symbol_module_mutex);
+        if (id == MIR_INVALID_ID || id >= module_names.size()) return {};
         return module_names[id];
     }
     /**

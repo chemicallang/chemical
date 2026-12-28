@@ -22,6 +22,7 @@
 #include "ast/structures/OriginMetadata.h"
 #include "ast/structures/WrapperEscapeMetadata.h"
 #include <unordered_map>
+#include <atomic>
 
 class ExtendableMembersContainerNode;
 
@@ -332,6 +333,12 @@ public:
     FuncDeclAttributes attrs;
 
     /**
+     * Atomic usage flag: set from parallel symbol-resolution threads whenever a
+     * call or reference to this function is linked.
+     */
+    std::atomic<bool> usage_flag{false};
+
+    /**
      * constructor
      */
     FunctionDeclaration(
@@ -500,12 +507,12 @@ public:
         attrs.is_copy_fn = value;
     }
 
-    inline bool has_usage() {
-        return attrs.has_usage;
+    inline bool has_usage() const {
+        return usage_flag.load(std::memory_order_relaxed);
     }
 
     inline void set_has_usage(bool usage) {
-        attrs.has_usage = usage;
+        usage_flag.store(usage, std::memory_order_relaxed);
     }
 
     inline bool is_delete_fn() {
@@ -635,6 +642,7 @@ public:
             body->shallow_copy_into(decl->body.value());
         }
         decl->attrs = attrs;
+        decl->usage_flag.store(usage_flag.load(std::memory_order_relaxed), std::memory_order_relaxed);
         decl->where_clause = where_clause;
         decl->return_origin = return_origin;
         decl->wrapper_escape = wrapper_escape;
@@ -661,6 +669,7 @@ public:
             body->copy_into(decl->body.value(), allocator, decl);
         }
         decl->attrs = attrs;
+        decl->usage_flag.store(usage_flag.load(std::memory_order_relaxed), std::memory_order_relaxed);
         decl->return_origin = return_origin;
         decl->wrapper_escape = wrapper_escape;
         return decl;

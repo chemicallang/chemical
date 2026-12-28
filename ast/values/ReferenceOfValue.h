@@ -41,10 +41,13 @@ public:
 
 private:
     inline ReferenceOfValue* copy_with(ASTAllocator& allocator, Value* val) {
+        // Copy the ReferenceType: GenericInstantiator::determine_type updates
+        // its pointee type in place, so sharing it would race between
+        // instantiations and corrupt the master declaration.
         return new (allocator.allocate<ReferenceOfValue>()) ReferenceOfValue(
                 val,
                 is_mutable,
-                getType(),
+                getType()->copy(allocator),
                 encoded_location()
         );
     }

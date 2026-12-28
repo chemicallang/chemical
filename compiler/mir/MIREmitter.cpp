@@ -933,9 +933,10 @@ static void set_unavailable_symbol_error(const MIRModule& module,
     const uint32_t source_index = function.instructions[inst_index].source_index;
     if (source_index == MIR_NO_SOURCE || source_index >= function.sources.size()) return;
     const MIRSourceLoc& loc = function.sources[source_index];
-    if (loc.file >= module.source_files.size()) return;
+    std::string path;
+    if (!module.source_file_at(loc.file, path)) return;
     error += " (at ";
-    error += module.source_files[loc.file];
+    error += path;
     error += ":";
     error += std::to_string(loc.line + 1);
     error += ")";

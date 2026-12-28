@@ -219,10 +219,13 @@ std::string build_source_map(const MIRModule& module, std::vector<JsMapping> map
     out += "{\"version\":3,\"file\":\"";
     json_escape(out, file_name);
     out += "\",\"sources\":[";
-    for (size_t i = 0; i < module.source_files.size(); ++i) {
+    const uint32_t source_count = module.source_file_count();
+    for (uint32_t i = 0; i < source_count; ++i) {
+        std::string source_path;
+        if (!module.source_file_at(i, source_path)) continue;
         if (i) out += ',';
         out += '"';
-        json_escape(out, module.source_files[i]);
+        json_escape(out, source_path);
         out += '"';
     }
     out += "],\"names\":[],\"mappings\":\"";
@@ -357,7 +360,7 @@ private:
                        uint32_t& line, uint32_t& col) const {
         if (ins.source_index == MIR_NO_SOURCE || ins.source_index >= fn.sources.size()) return false;
         const MIRSourceLoc& loc = fn.sources[ins.source_index];
-        if (loc.file >= module_.source_files.size()) return false;
+        if (loc.file >= module_.source_file_count()) return false;
         file = loc.file;
         line = loc.line;
         col = loc.column;

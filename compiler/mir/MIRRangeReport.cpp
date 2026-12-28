@@ -53,10 +53,11 @@ std::string mir_check_source_location(const MIRModule& module, const MIRFunction
                                       uint32_t source_index) {
     if (source_index == MIR_NO_SOURCE || source_index >= fn.sources.size()) return "?";
     const MIRSourceLoc& loc = fn.sources[source_index];
-    if (loc.file >= module.source_files.size() || module.source_files[loc.file].empty()) {
+    std::string path;
+    if (!module.source_file_at(loc.file, path) || path.empty()) {
         return "?";
     }
-    return module.source_files[loc.file] + ":" +
+    return path + ":" +
            std::to_string(loc.line + 1u) + ":" + std::to_string(loc.column + 1u);
 }
 

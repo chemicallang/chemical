@@ -67,10 +67,9 @@ TypealiasStatement* GenericTypeDecl::register_generic_args(
         instantiation_statuses.push_back({ InstantiationStatus::Registered, std::this_thread::get_id() });
     }
 
-    // unlock reg_mutex immediately — signature finalization only needs registration
-    reg_mutex.unlock();
-
-    // finalize signature without holding the lock
+    // Keep the registration lock through signature finalization so another
+    // thread cannot observe a half-built instantiation through the registry
+    // (the mutex is recursive, so nested generic instantiations are safe).
     finalize_signature(allocator, impl);
     auto ptr = impl;
     const auto span = std::span<TypealiasStatement*>(&ptr, 1);
@@ -78,6 +77,10 @@ TypealiasStatement* GenericTypeDecl::register_generic_args(
 
     // mark signature as finalized and notify waiters
     instantiator.notifySignatureFinalized(this, inst_idx);
+
+    // The instantiation is now fully signature-finalized, so other threads may
+    // safely observe it.
+    reg_mutex.unlock();
 
     return impl;
 

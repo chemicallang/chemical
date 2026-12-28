@@ -104,11 +104,14 @@ StructDefinition* GenericStructDecl::register_generic_args(
         instantiation_statuses.push_back({ InstantiationStatus::Registered, std::this_thread::get_id() });
     }
 
-    // unlock reg_mutex immediately — signature finalization only needs registration
-    reg_mutex.unlock();
+    // Read body_linked under the registration lock: SymResLinkBody snapshots the
+    // instantiations and publishes body_linked under the same lock, so this
+    // instantiation is either in that snapshot or finalized here.
+    const bool finalize_body_now = body_linked;
 
-    // finalize signature without holding the lock
-    // during signature finalization, encountering other generics only needs registration
+    // Keep the registration lock through signature finalization so another
+    // thread cannot observe a half-built instantiation through the registry
+    // (the mutex is recursive, so nested generic instantiations are safe).
     finalize_signature(allocator, impl);
     auto ptr = impl;
     const auto span = std::span<StructDefinition*>(&ptr, 1);
@@ -120,9 +123,14 @@ StructDefinition* GenericStructDecl::register_generic_args(
     // mark signature as finalized and notify waiters
     instantiator.notifySignatureFinalized(this, inst_idx);
 
+    // The instantiation is now fully signature-finalized, so other threads may
+    // safely observe it.
+    reg_mutex.unlock();
+
+
     // body finalization proceeds without the lock
     // during body finalization, encountering other generics needs their signature finalized
-    if(body_linked) {
+    if(finalize_body_now) {
         finalize_body(allocator, impl);
         instantiator.FinalizeBody(this, span);
     }

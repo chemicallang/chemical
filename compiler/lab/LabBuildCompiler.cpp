@@ -6886,7 +6886,7 @@ int LabBuildCompiler::do_js_job(LabJob* job, JsJobKind kind) {
             if (fn.instructions.size() == 0) continue;
             const mir::MIRSymbolRecord& rec = mir_program.module.symbols.get(fn.symbol);
             if (rec.linkage != mir::MIRLinkage::External) continue;
-            const std::string_view owner = mir_program.module.module_name_of(
+            const std::string owner = mir_program.module.module_name_of(
                 mir_program.module.module_of_symbol(fn.symbol));
             if (root_modules.find(std::string(owner)) == root_modules.end()) continue;
             roots.push_back(mir_program.module.symbols.mangled_name(rec));
@@ -6962,8 +6962,8 @@ int LabBuildCompiler::do_js_job(LabJob* job, JsJobKind kind) {
             if (mir_program.module.symbols.mangled_name(mir_program.module.symbols.get(fnp->symbol)) ==
                 main_mangled) {
                 entry_stem = mir::js_module_file_stem(
-                    std::string(mir_program.module.module_name_of(
-                        mir_program.module.module_of_symbol(fnp->symbol))));
+                    mir_program.module.module_name_of(
+                        mir_program.module.module_of_symbol(fnp->symbol)));
                 break;
             }
         }

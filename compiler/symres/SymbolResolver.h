@@ -173,6 +173,13 @@ public:
     std::recursive_mutex generic_inst_reg_mutex;
 
     /**
+     * guards inference/publication of a top-level VarInitStatement's type while
+     * link-signature tasks run in parallel across files (another file may read
+     * the global's known type concurrently).
+     */
+    std::recursive_mutex link_sig_type_mutex;
+
+    /**
      * the everything related to annotations handler
      */
     AnnotationController& controller;

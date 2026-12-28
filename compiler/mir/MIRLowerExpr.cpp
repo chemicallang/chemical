@@ -2496,9 +2496,8 @@ void MIRLowerer::emit_abort_unless(ValueId condition, const char* fail_symbol,
     if (source_index != MIR_NO_SOURCE &&
         source_index < fn.sources.size()) {
         const MIRSourceLoc& loc = fn.sources[source_index];
-        if (loc.file < module_.source_files.size() &&
-            !module_.source_files[loc.file].empty()) {
-            const std::string& path = module_.source_files[loc.file];
+        std::string path;
+        if (module_.source_file_at(loc.file, path) && !path.empty()) {
             const ConstantId path_c = module_.constants.add_string(
                 char_ptr_t, path.data(), static_cast<uint32_t>(path.size()));
             file_v = builder_->const_string(char_ptr_t, path_c);

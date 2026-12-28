@@ -162,7 +162,13 @@ void TopLevelLinkSignature::VisitVariableIdentifier(VariableIdentifier* value) {
     const auto decl = tld_find(value->value);
     if(decl) {
         value->linked = decl;
-        const auto k = decl->known_type();
+        BaseType* k = nullptr;
+        if (decl->kind() == ASTNodeKind::VarInitStmt) {
+            std::lock_guard<std::recursive_mutex> lock(linker.link_sig_type_mutex);
+            k = decl->known_type();
+        } else {
+            k = decl->known_type();
+        }
         value->setType(k);
         // special case check, when accessing a var decl
         // it may have not been linked yet, because of global variable inter-dependence
@@ -204,7 +210,7 @@ void TopLevelLinkSignature::VisitLinkedType(LinkedType* type) {
         // now lets check the last item in the value (considering it an access chain)
         const auto linked = get_chain_linked(linked_type->value);
         if(linked) {
-            type->linked = linked;
+            if(type->linked != linked) type->linked = linked;
             if(require_exported) check_type_exported(diagnoser, linked, type_location);
         } else {
             type->linked = (ASTNode*) get_unresolved_decl();
@@ -214,7 +220,7 @@ void TopLevelLinkSignature::VisitLinkedType(LinkedType* type) {
         const auto named = (NamedLinkedType*) type;
         const auto decl = tld_find(named->debug_link_name());
         if(decl) {
-            type->linked = decl;
+            if(type->linked != decl) type->linked = decl;
             if(require_exported) check_type_exported(diagnoser, decl, type_location);
         } else if(type->linked == nullptr) {
             diagnoser.error(type_location) << "unresolved type, '" << named->debug_link_name() << "' not found";
@@ -289,7 +295,11 @@ void TopLevelLinkSignature::VisitAccessChain(AccessChain* value) {
         // when type can't be inferred, we generate this error
         if (parent->kind() == ASTNodeKind::VarInitStmt) {
             const auto stmt = parent->as_var_init_unsafe();
-            const auto stmtType = stmt->known_type();
+            BaseType* stmtType = nullptr;
+            {
+                std::lock_guard<std::recursive_mutex> lock(linker.link_sig_type_mutex);
+                stmtType = stmt->known_type();
+            }
             if (stmtType == nullptr) {
                 child->linked = (ASTNode*) get_unresolved_decl();
                 child->setType(child->linked->known_type());
@@ -817,6 +827,9 @@ void TopLevelLinkSignature::VisitVarInitStmt(VarInitStatement* node) {
                                 const_initializer_expression_root(node->value);
     const_expr_context = saved_const_expr || top_const_expr;
     if (node->type == nullptr) {
+        // Another file's signature task may read this global's known type; guard
+        // inference and publication of the type.
+        std::lock_guard<std::recursive_mutex> type_lock(linker.link_sig_type_mutex);
         if (!node->value) {
             diagnoser.error("a type of a value must be given for global variable", node);
             const_expr_context = saved_const_expr;

@@ -198,12 +198,12 @@ ImplDefinition* GenericImplDecl::register_generic_args(
         }
     }
 
-    // unlock reg_mutex immediately — signature finalization only needs registration
-    reg_mutex.unlock();
-
-    // finalize signature without holding the lock. Use the single-instantiation
-    // overload: this can run inside another instantiation's body finalization, so
-    // it must not clear the shared symbol table (the span overload does).
+    // Keep the registration lock through signature finalization and adoption
+    // so another thread cannot observe a half-built instantiation through the
+    // registry (the mutex is recursive, so nested instantiations are safe).
+    // Use the single-instantiation overload: this can run inside another
+    // instantiation's body finalization, so it must not clear the shared symbol
+    // table (the span overload does).
     finalize_signature(allocator, impl);
     instantiator.FinalizeSignature(this, impl, inst_idx);
 
@@ -213,6 +213,10 @@ ImplDefinition* GenericImplDecl::register_generic_args(
 
     // mark signature as finalized and notify waiters
     instantiator.notifySignatureFinalized(this, inst_idx);
+
+    // The instantiation is now fully signature-finalized, so other threads may
+    // safely observe it.
+    reg_mutex.unlock();
 
     // body finalization proceeds without the lock
     if(finalize_body_now) {
@@ -957,17 +961,22 @@ bool instantiate_generic_impls_for(
 
         bool deferred = false;
         bool matched_candidate = true;
-        for(size_t i = 0; i < generic_pattern->types.size(); i++) {
-            const auto r = match_pattern(
-                (BaseType*) generic_pattern->types[i], target_args[i], bindings, container
-            );
-            if(r == PatternMatch::NoMatch) {
-                matched_candidate = false;
-                break;
-            }
-            if(r == PatternMatch::Defer) {
-                deferred = true;
-                break;
+        {
+            // actual_generic_parts may read the instantiations map for concrete
+            // generic containers, so protect the lookup like the other readers.
+            std::lock_guard<std::recursive_mutex> lock(instantiator.getRegistrationMutex());
+            for(size_t i = 0; i < generic_pattern->types.size(); i++) {
+                const auto r = match_pattern(
+                    (BaseType*) generic_pattern->types[i], target_args[i], bindings, container
+                );
+                if(r == PatternMatch::NoMatch) {
+                    matched_candidate = false;
+                    break;
+                }
+                if(r == PatternMatch::Defer) {
+                    deferred = true;
+                    break;
+                }
             }
         }
         if(!matched_candidate || deferred) {

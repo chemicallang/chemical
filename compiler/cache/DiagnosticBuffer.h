@@ -53,4 +53,15 @@ void capturePrintDiagnostics(std::vector<Diag>& diagnostics,
 void noteDiagnosticsFormatted(uint32_t count);
 bool diagnosticCaptureActive();
 
+/**
+ * Quiet window used while opportunistically materializing declarations for a
+ * cached module. Diagnostics are counted but neither printed nor formatted;
+ * on any diagnostic the caller discards the materialization attempt. Not
+ * nested; materialization runs sequentially in the job's module loop.
+ */
+void beginQuietDiagnostics();
+uint64_t endQuietDiagnostics();
+bool quietDiagnosticsActive();
+void noteQuietDiagnostics(uint64_t count);
+
 } // namespace chem::cache

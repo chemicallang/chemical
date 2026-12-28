@@ -538,6 +538,7 @@ static bool testEnvToggleCollection() {
     setenv("CHEM_TEST_TOGGLE_A", "1", 1);
     setenv("CHEM_INCREMENTAL_CACHE_REPORT", "/tmp/report.json", 1);
     setenv("CHEM_DISABLE_INCREMENTAL_CACHE", "0", 1);
+    setenv("CHEM_DISABLE_CACHE_DECL_MATERIALIZATION", "1", 1);
     const auto toggles = collectEnvironmentToggles();
     bool found = false;
     bool sorted = true;
@@ -545,6 +546,7 @@ static bool testEnvToggleCollection() {
     for (const auto& kv : toggles) {
         if (kv.first == "CHEM_TEST_TOGGLE_A" && kv.second == "1") found = true;
         CHECK(kv.first != "CHEM_INCREMENTAL_CACHE_REPORT");
+        CHECK(kv.first != "CHEM_DISABLE_CACHE_DECL_MATERIALIZATION");
         if (!prev.empty()) CHECK(prev <= kv.first);
         prev = kv.first;
     }
@@ -553,6 +555,7 @@ static bool testEnvToggleCollection() {
     unsetenv("CHEM_TEST_TOGGLE_A");
     unsetenv("CHEM_INCREMENTAL_CACHE_REPORT");
     unsetenv("CHEM_DISABLE_INCREMENTAL_CACHE");
+    unsetenv("CHEM_DISABLE_CACHE_DECL_MATERIALIZATION");
     return true;
 }
 
@@ -839,6 +842,253 @@ static bool testDiagnosticCaptureBuffer() {
     return true;
 }
 
+
+static bool testCanonicalElisionAndRisk() {
+    auto spanForLine = [](const std::string& src, std::size_t line) {
+        CanonicalBodySpan span;
+        std::size_t cur = 0;
+        for (std::size_t l = 0; l < line; ++l) {
+            cur = src.find('\n', cur);
+            if (cur == std::string::npos) return span;
+            ++cur;
+        }
+        const std::size_t end = src.find('\n', cur);
+        const std::size_t brace = src.find('{', cur);
+        span.line = static_cast<uint32_t>(line);
+        span.character = (brace == std::string::npos || (end != std::string::npos && brace > end))
+                ? 0 : static_cast<uint32_t>(brace - cur);
+        return span;
+    };
+    const std::string f1 =
+            "public func f(a : u64) : u64 {\n"
+            "    var x = a + 1u64\n"
+            "    return x\n"
+            "}\n"
+            "public func g(b : u64) : u64 {\n"
+            "    return b * 2u64\n"
+            "}\n";
+    const std::string f2 =
+            "public func f(a : u64) : u64 {\n"
+            "    var y = a + 9u64\n"
+            "    return y * y\n"
+            "}\n"
+            "public func g(b : u64) : u64 {\n"
+            "    return b * 2u64\n"
+            "}\n";
+    const std::string g2 =
+            "public func f(a : u64) : u64 {\n"
+            "    var x = a + 1u64\n"
+            "    return x\n"
+            "}\n"
+            "public func g(b : u64) : u64 {\n"
+            "    return b * 7u64\n"
+            "}\n";
+    const std::string sig2 =
+            "public func f(a : u32) : u64 {\n"
+            "    var x = a + 1u64\n"
+            "    return x\n"
+            "}\n"
+            "public func g(b : u64) : u64 {\n"
+            "    return b * 2u64\n"
+            "}\n";
+    const std::string commented = "// top comment\n" + f1;
+    const std::vector<CanonicalBodySpan> both{spanForLine(f1, 0), spanForLine(f1, 4)};
+    const auto base = canonicalHashWithElidedBodies(f1, both);
+    CHECK(base.canonical_ok);
+    const auto f2h = canonicalHashWithElidedBodies(f2, both);
+    CHECK(f2h.canonical_ok && f2h.canonical_hash == base.canonical_hash);
+    const auto g2h = canonicalHashWithElidedBodies(g2, both);
+    CHECK(g2h.canonical_ok && g2h.canonical_hash == base.canonical_hash);
+    const auto sig2h = canonicalHashWithElidedBodies(sig2, both);
+    CHECK(sig2h.canonical_ok && sig2h.canonical_hash != base.canonical_hash);
+    const std::vector<CanonicalBodySpan> both_comment{spanForLine(commented, 1), spanForLine(commented, 5)};
+    const auto comment_h = canonicalHashWithElidedBodies(commented, both_comment);
+    CHECK(comment_h.canonical_ok && comment_h.canonical_hash == base.canonical_hash);
+
+    // Only elide f: editing g's body must change the interface hash.
+    const std::vector<CanonicalBodySpan> only_f{spanForLine(f1, 0)};
+    const auto only_f_base = canonicalHashWithElidedBodies(f1, only_f);
+    const auto only_f_body = canonicalHashWithElidedBodies(f2, only_f);
+    const auto only_f_g = canonicalHashWithElidedBodies(g2, only_f);
+    CHECK(only_f_base.canonical_ok && only_f_body.canonical_ok && only_f_g.canonical_ok);
+    CHECK(only_f_body.canonical_hash == only_f_base.canonical_hash);
+    CHECK(only_f_g.canonical_hash != only_f_base.canonical_hash);
+
+    // Multi-character operator tokens keep exact source spans/offsets.
+    const std::string ops1 =
+            "public func f(a : u64) : u64 {\n    return a >> 1u64\n}\n"
+            "public func g(b : u64) : u64 {\n    return b << 1u64\n}\n";
+    const std::string ops2 =
+            "public func f(a : u64) : u64 {\n    return a >> 2u64\n}\n"
+            "public func g(b : u64) : u64 {\n    return b << 1u64\n}\n";
+    const auto ops_base = canonicalHashWithElidedBodies(ops1, {});
+    const auto ops_changed = canonicalHashWithElidedBodies(ops2, {});
+    CHECK(ops_base.canonical_ok && ops_changed.canonical_ok);
+    CHECK(ops_base.canonical_hash != ops_changed.canonical_hash);
+    const auto ops_elided1 = canonicalHashWithElidedBodies(
+            ops1, {spanForLine(ops1, 0), spanForLine(ops1, 3)});
+    CHECK(ops_elided1.canonical_ok && ops_elided1.canonical_hash != ops_base.canonical_hash);
+
+    // Bad spans fail closed (caller falls back to full canonical hash).
+    CanonicalBodySpan bad_span{0, 0};
+    const auto bad = canonicalHashWithElidedBodies(f1, {bad_span});
+    CHECK(!bad.canonical_ok);
+    const auto dup = canonicalHashWithElidedBodies(f1, {only_f[0], only_f[0]});
+    CHECK(!dup.canonical_ok);
+    const auto unbalanced = canonicalHashWithElidedBodies(
+            "public func f() : void {\n    var x = 1\n", {spanForLine("public func f() : void {\n    var x = 1\n", 0)});
+    CHECK(!unbalanced.canonical_ok);
+
+    // Compile-time construct detection (canonical tokens only; comments ignored).
+    CHECK(canonicalHashBytes("comptime if(true) { }\n").has_compile_time_tokens);
+    CHECK(canonicalHashBytes("public func f() : void { @comptime }").has_compile_time_tokens);
+    CHECK(canonicalHashBytes("public func f() : void { @expand }").has_compile_time_tokens);
+    CHECK(canonicalHashBytes("#html { }").has_compile_time_tokens);
+    CHECK(canonicalHashBytes("var s = `x${a}`\n").has_compile_time_tokens);
+    CHECK(!canonicalHashBytes("// comptime #macro `x`\npublic func f() : u64 { return 1u64 }\n")
+                   .has_compile_time_tokens);
+    return true;
+}
+
+static bool testModuleCheckRecordAndKeys() {
+    ModuleCheckRecord in;
+    in.interface_hash = Hash256::of("iface", "a");
+    in.can_materialize_decls = true;
+    const std::string payload = encodeModuleCheckPayload(in);
+    ModuleCheckRecord out;
+    CHECK(decodeModuleCheckPayload(payload, out));
+    CHECK(out.interface_hash == in.interface_hash && out.can_materialize_decls);
+
+    std::string bad = payload;
+    bad[0] = 'X';
+    CHECK(!decodeModuleCheckPayload(bad, out));
+    bad = payload;
+    bad[8 + 32] = 2;
+    CHECK(!decodeModuleCheckPayload(bad, out));
+    CHECK(!decodeModuleCheckPayload(payload.substr(0, payload.size() - 1), out));
+    CHECK(!decodeModuleCheckPayload(payload + "x", out));
+
+    const Hash256 fp = Hash256::of("fingerprint", "m");
+    const Hash256 dep_a = Hash256::of("content", "a");
+    const Hash256 dep_b = Hash256::of("content", "b");
+    const auto merkle = computeModuleContentMerkle(fp, {{"a", dep_a}});
+    CHECK(merkle == computeModuleContentMerkle(fp, {{"a", dep_a}}));
+    CHECK(merkle != computeModuleContentMerkle(Hash256::of("fingerprint", "n"), {{"a", dep_a}}));
+    CHECK(merkle != computeModuleContentMerkle(fp, {{"a", dep_b}}));
+    CHECK(computeModuleContentMerkle(fp, {{"a", dep_a}, {"b", dep_b}}) ==
+          computeModuleContentMerkle(fp, {{"b", dep_b}, {"a", dep_a}}));
+
+    const Hash256 own = Hash256::of("own", "x");
+    const auto iface = computeModuleInterfaceHash(own, false, {{"a", dep_a}}, {{"a", dep_b}});
+    CHECK(iface == computeModuleInterfaceHash(own, false, {{"a", dep_a}}, {{"a", dep_b}}));
+    CHECK(iface != computeModuleInterfaceHash(Hash256::of("own", "y"), false, {{"a", dep_a}}, {{"a", dep_b}}));
+    CHECK(iface != computeModuleInterfaceHash(own, false, {{"a", dep_b}}, {{"a", dep_b}}));
+    // Content merkle only participates for compile-time-risky modules.
+    CHECK(iface == computeModuleInterfaceHash(own, false, {{"a", dep_a}}, {{"a", Hash256::of("x", "y")}}));
+    CHECK(computeModuleInterfaceHash(own, true, {{"a", dep_a}}, {{"a", dep_b}}) !=
+          computeModuleInterfaceHash(own, true, {{"a", dep_a}}, {{"a", Hash256::of("x", "y")}}));
+
+    ModuleKeyInput m;
+    m.id = "mod@1|/src";
+    m.type = 4;
+    m.files.push_back({"a.ch", 10, Hash256::of("raw", "a"), true, Hash256::of("tok", "a")});
+    m.edges.push_back({"dep@1|/dep", "dep", {"f:g"}});
+    const Hash256 cid = Hash256::of("c", "1");
+    const Hash256 tgt = Hash256::of("t", "1");
+    const Hash256 script = Hash256::of("s", "1");
+    const auto mkey = computeModuleCheckKey(m, {{"dep", dep_a}}, false, {{"dep", dep_b}}, cid, tgt, script);
+    CHECK(mkey == computeModuleCheckKey(m, {{"dep", dep_a}}, false, {{"dep", dep_b}}, cid, tgt, script));
+    CHECK(mkey != computeModuleCheckKey(m, {{"dep", dep_b}}, false, {{"dep", dep_b}}, cid, tgt, script));
+    // Risky module check key folds dependency full content.
+    const auto risky_key = computeModuleCheckKey(m, {{"dep", dep_a}}, true, {{"dep", dep_b}}, cid, tgt, script);
+    CHECK(risky_key != computeModuleCheckKey(m, {{"dep", dep_a}}, true,
+                                             {{"dep", Hash256::of("content", "z")}}, cid, tgt, script));
+    CHECK(mkey == computeModuleCheckKey(m, {{"dep", dep_a}}, false, {{"dep", Hash256::of("content", "z")}},
+                                        cid, tgt, script));
+    ModuleKeyInput changed = m;
+    changed.files[0].raw_hash = Hash256::of("raw", "b");
+    CHECK(mkey != computeModuleCheckKey(changed, {{"dep", dep_a}}, false, {{"dep", dep_b}}, cid, tgt, script));
+    CHECK(mkey != computeModuleCheckKey(m, {{"dep", dep_a}}, false, {{"dep", dep_b}},
+                                        Hash256::of("c", "2"), tgt, script));
+    CHECK(mkey != computeModuleCheckKey(m, {{"dep", dep_a}}, false, {{"dep", dep_b}},
+                                        cid, Hash256::of("t", "2"), script));
+    CHECK(mkey != computeModuleCheckKey(m, {{"dep", dep_a}}, false, {{"dep", dep_b}},
+                                        cid, tgt, Hash256::of("s", "2")));
+    return true;
+}
+
+static bool testIncrementalCacheModuleEntries() {
+    const auto dir = testDir("module-cache");
+    const auto exe = dir / "compiler";
+    writeFile(exe, "compiler bytes");
+    const auto build = dir / "build";
+    fs::create_directories(build);
+    unsetenv("CHEM_DISABLE_INCREMENTAL_CACHE");
+    IncrementalCache cache(build.string(), exe.string());
+    CHECK(cache.enabled());
+    const Hash256 key = Hash256::of("mod-check", "k1");
+    ModuleCheckRecord rec;
+    rec.interface_hash = Hash256::of("iface", "1");
+    rec.can_materialize_decls = true;
+    ModuleCheckRecord miss;
+    CHECK(!cache.lookupModule(key, miss));
+    CHECK(cache.storeModule(key, rec));
+    ModuleCheckRecord hit;
+    CHECK(cache.lookupModule(key, hit));
+    CHECK(hit.interface_hash == rec.interface_hash && hit.can_materialize_decls);
+
+    // zero interface hash and missing interface hash entries are rejected
+    ModuleCheckRecord zero;
+    CHECK(!cache.storeModule(Hash256::of("mod-check", "zero"), zero));
+    // corrupt entry -> rejected/quarantined and corrupt counter increments
+    const std::string path = cache.entryPath(key);
+    std::string bytes;
+    CHECK(readFileBytes(path, bytes));
+    bytes[static_cast<std::size_t>(bytes.size() / 2)] ^= 0x5A;
+    atomicWriteFile(path, bytes);
+    ModuleCheckRecord corrupt;
+    CHECK(!cache.lookupModule(key, corrupt));
+    CHECK(!fs::exists(path));
+    // re-store and serve again
+    CHECK(cache.storeModule(key, rec));
+    CHECK(cache.lookupModule(key, hit));
+    // module entries coexist with job entries
+    JobCheckResult job;
+    CHECK(cache.storeJob(key, job));
+    CHECK(cache.lookupJob(key, job));
+
+    setenv("CHEM_DISABLE_CACHE_DECL_MATERIALIZATION", "1", 1);
+    CHECK(declMaterializationDisabledByEnv());
+    setenv("CHEM_DISABLE_CACHE_DECL_MATERIALIZATION", "0", 1);
+    CHECK(!declMaterializationDisabledByEnv());
+    unsetenv("CHEM_DISABLE_CACHE_DECL_MATERIALIZATION");
+    return true;
+}
+
+static bool testQuietDiagnosticsAndMemoRisk() {
+    beginQuietDiagnostics();
+    CHECK(quietDiagnosticsActive());
+    noteQuietDiagnostics(3);
+    CHECK(endQuietDiagnostics() == 3);
+    CHECK(!quietDiagnosticsActive());
+
+    const auto dir = testDir("memo-risk");
+    const auto f = dir / "r.ch";
+    writeFile(f, "comptime if(true) { }\npublic func a() : u64 { return 1u64 }\n");
+    const auto old_time = fs::file_time_type::clock::now() - std::chrono::hours(1);
+    fs::last_write_time(f, old_time);
+    {
+        FileHashCache c(dir.string());
+        const auto r = c.getOrCompute(f.string());
+        CHECK(r.ok && r.has_compile_time_tokens);
+        c.flush();
+    }
+    FileHashCache c2(dir.string());
+    const auto r2 = c2.getOrCompute(f.string());
+    CHECK(r2.ok && r2.from_stat_cache && r2.has_compile_time_tokens);
+    return true;
+}
+
 int main() {
     const auto base = fs::temp_directory_path() /
                       ("chem-cache-tests-" + std::to_string(::getpid()));
@@ -862,6 +1112,10 @@ int main() {
     ok &= testAtomicConcurrentWrites();
     ok &= testGcBounds();
     ok &= testDiagnosticCaptureBuffer();
+    ok &= testCanonicalElisionAndRisk();
+    ok &= testModuleCheckRecordAndKeys();
+    ok &= testIncrementalCacheModuleEntries();
+    ok &= testQuietDiagnosticsAndMemoRisk();
 
     fs::remove_all(base, ec);
     if (!ok) {

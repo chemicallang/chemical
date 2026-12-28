@@ -26,6 +26,7 @@ struct FileHashResult {
     Hash256 raw_hash{};
     bool canonical_ok = false;
     Hash256 canonical_hash{};
+    bool has_compile_time_tokens = false;
     bool from_stat_cache = false;
 };
 
@@ -55,6 +56,7 @@ private:
         Hash256 raw_hash{};
         bool canonical_ok = false;
         Hash256 canonical_hash{};
+        bool has_compile_time_tokens = false;
     };
 
     void load();

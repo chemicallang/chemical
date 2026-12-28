@@ -236,6 +236,25 @@ bool decodeJobCheckPayload(std::string_view bytes, JobCheckResult& out) {
     return r.done();
 }
 
+std::string encodeModuleCheckPayload(const ModuleCheckRecord& record) {
+    Writer w;
+    w.raw("CHMMOD01", 8);
+    w.hash(record.interface_hash);
+    w.u8(record.can_materialize_decls ? 1 : 0);
+    return w.out;
+}
+
+bool decodeModuleCheckPayload(std::string_view bytes, ModuleCheckRecord& out) {
+    if (bytes.size() != 8 + 32 + 1) return false;
+    if (bytes.substr(0, 8) != "CHMMOD01") return false;
+    Reader r{bytes, 8};
+    uint8_t flag = 0;
+    if (!r.hash(out.interface_hash) || !r.u8(flag)) return false;
+    if (flag > 1) return false;
+    out.can_materialize_decls = flag != 0;
+    return r.done();
+}
+
 std::string encodeCacheEntry(CacheEntryKind kind, const Hash256& key,
                              std::string_view payload) {
     Writer w;

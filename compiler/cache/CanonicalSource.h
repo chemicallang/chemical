@@ -5,6 +5,7 @@
 #include "ContentHash.h"
 #include <string>
 #include <string_view>
+#include <vector>
 
 namespace chem::cache {
 
@@ -30,10 +31,32 @@ namespace chem::cache {
 struct CanonicalSourceResult {
     bool canonical_ok = false;
     Hash256 canonical_hash{};
+    // True when the token stream contains a construct that can evaluate code
+    // while the compiler itself runs (comptime, #macro, @comptime/@expand or
+    // an expressive backtick string). Used to conservatively disable body
+    // elision and force full-dependency hashing.
+    bool has_compile_time_tokens = false;
+};
+
+/** A top-level function body opening-brace position (0-based line/char). */
+struct CanonicalBodySpan {
+    uint32_t line = 0;
+    uint32_t character = 0;
 };
 
 /** Hash the canonical token stream of source text. Never throws. */
 CanonicalSourceResult canonicalHashBytes(std::string_view source);
+
+/**
+ * Hash the canonical token stream with the given top-level function body
+ * token ranges replaced by an opaque marker (the declaration signature stays
+ * in the hash). Returns canonical_ok=false when lexing fails, a span does not
+ * point at a '{' token or braces cannot be matched; callers must then fall
+ * back to the full canonical hash.
+ */
+CanonicalSourceResult canonicalHashWithElidedBodies(
+        std::string_view source,
+        const std::vector<CanonicalBodySpan>& body_spans);
 
 /** Read a file and compute raw + canonical hashes. Returns false if unreadable. */
 struct SourceHashes {
@@ -41,6 +64,7 @@ struct SourceHashes {
     Hash256 raw_hash{};
     bool canonical_ok = false;
     Hash256 canonical_hash{};
+    bool has_compile_time_tokens = false;
 };
 
 SourceHashes hashSourceFile(const std::string& path);

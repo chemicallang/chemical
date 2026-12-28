@@ -153,6 +153,35 @@ Hash256 computeModuleKeyHash(const ModuleKeyInput& module,
                              const Hash256& compiler_id,
                              const Hash256& target_policy,
                              const Hash256& build_script_hash);
+
+/** Merkle digest of a module's full content plus its dependencies' full content. */
+Hash256 computeModuleContentMerkle(
+        const Hash256& module_fingerprint,
+        const std::vector<std::pair<std::string, Hash256>>& dep_content_merkls);
+
+/** Interface digest: own interface + dependency interfaces; risky modules
+ *  also fold in dependency full content (compile-time evaluation safety). */
+Hash256 computeModuleInterfaceHash(
+        const Hash256& own_interface_digest,
+        bool compile_time_risk,
+        const std::vector<std::pair<std::string, Hash256>>& dep_interfaces,
+        const std::vector<std::pair<std::string, Hash256>>& dep_content_merkls);
+
+/**
+ * Per-module check cache key. Includes the module's full content/metadata/
+ * edges fingerprint (domain module-check-v1) plus its dependency interface
+ * Merkle map, so body edits invalidate only this module (when its interface
+ * is unchanged) and interface edits invalidate dependents.
+ */
+Hash256 computeModuleCheckKey(
+        const ModuleKeyInput& module,
+        const std::vector<std::pair<std::string, Hash256>>& dep_interfaces,
+        bool compile_time_risk,
+        const std::vector<std::pair<std::string, Hash256>>& dep_content_merkls,
+        const Hash256& compiler_id,
+        const Hash256& target_policy,
+        const Hash256& build_script_hash);
+
 Hash256 computeJobKeyHash(const std::vector<ModuleKeyInput>& modules);
 
 struct JobKeyInput {

@@ -23,6 +23,7 @@ static void ct_stat(const char* tag, const char* name) {
 #include <sstream>
 #include "utils/PathUtils.h"
 #include "compiler/lab/LabBuildCompiler.h"
+#include "compiler/cache/DiagnosticBuffer.h"
 #include "std/chem_string.h"
 #include "rang.hpp"
 #include "preprocess/RepresentationVisitor.h"
@@ -175,6 +176,10 @@ bool ASTProcessor::empty_diags(ASTFileResult& result) {
 }
 
 void ASTProcessor::print_results(ASTFileResult& result, const chem::string_view& abs_path, bool benchmark) {
+    if (chem::cache::quietDiagnosticsActive()) {
+        chem::cache::noteQuietDiagnostics(result.lex_diagnostics.size() + result.parse_diagnostics.size());
+        return;
+    }
     if(!empty_diags(result)) {
         std::cout << rang::style::bold << rang::fg::magenta << "[Parsed] " << abs_path << rang::fg::reset << rang::style::reset << '\n';
         Diagnoser::print_diagnostics(result.lex_diagnostics, abs_path, "Lexer");
@@ -613,11 +618,24 @@ inline bool join_all(std::vector<std::future<bool>>& futures) {
 
 }
 
-int ASTProcessor::sym_res_module(LabModule* module, ctpl::thread_pool& pool) {
+int ASTProcessor::sym_res_module(LabModule* module, ctpl::thread_pool& pool, bool declarations_only) {
 
     const auto prev_mod_scope = resolver->current_mod_scope;
     resolver->current_mod_scope = &module->module_scope;
     const auto mod_index = resolver->module_scope_start();
+    struct DeclOnlyScopeGuard {
+        SymbolResolver* r;
+        unsigned long index;
+        ModuleScope* prev;
+        bool active;
+        ~DeclOnlyScopeGuard() {
+            if (active) {
+                r->module_scope_end(index);
+                r->stored_file_symbols.clear();
+                r->current_mod_scope = prev;
+            }
+        }
+    } decl_only_guard{resolver, mod_index, prev_mod_scope, declarations_only};
 
     // declare symbols of directly imported modules
     for(auto& dep : module->dependencies) {
@@ -626,6 +644,20 @@ int ASTProcessor::sym_res_module(LabModule* module, ctpl::thread_pool& pool) {
         if(dep.module->children != nullptr) {
             declareChildren(*resolver, dep, dep.module->children);
             continue;
+        }
+        if (declarations_only) {
+            // A declaration-only materialization does not require the whole
+            // dependency ancestor chain: declare children only for deps whose
+            // files are actually parsed/materialized in this job. A signature
+            // that references a missing declaration reports an error and the
+            // caller falls back (materialize deps or full check).
+            bool any_parsed = false;
+            bool any_missing = false;
+            for (auto& file_ptr : dep.module->direct_files) {
+                if (file_ptr.result) any_parsed = true;
+                else any_missing = true;
+            }
+            if (!any_parsed || any_missing) continue;
         }
 
         // creating new children map node
@@ -760,6 +792,14 @@ int ASTProcessor::sym_res_module(LabModule* module, ctpl::thread_pool& pool) {
     file_allocator.clear();
 
     if(errored) return 1;
+
+    if (declarations_only) {
+        resolver->module_scope_end(mod_index);
+        resolver->stored_file_symbols.clear();
+        resolver->current_mod_scope = prev_mod_scope;
+        decl_only_guard.active = false;
+        return 0;
+    }
 
     // IndexModule: the marked module's signatures are linked, so hand its
     // public top-level declarations to every registered indexer before the

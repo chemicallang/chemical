@@ -172,7 +172,31 @@ def main() -> int:
               "warm hit reuses stat hash memo", str(rep["hashes"]))
         check(rep["keys"]["job"] == key_default, "warm hit key stable")
 
-        # Body edit: invalidates job, re-checks, new entry; original restored hits.
+        # M1b: remove only the whole-job entry; per-module cache entries serve
+        # every module with zero parsing/typecheck, same output as baseline.
+        default_job_entry = cache_root / "entries" / key_default[:2] / (key_default + ".entry")
+        check(default_job_entry.exists(), "default whole-job entry exists")
+        default_job_entry.unlink()
+        modskip, rep = run()
+        check(modskip.returncode == 0, "module-cache-only run succeeds")
+        check(rep["entries"]["miss"] == 1 and rep["entries"]["written"] == 1
+              and rep["module_entries"]["hit"] == 3 and rep["module_entries"]["miss"] == 0,
+              "job miss but all 3 module entries hit",
+              str((rep["entries"], rep["module_entries"])))
+        check(rep["modules"]["full_checked"] == 0 and rep["modules"]["cache_hit"] == 3
+              and rep["modules"]["cache_hit_names"] == ["pkg_a", "pkg_b", "app"]
+              and rep["modules"]["decl_materialized"] == 0,
+              "module cache skips all full checks", str(rep["modules"]))
+        check(modskip.stdout == baseline.stdout and modskip.stderr == baseline.stderr,
+              "module-cache-only run matches baseline output")
+        check(rep["phases"]["modules_parsed"] == 0 and rep["phases"]["modules_symres"] == 0
+              and rep["phases"]["modules_type_checked"] == 0,
+              "module cache skips parse/symres/typecheck", str(rep["phases"]))
+        _, rep = run()
+        check(rep["entries"]["hit"] == 1, "job entry rewritten after module-skip run")
+
+        # Body edit: invalidates job and only this module's cache entry; its
+        # interface is unchanged so dependents hit. Original restored hits.
         write(work / "pkg_a" / "src" / "entry.ch",
               "public func pkg_a_entry(a : u64, b : u64) : u64 {\n"
               "    return a + b + 1u64\n"
@@ -180,8 +204,19 @@ def main() -> int:
         body, rep = run()
         check(body.returncode == 0, "body-edit check succeeds")
         check(rep["entries"]["miss"] == 1 and rep["entries"]["written"] == 1
-              and rep["modules"]["full_checked"] == 3, "body edit invalidates job cache",
-              str(rep["entries"]))
+              and rep["module_entries"]["miss"] == 1 and rep["module_entries"]["hit"] == 2
+              and rep["module_entries"]["written"] == 1,
+              "body edit invalidates job + only edited module entry", str(rep))
+        check(rep["modules"]["full_checked"] == 1 and rep["modules"]["cache_hit"] == 2
+              and rep["modules"]["full_checked_names"] == ["pkg_a"]
+              and rep["modules"]["cache_hit_names"] == ["pkg_b", "app"]
+              and rep["modules"]["decl_materialized"] == 0,
+              "body edit full-checks only edited module", str(rep["modules"]))
+        check(rep["phases"]["modules_parsed"] == 1
+              and rep["phases"]["modules_symres"] == 1
+              and rep["phases"]["modules_type_checked"] == 1
+              and rep["phases"]["modules_mir_lowered"] == 1,
+              "body edit parses/checks only edited module", str(rep["phases"]))
         check(rep["keys"]["job"] != key_default, "body edit changes job key")
         check(body.stdout == baseline.stdout and body.stderr == baseline.stderr,
               "body-edit output unchanged")
@@ -194,7 +229,45 @@ def main() -> int:
               and rep["keys"]["job"] == key_default,
               "restored source reuses original entry")
 
-        # Comment edit: raw hash invalidates whole job in M1a (canonical token
+        # Mid-package body edit: pkg_b rechecks fully; its dependency pkg_a is
+        # cache-hit but materialized declarations-only for pkg_b's symres/typecheck;
+        # app interface unchanged so app hits. Output matches fresh baseline.
+        write(work / "pkg_b" / "src" / "entry.ch",
+              "public func pkg_b_entry(a : u64, b : u64) : u64 {\n"
+              "    return pkg_a_entry(a, b) + 2u64\n"
+              "}\n")
+        mid, rep = run()
+        check(mid.returncode == 0, "mid-body edit check succeeds")
+        check(mid.stdout == baseline.stdout and mid.stderr == baseline.stderr,
+              "mid-body edit output matches baseline")
+        check(rep["entries"]["miss"] == 1 and rep["entries"]["written"] == 1,
+              "mid-body edit misses job cache", str(rep["entries"]))
+        check(rep["modules"]["full_checked"] == 1
+              and rep["modules"]["full_checked_names"] == ["pkg_b"]
+              and rep["modules"]["decl_materialized"] == 1
+              and rep["modules"]["decl_materialized_names"] == ["pkg_a"]
+              and rep["modules"]["cache_hit"] == 2
+              and rep["modules"]["cache_hit_names"] == ["pkg_a", "app"],
+              "mid-body edit full-checks pkg_b, materializes pkg_a, hits app",
+              str(rep["modules"]))
+        check(rep["phases"]["modules_parsed"] == 2
+              and rep["phases"]["modules_symres"] == 1
+              and rep["phases"]["modules_type_checked"] == 1
+              and rep["phases"]["modules_mir_lowered"] == 1
+              and rep["phases"]["files_parsed"] == 2,
+              "lazy declaration materialization parses only pkg_a+pkg_b and skips pkg_a full check",
+              str(rep["phases"]))
+        mid2, rep = run()
+        check(rep["entries"]["hit"] == 1 and mid2.stdout == mid.stdout,
+              "mid-body edit second run hits whole-job entry")
+        write(work / "pkg_b" / "src" / "entry.ch", pkg_b_src)
+        _, rep = run()
+        check(rep["entries"]["hit"] == 1 and rep["keys"]["job"] == key_default,
+              "restored pkg_b reuses original entry")
+
+        # Comment edit: raw hash invalidates edited module's key only; canonical
+        # interface stays identical so dependents hit. (Old M1a whole-job comment
+        # policy tests remain: the job entry misses.)
         # stability is covered by CacheTests; no unsound reuse across position
         # changes is expected here).
         write(work / "pkg_a" / "src" / "entry.ch", "// comment only\n" + pkg_a_src_orig)
@@ -202,7 +275,14 @@ def main() -> int:
         check(comment.returncode == 0, "comment-edit check succeeds")
         check(rep["entries"]["miss"] == 1 and rep["entries"]["written"] == 1
               and rep["keys"]["job"] != key_default,
-              "comment edit misses whole-job M1a cache (documented)", str(rep["entries"]))
+              "comment edit misses whole-job cache", str(rep["entries"]))
+        check(rep["modules"]["full_checked"] == 1
+              and rep["modules"]["full_checked_names"] == ["pkg_a"]
+              and rep["modules"]["cache_hit"] == 2
+              and rep["modules"]["decl_materialized"] == 0,
+              "comment edit rechecks only edited module", str(rep["modules"]))
+        check(comment.stdout == baseline.stdout and comment.stderr == baseline.stderr,
+              "comment edit output matches baseline")
         comment2, rep = run()
         check(rep["entries"]["hit"] == 1 and comment2.stdout == comment.stdout,
               "comment edit second run hits")
@@ -220,6 +300,12 @@ def main() -> int:
         check(ws.returncode == 0 and rep["entries"]["miss"] == 1
               and rep["keys"]["job"] != key_default,
               "whitespace edit misses whole-job cache deterministically")
+        check(rep["modules"]["full_checked"] == 1
+              and rep["modules"]["full_checked_names"] == ["pkg_a"]
+              and rep["modules"]["cache_hit"] == 2,
+              "whitespace edit rechecks only edited module", str(rep["modules"]))
+        check(ws.stdout == baseline.stdout and ws.stderr == baseline.stderr,
+              "whitespace edit output matches baseline")
         write(work / "pkg_a" / "src" / "entry.ch", pkg_a_src_orig)
         _, rep = run()
         check(rep["entries"]["hit"] == 1, "restored whitespace source hits original")
@@ -234,6 +320,11 @@ def main() -> int:
         check(neg1.returncode != 0, "signature change fails check")
         check(rep1["entries"]["miss"] == 1 and rep1["entries"]["written"] == 1,
               "failure result cached under new key", str(rep1["entries"]))
+        check(rep1["modules"]["full_checked_names"] == ["pkg_a", "pkg_b"]
+              and rep1["modules"]["full_checked"] == 2
+              and rep1["modules"]["cache_hit"] == 0,
+              "signature change invalidates pkg_a and dependent pkg_b",
+              str(rep1["modules"]))
         check(rep1["diagnostics"]["count"] == 1 and rep1["diagnostics"]["formatted"] == 1,
               "failure diagnostic count/formatted recorded on miss",
               str(rep1["diagnostics"]))
@@ -280,6 +371,11 @@ def main() -> int:
                   and r1["keys"]["job"] != key_default,
                   f"{label}: invalidates job cache",
                   str(r1["entries"]) if r1 else "no report")
+            check(r1 is not None and r1["modules"]["full_checked"] == 3
+                  and r1["modules"]["cache_hit"] == 0
+                  and r1["modules"]["decl_materialized"] == 0,
+                  f"{label}: invalidates all per-module entries",
+                  str(r1["modules"]) if r1 else "no report")
             # Cold variant runs may rebuild the pre-existing build.lab.o (its
             # TCC warnings precede the job cache capture). Compare the hit to a
             # fresh cache-disabled full check with the same warmed build.lab.
@@ -362,9 +458,15 @@ def main() -> int:
         default_entry.write_bytes(bytes(data))
         cor, rep = run()
         check(cor.returncode == 0 and rep["entries"]["corrupt"] == 1
-              and rep["entries"]["written"] == 1 and rep["modules"]["full_checked"] == 3,
-              "corrupted entry is detected and rebuilt", str(rep["entries"]))
+              and rep["entries"]["written"] == 1,
+              "corrupted whole-job entry is detected and rebuilt", str(rep["entries"]))
         check(rep["entries"]["hit"] == 0, "corrupted entry not served")
+        check(rep["modules"]["full_checked"] == 0 and rep["modules"]["cache_hit"] == 3
+              and rep["module_entries"]["hit"] == 3,
+              "corrupted job entry falls back to valid per-module cache",
+              str((rep["modules"], rep["module_entries"])))
+        check(cor.stdout == baseline.stdout and cor.stderr == baseline.stderr,
+              "module-cache fallback output matches baseline")
         cor2, rep = run()
         check(rep["entries"]["hit"] == 1 and cor2.stdout == cor.stdout,
               "rebuilt entry serves next run")
@@ -412,6 +514,295 @@ def main() -> int:
         check(proc.returncode == 0, "--no-cache check succeeds")
         check(not (work / "app" / "build" / "incremental-cache").exists(),
               "--no-cache creates no incremental cache dir")
+
+        # ---- M1b advanced fixture: imports/types/generics/reexport/errors ----
+        work2 = base_tmp / "proj2"
+        report2_path = base_tmp / "report2.json"
+
+        def write2(rel: str, text: str) -> None:
+            write(work2 / rel, text)
+
+        write2("pkg_types/chemical.mod", 'module pkg_types\nsource "src"\n')
+        write2("pkg_types/src/entry.ch",
+               "public struct Point {\n    var x : u64\n    var y : u64\n}\n"
+               "public func point_sum(p : Point) : u64 {\n    return p.x + p.y\n}\n")
+        write2("pkg_mid/chemical.mod",
+               'module pkg_mid\nsource "src"\nimport "../pkg_types"\n')
+        write2("pkg_mid/src/entry.ch",
+               "public func mid_use(p : Point) : u64 {\n"
+               "    return point_sum(p) + 1u64\n}\n")
+        write2("pkg_gen/chemical.mod", 'module pkg_gen\nsource "src"\n')
+        write2("pkg_gen/src/entry.ch",
+               "public func <T> gen_identity(x : T) : T {\n    return x\n}\n"
+               "public func gen_plain(x : u64) : u64 {\n    return x + 3u64\n}\n")
+        write2("pkg_reexport/chemical.mod",
+               'module pkg_reexport\nsource "src"\nimport "../pkg_types"\n')
+        write2("pkg_reexport/src/entry.ch",
+               "export Point\npublic func reexport_value() : u64 {\n    return 5u64\n}\n")
+        write2("pkg_unrelated/chemical.mod", 'module pkg_unrelated\nsource "src"\n')
+        write2("pkg_unrelated/src/entry.ch",
+               "public func unrelated_value() : u64 {\n    return 7u64\n}\n")
+        write2("app/chemical.mod",
+               'application app\nsource "src"\nimport "../pkg_types"\n'
+               'import "../pkg_mid"\nimport "../pkg_gen"\n'
+               'import "../pkg_reexport"\nimport "../pkg_unrelated"\n')
+        write2("app/src/main.ch",
+               "public func main() : int {\n"
+               "    var p = Point{x: 1u64, y: 2u64}\n"
+               "    var v : u64 = gen_plain(1u64)\n"
+               "    var w : u64 = gen_identity<u64>(v)\n"
+               "    var r : u64 = reexport_value()\n"
+               "    var u : u64 = unrelated_value()\n"
+               "    var m : u64 = mid_use(p)\n"
+               "    return 0\n}\n")
+        write2("app2/chemical.mod",
+               'application app2\nsource "src"\nimport "../pkg_reexport"\n')
+        write2("app2/src/main.ch",
+               "public func main() : int {\n"
+               "    var p = Point{x: 1u64, y: 2u64}\n"
+               "    var r : u64 = reexport_value()\n"
+               "    return 0\n}\n")
+        (work2 / "out").mkdir(parents=True, exist_ok=True)
+
+        def run2(mod="app/chemical.mod", extra_args=None, env_extra=None,
+                 report=True):
+            env = dict(base_env)
+            if report:
+                env["CHEM_INCREMENTAL_CACHE_REPORT"] = str(report2_path)
+                if report2_path.exists():
+                    report2_path.unlink()
+            if env_extra:
+                env.update(env_extra)
+            proc = subprocess.run(
+                [compiler, mod, "--check", "-o", "out/check.bin"] + (extra_args or []),
+                cwd=work2, env=env, capture_output=True,
+            )
+            rep = None
+            if report and report2_path.exists():
+                rep = json.loads(report2_path.read_text(encoding="utf-8"))
+            return proc, rep
+
+        # Warm the build.lab JIT object (with the content-key sidecar) then
+        # clear only the incremental cache so baseline/cold parity isolates
+        # the module cache from pre-existing build.lab behavior.
+        run2()
+        shutil.rmtree(work2 / "app" / "build" / "incremental-cache", ignore_errors=True)
+        b2, rep2 = run2(env_extra={"CHEM_DISABLE_INCREMENTAL_CACHE": "1"})
+        check(b2.returncode == 0, "advanced fixture cache-disabled baseline succeeds",
+              b2.stderr[-200:].decode(errors="replace"))
+        c2, rep2 = run2()
+        check(c2.returncode == 0 and c2.stdout == b2.stdout and c2.stderr == b2.stderr,
+              "advanced fixture cold output matches baseline")
+        check(rep2["modules"]["full_checked"] == 6
+              and rep2["modules"]["full_checked_names"] ==
+              ["pkg_types", "pkg_mid", "pkg_gen", "pkg_reexport", "pkg_unrelated", "app"],
+              "advanced fixture cold checks all modules", str(rep2["modules"]))
+        check(rep2["module_entries"]["miss"] == 6 and rep2["module_entries"]["written"] == 6,
+              "advanced fixture cold writes module entries", str(rep2["module_entries"]))
+        w2, rep2 = run2()
+        check(rep2["entries"]["hit"] == 1 and w2.stdout == b2.stdout,
+              "advanced fixture warm job hit")
+
+        # Unrelated module edit: only pkg_unrelated full-checks; everything
+        # else (including app) is served from the module cache.
+        write2("pkg_unrelated/src/entry.ch",
+               "public func unrelated_value() : u64 {\n    return 8u64\n}\n")
+        unrel, rep2 = run2()
+        check(unrel.returncode == 0 and unrel.stdout == b2.stdout
+              and unrel.stderr == b2.stderr,
+              "unrelated edit output matches baseline")
+        check(rep2["modules"]["full_checked"] == 1
+              and rep2["modules"]["full_checked_names"] == ["pkg_unrelated"]
+              and rep2["modules"]["cache_hit"] == 5
+              and rep2["modules"]["decl_materialized"] == 0,
+              "unrelated edit rechecks only edited module", str(rep2["modules"]))
+        check(rep2["phases"]["modules_parsed"] == 1
+              and rep2["phases"]["modules_symres"] == 1
+              and rep2["phases"]["modules_type_checked"] == 1,
+              "unrelated edit parses/checks only edited module", str(rep2["phases"]))
+        write2("pkg_unrelated/src/entry.ch",
+               "public func unrelated_value() : u64 {\n    return 7u64\n}\n")
+        _, rep2 = run2()
+        check(rep2["entries"]["hit"] == 1, "restored unrelated module hits job entry")
+
+        # Imported-type dependency: editing pkg_mid full-checks it and
+        # materializes pkg_types declarations (Point signature) only.
+        write2("pkg_mid/src/entry.ch",
+               "public func mid_use(p : Point) : u64 {\n"
+               "    return point_sum(p) + 2u64\n}\n")
+        mid2, rep2 = run2()
+        check(mid2.returncode == 0 and mid2.stdout == b2.stdout
+              and mid2.stderr == b2.stderr,
+              "imported-type mid edit output matches baseline")
+        check(rep2["modules"]["full_checked_names"] == ["pkg_mid"]
+              and rep2["modules"]["decl_materialized_names"] == ["pkg_types"]
+              and rep2["modules"]["decl_materialized"] == 1
+              and rep2["modules"]["cache_hit"] == 5,
+              "imported-type edit materializes pkg_types declarations", str(rep2["modules"]))
+        write2("pkg_mid/src/entry.ch",
+               "public func mid_use(p : Point) : u64 {\n"
+               "    return point_sum(p) + 1u64\n}\n")
+        _, rep2 = run2()
+        check(rep2["entries"]["hit"] == 1, "restored pkg_mid hits job entry")
+
+        # App body edit: forces declaration materialization of all plain deps
+        # and a full fallback check of the generic module (can_materialize=false).
+        write2("app/src/main.ch",
+               "public func main() : int {\n"
+               "    var p = Point{x: 1u64, y: 2u64}\n"
+               "    var v : u64 = gen_plain(1u64)\n"
+               "    var w : u64 = gen_identity<u64>(v)\n"
+               "    var r : u64 = reexport_value()\n"
+               "    var u : u64 = unrelated_value()\n"
+               "    var m : u64 = mid_use(p) + 1u64\n"
+               "    return 0\n}\n")
+        appedit, rep2 = run2()
+        check(appedit.returncode == 0 and appedit.stdout == b2.stdout
+              and appedit.stderr == b2.stderr,
+              "app body edit output matches baseline")
+        check(rep2["modules"]["full_checked_names"] == ["pkg_gen", "app"]
+              and rep2["modules"]["full_checked"] == 2
+              and rep2["modules"]["decl_materialized_names"] ==
+              ["pkg_types", "pkg_mid", "pkg_reexport", "pkg_unrelated"]
+              and rep2["modules"]["decl_materialized"] == 4
+              and rep2["modules"]["cache_hit"] == 4,
+              "app edit materializes plain deps and full-checks generic dep",
+              str(rep2["modules"]))
+
+        # Rollback toggle for declaration materialization: same edit falls
+        # back to full checking every needed dependency, still correct.
+        write2("app/src/main.ch",
+               "public func main() : int {\n"
+               "    var p = Point{x: 1u64, y: 2u64}\n"
+               "    var v : u64 = gen_plain(1u64)\n"
+               "    var w : u64 = gen_identity<u64>(v)\n"
+               "    var r : u64 = reexport_value()\n"
+               "    var u : u64 = unrelated_value()\n"
+               "    var m : u64 = mid_use(p) + 2u64\n"
+               "    return 0\n}\n")
+        nodm, rep2 = run2(env_extra={"CHEM_DISABLE_CACHE_DECL_MATERIALIZATION": "1"})
+        check(nodm.returncode == 0 and nodm.stdout == b2.stdout
+              and nodm.stderr == b2.stderr,
+              "declaration-materialization-disabled edit matches baseline")
+        check(rep2["modules"]["decl_materialized"] == 0
+              and rep2["modules"]["decl_materialized_names"] == []
+              and rep2["modules"]["full_checked"] == 6
+              and rep2["modules"]["full_checked_names"] ==
+              ["pkg_types", "pkg_mid", "pkg_gen", "pkg_reexport",
+               "pkg_unrelated", "app"],
+              "materialization-disabled env full-checks dependency closure",
+              str(rep2["modules"]))
+
+        # Diagnostics from a failing rechecked module match a fresh full check
+        # even when its dependency declarations were materialized.
+        write2("app/src/main.ch",
+               "public func main() : int {\n"
+               "    var p = Point{x: 1u64, y: 2u64}\n"
+               "    var v : u64 = gen_plain(1u64)\n"
+               "    var w : u64 = gen_identity<u64>(v)\n"
+               "    var r : u64 = reexport_value()\n"
+               "    var u : u64 = unrelated_value()\n"
+               "    var m : u64 = mid_use(p)\n"
+               "    return 0\n}\n")
+        _, _ = run2()  # restore valid app module entry
+        write2("pkg_mid/src/entry.ch",
+               "public func mid_use(p : Point) : u64 {\n"
+               "    return point_sum(p, p) + 1u64\n}\n")
+        err1, rep2 = run2()
+        check(err1.returncode != 0, "materialized-dependency diagnostic edit fails")
+        fresh_err, _ = run2(env_extra={"CHEM_DISABLE_INCREMENTAL_CACHE": "1"})
+        check(err1.returncode == fresh_err.returncode
+              and err1.stdout == fresh_err.stdout and err1.stderr == fresh_err.stderr,
+              "diagnostic output matches fresh cache-disabled check")
+        check(rep2["modules"]["decl_materialized"] == 1
+              and rep2["modules"]["decl_materialized_names"] == ["pkg_types"],
+              "error run still materializes pkg_types declarations only",
+              str(rep2["modules"]))
+        write2("pkg_mid/src/entry.ch",
+               "public func mid_use(p : Point) : u64 {\n"
+               "    return point_sum(p) + 1u64\n}\n")
+
+        # Re-export module: app2 imports only pkg_reexport and uses Point.
+        run2(mod="app2/chemical.mod")
+        shutil.rmtree(work2 / "app2" / "build" / "incremental-cache", ignore_errors=True)
+        b3, _ = run2(mod="app2/chemical.mod",
+                     env_extra={"CHEM_DISABLE_INCREMENTAL_CACHE": "1"})
+        check(b3.returncode == 0, "reexport fixture baseline succeeds",
+              b3.stderr[-200:].decode(errors="replace"))
+        c3, rep3 = run2(mod="app2/chemical.mod")
+        check(c3.returncode == 0 and c3.stdout == b3.stdout and c3.stderr == b3.stderr,
+              "reexport cold output matches baseline")
+        check(rep3["modules"]["full_checked_names"] ==
+              ["pkg_types", "pkg_reexport", "app2"],
+              "reexport cold checks 3 modules", str(rep3["modules"]))
+        write2("app2/src/main.ch",
+               "public func main() : int {\n"
+               "    var p = Point{x: 1u64, y: 2u64}\n"
+               "    var r : u64 = reexport_value() + 1u64\n"
+               "    return 0\n}\n")
+        e3, rep3 = run2(mod="app2/chemical.mod")
+        check(e3.returncode == 0 and e3.stdout == b3.stdout and e3.stderr == b3.stderr,
+              "reexport app edit output matches baseline")
+        check(rep3["modules"]["full_checked_names"] == ["app2"]
+              and rep3["modules"]["decl_materialized_names"] ==
+              ["pkg_types", "pkg_reexport"]
+              and rep3["modules"]["decl_materialized"] == 2
+              and rep3["modules"]["cache_hit"] == 2,
+              "reexport edit materializes pkg_types then pkg_reexport recursively",
+              str(rep3["modules"]))
+
+        # Module-entry corruption + schema mismatch on a fresh app2 cache:
+        # remove the job entry so per-module lookups run; one bad module entry
+        # is rebuilt while the other two modules still hit.
+        write2("app2/src/main.ch",
+               "public func main() : int {\n"
+               "    var p = Point{x: 1u64, y: 2u64}\n"
+               "    var r : u64 = reexport_value()\n"
+               "    return 0\n}\n")
+        cache3 = work2 / "app2" / "build" / "incremental-cache" / "v1"
+        shutil.rmtree(work2 / "app2" / "build" / "incremental-cache", ignore_errors=True)
+        fresh3, rep3 = run2(mod="app2/chemical.mod")
+        check(fresh3.returncode == 0 and fresh3.stdout == b3.stdout,
+              "reexport fresh cache output matches baseline")
+        key3 = rep3["keys"]["job"]
+        job3_path = cache3 / "entries" / key3[:2] / (key3 + ".entry")
+        if job3_path.exists():
+            job3_path.unlink()
+        mod_files = [p for p in (cache3 / "entries").rglob("*.entry")
+                     if len(p.read_bytes()) > 12 and p.read_bytes()[12] == 2]
+        check(len(mod_files) == 3, "reexport fresh cache has 3 module entries")
+        if mod_files:
+            bad_path = mod_files[0]
+            data = bytearray(bad_path.read_bytes())
+            data[-1] ^= 0xFF
+            bad_path.write_bytes(bytes(data))
+            bad_run, rep3 = run2(mod="app2/chemical.mod")
+            check(bad_run.returncode == 0 and bad_run.stdout == b3.stdout,
+                  "corrupted module entry falls back/rebuilds correctly")
+            check(rep3["module_entries"]["corrupt"] >= 1
+                  and rep3["modules"]["full_checked"] == 1
+                  and rep3["modules"]["cache_hit"] == 2,
+                  "corrupted module entry rebuilt, other modules hit",
+                  str((rep3["module_entries"], rep3["modules"])))
+            # schema version flip on a module entry -> rejected and rebuilt
+            key3 = rep3["keys"]["job"]
+            job3_path = cache3 / "entries" / key3[:2] / (key3 + ".entry")
+            if job3_path.exists():
+                job3_path.unlink()
+            mod_files2 = [p for p in (cache3 / "entries").rglob("*.entry")
+                          if len(p.read_bytes()) > 12 and p.read_bytes()[12] == 2]
+            if mod_files2:
+                bad_path2 = mod_files2[0]
+                data = bytearray(bad_path2.read_bytes())
+                data[8] = 99  # schema version
+                bad_path2.write_bytes(bytes(data))
+                ver_run, rep3 = run2(mod="app2/chemical.mod")
+                check(ver_run.returncode == 0 and ver_run.stdout == b3.stdout
+                      and rep3["module_entries"]["corrupt"] >= 1
+                      and rep3["modules"]["full_checked"] == 1
+                      and rep3["modules"]["cache_hit"] == 2,
+                      "module entry schema mismatch rejected and rebuilt",
+                      str((rep3["module_entries"], rep3["modules"])))
 
     finally:
         if args.keep:

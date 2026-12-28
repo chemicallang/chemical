@@ -70,6 +70,15 @@ struct JobCheckResult {
 std::string encodeJobCheckPayload(const JobCheckResult& result);
 bool decodeJobCheckPayload(std::string_view bytes, JobCheckResult& out);
 
+/** Per-module zero-diagnostic check result (M1b). */
+struct ModuleCheckRecord {
+    Hash256 interface_hash{};
+    bool can_materialize_decls = false;
+};
+
+std::string encodeModuleCheckPayload(const ModuleCheckRecord& record);
+bool decodeModuleCheckPayload(std::string_view bytes, ModuleCheckRecord& out);
+
 /**
  * Entry file format (little-endian, versioned):
  *   magic[8] = "CHMCINCR"

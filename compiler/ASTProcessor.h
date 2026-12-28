@@ -517,7 +517,7 @@ public:
     /**
      * symbol resolves the module, creating the scope
      */
-    int sym_res_module(LabModule* module, ctpl::thread_pool& pool);
+    int sym_res_module(LabModule* module, ctpl::thread_pool& pool, bool declarations_only = false);
 
     /**
      * this symbol resolves the module, however sequentially, which means

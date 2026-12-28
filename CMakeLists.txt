@@ -452,6 +452,8 @@ set(COMMON_SOURCES
         compiler/cache/DiagnosticBuffer.cpp
         compiler/cache/IncrementalCache.h
         compiler/cache/IncrementalCache.cpp
+        compiler/cache/ModuleInterface.h
+        compiler/cache/ModuleInterface.cpp
         compiler/lab/Utils.h
         stream/InputSource.h
         stream/FileInputSource.h

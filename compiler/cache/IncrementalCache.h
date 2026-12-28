@@ -26,11 +26,23 @@ struct CacheStats {
     std::atomic<uint64_t> diag_blobs_written{0};
     std::atomic<uint64_t> diag_blob_hits{0};
 
+    std::atomic<uint64_t> module_entries_hit{0};
+    std::atomic<uint64_t> module_entries_miss{0};
+    std::atomic<uint64_t> module_entries_corrupt{0};
+    std::atomic<uint64_t> module_entries_written{0};
+
     std::atomic<uint64_t> modules_total{0};
     std::atomic<uint64_t> modules_full_checked{0};
+    std::atomic<uint64_t> modules_decl_materialized{0};
     std::atomic<uint64_t> modules_cache_hit{0};
     std::atomic<uint64_t> modules_skipped{0};
     std::atomic<uint64_t> modules_failed{0};
+
+    std::atomic<uint64_t> phases_modules_parsed{0};
+    std::atomic<uint64_t> phases_modules_symres{0};
+    std::atomic<uint64_t> phases_modules_type_checked{0};
+    std::atomic<uint64_t> phases_modules_mir_lowered{0};
+    std::atomic<uint64_t> phases_files_parsed{0};
 
     std::atomic<uint64_t> diagnostics_count{0};
     std::atomic<uint64_t> diagnostics_formatted{0};
@@ -46,6 +58,8 @@ struct CacheStats {
     std::string compiler_key;
     std::string target_key;
     std::vector<std::string> full_checked_names;
+    std::vector<std::string> decl_materialized_names;
+    std::vector<std::string> cache_hit_names;
     std::string reason;
 };
 
@@ -53,6 +67,9 @@ CacheStats& globalCacheStats();
 
 /** True when CHEM_DISABLE_INCREMENTAL_CACHE is set to a non-empty, non-"0" value. */
 bool incrementalCacheDisabledByEnv();
+
+/** True when CHEM_DISABLE_CACHE_DECL_MATERIALIZATION disables declaration-only reuse. */
+bool declMaterializationDisabledByEnv();
 
 /**
  * Persistent content-addressed cache rooted at
@@ -84,6 +101,12 @@ public:
 
     /** Store a whole-job check entry atomically. */
     bool storeJob(const Hash256& key, const JobCheckResult& result);
+
+    /** Look up a per-module zero-diagnostic check entry. */
+    bool lookupModule(const Hash256& key, ModuleCheckRecord& out);
+
+    /** Store a per-module check entry atomically. */
+    bool storeModule(const Hash256& key, const ModuleCheckRecord& record);
 
     /**
      * Store structured diagnostics under diag/<sha>.diag, returning their

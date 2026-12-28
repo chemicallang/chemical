@@ -333,7 +333,8 @@ std::vector<std::pair<std::string, std::string>> collectEnvironmentToggles() {
             name == "CHEM_INCREMENTAL_CACHE_REPORT" ||
             name == "CHEM_INCREMENTAL_CACHE_VERBOSE" ||
             name == "CHEM_INCREMENTAL_CACHE_MAX_MB" ||
-            name == "CHEM_INCREMENTAL_CACHE_FULL_BINARY_HASH") {
+            name == "CHEM_INCREMENTAL_CACHE_FULL_BINARY_HASH" ||
+            name == "CHEM_DISABLE_CACHE_DECL_MATERIALIZATION") {
             continue;
         }
         const bool relevant =
@@ -376,6 +377,81 @@ Hash256 computeModuleKeyHash(const ModuleKeyInput& module,
     h.hash(target_policy);
     h.hash(build_script_hash);
     hashModuleInto(h, module);
+    return h.finish();
+}
+
+Hash256 computeModuleContentMerkle(
+        const Hash256& module_fingerprint,
+        const std::vector<std::pair<std::string, Hash256>>& dep_content_merkls) {
+    Hasher h("module-content-merkle-v1");
+    h.u32(kCacheSchemaVersion);
+    h.hash(module_fingerprint);
+    std::vector<std::pair<std::string, Hash256>> sorted = dep_content_merkls;
+    std::sort(sorted.begin(), sorted.end());
+    h.u64(sorted.size());
+    for (const auto& kv : sorted) {
+        h.str(kv.first);
+        h.hash(kv.second);
+    }
+    return h.finish();
+}
+
+Hash256 computeModuleInterfaceHash(
+        const Hash256& own_interface_digest,
+        bool compile_time_risk,
+        const std::vector<std::pair<std::string, Hash256>>& dep_interfaces,
+        const std::vector<std::pair<std::string, Hash256>>& dep_content_merkls) {
+    Hasher h("module-interface-v1");
+    h.u32(kCacheSchemaVersion);
+    h.hash(own_interface_digest);
+    h.flag(compile_time_risk);
+    std::vector<std::pair<std::string, Hash256>> sorted = dep_interfaces;
+    std::sort(sorted.begin(), sorted.end());
+    h.u64(sorted.size());
+    for (const auto& kv : sorted) {
+        h.str(kv.first);
+        h.hash(kv.second);
+    }
+    if (compile_time_risk) {
+        std::vector<std::pair<std::string, Hash256>> full = dep_content_merkls;
+        std::sort(full.begin(), full.end());
+        h.u64(full.size());
+        for (const auto& kv : full) {
+            h.str(kv.first);
+            h.hash(kv.second);
+        }
+    }
+    return h.finish();
+}
+
+Hash256 computeModuleCheckKey(
+        const ModuleKeyInput& module,
+        const std::vector<std::pair<std::string, Hash256>>& dep_interfaces,
+        bool compile_time_risk,
+        const std::vector<std::pair<std::string, Hash256>>& dep_content_merkls,
+        const Hash256& compiler_id,
+        const Hash256& target_policy,
+        const Hash256& build_script_hash) {
+    Hasher h("module-check-key-v1");
+    h.u32(kCacheSchemaVersion);
+    h.hash(computeModuleKeyHash(module, compiler_id, target_policy, build_script_hash));
+    h.flag(compile_time_risk);
+    std::vector<std::pair<std::string, Hash256>> sorted = dep_interfaces;
+    std::sort(sorted.begin(), sorted.end());
+    h.u64(sorted.size());
+    for (const auto& kv : sorted) {
+        h.str(kv.first);
+        h.hash(kv.second);
+    }
+    if (compile_time_risk) {
+        std::vector<std::pair<std::string, Hash256>> full = dep_content_merkls;
+        std::sort(full.begin(), full.end());
+        h.u64(full.size());
+        for (const auto& kv : full) {
+            h.str(kv.first);
+            h.hash(kv.second);
+        }
+    }
     return h.finish();
 }
 

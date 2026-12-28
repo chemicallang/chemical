@@ -14,6 +14,8 @@ std::atomic<bool> g_active{false};
 std::recursive_mutex g_mutex;
 DiagnosticCapture* g_capture = nullptr;
 std::atomic<uint64_t> g_formatted{0};
+std::atomic<bool> g_quiet{false};
+std::atomic<uint64_t> g_quiet_count{0};
 }
 
 DiagnosticCapture::~DiagnosticCapture() {
@@ -92,6 +94,24 @@ void noteDiagnosticsFormatted(uint32_t count) {
 
 bool diagnosticCaptureActive() {
     return g_active.load(std::memory_order_acquire);
+}
+
+void beginQuietDiagnostics() {
+    g_quiet_count.store(0, std::memory_order_relaxed);
+    g_quiet.store(true, std::memory_order_release);
+}
+
+uint64_t endQuietDiagnostics() {
+    g_quiet.store(false, std::memory_order_release);
+    return g_quiet_count.load(std::memory_order_relaxed);
+}
+
+bool quietDiagnosticsActive() {
+    return g_quiet.load(std::memory_order_acquire);
+}
+
+void noteQuietDiagnostics(uint64_t count) {
+    if (count != 0) g_quiet_count.fetch_add(count, std::memory_order_relaxed);
 }
 
 } // namespace chem::cache

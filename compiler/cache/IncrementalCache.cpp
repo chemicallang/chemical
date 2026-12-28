@@ -76,13 +76,24 @@ void writeReportTo(const std::string& path) {
        << ", \"gc_deleted\": " << s.entries_gc_deleted.load()
        << ", \"read_errors\": " << s.entries_read_errors.load()
        << ", \"diag_blobs_written\": " << s.diag_blobs_written.load() << "},\n";
+    os << "  \"module_entries\": {\"hit\": " << s.module_entries_hit.load()
+       << ", \"miss\": " << s.module_entries_miss.load()
+       << ", \"corrupt\": " << s.module_entries_corrupt.load()
+       << ", \"written\": " << s.module_entries_written.load() << "},\n";
     os << "  \"modules\": {\"total\": " << s.modules_total.load()
        << ", \"full_checked\": " << s.modules_full_checked.load()
-       << ", \"decl_materialized\": 0"
+       << ", \"decl_materialized\": " << s.modules_decl_materialized.load()
        << ", \"cache_hit\": " << s.modules_cache_hit.load()
        << ", \"skipped\": " << s.modules_skipped.load()
        << ", \"failed\": " << s.modules_failed.load()
-       << ", \"full_checked_names\": " << jsonArray(s.full_checked_names) << "},\n";
+       << ", \"full_checked_names\": " << jsonArray(s.full_checked_names)
+       << ", \"decl_materialized_names\": " << jsonArray(s.decl_materialized_names)
+       << ", \"cache_hit_names\": " << jsonArray(s.cache_hit_names) << "},\n";
+    os << "  \"phases\": {\"modules_parsed\": " << s.phases_modules_parsed.load()
+       << ", \"modules_symres\": " << s.phases_modules_symres.load()
+       << ", \"modules_type_checked\": " << s.phases_modules_type_checked.load()
+       << ", \"modules_mir_lowered\": " << s.phases_modules_mir_lowered.load()
+       << ", \"files_parsed\": " << s.phases_files_parsed.load() << "},\n";
     os << "  \"diagnostics\": {\"count\": " << s.diagnostics_count.load()
        << ", \"formatted\": " << s.diagnostics_formatted.load()
        << ", \"blob_hits\": " << s.diag_blob_hits.load() << "},\n";
@@ -126,11 +137,21 @@ void resetGlobalCacheStatsForTests() {
     s.entries_read_errors = 0;
     s.diag_blobs_written = 0;
     s.diag_blob_hits = 0;
+    s.module_entries_hit = 0;
+    s.module_entries_miss = 0;
+    s.module_entries_corrupt = 0;
+    s.module_entries_written = 0;
     s.modules_total = 0;
     s.modules_full_checked = 0;
+    s.modules_decl_materialized = 0;
     s.modules_cache_hit = 0;
     s.modules_skipped = 0;
     s.modules_failed = 0;
+    s.phases_modules_parsed = 0;
+    s.phases_modules_symres = 0;
+    s.phases_modules_type_checked = 0;
+    s.phases_modules_mir_lowered = 0;
+    s.phases_files_parsed = 0;
     s.diagnostics_count = 0;
     s.diagnostics_formatted = 0;
     s.hashes_stat_reused = 0;
@@ -143,11 +164,20 @@ void resetGlobalCacheStatsForTests() {
     s.compiler_key.clear();
     s.target_key.clear();
     s.full_checked_names.clear();
+    s.decl_materialized_names.clear();
+    s.cache_hit_names.clear();
     s.reason.clear();
 }
 
 bool incrementalCacheDisabledByEnv() {
     const char* v = std::getenv("CHEM_DISABLE_INCREMENTAL_CACHE");
+    if (!v || v[0] == '\0') return false;
+    if (v[0] == '0' && v[1] == '\0') return false;
+    return true;
+}
+
+bool declMaterializationDisabledByEnv() {
+    const char* v = std::getenv("CHEM_DISABLE_CACHE_DECL_MATERIALIZATION");
     if (!v || v[0] == '\0') return false;
     if (v[0] == '0' && v[1] == '\0') return false;
     return true;
@@ -275,6 +305,45 @@ bool IncrementalCache::lookupJob(const Hash256& key, JobCheckResult& out) {
     }
     out = std::move(result);
     globalCacheStats().entries_hit.fetch_add(1, std::memory_order_relaxed);
+    return true;
+}
+
+bool IncrementalCache::lookupModule(const Hash256& key, ModuleCheckRecord& out) {
+    if (!enabled_) return false;
+    std::string file_bytes;
+    bool missing = false;
+    if (!readEntryFile(key, file_bytes, missing)) {
+        if (missing) {
+            globalCacheStats().module_entries_miss.fetch_add(1, std::memory_order_relaxed);
+        } else {
+            globalCacheStats().module_entries_corrupt.fetch_add(1, std::memory_order_relaxed);
+        }
+        return false;
+    }
+    std::string payload;
+    std::string reason;
+    if (!decodeCacheEntry(file_bytes, CacheEntryKind::ModuleCheck, key, payload, reason)) {
+        globalCacheStats().module_entries_corrupt.fetch_add(1, std::memory_order_relaxed);
+        quarantineCorrupt(entryPath(key));
+        return false;
+    }
+    ModuleCheckRecord record;
+    if (!decodeModuleCheckPayload(payload, record) || record.interface_hash.isZero()) {
+        globalCacheStats().module_entries_corrupt.fetch_add(1, std::memory_order_relaxed);
+        quarantineCorrupt(entryPath(key));
+        return false;
+    }
+    out = record;
+    globalCacheStats().module_entries_hit.fetch_add(1, std::memory_order_relaxed);
+    return true;
+}
+
+bool IncrementalCache::storeModule(const Hash256& key, const ModuleCheckRecord& record) {
+    if (!enabled_ || record.interface_hash.isZero()) return false;
+    const std::string payload = encodeModuleCheckPayload(record);
+    const std::string entry = encodeCacheEntry(CacheEntryKind::ModuleCheck, key, payload);
+    if (!atomicWriteFile(entryPath(key), entry)) return false;
+    globalCacheStats().module_entries_written.fetch_add(1, std::memory_order_relaxed);
     return true;
 }
 

@@ -53,7 +53,7 @@ bool statFileKey(const std::string& path, FileStatKey& out) {
 namespace {
 
 constexpr char kMemoMagic[8] = {'C', 'H', 'M', 'F', 'H', '0', '0', '1'};
-constexpr uint32_t kMemoSchema = 1;
+constexpr uint32_t kMemoSchema = 2;
 
 struct Writer {
     std::string out;
@@ -130,14 +130,16 @@ void FileHashCache::load() {
         std::string path;
         Entry e;
         uint8_t canonical_ok = 0;
+        uint8_t compile_time_tokens = 0;
         if (!r.str(path) || !r.u64(e.stat.size) || !r.u64(e.stat.mtime_ns) ||
             !r.u64(e.stat.ctime_ns) || !r.u64(e.stat.dev) || !r.u64(e.stat.ino) ||
             !r.u64(e.recorded_ns) || !r.hash(e.raw_hash) || !r.u8(canonical_ok) ||
-            !r.hash(e.canonical_hash)) {
+            !r.hash(e.canonical_hash) || !r.u8(compile_time_tokens)) {
             entries_.clear();
             return;
         }
         e.canonical_ok = canonical_ok != 0;
+        e.has_compile_time_tokens = compile_time_tokens != 0;
         entries_[std::move(path)] = e;
     }
     if (!r.done()) entries_.clear();
@@ -170,6 +172,7 @@ FileHashResult FileHashCache::getOrCompute(const std::string& path) {
             out.raw_hash = e.raw_hash;
             out.canonical_ok = e.canonical_ok;
             out.canonical_hash = e.canonical_hash;
+            out.has_compile_time_tokens = e.has_compile_time_tokens;
             out.from_stat_cache = true;
             stat_reused_++;
             return out;
@@ -187,6 +190,7 @@ FileHashResult FileHashCache::getOrCompute(const std::string& path) {
     out.raw_hash = hashes.raw_hash;
     out.canonical_ok = hashes.canonical_ok;
     out.canonical_hash = hashes.canonical_hash;
+    out.has_compile_time_tokens = hashes.has_compile_time_tokens;
     out.from_stat_cache = false;
 
     Entry e;
@@ -195,6 +199,7 @@ FileHashResult FileHashCache::getOrCompute(const std::string& path) {
     e.raw_hash = hashes.raw_hash;
     e.canonical_ok = hashes.canonical_ok;
     e.canonical_hash = hashes.canonical_hash;
+    e.has_compile_time_tokens = hashes.has_compile_time_tokens;
     entries_[path] = e;
     dirty_ = true;
     return out;
@@ -217,6 +222,7 @@ void FileHashCache::flush() {
         w.hash(kv.second.raw_hash);
         w.u8(kv.second.canonical_ok ? 1 : 0);
         w.hash(kv.second.canonical_hash);
+        w.u8(kv.second.has_compile_time_tokens ? 1 : 0);
     }
     if (atomicWriteFile(memo_path_, w.out)) {
         dirty_ = false;

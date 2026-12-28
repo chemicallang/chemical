@@ -7,6 +7,7 @@
 #include <condition_variable>
 #include <unordered_set>
 #include <map>
+#include <functional>
 #include "LabBuildCompilerOptions.h"
 #include "LabJob.h"
 #include "ctpl.h"
@@ -34,6 +35,7 @@ struct GlobalContainer;
 struct CmdOptions;
 
 class CTranslationContext;
+class ASTProcessor;
 
 class TypeBuilder;
 
@@ -684,5 +686,13 @@ public:
         incremental_build_args_.clear();
         for (const auto& kv : args) incremental_build_args_[kv.first] = kv.second;
     }
+
+    // M1b per-module cache hook (set only while the TCC --check job-miss
+    // walk is active; null on every other compilation path).
+    struct IncrementalModuleCheckContext {
+        bool active = false;
+        std::function<void(LabModule*, ASTProcessor&)> on_checked;
+    };
+    IncrementalModuleCheckContext* incremental_module_context_ = nullptr;
 
 };

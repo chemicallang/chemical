@@ -35,6 +35,10 @@ void Diagnoser::diagnostic(const chem::string_view &message, DiagSeverity severi
 
 void Diagnoser::print_diagnostics(std::vector<Diag>& diagnostics, const chem::string_view& path, const chem::string_view& tag) {
     if(!diagnostics.empty()) {
+        if (chem::cache::quietDiagnosticsActive()) {
+            chem::cache::noteQuietDiagnostics(diagnostics.size());
+            return;
+        }
         chem::cache::capturePrintDiagnostics(diagnostics, path, tag);
         chem::cache::noteDiagnosticsFormatted(static_cast<uint32_t>(diagnostics.size()));
         for (const auto &err: diagnostics) {
@@ -48,6 +52,10 @@ void Diagnoser::print_diagnostics(std::vector<Diag>& diagnostics, const chem::st
 
 void Diagnoser::print_diagnostics(std::vector<Diag>& diagnostics, const chem::string_view& tag) {
     if(!diagnostics.empty()) {
+        if (chem::cache::quietDiagnosticsActive()) {
+            chem::cache::noteQuietDiagnostics(diagnostics.size());
+            return;
+        }
         chem::cache::capturePrintDiagnostics(diagnostics, "", tag);
         chem::cache::noteDiagnosticsFormatted(static_cast<uint32_t>(diagnostics.size()));
         for (const auto &err: diagnostics) {

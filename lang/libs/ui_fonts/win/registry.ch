@@ -2,7 +2,7 @@
 // SOFTWARE\Microsoft\Windows NT\CurrentVersion\Fonts. Values hold the font
 // file name (relative to %WINDIR%\Fonts) or a full path. We only use it as an
 // additive scan source after the standard directories; failures are ignored.
-@extern @stdcall @dllimport func RegOpenKeyExA(hKey : *mut void, sub_key : *char, options : u32, sam : u32, out_key : *mut *mut void) : i32
+@extern @stdcall @dllimport func RegOpenKeyExA(hKey : *mut void, sub_key : *char, options : ulong, sam : ulong, out_key : *mut *mut void) : i32
 @extern @stdcall @dllimport func RegEnumValueA(hKey : *mut void, index : u32, value_name : *mut char, value_name_len : *mut u32, reserved : *mut u32, value_type : *mut u32, data : *mut u8, data_len : *mut u32) : i32
 @extern @stdcall @dllimport func RegCloseKey(hKey : *mut void) : i32
 

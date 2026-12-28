@@ -1037,4 +1037,58 @@ public struct NativeNotification {
     }
 }
 
+// ===========================================================================
+// Win32 GTK-compatible shell symbols (stubs for cross-platform compilation)
+//
+// The timeline-desktop app references GtkFileDialog / GtkNativeMenu /
+// gtk_host_current / gtk_host_window from the GTK native shell. On Win32 there
+// is no GTK host, so gtk_host_current() returns null and the app gracefully
+// falls back to its typed fallbacks (text-input file picker, in-app menu).
+// These stubs exist solely so the code compiles on Windows; they are never
+// actually invoked at runtime because every call site checks host == null first.
+// ===========================================================================
+
+public func gtk_host_current() : *mut void { return null }
+
+public func gtk_host_window(host : *mut void) : *mut void { return null }
+
+@direct_init
+public struct GtkNativeMenu {
+    private var state : *mut void
+    public func empty() : GtkNativeMenu { return GtkNativeMenu { state : null } }
+    public func is_valid(&self) : bool { return false }
+    public func item_count(&self) : u32 { return 0u32 }
+    public func build(items : &[NativeMenuItem]) : Result<GtkNativeMenu, UiError> {
+        return Result.Err<GtkNativeMenu,UiError>(UiError.make(ErrorCode.Platform, "native menu unavailable on Win32"))
+    }
+    public func show_at(&mut self, host : *mut void, x : float, y : float) : Result<Unit,UiError> {
+        return Result.Err<Unit,UiError>(UiError.make(ErrorCode.Platform, "native menu unavailable on Win32"))
+    }
+    public func close(&mut self) { }
+}
+
+@direct_init
+public struct GtkFileDialog {
+    private var state : *mut void
+    public func empty() : GtkFileDialog { return GtkFileDialog { state : null } }
+    public func is_valid(&self) : bool { return false }
+    public func is_pending(&self) : bool { return false }
+    public func status(&self) : NativeDialogStatus { return NativeDialogStatus.Failed }
+    public func error(&self) : string_view { return "" }
+    public func response_count(&self) : u32 { return 0u32 }
+    public func last_response(&self) : int { return 0 }
+    public func open(title : string_view, filters : &[NativeFileFilter], save : bool, parent : *mut void, start_path : string_view = "") : Result<GtkFileDialog,UiError> {
+        return Result.Err<GtkFileDialog,UiError>(UiError.make(ErrorCode.Platform, "file dialog unavailable on Win32"))
+    }
+    public func run_modal(&mut self) : NativeDialogStatus { return NativeDialogStatus.Failed }
+    public func take_path(&mut self) : Option<string> { return Option.None<string>() }
+    public func set_filename(&mut self, path : string_view) : bool { return false }
+    public func set_start_folder(&mut self, dir_path : string_view) : bool { return false }
+    public func set_current_name(&mut self, name : string_view) : bool { return false }
+    public func respond(&mut self, response : int) : bool { return false }
+    public func respond_cancel(&mut self) : bool { return false }
+    public func respond_accept(&mut self) : bool { return false }
+    public func close(&mut self) { }
+}
+
 } // namespace ui_native

@@ -2121,14 +2121,46 @@ bool emit_function_c(const MIRFunction& function, const MIRModule& module,
                 if (p->kind() == MIROperandKind::Value) {
                     if (a->kind() == MIROperandKind::Value && b) {
                         const bool base_is_array = c_index_base_is_array(module, p->type());
-                        if (base_is_array) out += "(*";
-                        append_operand_expr(function, module, *p, out);
-                        if (base_is_array) out += ")";
-                        out += "[";
-                        append_operand_expr(function, module, *a, out);
-                        out += "] = ";
-                        append_operand_expr(function, module, *b, out);
-                        out += ";\n";
+                        const TypeId bt =
+                            b->kind() == MIROperandKind::Value && b->id < function.values.size()
+                                ? function.values[b->id].type
+                                : (b->kind() == MIROperandKind::Place &&
+                                           b->id < function.places.size()
+                                       ? function.places[b->id].type : MIR_INVALID_ID);
+                        const bool stored_array = bt != MIR_INVALID_ID &&
+                            bt < module.types.size() &&
+                            module.types.get(bt).kind == MIRTypeKind::Array;
+                        if (stored_array) {
+                            // arrays are not assignable: copy the element bytes
+                            std::string dest;
+                            if (base_is_array) dest += "(*";
+                            append_operand_expr(function, module, *p, dest);
+                            if (base_is_array) dest += ")";
+                            dest += "[";
+                            append_operand_expr(function, module, *a, dest);
+                            dest += "]";
+                            out += "memcpy(&";
+                            out += dest;
+                            out += ", ";
+                            if (b->kind() == MIROperandKind::Place) {
+                                out += "&";
+                                append_place_name(module, function, b->id, out);
+                            } else {
+                                append_operand_expr(function, module, *b, out);
+                            }
+                            out += ", sizeof(";
+                            out += dest;
+                            out += "));\n";
+                        } else {
+                            if (base_is_array) out += "(*";
+                            append_operand_expr(function, module, *p, out);
+                            if (base_is_array) out += ")";
+                            out += "[";
+                            append_operand_expr(function, module, *a, out);
+                            out += "] = ";
+                            append_operand_expr(function, module, *b, out);
+                            out += ";\n";
+                        }
                     } else if (a->kind() == MIROperandKind::Constant && b) {
                         std::string access;
                         append_operand_expr(function, module, *p, access);
@@ -2164,21 +2196,36 @@ bool emit_function_c(const MIRFunction& function, const MIRModule& module,
                             pr.element != MIR_INVALID_ID &&
                             pr.element < module.types.size() &&
                             module.types.get(pr.element).kind == MIRTypeKind::Array;
-                        const bool source_array =
-                            a->kind() == MIROperandKind::Place &&
-                            a->id < function.places.size() &&
-                            function.places[a->id].type < module.types.size() &&
-                            module.types.get(function.places[a->id].type).kind ==
-                                MIRTypeKind::Array;
-                        if (ptr_to_array && source_array) {
-                            // An sret pointer to an array cannot be assigned as
-                            // an array lvalue in C; copy the source bytes.
+                        const TypeId at =
+                            a->kind() == MIROperandKind::Value &&
+                                    a->id < function.values.size()
+                                ? function.values[a->id].type
+                                : (a->kind() == MIROperandKind::Place &&
+                                           a->id < function.places.size()
+                                       ? function.places[a->id].type : MIR_INVALID_ID);
+                        const bool source_array = at != MIR_INVALID_ID &&
+                            at < module.types.size() &&
+                            module.types.get(at).kind == MIRTypeKind::Array;
+                        const bool dest_is_array =
+                            pr.kind == MIRTypeKind::Array || ptr_to_array;
+                        if (dest_is_array && source_array) {
+                            // An array value (or an sret pointer to one) cannot
+                            // be assigned as a C lvalue; copy the source bytes.
+                            // The plain array V spelling is already a pointer
+                            // to the first element / array address.
                             out += "memcpy(";
                             append_operand_expr(function, module, *p, out);
-                            out += ", &";
-                            append_place_name(module, function, a->id, out);
-                            out += ", sizeof(";
-                            append_place_name(module, function, a->id, out);
+                            out += ", ";
+                            if (a->kind() == MIROperandKind::Place) {
+                                out += "&";
+                                append_place_name(module, function, a->id, out);
+                                out += ", sizeof(";
+                                append_place_name(module, function, a->id, out);
+                            } else {
+                                append_operand_expr(function, module, *a, out);
+                                out += ", sizeof(";
+                                append_operand_expr(function, module, *a, out);
+                            }
                             out += "));\n";
                         } else {
                             out += "*";
@@ -2211,6 +2258,24 @@ bool emit_function_c(const MIRFunction& function, const MIRModule& module,
                             append_place_name(module, function, b->id, out);
                             out += ", sizeof(";
                             append_place_name(module, function, b->id, out);
+                            out += "));\n";
+                            break;
+                        }
+                    }
+                    if (b->kind() == MIROperandKind::Value &&
+                        b->id < function.values.size()) {
+                        const TypeId bt = function.values[b->id].type;
+                        if (bt != MIR_INVALID_ID && bt < module.types.size() &&
+                            module.types.get(bt).kind == MIRTypeKind::Array) {
+                            // arrays are not assignable: copy the element bytes
+                            out += "memcpy(&";
+                            append_place_name(module, function, p->id, out);
+                            out += "[";
+                            append_operand_expr(function, module, *a, out);
+                            out += "], ";
+                            append_operand_expr(function, module, *b, out);
+                            out += ", sizeof(";
+                            append_operand_expr(function, module, *b, out);
                             out += "));\n";
                             break;
                         }

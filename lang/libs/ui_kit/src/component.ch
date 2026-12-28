@@ -626,9 +626,9 @@ public func icon_button(b : &mut ViewBuilder, key : Key, props : IconButtonProps
 @direct_init public struct ToggleProps { var label:string_view;var checked:bool;var disabled:bool;var command:CommandId;var test_id:string_view;var label_tone:ColorToken;var label_strike:bool; @make func make(label:string_view,command:CommandId,checked:bool=false,disabled:bool=false,test_id:string_view="",label_tone:ColorToken=ColorToken.OnSurface,label_strike:bool=false) : ToggleProps { return ToggleProps{label:label,checked:checked,disabled:disabled,command:command,test_id:test_id,label_tone:label_tone,label_strike:label_strike} } }
 func selection_row(b:&mut ViewBuilder,key:Key,label:string_view,role:Role,checked:bool,selected:bool,disabled:bool,command:CommandId,test_id:string_view,label_tone:ColorToken,label_strike:bool) : NodeId {
     var ts=b.frame_data.text_scale;if(ts<=0.0f){ts=1.0f}
-    // The focusable row is exactly the 18 px marker tall; the old 24 px box
-    // added 3 px of dead space above and below every radio/checkbox.
-    var n=b.row(key,Style.new().height(Dim.Px(18.0f*ts)).gap(Space.SM).align_items(Align.Center).radius(Radius.SM))
+    // The focusable row keeps the 24 px minimum interactive target while the
+    // marker itself stays 18 px and is centred in it.
+    var n=b.row(key,Style.new().height(Dim.Px(24.0f*ts)).gap(Space.SM).align_items(Align.Center).radius(Radius.SM))
     var is_radio=role==Role.Radio
     var on=checked||selected
     var border_col=ColorToken.BorderStrong;var fill_col=ColorToken.Transparent;var bwidth=1.5f
@@ -638,15 +638,17 @@ func selection_row(b:&mut ViewBuilder,key:Key,label:string_view,role:Role,checke
     // only the inner dot takes the Primary fill.
     if(is_radio){fill_col=ColorToken.SurfaceRaised}
     var rad=Radius.SM;if(is_radio){rad=Radius.Full}
-    // Internal keys derive from the key hash, not key.id(): key(label) has id 0,
-    // so id-derived children collide when two controls share a parent.
+    // Internal keys derive from both the key label hash and its id: key(label)
+    // has id 0 (so two different labels need the hash), while two key_of()
+    // controls share the label hash (so they need the id).
     var kh=key.hash()
-    var mark=b.row(key_of("mark",kh),Style.new().width(Dim.Px(18.0f*ts)).height(Dim.Px(18.0f*ts)).align_items(Align.Center).justify(Justify.Center).radius(rad).background(fill_col).border(Border{width:bwidth,color:border_col}))
+    var kid=key.id()
+    var mark=b.row(key_pair("selection_mark",kid,kh),Style.new().width(Dim.Px(18.0f*ts)).height(Dim.Px(18.0f*ts)).align_items(Align.Center).justify(Justify.Center).radius(rad).background(fill_col).border(Border{width:bwidth,color:border_col}))
     if(checked && !is_radio) {
         var cf=icon_find("check")
-        if(cf is Option.Some){var Some(ci)=cf else return n;var ch=b.icon(key_of("check",kh),ci,Style.new().width(Dim.Px(12.0f*ts)).height(Dim.Px(12.0f*ts)).foreground(ColorToken.OnPrimary));b.child(mark,ch)} else { }
+        if(cf is Option.Some){var Some(ci)=cf else return n;var ch=b.icon(key_pair("selection_check",kid,kh),ci,Style.new().width(Dim.Px(12.0f*ts)).height(Dim.Px(12.0f*ts)).foreground(ColorToken.OnPrimary));var csem=kit_sem(Role.Image,"");csem.states.hidden=true;b.semantics(ch,csem);b.child(mark,ch)} else { }
     } else if(selected && is_radio) {
-        var dot=b.row(key_of("dot",kh),Style.new().width(Dim.Px(8.0f*ts)).height(Dim.Px(8.0f*ts)).radius(Radius.Full).background(ColorToken.Primary));b.child(mark,dot)
+        var dot=b.row(key_pair("selection_dot",kid,kh),Style.new().width(Dim.Px(8.0f*ts)).height(Dim.Px(8.0f*ts)).radius(Radius.Full).background(ColorToken.Primary));b.child(mark,dot)
     }
     b.child(n,mark)
     if(label.size()>0u){
@@ -655,9 +657,9 @@ func selection_row(b:&mut ViewBuilder,key:Key,label:string_view,role:Role,checke
         if(label_strike){
             var span=TextSpan{text:label,role:TextRole.Body,color:label_tone,weight:FontWeight.Regular,italic:false,family:FontFamily.Ui,features:TextFeatures{ligatures:false,tabular_numbers:false,slashed_zero:false,stylistic_set:0u8,raw_tags:zeroed<[0]u32>()},link:Option.None<string_view>(),decoration:TEXT_DECORATION_STRIKETHROUGH}
             var spans=vector<TextSpan>();spans.push(span)
-            t=b.rich_text(key_of("label",kh),spans.as_span(),lst)
+            t=b.rich_text(key_pair("selection_label",kid,kh),spans.as_span(),lst)
         } else {
-            t=b.text(key_of("label",kh),label,lst)
+            t=b.text(key_pair("selection_label",kid,kh),label,lst)
         }
         b.child(n,t)
     }
@@ -2186,6 +2188,9 @@ func feedback_panel(b : &mut ViewBuilder, key : Key, tone : FeedbackTone, varian
     if(icon.size()>0u){
         var ibox=b.row(key_of("feedback_icon",key.id()),Style.new().width(Dim.Px(ipx)).height(Dim.Px(ipx)).radius(Radius.Full).background(tone_col).align_items(Align.Center).justify(Justify.Center))
         var it=b.text(key_of("feedback_icon_text",key.id()),icon,Style.new().text(TextRole.Caption).weight(FontWeight.Bold).foreground(ColorToken.OnPrimary))
+        // The tone glyph is decorative: the alert/callout already carries the
+        // title as its accessible name, so keep the symbol out of semantics.
+        var isem=kit_sem(Role.Image,"");isem.states.hidden=true;b.semantics(it,isem)
         b.child(ibox,it);b.child(n,ibox)
     }
     var content=b.column(key_of("feedback_content",key.id()),Style.new().width(Dim.Fill()).gap(Space.XXS))

@@ -293,14 +293,35 @@ func ui_raster_blend_rect(pixels : *mut u8, w : u32, h : u32, stride : u32,
             } else {
                 if((((pixels as size_t) & 3u) == 0u32) && ((stride & 3u32) == 0u32)) {
                     var v = ui_pack_rgba(r, g, b, a)
-                    while(y < cy1) {
-                        var row = (pixels + (y as size_t) * (stride as size_t)) as *mut u32
-                        var x = x0
-                        while(x < cx1) {
-                            row[x as size_t] = v
-                            x = x + 1u32
+                    var rowbytes = ((cx1 - x0) as size_t) * 4u
+                    // Fill one row, then copy it with libc memcpy. Full-screen
+                    // backgrounds are the common case and this avoids a
+                    // per-pixel loop over millions of pixels.
+                    var first = pixels + (y0 as size_t) * (stride as size_t)
+                    var firstw = first as *mut u32
+                    var x = x0
+                    while(x < cx1) {
+                        firstw[x as size_t] = v
+                        x = x + 1u32
+                    }
+                    var yy = y0 + 1u32
+                    if(cx1 - x0 >= 16u32) {
+                        var src = (first + (x0 as size_t) * 4u) as *mut void
+                        while(yy < cy1) {
+                            var dst = pixels + (yy as size_t) * (stride as size_t) + (x0 as size_t) * 4u
+                            memcpy(dst as *mut void, src, rowbytes)
+                            yy = yy + 1u32
                         }
-                        y = y + 1u32
+                    } else {
+                        while(yy < cy1) {
+                            var roww = (pixels + (yy as size_t) * (stride as size_t)) as *mut u32
+                            var xx = x0
+                            while(xx < cx1) {
+                                roww[xx as size_t] = v
+                                xx = xx + 1u32
+                            }
+                            yy = yy + 1u32
+                        }
                     }
                 } else {
                     while(y < cy1) {
@@ -978,7 +999,10 @@ func ui_raster_to_bgra(dst : *mut u8, dstride : u32, src : *u8,
             var srow = src + (y as size_t) * (sstride as size_t) + (x0 as size_t) * 4u
             var drow = dst + (y as size_t) * (dstride as size_t) + (x0 as size_t) * 4u
             var x = x0
-            while(x < cx1) {
+            // Swap R/B two pixels at a time in one 64-bit word. The full-frame
+            // present path converts every pixel on each frame, so the byte-wise
+            // loop is a visible typing cost.
+            while(x < cx1 && ((((srow as size_t) | (drow as size_t)) & 7u) != 0u32)) {
                 drow[0] = srow[2]
                 drow[1] = srow[1]
                 drow[2] = srow[0]
@@ -987,6 +1011,26 @@ func ui_raster_to_bgra(dst : *mut u8, dstride : u32, src : *u8,
                 drow = drow + 4u
                 count = count + 1u64
                 x = x + 1u32
+            }
+            while(x + 1u32 < cx1) {
+                var sq = srow as *mut u64
+                var dq = drow as *mut u64
+                var d = sq[0]
+                var o = (d & 0xFF00FF00FF00FF00u64) |
+                        ((d & 0x000000FF000000FFu64) << 16u64) |
+                        ((d & 0x00FF000000FF0000u64) >> 16u64)
+                dq[0] = o
+                srow = srow + 8u
+                drow = drow + 8u
+                count = count + 2u64
+                x = x + 2u32
+            }
+            if(x < cx1) {
+                drow[0] = srow[2]
+                drow[1] = srow[1]
+                drow[2] = srow[0]
+                drow[3] = srow[3]
+                count = count + 1u64
             }
             y = y + 1u32
         }

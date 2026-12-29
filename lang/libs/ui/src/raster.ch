@@ -857,11 +857,12 @@ public struct Rasterizer {
         if(cov<0.0f) { cov=0.0f }; if(cov>1.0f) { cov=1.0f }
         return cov
     }
-    func shadow_mask_key(&self, c : DisplayCommand, w : u32, h : u32) : u64 {
+    func shadow_mask_key(&self, c : DisplayCommand, w : u32, h : u32, s : float) : u64 {
         var hh:u64=1469598103934665603u64
         hh=mask_mix(hh,w as u64);hh=mask_mix(hh,h as u64)
         hh=mask_mix(hh,f32_bits(c.rect.w) as u64);hh=mask_mix(hh,f32_bits(c.rect.h) as u64)
         hh=mask_mix(hh,f32_bits(c.radius) as u64);hh=mask_mix(hh,f32_bits(c.p1.x) as u64);hh=mask_mix(hh,f32_bits(c.p1.y) as u64)
+        hh=mask_mix(hh,f32_bits(s) as u64)
         return mask_mix(hh,0x53484457u64)
     }
     func draw_shadow(&mut self, c : DisplayCommand) : bool {
@@ -874,26 +875,38 @@ public struct Rasterizer {
         // elevation shadow twice as large and twice as soft as the token).
         var ext=spread+blur*1.5f
         var minx=rect.x+c.p0.x-ext;var miny=rect.y+c.p0.y-ext;var maxx=rect.x2()+c.p0.x+ext;var maxy=rect.y2()+c.p0.y+ext
-        var identity=tr.m[0]==1.0f&&tr.m[1]==0.0f&&tr.m[2]==0.0f&&tr.m[3]==1.0f&&tr.m[4]==0.0f&&tr.m[5]==0.0f
-        var ox=glyph_floor(minx) as i32;var oy=glyph_floor(miny) as i32
-        var mw=glyph_ceil(maxx) as i32-ox;var mh=glyph_ceil(maxy) as i32-oy
-        if(identity && self.mask_cache!=null && mw>0 && mh>0){
-            var key=self.shadow_mask_key(c,mw as u32,mh as u32)
-            var hit=(*self.mask_cache).get(key)
-            if(hit is Option.Some){var Some(hi)=hit else return false;var e=(*self.mask_cache).entry_ptr(hi);if(e!=null){self.blend_mask(e,ox,oy,c.color,c.opacity*self.opacity);return true}}
-            // Cold: build a local alpha mask for the next shadow command.
-            var alpha=vector<u8>();var yy:u32=0u32
-            var sigma=blur*0.5f;if(sigma<0.0f){sigma=0.0f};if(sigma>128.0f){sigma=128.0f}
-            while(yy<mh as u32){var xx:u32=0u32
-                while(xx<mw as u32){var lp=Point.new(ox as float+xx as float+0.5f,oy as float+yy as float+0.5f)
-                    var cx=rect.x+rect.w*0.5f+c.p0.x;var cy=rect.y+rect.h*0.5f+c.p0.y;var hx=rect.w*0.5f+spread;var hy=rect.h*0.5f+spread;var rad=c.radius+spread
-                    var lim=min32(hx,hy);if(rad>lim){rad=lim};if(rad<0.0f){rad=0.0f}
-                    var qx=absf32(lp.x-cx)-(hx-rad);var qy=absf32(lp.y-cy)-(hy-rad)
-                    var outside=sqrt32(max32(qx,0.0f)*max32(qx,0.0f)+max32(qy,0.0f)*max32(qy,0.0f));var inside=min32(max32(qx,qy),0.0f);var sdf=outside+inside-rad
-                    var cov=self.shadow_coverage(sdf,sigma)
-                    alpha.push((cov*255.0f) as u8);xx=xx+1u32}
-                yy=yy+1u32}
-            var _=self.mask_cache.put(key,alpha,mw as u32,mh as u32,0,0)
+        var uniform=tr.m[1]==0.0f&&tr.m[2]==0.0f&&tr.m[0]==tr.m[3]&&tr.m[0]>0.000001f
+        if(uniform && self.mask_cache!=null){
+            // Device-space mask cache also covers uniform scaling (HiDPI).
+            // Without this, every scaled shadow takes the per-pixel fallback
+            // below and costs tens of milliseconds on every frame.
+            var us=tr.m[0]; var utx=tr.m[4]; var uty=tr.m[5]
+            var dminx=minx*us+utx; var dminy=miny*us+uty; var dmaxx=maxx*us+utx; var dmaxy=maxy*us+uty
+            var dox=glyph_floor(dminx) as i32; var doy=glyph_floor(dminy) as i32
+            var dmw=glyph_ceil(dmaxx) as i32-dox; var dmh=glyph_ceil(dmaxy) as i32-doy
+            if(dmw>0 && dmh>0){
+                var key=self.shadow_mask_key(c,dmw as u32,dmh as u32,us)
+                var hit=(*self.mask_cache).get(key)
+                if(hit is Option.Some){var Some(hi)=hit else return false;var e=(*self.mask_cache).entry_ptr(hi);if(e!=null){self.blend_mask(e,dox,doy,c.color,c.opacity*self.opacity);return true}}
+                var alpha=vector<u8>();var yy:u32=0u32
+                var sigma=blur*0.5f;if(sigma<0.0f){sigma=0.0f};if(sigma>128.0f){sigma=128.0f}
+                while(yy<dmh as u32){var xx:u32=0u32
+                    while(xx<dmw as u32){
+                        var ddx=dox as float+xx as float+0.5f; var ddy=doy as float+yy as float+0.5f
+                        var lp=Point.new((ddx-utx)/us,(ddy-uty)/us)
+                        var cx=rect.x+rect.w*0.5f+c.p0.x;var cy=rect.y+rect.h*0.5f+c.p0.y;var hx=rect.w*0.5f+spread;var hy=rect.h*0.5f+spread;var rad=c.radius+spread
+                        var lim=min32(hx,hy);if(rad>lim){rad=lim};if(rad<0.0f){rad=0.0f}
+                        var qx=absf32(lp.x-cx)-(hx-rad);var qy=absf32(lp.y-cy)-(hy-rad)
+                        var outside=sqrt32(max32(qx,0.0f)*max32(qx,0.0f)+max32(qy,0.0f)*max32(qy,0.0f));var inside=min32(max32(qx,qy),0.0f);var sdf=outside+inside-rad
+                        var cov=self.shadow_coverage(sdf,sigma)
+                        alpha.push((cov*255.0f) as u8);xx=xx+1u32}
+                    yy=yy+1u32}
+                var put_ok=self.mask_cache.put(key,alpha,dmw as u32,dmh as u32,0,0)
+                if(put_ok){
+                    var hit2=(*self.mask_cache).get(key)
+                    if(hit2 is Option.Some){var Some(hi2)=hit2 else return false;var e2=(*self.mask_cache).entry_ptr(hi2);if(e2!=null){self.blend_mask(e2,dox,doy,c.color,c.opacity*self.opacity);return true}}
+                }
+            }
         }
         var p0=tr.transform_point(Point.new(minx,miny));var p1=tr.transform_point(Point.new(maxx,miny));var p2=tr.transform_point(Point.new(minx,maxy));var p3=tr.transform_point(Point.new(maxx,maxy))
         var bx0=min32(min32(p0.x,p1.x),min32(p2.x,p3.x));var bx1=max32(max32(p0.x,p1.x),max32(p2.x,p3.x));var by0=min32(min32(p0.y,p1.y),min32(p2.y,p3.y));var by1=max32(max32(p0.y,p1.y),max32(p2.y,p3.y))

@@ -22,6 +22,7 @@ public type GdkCursor = window::GdkCursor
 @no_init @extern public struct GList {}
 @no_init @extern public struct cairo_t {}
 @no_init @extern public struct cairo_surface_t {}
+@no_init @extern public struct cairo_pattern_t {}
 
 // ---------------------------------------------------------------------------
 // GTK3 / cairo externs used by this host. Only the symbols the host calls are
@@ -97,6 +98,10 @@ public type GdkCursor = window::GdkCursor
 @extern public unsafe func clock() : i64
 @extern public unsafe func cairo_image_surface_create_for_data(data : *mut u8, format_ : int, width : int, height : int, stride : int) : *mut cairo_surface_t
 @extern public unsafe func cairo_set_source_surface(cr : *mut cairo_t, surface : *mut cairo_surface_t, x : double, y : double)
+@extern public unsafe func cairo_get_source(cr : *mut cairo_t) : *mut cairo_pattern_t
+@extern public unsafe func cairo_pattern_set_filter(pattern : *mut cairo_pattern_t, filter : int)
+@extern public unsafe func gdk_cairo_set_source_pixbuf(cr : *mut cairo_t, pixbuf : *mut void, x : double, y : double)
+@extern public unsafe func g_object_unref(obj : *mut void)
 @extern public unsafe func cairo_paint(cr : *mut cairo_t)
 @extern public unsafe func cairo_reset_clip(cr : *mut cairo_t)
 @extern public unsafe func cairo_rectangle(cr : *mut cairo_t, x : double, y : double, width : double, height : double)
@@ -111,6 +116,7 @@ public type GdkCursor = window::GdkCursor
 // GTK3 has no gtk_widget_get_allocated_width on some very old builds; the
 // runtime here is GTK 3.24 and exports both symbols.
 comptime const CAIRO_FORMAT_ARGB32 : int = 0
+comptime const CAIRO_FILTER_NEAREST : int = 3
 comptime const GDK_MOTION_NOTIFY : int = 3
 comptime const GDK_BUTTON_PRESS : int = 4
 comptime const GDK_BUTTON_RELEASE : int = 7
@@ -2980,6 +2986,7 @@ func host_extra_present(hp : *mut GtkHost, ew : *mut GtkExtraWindow, cr : *mut c
         cairo_save(cr)
         cairo_scale(cr, (aw as double) / (ew.width as double), (ah as double) / (ew.height as double))
         cairo_set_source_surface(cr, surface, 0.0, 0.0)
+        cairo_pattern_set_filter(cairo_get_source(cr), CAIRO_FILTER_NEAREST)
         cairo_paint(cr)
         cairo_restore(cr)
         cairo_surface_flush(surface)
@@ -4497,6 +4504,32 @@ func host_present(host : *mut GtkHost, cr : *mut cairo_t) : int {
         cairo_scale(cr, sx, sy)
         var present_start = clock()
         hp.last_full_present = full
+        // Live GTK presentation can feed the RGBA framebuffer straight to
+        // cairo through a GdkPixbuf. cairo converts it with optimized code and
+        // avoids the per-pixel BGRA conversion loop in Chemical on every frame.
+        var want_png = (!hp.saved_first && hp.plan.first_png.size() > 0u) ||
+            (hp.click_seen && !hp.saved_click && hp.plan.click_png.size() > 0u) ||
+            (hp.resize_seen && !hp.saved_resize && hp.plan.resize_png.size() > 0u)
+        if(full && !want_png && hp.state.buffer.pixels.size() > 0u) {
+            var pbuf = gdk_pixbuf_new_rgba(hp.state.buffer.pixels.mutable_data() as *mut u8,
+                hp.width as int, hp.height as int, (hp.width as int) * 4)
+            if(pbuf != null) {
+                gdk_cairo_set_source_pixbuf(cr, pbuf, 0.0, 0.0)
+                cairo_pattern_set_filter(cairo_get_source(cr), CAIRO_FILTER_NEAREST)
+                cairo_paint(cr)
+                cairo_restore(cr)
+                g_object_unref(pbuf)
+                hp.presents = hp.presents + 1u32
+                hp.full_presents = hp.full_presents + 1u32
+                hp.pixels_converted = (hp.width as u64) * (hp.height as u64)
+                hp.pixels_painted = hp.pixels_converted
+                hp.bgra_ready = true
+                hp.present_full = false
+                hp.repair_present = false
+                hp.state.stats.present_us = (clock() - present_start) as double
+                return 1
+            }
+        }
         var converted : u64 = 0u64
         var painted : u64 = 0u64
         if(full) {
@@ -4518,6 +4551,7 @@ func host_present(host : *mut GtkHost, cr : *mut cairo_t) : int {
         var surface = cairo_image_surface_create_for_data(hp.bgra.mutable_data() as *mut u8, CAIRO_FORMAT_ARGB32, hp.width as int, hp.height as int, (hp.width as int) * 4)
         if(surface == null) { return 1 }
         cairo_set_source_surface(cr, surface, 0.0, 0.0)
+        cairo_pattern_set_filter(cairo_get_source(cr), CAIRO_FILTER_NEAREST)
         if(full) {
             cairo_paint(cr)
         } else {
@@ -5738,6 +5772,27 @@ public func <A> run_gtk_selected(app : &mut A, options : Options, selection : &u
 // P2.5c optional runtime probe only; no HarfBuzz headers/build dependency.
 @extern public unsafe func dlopen(filename : *char, flag : int) : *mut void
 @extern public unsafe func dlclose(handle : *mut void) : int
+@extern public unsafe func dlsym(handle : *mut void, symbol : *char) : *mut void
+
+type GdkPixbufNewFromDataFn = unsafe (data : *mut u8, colorspace : int, has_alpha : int,
+    bits_per_sample : int, width : int, height : int, rowstride : int,
+    destroy_fn : *mut void, destroy_data : *mut void) => *mut void
+@thread_local @never_destructed var g_pixbuf_lib : *mut void = null
+@thread_local @never_destructed var g_pixbuf_new_fn : GdkPixbufNewFromDataFn = null
+
+@retained
+func gdk_pixbuf_new_rgba(data : *mut u8, w : int, h : int, rowstride : int) : *mut void {
+    unsafe {
+        if(g_pixbuf_new_fn == null && g_pixbuf_lib == null) {
+            g_pixbuf_lib = dlopen("libgdk_pixbuf-2.0.so.0\0" as *char, 1)
+        }
+        if(g_pixbuf_new_fn == null && g_pixbuf_lib != null) {
+            g_pixbuf_new_fn = dlsym(g_pixbuf_lib, "gdk_pixbuf_new_from_data\0" as *char) as GdkPixbufNewFromDataFn
+        }
+        if(g_pixbuf_new_fn == null) { return null }
+        return g_pixbuf_new_fn(data, 0, 1, 8, w, h, rowstride, null, null)
+    }
+}
 
 @retained
 public func runtime_harfbuzz_available() : bool {

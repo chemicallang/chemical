@@ -6,16 +6,6 @@ boundary; safe callers use the facade documented in the library README/api snaps
 ## Unsafe declarations
 
 ```
-lang/libs/html_cbi/src/universal_test/ut.ch:32:public unsafe func ut_known_type(value : *EmbeddedNode) : *BaseType {
-lang/libs/html_cbi/src/universal_test/ut.ch:36:public unsafe func ut_child_res(value : *EmbeddedNode, name : &std::string_view) : *ASTNode {
-lang/libs/html_cbi/src/universal_test/ut.ch:40:public unsafe func ut_cross_mod(obj : *mut void, node : *mut EmbeddedNode, fn : CrossModuleSymbolDeclarerFn, at_least_spec : AccessSpecifier) {
-lang/libs/html_cbi/src/universal_test/ut.ch:177:public unsafe func ut_parseMacroNode(parser : *mut Parser, builder : *mut ASTBuilder, spec : AccessSpecifier) : *mut ASTNode {
-lang/libs/html_cbi/src/universal_test/ut.ch:214:public unsafe func ut_parseMacroNodeStatement(parser : *mut Parser, builder : *mut ASTBuilder) : *mut ASTNode {
-lang/libs/html_cbi/src/universal_test/ut.ch:227:public unsafe func ut_symResSigNode(visitor : *mut SymResLinkSignature, node : *mut EmbeddedNode) {
-lang/libs/html_cbi/src/universal_test/ut.ch:232:public unsafe func ut_symResDeclareNode(resolver : *mut SymbolResolver, node : *mut EmbeddedNode) {
-lang/libs/html_cbi/src/universal_test/ut.ch:244:public unsafe func ut_symResNode(visitor : *mut SymResLinkBody, node : *mut EmbeddedNode) {
-lang/libs/html_cbi/src/universal_test/ut.ch:347:public unsafe func ut_replacementNodeDeclare(builder : *mut ASTBuilder, diagnoser : *mut ASTDiagnoser, value : *mut EmbeddedNode) : *ASTNode {
-lang/libs/html_cbi/src/universal_test/ut.ch:357:public unsafe func ut_replacementNode(builder : *mut ASTBuilder, diagnoser : *mut ASTDiagnoser, value : *mut EmbeddedNode) : *ASTNode {
 lang/libs/html_cbi/src/main.ch:2:public unsafe func html_symResNode(visitor : *mut SymResLinkBody, node : *mut EmbeddedNode) {
 lang/libs/html_cbi/src/main.ch:14:public unsafe func html_replacementNode(builder : *mut ASTBuilder, diagnoser : *mut ASTDiagnoser, value : *mut EmbeddedNode) : *ASTNode {
 lang/libs/html_cbi/src/main.ch:35:public unsafe func node_known_type_func(value : *EmbeddedNode) : *BaseType {
@@ -26,6 +16,16 @@ lang/libs/html_cbi/src/main.ch:82:public unsafe func html_parseMacroValue(parser
 lang/libs/html_cbi/src/main.ch:103:public unsafe func html_parseMacroNode(parser : *mut Parser, builder : *mut ASTBuilder) : *mut ASTNode {
 lang/libs/html_cbi/src/main.ch:193:public unsafe func html_initializeLexer(lexer : *mut Lexer) {
 lang/libs/html_cbi/src/main.ch:289:public unsafe func ut_initializeLexer(lexer : *mut Lexer) {
+lang/libs/html_cbi/src/universal_test/ut.ch:32:public unsafe func ut_known_type(value : *EmbeddedNode) : *BaseType {
+lang/libs/html_cbi/src/universal_test/ut.ch:36:public unsafe func ut_child_res(value : *EmbeddedNode, name : &std::string_view) : *ASTNode {
+lang/libs/html_cbi/src/universal_test/ut.ch:40:public unsafe func ut_cross_mod(obj : *mut void, node : *mut EmbeddedNode, fn : CrossModuleSymbolDeclarerFn, at_least_spec : AccessSpecifier) {
+lang/libs/html_cbi/src/universal_test/ut.ch:177:public unsafe func ut_parseMacroNode(parser : *mut Parser, builder : *mut ASTBuilder, spec : AccessSpecifier) : *mut ASTNode {
+lang/libs/html_cbi/src/universal_test/ut.ch:214:public unsafe func ut_parseMacroNodeStatement(parser : *mut Parser, builder : *mut ASTBuilder) : *mut ASTNode {
+lang/libs/html_cbi/src/universal_test/ut.ch:227:public unsafe func ut_symResSigNode(visitor : *mut SymResLinkSignature, node : *mut EmbeddedNode) {
+lang/libs/html_cbi/src/universal_test/ut.ch:232:public unsafe func ut_symResDeclareNode(resolver : *mut SymbolResolver, node : *mut EmbeddedNode) {
+lang/libs/html_cbi/src/universal_test/ut.ch:244:public unsafe func ut_symResNode(visitor : *mut SymResLinkBody, node : *mut EmbeddedNode) {
+lang/libs/html_cbi/src/universal_test/ut.ch:347:public unsafe func ut_replacementNodeDeclare(builder : *mut ASTBuilder, diagnoser : *mut ASTDiagnoser, value : *mut EmbeddedNode) : *ASTNode {
+lang/libs/html_cbi/src/universal_test/ut.ch:357:public unsafe func ut_replacementNode(builder : *mut ASTBuilder, diagnoser : *mut ASTDiagnoser, value : *mut EmbeddedNode) : *ASTNode {
 ```
 
 ## Unsafe call/dereference sites (count)

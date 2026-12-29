@@ -18,10 +18,10 @@ lang/libs/ui/src/text.ch:353:public unsafe func text_font_set_face_hash(set : *m
 lang/libs/ui/src/text.ch:360:public unsafe func text_font_set_primary(set : *mut TextFontSet) : *mut font::Font {
 lang/libs/ui/src/text.ch:449:public unsafe func text_font_set_pick(set : *mut TextFontSet, cp : u32) : TextPick {
 lang/libs/ui/src/edit.ch:445:public unsafe func display_edit_overlay(state : *mut ui_internal::DisplayState, b : &ViewBuilder, layout : &ui_internal::LayoutState,
-lang/libs/ui/src/state.ch:216:public unsafe func ui_state_apply(state : *mut HeadlessState, ctx : *mut UiCtx,
 lang/libs/ui/src/display.ch:2173:public unsafe func new_painter(list : *mut DisplayList, theme : *Theme, size : Size) : Painter {
 lang/libs/ui/src/display.ch:2233:public unsafe func display_push_test_icon(st : *mut ui_internal::DisplayState, icon : IconId, rect : Rect, color : Color) {
 lang/libs/ui/src/display.ch:2247:public unsafe func display_push_test_path(st : *mut ui_internal::DisplayState, path : &Path, width : float, color : Color, tr : Transform2D) {
+lang/libs/ui/src/state.ch:216:public unsafe func ui_state_apply(state : *mut HeadlessState, ctx : *mut UiCtx,
 lang/libs/ui/src/glyph.ch:150:public unsafe func glyph_atlas_get(atlas : *mut GlyphAtlas, font_ref : &font::Font, font_hash : u64, glyph_id : u16, pixel_size : float, subpixel_q : u8) : Result<GlyphAtlasEntry,UiError> {
 lang/libs/ui/src/glyph.ch:193:public unsafe func glyph_atlas_blit_region(atlas : *mut GlyphAtlas, entry : &GlyphAtlasEntry, sx : u32, sy : u32, sw : u32, sh : u32, dest_x : i32, dest_y : i32, dest : *mut ColorBuffer, color : Color, opacity : float) {
 lang/libs/ui/src/glyph.ch:210:public unsafe func glyph_blit_page_region(page : &[u8], page_w : u32, page_h : u32,
@@ -34,17 +34,17 @@ lang/libs/ui/src/raster.ch:289:    public unsafe func new_with_atlas(buffer_ : *
 lang/libs/ui/src/raster.ch:294:    public unsafe func new_with_cache(buffer_ : *mut ColorBuffer, cache_ : *mut MaskCache) : Rasterizer {
 lang/libs/ui/src/raster.ch:299:    public unsafe func new_with_atlas_cache(buffer_ : *mut ColorBuffer, atlas_ : *mut GlyphAtlas, cache_ : *mut MaskCache) : Rasterizer {
 lang/libs/ui/src/raster.ch:306:    public unsafe func new_scalar(buffer_ : *mut ColorBuffer) : Rasterizer {
-lang/libs/ui/src/raster.ch:1245:public unsafe func raster_render(list : &DisplayList, buffer : *mut ColorBuffer) : RasterStats {
-lang/libs/ui/src/raster.ch:1249:public unsafe func raster_render_damage(list : &DisplayList, buffer : *mut ColorBuffer, damage : &[Rect], tile_size : u32) : RasterStats {
-lang/libs/ui/src/raster.ch:1253:public unsafe func raster_scroll_blit(buffer : *mut ColorBuffer, region : Rect, dx : i32, dy : i32) {
-lang/libs/ui/src/raster.ch:1257:public unsafe func raster_present_convert(buffer : &ColorBuffer, dst : *mut u8, dst_stride : u32, rects : &[Rect]) : u64 {
-lang/libs/ui/src/raster.ch:1289:public unsafe func raster_set_pixel(buf : *mut ColorBuffer, x : u32, y : u32, c : Color) {
-lang/libs/ui/src/raster.ch:1293:public unsafe func raster_clear(buf : *mut ColorBuffer) {
-lang/libs/ui/src/raster.ch:1297:public unsafe func raster_clear_cpu(buf : *mut ColorBuffer) {
-lang/libs/ui/src/raster.ch:1301:public unsafe func raster_fill(buf : *mut ColorBuffer, c : Color) {
-lang/libs/ui/src/raster.ch:1308:public unsafe func raster_fill_cpu(buf : *mut ColorBuffer, c : Color) {
-lang/libs/ui/src/raster.ch:1312:public unsafe func raster_copy(dst : *mut ColorBuffer, src : &ColorBuffer, x : u32, y : u32, w : u32, h : u32, dx : u32, dy : u32) {
-lang/libs/ui/src/raster.ch:1321:public unsafe func raster_copy_cpu(dst : *mut ColorBuffer, src : &ColorBuffer, x : u32, y : u32, w : u32, h : u32, dx : u32, dy : u32) {
+lang/libs/ui/src/raster.ch:1258:public unsafe func raster_render(list : &DisplayList, buffer : *mut ColorBuffer) : RasterStats {
+lang/libs/ui/src/raster.ch:1262:public unsafe func raster_render_damage(list : &DisplayList, buffer : *mut ColorBuffer, damage : &[Rect], tile_size : u32) : RasterStats {
+lang/libs/ui/src/raster.ch:1266:public unsafe func raster_scroll_blit(buffer : *mut ColorBuffer, region : Rect, dx : i32, dy : i32) {
+lang/libs/ui/src/raster.ch:1270:public unsafe func raster_present_convert(buffer : &ColorBuffer, dst : *mut u8, dst_stride : u32, rects : &[Rect]) : u64 {
+lang/libs/ui/src/raster.ch:1302:public unsafe func raster_set_pixel(buf : *mut ColorBuffer, x : u32, y : u32, c : Color) {
+lang/libs/ui/src/raster.ch:1306:public unsafe func raster_clear(buf : *mut ColorBuffer) {
+lang/libs/ui/src/raster.ch:1310:public unsafe func raster_clear_cpu(buf : *mut ColorBuffer) {
+lang/libs/ui/src/raster.ch:1314:public unsafe func raster_fill(buf : *mut ColorBuffer, c : Color) {
+lang/libs/ui/src/raster.ch:1321:public unsafe func raster_fill_cpu(buf : *mut ColorBuffer, c : Color) {
+lang/libs/ui/src/raster.ch:1325:public unsafe func raster_copy(dst : *mut ColorBuffer, src : &ColorBuffer, x : u32, y : u32, w : u32, h : u32, dx : u32, dy : u32) {
+lang/libs/ui/src/raster.ch:1334:public unsafe func raster_copy_cpu(dst : *mut ColorBuffer, src : &ColorBuffer, x : u32, y : u32, w : u32, h : u32, dx : u32, dy : u32) {
 lang/libs/ui/src/app.ch:438:unsafe impl Zeroable for AppStateHook { }
 lang/libs/ui/src/app.ch:624:    public unsafe func render_edit_overlay(&self, state : *mut ui_internal::DisplayState, b : &ViewBuilder, layout : &ui_internal::LayoutState, textctx : &TextContext, theme : &Theme, now_ms : double, reduced_motion : bool) {
 lang/libs/ui/src/app.ch:1594:public unsafe func headless_font_set_into(set : *mut TextFontSet, options : &Options) : bool {
@@ -56,6 +56,6 @@ lang/libs/ui/src/app.ch:1721:public unsafe func ui_ctx_put_edit_from(ctx : &mut 
 
 - unsafe blocks: 451
 - unsafe expressions: 253
-- raw-pointer dereferences/indexing: 1718
+- raw-pointer dereferences/indexing: 1734
 
 Review rule: a safe wrapper must validate null/length/ownership before any raw call.

@@ -160,6 +160,9 @@ internal func run_compiler_capture(mod_path : *char, out_path : *char, output_bu
  }}
 
 internal func setup_test_files(work_dir : *char, name : *char, mod_content : *char, ch_content : *char) : bool {
+    // Ensure the runner's parent work directory exists even if an earlier run
+    // or the caller cleaned it; mkdir on an existing directory is ignored.
+    unsafe(fs::raw::mkdir(work_dir))
     var test_dir : char[512]
     unsafe { sprintf(unsafe(&raw mut test_dir[0]), "%s/%s", work_dir, name) }
     unsafe(fs::raw::mkdir(unsafe(&raw test_dir[0])))

@@ -857,32 +857,32 @@ lang/libs/ui/src/path.ch:25:func path_quad(out:*mut PathFlatten,p0:Point,p1:Poin
 lang/libs/ui/src/path.ch:35:func path_cubic(out:*mut PathFlatten,p0:Point,p1:Point,p2:Point,p3:Point,tol:float,depth:u8) {
 lang/libs/ui/src/path.ch:48:func path_arc(out:*mut PathFlatten,p0:Point,rx0:float,ry0:float,rot_deg:float,large:bool,sweep:bool,p:Point) {
 lang/libs/ui/src/path.ch:72:public func path_flatten(path : &Path) : PathFlatten {
-lang/libs/ui/src/raster.ch:1000:    func draw_path_flat(&mut self, flat : *PathFlatten, c : DisplayCommand, even : bool) : bool {
-lang/libs/ui/src/raster.ch:1057:    func draw_command(&mut self, list : &DisplayList, c : DisplayCommand) {
+lang/libs/ui/src/raster.ch:1013:    func draw_path_flat(&mut self, flat : *PathFlatten, c : DisplayCommand, even : bool) : bool {
+lang/libs/ui/src/raster.ch:1070:    func draw_command(&mut self, list : &DisplayList, c : DisplayCommand) {
 lang/libs/ui/src/raster.ch:108:    func pixel(&self, x : u32, y : u32) : Color {
 lang/libs/ui/src/raster.ch:114:    public func copy_rect(&mut self, src : &ColorBuffer, sx : u32, sy : u32, w : u32, h : u32, dx : u32, dy : u32) {
-lang/libs/ui/src/raster.ch:1178:func raster_point_in(flat : &PathFlatten, px : float, py : float, even_odd : bool) : bool {
-lang/libs/ui/src/raster.ch:1194:func raster_round_dot(out : *mut PathFlatten, p : Point, radius : float) {
-lang/libs/ui/src/raster.ch:1202:func raster_flat_closed(flat : &PathFlatten) : bool {
-lang/libs/ui/src/raster.ch:1218:func raster_stroke_flat(flat : &PathFlatten, width : float, cap : u8, join : u8) : PathFlatten {
-lang/libs/ui/src/raster.ch:1245:public unsafe func raster_render(list : &DisplayList, buffer : *mut ColorBuffer) : RasterStats {
-lang/libs/ui/src/raster.ch:1249:public unsafe func raster_render_damage(list : &DisplayList, buffer : *mut ColorBuffer, damage : &[Rect], tile_size : u32) : RasterStats {
-lang/libs/ui/src/raster.ch:1253:public unsafe func raster_scroll_blit(buffer : *mut ColorBuffer, region : Rect, dx : i32, dy : i32) {
-lang/libs/ui/src/raster.ch:1257:public unsafe func raster_present_convert(buffer : &ColorBuffer, dst : *mut u8, dst_stride : u32, rects : &[Rect]) : u64 {
-lang/libs/ui/src/raster.ch:1261:public func raster_present_convert_into(buffer : &ColorBuffer, dst : &mut [u8], dst_stride : u32, rects : &[Rect]) : u64 {
-lang/libs/ui/src/raster.ch:1264:public func raster_render_into(list : &DisplayList, buffer : &mut ColorBuffer) : RasterStats {
-lang/libs/ui/src/raster.ch:1268:public func raster_render_damage_into(list : &DisplayList, buffer : &mut ColorBuffer, damage : &[Rect], tile_size : u32) : RasterStats {
-lang/libs/ui/src/raster.ch:1273:public func raster_save_png(buf : &ColorBuffer, path : &path::Path) : Result<Unit, UiError> {
-lang/libs/ui/src/raster.ch:1287:public func raster_buffer_bytes(buf : &ColorBuffer) : &[u8] { return buf.pixels.as_span() }
-lang/libs/ui/src/raster.ch:1288:public func raster_pixel(buf : &ColorBuffer, x : u32, y : u32) : Color { return buf.pixel(x,y) }
-lang/libs/ui/src/raster.ch:1289:public unsafe func raster_set_pixel(buf : *mut ColorBuffer, x : u32, y : u32, c : Color) {
+lang/libs/ui/src/raster.ch:1191:func raster_point_in(flat : &PathFlatten, px : float, py : float, even_odd : bool) : bool {
+lang/libs/ui/src/raster.ch:1207:func raster_round_dot(out : *mut PathFlatten, p : Point, radius : float) {
+lang/libs/ui/src/raster.ch:1215:func raster_flat_closed(flat : &PathFlatten) : bool {
+lang/libs/ui/src/raster.ch:1231:func raster_stroke_flat(flat : &PathFlatten, width : float, cap : u8, join : u8) : PathFlatten {
+lang/libs/ui/src/raster.ch:1258:public unsafe func raster_render(list : &DisplayList, buffer : *mut ColorBuffer) : RasterStats {
+lang/libs/ui/src/raster.ch:1262:public unsafe func raster_render_damage(list : &DisplayList, buffer : *mut ColorBuffer, damage : &[Rect], tile_size : u32) : RasterStats {
+lang/libs/ui/src/raster.ch:1266:public unsafe func raster_scroll_blit(buffer : *mut ColorBuffer, region : Rect, dx : i32, dy : i32) {
+lang/libs/ui/src/raster.ch:1270:public unsafe func raster_present_convert(buffer : &ColorBuffer, dst : *mut u8, dst_stride : u32, rects : &[Rect]) : u64 {
+lang/libs/ui/src/raster.ch:1274:public func raster_present_convert_into(buffer : &ColorBuffer, dst : &mut [u8], dst_stride : u32, rects : &[Rect]) : u64 {
+lang/libs/ui/src/raster.ch:1277:public func raster_render_into(list : &DisplayList, buffer : &mut ColorBuffer) : RasterStats {
+lang/libs/ui/src/raster.ch:1281:public func raster_render_damage_into(list : &DisplayList, buffer : &mut ColorBuffer, damage : &[Rect], tile_size : u32) : RasterStats {
+lang/libs/ui/src/raster.ch:1286:public func raster_save_png(buf : &ColorBuffer, path : &path::Path) : Result<Unit, UiError> {
 lang/libs/ui/src/raster.ch:128:func raster_div255(x : u32) : u32 {
-lang/libs/ui/src/raster.ch:1293:public unsafe func raster_clear(buf : *mut ColorBuffer) {
-lang/libs/ui/src/raster.ch:1297:public unsafe func raster_clear_cpu(buf : *mut ColorBuffer) {
-lang/libs/ui/src/raster.ch:1301:public unsafe func raster_fill(buf : *mut ColorBuffer, c : Color) {
-lang/libs/ui/src/raster.ch:1308:public unsafe func raster_fill_cpu(buf : *mut ColorBuffer, c : Color) {
-lang/libs/ui/src/raster.ch:1312:public unsafe func raster_copy(dst : *mut ColorBuffer, src : &ColorBuffer, x : u32, y : u32, w : u32, h : u32, dx : u32, dy : u32) {
-lang/libs/ui/src/raster.ch:1321:public unsafe func raster_copy_cpu(dst : *mut ColorBuffer, src : &ColorBuffer, x : u32, y : u32, w : u32, h : u32, dx : u32, dy : u32) {
+lang/libs/ui/src/raster.ch:1300:public func raster_buffer_bytes(buf : &ColorBuffer) : &[u8] { return buf.pixels.as_span() }
+lang/libs/ui/src/raster.ch:1301:public func raster_pixel(buf : &ColorBuffer, x : u32, y : u32) : Color { return buf.pixel(x,y) }
+lang/libs/ui/src/raster.ch:1302:public unsafe func raster_set_pixel(buf : *mut ColorBuffer, x : u32, y : u32, c : Color) {
+lang/libs/ui/src/raster.ch:1306:public unsafe func raster_clear(buf : *mut ColorBuffer) {
+lang/libs/ui/src/raster.ch:1310:public unsafe func raster_clear_cpu(buf : *mut ColorBuffer) {
+lang/libs/ui/src/raster.ch:1314:public unsafe func raster_fill(buf : *mut ColorBuffer, c : Color) {
+lang/libs/ui/src/raster.ch:1321:public unsafe func raster_fill_cpu(buf : *mut ColorBuffer, c : Color) {
+lang/libs/ui/src/raster.ch:1325:public unsafe func raster_copy(dst : *mut ColorBuffer, src : &ColorBuffer, x : u32, y : u32, w : u32, h : u32, dx : u32, dy : u32) {
+lang/libs/ui/src/raster.ch:1334:public unsafe func raster_copy_cpu(dst : *mut ColorBuffer, src : &ColorBuffer, x : u32, y : u32, w : u32, h : u32, dx : u32, dy : u32) {
 lang/libs/ui/src/raster.ch:133:func raster_clamp_u8(v : u32) : u8 { if(v > 255u32) { return 255u8 }; return v as u8 }
 lang/libs/ui/src/raster.ch:135:func raster_blend(buf : *mut ColorBuffer, x : u32, y : u32, c : Color, cov : u8, opacity : float) {
 lang/libs/ui/src/raster.ch:13:public struct ColorBuffer {
@@ -933,12 +933,12 @@ lang/libs/ui/src/raster.ch:763:    func draw_image(&mut self, list : &DisplayLis
 lang/libs/ui/src/raster.ch:78:    public unsafe func present_convert(&self, dst : *mut u8, dst_stride : u32, rects : &[Rect]) : u64 {
 lang/libs/ui/src/raster.ch:817:    func draw_rect_xform(&mut self, c : DisplayCommand) : bool {
 lang/libs/ui/src/raster.ch:846:    func shadow_coverage(sdf : float, sigma : float) : float {
-lang/libs/ui/src/raster.ch:860:    func shadow_mask_key(&self, c : DisplayCommand, w : u32, h : u32) : u64 {
-lang/libs/ui/src/raster.ch:867:    func draw_shadow(&mut self, c : DisplayCommand) : bool {
-lang/libs/ui/src/raster.ch:918:    func draw_path(&mut self, list : &DisplayList, c : DisplayCommand) : bool {
-lang/libs/ui/src/raster.ch:940:    func draw_icon(&mut self, list : &DisplayList, c : DisplayCommand) : bool {
+lang/libs/ui/src/raster.ch:860:    func shadow_mask_key(&self, c : DisplayCommand, w : u32, h : u32, s : float) : u64 {
+lang/libs/ui/src/raster.ch:868:    func draw_shadow(&mut self, c : DisplayCommand) : bool {
+lang/libs/ui/src/raster.ch:931:    func draw_path(&mut self, list : &DisplayList, c : DisplayCommand) : bool {
+lang/libs/ui/src/raster.ch:953:    func draw_icon(&mut self, list : &DisplayList, c : DisplayCommand) : bool {
 lang/libs/ui/src/raster.ch:97:    func put(&mut self, x : u32, y : u32, r : u8, g : u8, b : u8, a : u8) {
-lang/libs/ui/src/raster.ch:983:    func add_path_span(&self, cov : *mut u8, xbase : u32, xhi : u32, xa : float, xb : float) {
+lang/libs/ui/src/raster.ch:996:    func add_path_span(&self, cov : *mut u8, xbase : u32, xhi : u32, xa : float, xb : float) {
 lang/libs/ui/src/raster_ops.ch:137:func ui_blend_span(p : *mut u8, n : u32, r : u8, g : u8, b : u8, a : u8, opacity : float) {
 lang/libs/ui/src/raster_ops.ch:16:func ui_rclamp_u8(v : u32) : u8 {
 lang/libs/ui/src/raster_ops.ch:194:func ui_blend_span_cov(p : *mut u8, n : u32, r : u8, g : u8, b : u8, a : u8, cov : u8, opacity : float) {
@@ -947,19 +947,19 @@ lang/libs/ui/src/raster_ops.ch:218:func ui_raster_fill(pixels : *mut u8, w : u32
 lang/libs/ui/src/raster_ops.ch:21:func ui_ropacity(v : float) : float {
 lang/libs/ui/src/raster_ops.ch:267:func ui_raster_blend_rect(pixels : *mut u8, w : u32, h : u32, stride : u32,
 lang/libs/ui/src/raster_ops.ch:28:func ui_pack_rgba(r : u8, g : u8, b : u8, a : u8) : u32 {
-lang/libs/ui/src/raster_ops.ch:331:func ui_build_alpha_table(r : u8, g : u8, b : u8, a : u8, opacity : float) {
 lang/libs/ui/src/raster_ops.ch:33:func ui_blend_cov(d : *mut u8, r : u8, g : u8, b : u8, a : u8, cov : u8, opacity : float) {
-lang/libs/ui/src/raster_ops.ch:353:func ui_raster_blend_alpha_mask(pixels : *mut u8, dw : u32, dh : u32,
-lang/libs/ui/src/raster_ops.ch:410:func ui_box_cov(px : u32, py : u32, rx : float, ry : float, rw : float, rh : float) : u8 {
-lang/libs/ui/src/raster_ops.ch:428:func ui_round_cov(px : u32, py : u32, rx : float, ry : float, rw : float,
-lang/libs/ui/src/raster_ops.ch:462:func ui_raster_rounded_rect(pixels : *mut u8, w : u32, h : u32, stride : u32,
-lang/libs/ui/src/raster_ops.ch:683:func ui_raster_rounded_border(pixels : *mut u8, w : u32, h : u32, stride : u32,
+lang/libs/ui/src/raster_ops.ch:352:func ui_build_alpha_table(r : u8, g : u8, b : u8, a : u8, opacity : float) {
+lang/libs/ui/src/raster_ops.ch:374:func ui_raster_blend_alpha_mask(pixels : *mut u8, dw : u32, dh : u32,
+lang/libs/ui/src/raster_ops.ch:431:func ui_box_cov(px : u32, py : u32, rx : float, ry : float, rw : float, rh : float) : u8 {
+lang/libs/ui/src/raster_ops.ch:449:func ui_round_cov(px : u32, py : u32, rx : float, ry : float, rw : float,
+lang/libs/ui/src/raster_ops.ch:483:func ui_raster_rounded_rect(pixels : *mut u8, w : u32, h : u32, stride : u32,
+lang/libs/ui/src/raster_ops.ch:704:func ui_raster_rounded_border(pixels : *mut u8, w : u32, h : u32, stride : u32,
 lang/libs/ui/src/raster_ops.ch:70:func ui_blend_px_terms(d : *mut u8, sr : u32, sg : u32, sb : u32, sa : u32, ia : u32) {
-lang/libs/ui/src/raster_ops.ch:876:func ui_raster_copy(dst : *mut u8, dw : u32, dh : u32, dstride : u32,
-lang/libs/ui/src/raster_ops.ch:894:func ui_raster_clear_rect(pixels : *mut u8, w : u32, h : u32, stride : u32,
+lang/libs/ui/src/raster_ops.ch:897:func ui_raster_copy(dst : *mut u8, dw : u32, dh : u32, dstride : u32,
 lang/libs/ui/src/raster_ops.ch:90:func ui_blend_span_terms(p : *mut u8, n : u32, sr : u32, sg : u32, sb : u32, sa : u32, ia : u32) {
-lang/libs/ui/src/raster_ops.ch:911:func ui_raster_blit_offset(pixels : *mut u8, w : u32, h : u32, stride : u32,
-lang/libs/ui/src/raster_ops.ch:965:func ui_raster_to_bgra(dst : *mut u8, dstride : u32, src : *u8,
+lang/libs/ui/src/raster_ops.ch:915:func ui_raster_clear_rect(pixels : *mut u8, w : u32, h : u32, stride : u32,
+lang/libs/ui/src/raster_ops.ch:932:func ui_raster_blit_offset(pixels : *mut u8, w : u32, h : u32, stride : u32,
+lang/libs/ui/src/raster_ops.ch:986:func ui_raster_to_bgra(dst : *mut u8, dstride : u32, src : *u8,
 lang/libs/ui/src/reconcile.ch:100:    public func has(&self, k : Key) : bool { return self.lookup(k) != null }
 lang/libs/ui/src/reconcile.ch:101:    public func count(&self) : u32 { return self.live_count }
 lang/libs/ui/src/reconcile.ch:105:public struct KeyIndex {

@@ -93,199 +93,204 @@ lang/libs/ui_native/src/native_shell.ch:250:    public unsafe func show_at(&mut 
 lang/libs/ui_native/src/native_shell.ch:254:    public unsafe func show_at_rect(&mut self, host : *mut GtkHost, rect : Rect) : Result<Unit,UiError> {
 lang/libs/ui_native/src/native_shell.ch:389:    public unsafe func open(title : string_view, filters : &[NativeFileFilter], save : bool, parent : *mut GtkWidget, start_path : string_view = "") : Result<GtkFileDialog,UiError> {
 lang/libs/ui_native/src/native_shell.ch:649:    public unsafe func open(title : string_view, message : string_view, kind : NativeMessageKind, buttons : &[NativeMessageButton], parent : *mut GtkWidget) : Result<GtkMessageDialog,UiError> {
-lang/libs/ui_native/src/gtk.ch:31:@extern public unsafe func gtk_init_check(argc : *mut int, argv : *mut *mut *char) : int
-lang/libs/ui_native/src/gtk.ch:32:@extern public unsafe func gtk_drawing_area_new() : *mut GtkWidget
-lang/libs/ui_native/src/gtk.ch:33:@extern public unsafe func gtk_overlay_new() : *mut GtkWidget
-lang/libs/ui_native/src/gtk.ch:34:@extern public unsafe func gtk_overlay_add_overlay(overlay : *mut GtkWidget, child : *mut GtkWidget)
-lang/libs/ui_native/src/gtk.ch:35:@extern public unsafe func gtk_overlay_set_overlay_pass_through(overlay : *mut GtkWidget, child : *mut GtkWidget, pass_through : int)
-lang/libs/ui_native/src/gtk.ch:36:@extern public unsafe func gtk_fixed_new() : *mut GtkWidget
-lang/libs/ui_native/src/gtk.ch:37:@extern public unsafe func gtk_fixed_put(fixed : *mut GtkWidget, child : *mut GtkWidget, x : int, y : int)
-lang/libs/ui_native/src/gtk.ch:38:@extern public unsafe func gtk_fixed_move(fixed : *mut GtkWidget, child : *mut GtkWidget, x : int, y : int)
-lang/libs/ui_native/src/gtk.ch:39:@extern public unsafe func gtk_scrolled_window_new(hadjustment : *mut void, vadjustment : *mut void) : *mut GtkWidget
-lang/libs/ui_native/src/gtk.ch:40:@extern public unsafe func gtk_scrolled_window_set_policy(scrolled : *mut GtkWidget, hpolicy : int, vpolicy : int)
-lang/libs/ui_native/src/gtk.ch:41:@extern public unsafe func gtk_scrolled_window_set_max_content_width(scrolled : *mut GtkWidget, width : int)
-lang/libs/ui_native/src/gtk.ch:42:@extern public unsafe func gtk_scrolled_window_set_max_content_height(scrolled : *mut GtkWidget, height : int)
-lang/libs/ui_native/src/gtk.ch:43:@extern public unsafe func gtk_label_set_text(widget : *mut GtkWidget, text : *char)
-lang/libs/ui_native/src/gtk.ch:44:@extern public unsafe func gtk_button_set_label(widget : *mut GtkWidget, label : *char)
-lang/libs/ui_native/src/gtk.ch:45:@extern public unsafe func gtk_widget_set_opacity(widget : *mut GtkWidget, opacity : double)
-lang/libs/ui_native/src/gtk.ch:46:@extern public unsafe func gtk_widget_set_can_focus(widget : *mut GtkWidget, can_focus : int)
-lang/libs/ui_native/src/gtk.ch:47:@extern public unsafe func gtk_widget_set_events(widget : *mut GtkWidget, events : int)
-lang/libs/ui_native/src/gtk.ch:48:@extern public unsafe func gtk_widget_set_valign(widget : *mut GtkWidget, align : int)
-lang/libs/ui_native/src/gtk.ch:49:@extern public unsafe func gtk_widget_set_size_request(widget : *mut GtkWidget, width : int, height : int)
-lang/libs/ui_native/src/gtk.ch:50:@extern public unsafe func gtk_widget_show(widget : *mut GtkWidget)
-lang/libs/ui_native/src/gtk.ch:51:@extern public unsafe func gtk_widget_destroy(widget : *mut GtkWidget)
-lang/libs/ui_native/src/gtk.ch:52:@extern public unsafe func gtk_widget_get_accessible(widget : *mut GtkWidget) : *mut AtkObject
-lang/libs/ui_native/src/gtk.ch:53:@extern public unsafe func gtk_widget_grab_focus(widget : *mut GtkWidget)
-lang/libs/ui_native/src/gtk.ch:54:@extern public unsafe func gtk_widget_get_mapped(widget : *mut GtkWidget) : int
-lang/libs/ui_native/src/gtk.ch:55:@extern public unsafe func gtk_window_list_toplevels() : *mut GList
-lang/libs/ui_native/src/gtk.ch:56:@extern public unsafe func g_list_length(list : *mut GList) : u32
-lang/libs/ui_native/src/gtk.ch:57:@extern public unsafe func g_list_nth_data(list : *mut GList, n : u32) : *mut void
-lang/libs/ui_native/src/gtk.ch:58:@extern public unsafe func gtk_window_get_title(window : *mut GtkWindow) : *char
-lang/libs/ui_native/src/gtk.ch:59:@extern public unsafe func gtk_button_new_with_label(label : *char) : *mut GtkWidget
-lang/libs/ui_native/src/gtk.ch:60:@extern public unsafe func gtk_check_button_new_with_label(label : *char) : *mut GtkWidget
-lang/libs/ui_native/src/gtk.ch:61:@extern public unsafe func gtk_toggle_button_set_active(widget : *mut GtkWidget, active : int)
-lang/libs/ui_native/src/gtk.ch:62:@extern public unsafe func gtk_entry_new() : *mut GtkWidget
-lang/libs/ui_native/src/gtk.ch:63:@extern public unsafe func gtk_entry_set_text(widget : *mut GtkWidget, text : *char)
-lang/libs/ui_native/src/gtk.ch:64:@extern public unsafe func gtk_entry_get_text(widget : *mut GtkWidget) : *char
-lang/libs/ui_native/src/gtk.ch:65:@extern public unsafe func gtk_editable_set_editable(widget : *mut GtkWidget, editable : int)
-lang/libs/ui_native/src/gtk.ch:66:@extern public unsafe func atk_object_set_name(obj : *mut AtkObject, name : *char)
-lang/libs/ui_native/src/gtk.ch:67:@extern public unsafe func atk_object_set_description(obj : *mut AtkObject, description : *char)
-lang/libs/ui_native/src/gtk.ch:68:@extern public unsafe func atk_object_get_name(obj : *mut AtkObject) : *char
-lang/libs/ui_native/src/gtk.ch:69:@extern public unsafe func atk_object_set_role(obj : *mut AtkObject, role : int)
-lang/libs/ui_native/src/gtk.ch:70:@extern public unsafe func gtk_container_add(container : *mut GtkContainer, child : *mut GtkWidget)
-lang/libs/ui_native/src/gtk.ch:71:@extern public unsafe func gtk_widget_set_hexpand(widget : *mut GtkWidget, expand : int)
-lang/libs/ui_native/src/gtk.ch:72:@extern public unsafe func gtk_widget_set_vexpand(widget : *mut GtkWidget, expand : int)
-lang/libs/ui_native/src/gtk.ch:73:@extern public unsafe func gtk_widget_queue_draw(widget : *mut GtkWidget)
-lang/libs/ui_native/src/gtk.ch:74:@extern public unsafe func gtk_widget_get_allocated_width(widget : *mut GtkWidget) : int
-lang/libs/ui_native/src/gtk.ch:75:@extern public unsafe func gtk_widget_get_allocated_height(widget : *mut GtkWidget) : int
-lang/libs/ui_native/src/gtk.ch:76:@extern public unsafe func gtk_window_resize(window : *mut GtkWidget, width : int, height : int)
-lang/libs/ui_native/src/gtk.ch:77:@extern public unsafe func gdk_test_simulate_button(window : *mut GdkWindow, x : int, y : int, button : u32, modifiers : u32, button_action : int) : int
-lang/libs/ui_native/src/gtk.ch:78:@extern public unsafe func gdk_test_simulate_key(window : *mut GdkWindow, x : int, y : int, keyval : u32, modifiers : u32, key_action : int) : int
-lang/libs/ui_native/src/gtk.ch:79:@extern public unsafe func gtk_main_do_event(event : *mut void)
-lang/libs/ui_native/src/gtk.ch:80:@extern public unsafe func gtk_events_pending() : int
-lang/libs/ui_native/src/gtk.ch:81:@extern public unsafe func gtk_main_iteration_do(blocking : int) : int
-lang/libs/ui_native/src/gtk.ch:82:@extern public unsafe func gdk_seat_get_pointer(seat : *mut void) : *mut void
-lang/libs/ui_native/src/gtk.ch:83:@extern public unsafe func gdk_window_get_cursor(window : *mut GdkWindow) : *mut GdkCursor
-lang/libs/ui_native/src/gtk.ch:89:@extern public unsafe func gdk_event_new(type_ : int) : *mut void
-lang/libs/ui_native/src/gtk.ch:90:@extern public unsafe func gdk_event_free(event : *mut void)
-lang/libs/ui_native/src/gtk.ch:91:@extern public unsafe func gdk_event_set_device(event : *mut void, device : *mut void)
-lang/libs/ui_native/src/gtk.ch:92:@extern public unsafe func gdk_display_get_default_seat(display : *mut window::GdkDisplay) : *mut void
-lang/libs/ui_native/src/gtk.ch:93:@extern public unsafe func gdk_seat_get_keyboard(seat : *mut void) : *mut void
-lang/libs/ui_native/src/gtk.ch:94:@extern public unsafe func g_object_ref(obj : *mut void) : *mut void
-lang/libs/ui_native/src/gtk.ch:96:@extern public unsafe func g_source_remove(source_id : u32) : int
-lang/libs/ui_native/src/gtk.ch:97:@extern public unsafe func clock() : i64
-lang/libs/ui_native/src/gtk.ch:98:@extern public unsafe func cairo_image_surface_create_for_data(data : *mut u8, format_ : int, width : int, height : int, stride : int) : *mut cairo_surface_t
-lang/libs/ui_native/src/gtk.ch:99:@extern public unsafe func cairo_set_source_surface(cr : *mut cairo_t, surface : *mut cairo_surface_t, x : double, y : double)
-lang/libs/ui_native/src/gtk.ch:100:@extern public unsafe func cairo_paint(cr : *mut cairo_t)
-lang/libs/ui_native/src/gtk.ch:101:@extern public unsafe func cairo_reset_clip(cr : *mut cairo_t)
-lang/libs/ui_native/src/gtk.ch:102:@extern public unsafe func cairo_rectangle(cr : *mut cairo_t, x : double, y : double, width : double, height : double)
-lang/libs/ui_native/src/gtk.ch:103:@extern public unsafe func cairo_clip(cr : *mut cairo_t)
-lang/libs/ui_native/src/gtk.ch:104:@extern public unsafe func cairo_save(cr : *mut cairo_t)
-lang/libs/ui_native/src/gtk.ch:105:@extern public unsafe func cairo_restore(cr : *mut cairo_t)
-lang/libs/ui_native/src/gtk.ch:106:@extern public unsafe func cairo_scale(cr : *mut cairo_t, sx : double, sy : double)
-lang/libs/ui_native/src/gtk.ch:107:@extern public unsafe func cairo_surface_flush(surface : *mut cairo_surface_t)
-lang/libs/ui_native/src/gtk.ch:108:@extern public unsafe func cairo_surface_destroy(surface : *mut cairo_surface_t)
-lang/libs/ui_native/src/gtk.ch:109:@extern public unsafe func cairo_surface_write_to_png(surface : *mut cairo_surface_t, filename : *char) : int
-lang/libs/ui_native/src/gtk.ch:602:public unsafe func gtk_a11y_clicked_cb(widget : *mut GtkWidget, data : *mut void) {
-lang/libs/ui_native/src/gtk.ch:621:public unsafe func gtk_a11y_key_cb(widget : *mut GtkWidget, event : *mut void, data : *mut void) : int {
-lang/libs/ui_native/src/gtk.ch:633:public unsafe func gtk_a11y_focus_cb(widget : *mut GtkWidget, event : *mut void, data : *mut void) : int {
-lang/libs/ui_native/src/gtk.ch:1028:public unsafe func gtk_extra_a11y_clicked_cb(widget : *mut GtkWidget, data : *mut void) {
-lang/libs/ui_native/src/gtk.ch:1043:public unsafe func gtk_extra_a11y_key_cb(widget : *mut GtkWidget, event : *mut void, data : *mut void) : int {
-lang/libs/ui_native/src/gtk.ch:1048:public unsafe func gtk_extra_a11y_focus_cb(widget : *mut GtkWidget, event : *mut void, data : *mut void) : int {
-lang/libs/ui_native/src/gtk.ch:1242:public unsafe func gtk_debug_start(host : *mut GtkHost, port : u16) {
-lang/libs/ui_native/src/gtk.ch:1261:public unsafe func gtk_debug_publish(host : *mut GtkHost) {
-lang/libs/ui_native/src/gtk.ch:1428:public unsafe func gtk_debug_stop(host : *mut GtkHost) {
-lang/libs/ui_native/src/gtk.ch:2143:public unsafe func gtk_a11y_clear(host : *mut GtkHost) {
-lang/libs/ui_native/src/gtk.ch:2475:public unsafe func host_queue_draw(hp : *mut GtkHost) {
-lang/libs/ui_native/src/gtk.ch:2634:public unsafe func gtk_host_destroy_extras(hp : *mut GtkHost) {
-lang/libs/ui_native/src/gtk.ch:3252:public unsafe func gtk_extra_draw_cb(widget : *mut GtkWidget, cr : *mut cairo_t, data : *mut void) : int {
-lang/libs/ui_native/src/gtk.ch:3296:public unsafe func gtk_extra_press_cb(widget : *mut GtkWidget, event : *mut window::GdkEventButton, data : *mut void) : int { return gtk_extra_button_cb(widget, event, data, window::EVENT_MOUSE_DOWN) }
-lang/libs/ui_native/src/gtk.ch:3298:public unsafe func gtk_extra_release_cb(widget : *mut GtkWidget, event : *mut window::GdkEventButton, data : *mut void) : int { return gtk_extra_button_cb(widget, event, data, window::EVENT_MOUSE_UP) }
-lang/libs/ui_native/src/gtk.ch:3301:public unsafe func gtk_extra_motion_cb(widget : *mut GtkWidget, event : *mut window::GdkEventMotion, data : *mut void) : int {
-lang/libs/ui_native/src/gtk.ch:3317:public unsafe func gtk_extra_leave_cb(widget : *mut GtkWidget, event : *mut void, data : *mut void) : int {
-lang/libs/ui_native/src/gtk.ch:3327:public unsafe func gtk_extra_scroll_cb(widget : *mut GtkWidget, event : *mut window::GdkEventScroll, data : *mut void) : int {
-lang/libs/ui_native/src/gtk.ch:3388:public unsafe func gtk_extra_key_press_cb(widget : *mut GtkWidget, event : *mut window::GdkEventKey, data : *mut void) : int { return gtk_extra_key_cb(widget, event, data, window::EVENT_KEY_DOWN) }
-lang/libs/ui_native/src/gtk.ch:3390:public unsafe func gtk_extra_key_release_cb(widget : *mut GtkWidget, event : *mut window::GdkEventKey, data : *mut void) : int { return gtk_extra_key_cb(widget, event, data, window::EVENT_KEY_UP) }
-lang/libs/ui_native/src/gtk.ch:3393:public unsafe func gtk_extra_delete_cb(widget : *mut GtkWidget, event : *mut void, data : *mut void) : int {
-lang/libs/ui_native/src/gtk.ch:3406:public unsafe func gtk_extra_focus_in_cb(widget : *mut GtkWidget, event : *mut void, data : *mut void) : int {
-lang/libs/ui_native/src/gtk.ch:3438:public unsafe func gtk_extra_focus_out_cb(widget : *mut GtkWidget, event : *mut void, data : *mut void) : int {
-lang/libs/ui_native/src/gtk.ch:3511:public unsafe func gtk_host_extra_ime_inject(host : *mut GtkHost, index : u32, keyval : int, state : u32) : bool {
-lang/libs/ui_native/src/gtk.ch:3559:public unsafe func gtk_host_extra_ime_committed(host : *mut GtkHost, index : u32) : u32 {
-lang/libs/ui_native/src/gtk.ch:3562:public unsafe func gtk_host_extra_ime_preedits(host : *mut GtkHost, index : u32) : u32 {
-lang/libs/ui_native/src/gtk.ch:3565:public unsafe func gtk_host_extra_ime_filtered(host : *mut GtkHost, index : u32) : u32 {
-lang/libs/ui_native/src/gtk.ch:3568:public unsafe func gtk_host_extra_ime_cursor(host : *mut GtkHost, index : u32) : Rect {
-lang/libs/ui_native/src/gtk.ch:3576:public unsafe func gtk_host_extra_click(host : *mut GtkHost, index : u32, x : int, y : int) : bool {
-lang/libs/ui_native/src/gtk.ch:3606:public unsafe func gtk_host_extra_key(host : *mut GtkHost, index : u32, keyval : int, shift : bool) : bool {
-lang/libs/ui_native/src/gtk.ch:3636:public unsafe func gtk_host_extra_count(host : *mut GtkHost) : u32 {
-lang/libs/ui_native/src/gtk.ch:3639:public unsafe func gtk_host_extra_id(host : *mut GtkHost, index : u32) : WindowId {
-lang/libs/ui_native/src/gtk.ch:3642:public unsafe func gtk_host_extra_title(host : *mut GtkHost, index : u32) : string_view {
-lang/libs/ui_native/src/gtk.ch:3651:public unsafe func gtk_host_extra_mapped(host : *mut GtkHost, index : u32) : bool {
-lang/libs/ui_native/src/gtk.ch:3654:public unsafe func gtk_host_extra_presents(host : *mut GtkHost) : u32 {
-lang/libs/ui_native/src/gtk.ch:3657:public unsafe func gtk_host_extra_destroyed(host : *mut GtkHost) : u32 {
-lang/libs/ui_native/src/gtk.ch:3662:public unsafe func gtk_host_extra_renders(host : *mut GtkHost, index : u32) : u32 {
-lang/libs/ui_native/src/gtk.ch:3665:public unsafe func gtk_host_extra_presents_at(host : *mut GtkHost, index : u32) : u32 {
-lang/libs/ui_native/src/gtk.ch:3668:public unsafe func gtk_host_extra_partial_presents(host : *mut GtkHost, index : u32) : u32 {
-lang/libs/ui_native/src/gtk.ch:3671:public unsafe func gtk_host_extra_full_presents(host : *mut GtkHost, index : u32) : u32 {
-lang/libs/ui_native/src/gtk.ch:3674:public unsafe func gtk_host_extra_damage_count(host : *mut GtkHost, index : u32) : u32 {
-lang/libs/ui_native/src/gtk.ch:3677:public unsafe func gtk_host_extra_damage_bounds(host : *mut GtkHost, index : u32) : Rect {
-lang/libs/ui_native/src/gtk.ch:3680:public unsafe func gtk_host_extra_a11y_mirrored(host : *mut GtkHost, index : u32) : u32 {
-lang/libs/ui_native/src/gtk.ch:3685:public unsafe func gtk_host_extra_a11y_named(host : *mut GtkHost, index : u32, name : string_view) : u32 {
-lang/libs/ui_native/src/gtk.ch:3708:public unsafe func gtk_host_primary_a11y_named(host : *mut GtkHost, name : string_view) : u32 {
-lang/libs/ui_native/src/gtk.ch:3730:public unsafe func gtk_host_extra_pump(host : *mut GtkHost, index : u32) {
-lang/libs/ui_native/src/gtk.ch:3743:public unsafe func gtk_host_extra_present_offscreen(host : *mut GtkHost, index : u32) : bool {
-lang/libs/ui_native/src/gtk.ch:3761:public unsafe func gtk_host_extra_a11y_focus_key(host : *mut GtkHost, index : u32) : Key {
-lang/libs/ui_native/src/gtk.ch:3769:public unsafe func gtk_host_extra_last_full_present(host : *mut GtkHost, index : u32) : bool {
-lang/libs/ui_native/src/gtk.ch:3775:public unsafe func gtk_host_extra_activate_test_id(host : *mut GtkHost, index : u32, test_id : string_view) : bool {
-lang/libs/ui_native/src/gtk.ch:3796:public unsafe func gtk_host_extra_scroll_test_id(host : *mut GtkHost, index : u32, test_id : string_view, dy : float) : bool {
-lang/libs/ui_native/src/gtk.ch:3824:public unsafe func gtk_host_extra_a11y_has_test_id(host : *mut GtkHost, index : u32, test_id : string_view) : bool {
-lang/libs/ui_native/src/gtk.ch:3863:public unsafe func gtk_host_extra_size(host : *mut GtkHost, index : u32) : Size {
-lang/libs/ui_native/src/gtk.ch:3871:public unsafe func gtk_host_primary_pixel_hash(host : *mut GtkHost) : u64 {
-lang/libs/ui_native/src/gtk.ch:3874:public unsafe func gtk_host_extra_pixel_hash(host : *mut GtkHost, index : u32) : u64 {
-lang/libs/ui_native/src/gtk.ch:3882:public unsafe func gtk_host_set_window_size(host : *mut GtkHost, id : WindowId, w : float, h : float) : bool {
-lang/libs/ui_native/src/gtk.ch:3896:public unsafe func gtk_host_set_window_title(host : *mut GtkHost, id : WindowId, title : string_view) : bool {
-lang/libs/ui_native/src/gtk.ch:3910:public unsafe func gtk_host_request_close_window(host : *mut GtkHost, id : WindowId) : bool {
-lang/libs/ui_native/src/gtk.ch:3923:public unsafe func gtk_host_focus_window(host : *mut GtkHost, id : WindowId) : bool {
-lang/libs/ui_native/src/gtk.ch:4062:public unsafe func gtk_host_area(host : *mut GtkHost) : *mut GtkWidget {
-lang/libs/ui_native/src/gtk.ch:4067:public unsafe func gtk_host_window(host : *mut GtkHost) : *mut GtkWidget {
-lang/libs/ui_native/src/gtk.ch:4075:public unsafe func gtk_host_enqueue_command(host : *mut GtkHost, command : CommandId) {
-lang/libs/ui_native/src/gtk.ch:4094:public unsafe func gtk_host_activate_semantic(host : *mut GtkHost, node_id : NodeId) {
-lang/libs/ui_native/src/gtk.ch:4526:public unsafe func gtk_draw_cb(widget : *mut GtkWidget, cr : *mut cairo_t, data : *mut void) : int where A : Application {
-lang/libs/ui_native/src/gtk.ch:4608:public unsafe func gtk_host_drain_ime(host : *mut GtkHost) {
-lang/libs/ui_native/src/gtk.ch:4673:public unsafe func gtk_host_raw_key(host : *mut GtkHost, kind : int, raw : *mut void) : bool {
-lang/libs/ui_native/src/gtk.ch:4703:public unsafe func gtk_host_ime_inject(host : *mut GtkHost, keyval : int, state : u32, text : string_view) : bool {
-lang/libs/ui_native/src/gtk.ch:4753:public unsafe func gtk_host_ime_filtered(host : *mut GtkHost) : u32 { unsafe { return host.ime_filtered } }
-lang/libs/ui_native/src/gtk.ch:4754:public unsafe func gtk_host_ime_committed(host : *mut GtkHost) : u32 { unsafe { return host.ime_committed } }
-lang/libs/ui_native/src/gtk.ch:4755:public unsafe func gtk_host_ime_preedits(host : *mut GtkHost) : u32 { unsafe { return host.ime_preedits } }
-lang/libs/ui_native/src/gtk.ch:4756:public unsafe func gtk_host_ime_cursor(host : *mut GtkHost) : Rect { unsafe { return host.ime_bridge.cursor_rect() } }
-lang/libs/ui_native/src/gtk.ch:4757:public unsafe func gtk_host_ime_engine(host : *mut GtkHost) : string_view { unsafe { return host.ime_bridge.engine_name() } }
-lang/libs/ui_native/src/gtk.ch:4758:public unsafe func gtk_host_ime_preedit(host : *mut GtkHost) : string_view { unsafe { return host.ime_bridge.preedit() } }
-lang/libs/ui_native/src/gtk.ch:4762:public unsafe func gtk_host_ime_focus(host : *mut GtkHost, focused : bool) {
-lang/libs/ui_native/src/gtk.ch:4770:public unsafe func gtk_host_ime_set_candidate(host : *mut GtkHost, r : Rect) {
-lang/libs/ui_native/src/gtk.ch:4843:public unsafe func gtk_host_event(host : *mut GtkHost, ev : &window::Event) {
-lang/libs/ui_native/src/gtk.ch:4852:public unsafe func gtk_host_resize(host : *mut GtkHost, w : int, h : int) {
-lang/libs/ui_native/src/gtk.ch:4871:public unsafe func gtk_area_button(widget : *mut GtkWidget, event : *mut window::GdkEventButton, data : *mut void, kind : int) : int {
-lang/libs/ui_native/src/gtk.ch:4889:public unsafe func gtk_area_press(widget : *mut GtkWidget, event : *mut window::GdkEventButton, data : *mut void) : int { return unsafe(gtk_area_button(widget, event, data, window::EVENT_MOUSE_DOWN)) }
-lang/libs/ui_native/src/gtk.ch:4891:public unsafe func gtk_area_release(widget : *mut GtkWidget, event : *mut window::GdkEventButton, data : *mut void) : int { return unsafe(gtk_area_button(widget, event, data, window::EVENT_MOUSE_UP)) }
-lang/libs/ui_native/src/gtk.ch:4893:public unsafe func gtk_area_motion(widget : *mut GtkWidget, event : *mut window::GdkEventMotion, data : *mut void) : int {
-lang/libs/ui_native/src/gtk.ch:4902:public unsafe func gtk_area_leave(widget : *mut GtkWidget, event : *mut void, data : *mut void) : int {
-lang/libs/ui_native/src/gtk.ch:4911:public unsafe func gtk_area_scroll(widget : *mut GtkWidget, event : *mut window::GdkEventScroll, data : *mut void) : int {
-lang/libs/ui_native/src/gtk.ch:4922:public unsafe func gtk_anim_timer(data : *mut void) : int {
-lang/libs/ui_native/src/gtk.ch:4935:public unsafe func gtk_extra_anim_timer(data : *mut void) : int {
-lang/libs/ui_native/src/gtk.ch:4952:public unsafe func gtk_click_timer(data : *mut void) : int {
-lang/libs/ui_native/src/gtk.ch:5044:public unsafe func gtk_host_test_flush(host : *mut GtkHost) : void {
-lang/libs/ui_native/src/gtk.ch:5052:public unsafe func gtk_host_test_click(host : *mut GtkHost, x : float, y : float) : bool {
-lang/libs/ui_native/src/gtk.ch:5074:public unsafe func gtk_host_test_key(host : *mut GtkHost, keyval : int, shift : bool, ctrl : bool, alt : bool) : bool {
-lang/libs/ui_native/src/gtk.ch:5082:public unsafe func gtk_host_test_scroll(host : *mut GtkHost, x : float, y : float, dy : float) : bool {
-lang/libs/ui_native/src/gtk.ch:5139:public unsafe func gtk_host_test_click_key(host : *mut GtkHost, k : Key) : bool {
-lang/libs/ui_native/src/gtk.ch:5148:public unsafe func gtk_host_test_hover_key(host : *mut GtkHost, k : Key) : bool {
-lang/libs/ui_native/src/gtk.ch:5157:public unsafe func gtk_host_test_scroll_center(host : *mut GtkHost, dx : float, dy : float) : bool {
-lang/libs/ui_native/src/gtk.ch:5164:public unsafe func gtk_host_test_center_pixel(host : *mut GtkHost) : Color {
-lang/libs/ui_native/src/gtk.ch:5174:public unsafe func gtk_key_timer(data : *mut void) : int {
-lang/libs/ui_native/src/gtk.ch:5185:public unsafe func gtk_key2_timer(data : *mut void) : int {
-lang/libs/ui_native/src/gtk.ch:5196:public unsafe func gtk_resize_timer(data : *mut void) : int {
-lang/libs/ui_native/src/gtk.ch:5209:public unsafe func gtk_quit_timer(data : *mut void) : int {
-lang/libs/ui_native/src/gtk.ch:5244:public unsafe func gtk_host_info(host : *mut GtkHost) : HostInfo {
-lang/libs/ui_native/src/gtk.ch:5252:public unsafe func gtk_host_set_cursor(host : *mut GtkHost, c : Cursor) {
-lang/libs/ui_native/src/gtk.ch:5262:public unsafe func gtk_host_cursor_value(host : *mut GtkHost) : Cursor {
-lang/libs/ui_native/src/gtk.ch:5265:public unsafe func gtk_host_gdk_cursor(host : *mut GtkHost) : *mut GdkCursor {
-lang/libs/ui_native/src/gtk.ch:5278:public unsafe func gtk_host_put_motion(host : *mut GtkHost, x : float, y : float) : bool {
-lang/libs/ui_native/src/gtk.ch:5329:public unsafe func gtk_host_put_button(host : *mut GtkHost, x : float, y : float, press : bool) : bool {
-lang/libs/ui_native/src/gtk.ch:5365:public unsafe func gtk_host_put_leave(host : *mut GtkHost) : bool {
-lang/libs/ui_native/src/gtk.ch:5395:public unsafe func gtk_host_clipboard_set(host : *mut GtkHost, text : string_view) : bool {
-lang/libs/ui_native/src/gtk.ch:5401:public unsafe func gtk_host_clipboard_get(host : *mut GtkHost) : Option<string> {
-lang/libs/ui_native/src/gtk.ch:5406:public unsafe func gtk_host_renders(host : *mut GtkHost) : u32 { unsafe{return host.renders} }
-lang/libs/ui_native/src/gtk.ch:5407:public unsafe func gtk_host_presents(host : *mut GtkHost) : u32 { unsafe{return host.presents} }
-lang/libs/ui_native/src/gtk.ch:5408:public unsafe func gtk_host_damage(host : *mut GtkHost) : Rect { unsafe{return host.damage_rect} }
-lang/libs/ui_native/src/gtk.ch:5409:public unsafe func gtk_host_damage_count(host : *mut GtkHost) : u32 { unsafe{return host.last_damage_count} }
-lang/libs/ui_native/src/gtk.ch:5410:public unsafe func gtk_host_damage_bounds(host : *mut GtkHost) : Rect { unsafe{return host.last_damage_bounds} }
-lang/libs/ui_native/src/gtk.ch:5411:public unsafe func gtk_host_pixels_converted(host : *mut GtkHost) : u64 { unsafe{return host.pixels_converted} }
-lang/libs/ui_native/src/gtk.ch:5412:public unsafe func gtk_host_pixels_painted(host : *mut GtkHost) : u64 { unsafe{return host.pixels_painted} }
-lang/libs/ui_native/src/gtk.ch:5413:public unsafe func gtk_host_partial_presents(host : *mut GtkHost) : u32 { unsafe{return host.partial_presents} }
-lang/libs/ui_native/src/gtk.ch:5414:public unsafe func gtk_host_full_presents(host : *mut GtkHost) : u32 { unsafe{return host.full_presents} }
-lang/libs/ui_native/src/gtk.ch:5415:public unsafe func gtk_host_last_full_present(host : *mut GtkHost) : bool { unsafe{return host.last_full_present} }
-lang/libs/ui_native/src/gtk.ch:5416:public unsafe func gtk_host_last_scrolled(host : *mut GtkHost) : bool { unsafe{return host.last_scrolled} }
-lang/libs/ui_native/src/gtk.ch:5672:@extern public unsafe func dlopen(filename : *char, flag : int) : *mut void
-lang/libs/ui_native/src/gtk.ch:5673:@extern public unsafe func dlclose(handle : *mut void) : int
+lang/libs/ui_native/src/gtk.ch:32:@extern public unsafe func gtk_init_check(argc : *mut int, argv : *mut *mut *char) : int
+lang/libs/ui_native/src/gtk.ch:33:@extern public unsafe func gtk_drawing_area_new() : *mut GtkWidget
+lang/libs/ui_native/src/gtk.ch:34:@extern public unsafe func gtk_overlay_new() : *mut GtkWidget
+lang/libs/ui_native/src/gtk.ch:35:@extern public unsafe func gtk_overlay_add_overlay(overlay : *mut GtkWidget, child : *mut GtkWidget)
+lang/libs/ui_native/src/gtk.ch:36:@extern public unsafe func gtk_overlay_set_overlay_pass_through(overlay : *mut GtkWidget, child : *mut GtkWidget, pass_through : int)
+lang/libs/ui_native/src/gtk.ch:37:@extern public unsafe func gtk_fixed_new() : *mut GtkWidget
+lang/libs/ui_native/src/gtk.ch:38:@extern public unsafe func gtk_fixed_put(fixed : *mut GtkWidget, child : *mut GtkWidget, x : int, y : int)
+lang/libs/ui_native/src/gtk.ch:39:@extern public unsafe func gtk_fixed_move(fixed : *mut GtkWidget, child : *mut GtkWidget, x : int, y : int)
+lang/libs/ui_native/src/gtk.ch:40:@extern public unsafe func gtk_scrolled_window_new(hadjustment : *mut void, vadjustment : *mut void) : *mut GtkWidget
+lang/libs/ui_native/src/gtk.ch:41:@extern public unsafe func gtk_scrolled_window_set_policy(scrolled : *mut GtkWidget, hpolicy : int, vpolicy : int)
+lang/libs/ui_native/src/gtk.ch:42:@extern public unsafe func gtk_scrolled_window_set_max_content_width(scrolled : *mut GtkWidget, width : int)
+lang/libs/ui_native/src/gtk.ch:43:@extern public unsafe func gtk_scrolled_window_set_max_content_height(scrolled : *mut GtkWidget, height : int)
+lang/libs/ui_native/src/gtk.ch:44:@extern public unsafe func gtk_label_set_text(widget : *mut GtkWidget, text : *char)
+lang/libs/ui_native/src/gtk.ch:45:@extern public unsafe func gtk_button_set_label(widget : *mut GtkWidget, label : *char)
+lang/libs/ui_native/src/gtk.ch:46:@extern public unsafe func gtk_widget_set_opacity(widget : *mut GtkWidget, opacity : double)
+lang/libs/ui_native/src/gtk.ch:47:@extern public unsafe func gtk_widget_set_can_focus(widget : *mut GtkWidget, can_focus : int)
+lang/libs/ui_native/src/gtk.ch:48:@extern public unsafe func gtk_widget_set_events(widget : *mut GtkWidget, events : int)
+lang/libs/ui_native/src/gtk.ch:49:@extern public unsafe func gtk_widget_set_valign(widget : *mut GtkWidget, align : int)
+lang/libs/ui_native/src/gtk.ch:50:@extern public unsafe func gtk_widget_set_size_request(widget : *mut GtkWidget, width : int, height : int)
+lang/libs/ui_native/src/gtk.ch:51:@extern public unsafe func gtk_widget_show(widget : *mut GtkWidget)
+lang/libs/ui_native/src/gtk.ch:52:@extern public unsafe func gtk_widget_destroy(widget : *mut GtkWidget)
+lang/libs/ui_native/src/gtk.ch:53:@extern public unsafe func gtk_widget_get_accessible(widget : *mut GtkWidget) : *mut AtkObject
+lang/libs/ui_native/src/gtk.ch:54:@extern public unsafe func gtk_widget_grab_focus(widget : *mut GtkWidget)
+lang/libs/ui_native/src/gtk.ch:55:@extern public unsafe func gtk_widget_get_mapped(widget : *mut GtkWidget) : int
+lang/libs/ui_native/src/gtk.ch:56:@extern public unsafe func gtk_window_list_toplevels() : *mut GList
+lang/libs/ui_native/src/gtk.ch:57:@extern public unsafe func g_list_length(list : *mut GList) : u32
+lang/libs/ui_native/src/gtk.ch:58:@extern public unsafe func g_list_nth_data(list : *mut GList, n : u32) : *mut void
+lang/libs/ui_native/src/gtk.ch:59:@extern public unsafe func gtk_window_get_title(window : *mut GtkWindow) : *char
+lang/libs/ui_native/src/gtk.ch:60:@extern public unsafe func gtk_button_new_with_label(label : *char) : *mut GtkWidget
+lang/libs/ui_native/src/gtk.ch:61:@extern public unsafe func gtk_check_button_new_with_label(label : *char) : *mut GtkWidget
+lang/libs/ui_native/src/gtk.ch:62:@extern public unsafe func gtk_toggle_button_set_active(widget : *mut GtkWidget, active : int)
+lang/libs/ui_native/src/gtk.ch:63:@extern public unsafe func gtk_entry_new() : *mut GtkWidget
+lang/libs/ui_native/src/gtk.ch:64:@extern public unsafe func gtk_entry_set_text(widget : *mut GtkWidget, text : *char)
+lang/libs/ui_native/src/gtk.ch:65:@extern public unsafe func gtk_entry_get_text(widget : *mut GtkWidget) : *char
+lang/libs/ui_native/src/gtk.ch:66:@extern public unsafe func gtk_editable_set_editable(widget : *mut GtkWidget, editable : int)
+lang/libs/ui_native/src/gtk.ch:67:@extern public unsafe func atk_object_set_name(obj : *mut AtkObject, name : *char)
+lang/libs/ui_native/src/gtk.ch:68:@extern public unsafe func atk_object_set_description(obj : *mut AtkObject, description : *char)
+lang/libs/ui_native/src/gtk.ch:69:@extern public unsafe func atk_object_get_name(obj : *mut AtkObject) : *char
+lang/libs/ui_native/src/gtk.ch:70:@extern public unsafe func atk_object_set_role(obj : *mut AtkObject, role : int)
+lang/libs/ui_native/src/gtk.ch:71:@extern public unsafe func gtk_container_add(container : *mut GtkContainer, child : *mut GtkWidget)
+lang/libs/ui_native/src/gtk.ch:72:@extern public unsafe func gtk_widget_set_hexpand(widget : *mut GtkWidget, expand : int)
+lang/libs/ui_native/src/gtk.ch:73:@extern public unsafe func gtk_widget_set_vexpand(widget : *mut GtkWidget, expand : int)
+lang/libs/ui_native/src/gtk.ch:74:@extern public unsafe func gtk_widget_queue_draw(widget : *mut GtkWidget)
+lang/libs/ui_native/src/gtk.ch:75:@extern public unsafe func gtk_widget_get_allocated_width(widget : *mut GtkWidget) : int
+lang/libs/ui_native/src/gtk.ch:76:@extern public unsafe func gtk_widget_get_allocated_height(widget : *mut GtkWidget) : int
+lang/libs/ui_native/src/gtk.ch:77:@extern public unsafe func gtk_window_resize(window : *mut GtkWidget, width : int, height : int)
+lang/libs/ui_native/src/gtk.ch:78:@extern public unsafe func gdk_test_simulate_button(window : *mut GdkWindow, x : int, y : int, button : u32, modifiers : u32, button_action : int) : int
+lang/libs/ui_native/src/gtk.ch:79:@extern public unsafe func gdk_test_simulate_key(window : *mut GdkWindow, x : int, y : int, keyval : u32, modifiers : u32, key_action : int) : int
+lang/libs/ui_native/src/gtk.ch:80:@extern public unsafe func gtk_main_do_event(event : *mut void)
+lang/libs/ui_native/src/gtk.ch:81:@extern public unsafe func gtk_events_pending() : int
+lang/libs/ui_native/src/gtk.ch:82:@extern public unsafe func gtk_main_iteration_do(blocking : int) : int
+lang/libs/ui_native/src/gtk.ch:83:@extern public unsafe func gdk_seat_get_pointer(seat : *mut void) : *mut void
+lang/libs/ui_native/src/gtk.ch:84:@extern public unsafe func gdk_window_get_cursor(window : *mut GdkWindow) : *mut GdkCursor
+lang/libs/ui_native/src/gtk.ch:90:@extern public unsafe func gdk_event_new(type_ : int) : *mut void
+lang/libs/ui_native/src/gtk.ch:91:@extern public unsafe func gdk_event_free(event : *mut void)
+lang/libs/ui_native/src/gtk.ch:92:@extern public unsafe func gdk_event_set_device(event : *mut void, device : *mut void)
+lang/libs/ui_native/src/gtk.ch:93:@extern public unsafe func gdk_display_get_default_seat(display : *mut window::GdkDisplay) : *mut void
+lang/libs/ui_native/src/gtk.ch:94:@extern public unsafe func gdk_seat_get_keyboard(seat : *mut void) : *mut void
+lang/libs/ui_native/src/gtk.ch:95:@extern public unsafe func g_object_ref(obj : *mut void) : *mut void
+lang/libs/ui_native/src/gtk.ch:97:@extern public unsafe func g_source_remove(source_id : u32) : int
+lang/libs/ui_native/src/gtk.ch:98:@extern public unsafe func clock() : i64
+lang/libs/ui_native/src/gtk.ch:99:@extern public unsafe func cairo_image_surface_create_for_data(data : *mut u8, format_ : int, width : int, height : int, stride : int) : *mut cairo_surface_t
+lang/libs/ui_native/src/gtk.ch:100:@extern public unsafe func cairo_set_source_surface(cr : *mut cairo_t, surface : *mut cairo_surface_t, x : double, y : double)
+lang/libs/ui_native/src/gtk.ch:101:@extern public unsafe func cairo_get_source(cr : *mut cairo_t) : *mut cairo_pattern_t
+lang/libs/ui_native/src/gtk.ch:102:@extern public unsafe func cairo_pattern_set_filter(pattern : *mut cairo_pattern_t, filter : int)
+lang/libs/ui_native/src/gtk.ch:103:@extern public unsafe func gdk_cairo_set_source_pixbuf(cr : *mut cairo_t, pixbuf : *mut void, x : double, y : double)
+lang/libs/ui_native/src/gtk.ch:104:@extern public unsafe func g_object_unref(obj : *mut void)
+lang/libs/ui_native/src/gtk.ch:105:@extern public unsafe func cairo_paint(cr : *mut cairo_t)
+lang/libs/ui_native/src/gtk.ch:106:@extern public unsafe func cairo_reset_clip(cr : *mut cairo_t)
+lang/libs/ui_native/src/gtk.ch:107:@extern public unsafe func cairo_rectangle(cr : *mut cairo_t, x : double, y : double, width : double, height : double)
+lang/libs/ui_native/src/gtk.ch:108:@extern public unsafe func cairo_clip(cr : *mut cairo_t)
+lang/libs/ui_native/src/gtk.ch:109:@extern public unsafe func cairo_save(cr : *mut cairo_t)
+lang/libs/ui_native/src/gtk.ch:110:@extern public unsafe func cairo_restore(cr : *mut cairo_t)
+lang/libs/ui_native/src/gtk.ch:111:@extern public unsafe func cairo_scale(cr : *mut cairo_t, sx : double, sy : double)
+lang/libs/ui_native/src/gtk.ch:112:@extern public unsafe func cairo_surface_flush(surface : *mut cairo_surface_t)
+lang/libs/ui_native/src/gtk.ch:113:@extern public unsafe func cairo_surface_destroy(surface : *mut cairo_surface_t)
+lang/libs/ui_native/src/gtk.ch:114:@extern public unsafe func cairo_surface_write_to_png(surface : *mut cairo_surface_t, filename : *char) : int
+lang/libs/ui_native/src/gtk.ch:608:public unsafe func gtk_a11y_clicked_cb(widget : *mut GtkWidget, data : *mut void) {
+lang/libs/ui_native/src/gtk.ch:627:public unsafe func gtk_a11y_key_cb(widget : *mut GtkWidget, event : *mut void, data : *mut void) : int {
+lang/libs/ui_native/src/gtk.ch:639:public unsafe func gtk_a11y_focus_cb(widget : *mut GtkWidget, event : *mut void, data : *mut void) : int {
+lang/libs/ui_native/src/gtk.ch:1034:public unsafe func gtk_extra_a11y_clicked_cb(widget : *mut GtkWidget, data : *mut void) {
+lang/libs/ui_native/src/gtk.ch:1049:public unsafe func gtk_extra_a11y_key_cb(widget : *mut GtkWidget, event : *mut void, data : *mut void) : int {
+lang/libs/ui_native/src/gtk.ch:1054:public unsafe func gtk_extra_a11y_focus_cb(widget : *mut GtkWidget, event : *mut void, data : *mut void) : int {
+lang/libs/ui_native/src/gtk.ch:1248:public unsafe func gtk_debug_start(host : *mut GtkHost, port : u16) {
+lang/libs/ui_native/src/gtk.ch:1267:public unsafe func gtk_debug_publish(host : *mut GtkHost) {
+lang/libs/ui_native/src/gtk.ch:1434:public unsafe func gtk_debug_stop(host : *mut GtkHost) {
+lang/libs/ui_native/src/gtk.ch:2149:public unsafe func gtk_a11y_clear(host : *mut GtkHost) {
+lang/libs/ui_native/src/gtk.ch:2481:public unsafe func host_queue_draw(hp : *mut GtkHost) {
+lang/libs/ui_native/src/gtk.ch:2640:public unsafe func gtk_host_destroy_extras(hp : *mut GtkHost) {
+lang/libs/ui_native/src/gtk.ch:3270:public unsafe func gtk_extra_draw_cb(widget : *mut GtkWidget, cr : *mut cairo_t, data : *mut void) : int {
+lang/libs/ui_native/src/gtk.ch:3314:public unsafe func gtk_extra_press_cb(widget : *mut GtkWidget, event : *mut window::GdkEventButton, data : *mut void) : int { return gtk_extra_button_cb(widget, event, data, window::EVENT_MOUSE_DOWN) }
+lang/libs/ui_native/src/gtk.ch:3316:public unsafe func gtk_extra_release_cb(widget : *mut GtkWidget, event : *mut window::GdkEventButton, data : *mut void) : int { return gtk_extra_button_cb(widget, event, data, window::EVENT_MOUSE_UP) }
+lang/libs/ui_native/src/gtk.ch:3319:public unsafe func gtk_extra_motion_cb(widget : *mut GtkWidget, event : *mut window::GdkEventMotion, data : *mut void) : int {
+lang/libs/ui_native/src/gtk.ch:3335:public unsafe func gtk_extra_leave_cb(widget : *mut GtkWidget, event : *mut void, data : *mut void) : int {
+lang/libs/ui_native/src/gtk.ch:3345:public unsafe func gtk_extra_scroll_cb(widget : *mut GtkWidget, event : *mut window::GdkEventScroll, data : *mut void) : int {
+lang/libs/ui_native/src/gtk.ch:3406:public unsafe func gtk_extra_key_press_cb(widget : *mut GtkWidget, event : *mut window::GdkEventKey, data : *mut void) : int { return gtk_extra_key_cb(widget, event, data, window::EVENT_KEY_DOWN) }
+lang/libs/ui_native/src/gtk.ch:3408:public unsafe func gtk_extra_key_release_cb(widget : *mut GtkWidget, event : *mut window::GdkEventKey, data : *mut void) : int { return gtk_extra_key_cb(widget, event, data, window::EVENT_KEY_UP) }
+lang/libs/ui_native/src/gtk.ch:3411:public unsafe func gtk_extra_delete_cb(widget : *mut GtkWidget, event : *mut void, data : *mut void) : int {
+lang/libs/ui_native/src/gtk.ch:3424:public unsafe func gtk_extra_focus_in_cb(widget : *mut GtkWidget, event : *mut void, data : *mut void) : int {
+lang/libs/ui_native/src/gtk.ch:3456:public unsafe func gtk_extra_focus_out_cb(widget : *mut GtkWidget, event : *mut void, data : *mut void) : int {
+lang/libs/ui_native/src/gtk.ch:3529:public unsafe func gtk_host_extra_ime_inject(host : *mut GtkHost, index : u32, keyval : int, state : u32) : bool {
+lang/libs/ui_native/src/gtk.ch:3577:public unsafe func gtk_host_extra_ime_committed(host : *mut GtkHost, index : u32) : u32 {
+lang/libs/ui_native/src/gtk.ch:3580:public unsafe func gtk_host_extra_ime_preedits(host : *mut GtkHost, index : u32) : u32 {
+lang/libs/ui_native/src/gtk.ch:3583:public unsafe func gtk_host_extra_ime_filtered(host : *mut GtkHost, index : u32) : u32 {
+lang/libs/ui_native/src/gtk.ch:3586:public unsafe func gtk_host_extra_ime_cursor(host : *mut GtkHost, index : u32) : Rect {
+lang/libs/ui_native/src/gtk.ch:3594:public unsafe func gtk_host_extra_click(host : *mut GtkHost, index : u32, x : int, y : int) : bool {
+lang/libs/ui_native/src/gtk.ch:3624:public unsafe func gtk_host_extra_key(host : *mut GtkHost, index : u32, keyval : int, shift : bool) : bool {
+lang/libs/ui_native/src/gtk.ch:3654:public unsafe func gtk_host_extra_count(host : *mut GtkHost) : u32 {
+lang/libs/ui_native/src/gtk.ch:3657:public unsafe func gtk_host_extra_id(host : *mut GtkHost, index : u32) : WindowId {
+lang/libs/ui_native/src/gtk.ch:3660:public unsafe func gtk_host_extra_title(host : *mut GtkHost, index : u32) : string_view {
+lang/libs/ui_native/src/gtk.ch:3669:public unsafe func gtk_host_extra_mapped(host : *mut GtkHost, index : u32) : bool {
+lang/libs/ui_native/src/gtk.ch:3672:public unsafe func gtk_host_extra_presents(host : *mut GtkHost) : u32 {
+lang/libs/ui_native/src/gtk.ch:3675:public unsafe func gtk_host_extra_destroyed(host : *mut GtkHost) : u32 {
+lang/libs/ui_native/src/gtk.ch:3680:public unsafe func gtk_host_extra_renders(host : *mut GtkHost, index : u32) : u32 {
+lang/libs/ui_native/src/gtk.ch:3683:public unsafe func gtk_host_extra_presents_at(host : *mut GtkHost, index : u32) : u32 {
+lang/libs/ui_native/src/gtk.ch:3686:public unsafe func gtk_host_extra_partial_presents(host : *mut GtkHost, index : u32) : u32 {
+lang/libs/ui_native/src/gtk.ch:3689:public unsafe func gtk_host_extra_full_presents(host : *mut GtkHost, index : u32) : u32 {
+lang/libs/ui_native/src/gtk.ch:3692:public unsafe func gtk_host_extra_damage_count(host : *mut GtkHost, index : u32) : u32 {
+lang/libs/ui_native/src/gtk.ch:3695:public unsafe func gtk_host_extra_damage_bounds(host : *mut GtkHost, index : u32) : Rect {
+lang/libs/ui_native/src/gtk.ch:3698:public unsafe func gtk_host_extra_a11y_mirrored(host : *mut GtkHost, index : u32) : u32 {
+lang/libs/ui_native/src/gtk.ch:3703:public unsafe func gtk_host_extra_a11y_named(host : *mut GtkHost, index : u32, name : string_view) : u32 {
+lang/libs/ui_native/src/gtk.ch:3726:public unsafe func gtk_host_primary_a11y_named(host : *mut GtkHost, name : string_view) : u32 {
+lang/libs/ui_native/src/gtk.ch:3748:public unsafe func gtk_host_extra_pump(host : *mut GtkHost, index : u32) {
+lang/libs/ui_native/src/gtk.ch:3761:public unsafe func gtk_host_extra_present_offscreen(host : *mut GtkHost, index : u32) : bool {
+lang/libs/ui_native/src/gtk.ch:3779:public unsafe func gtk_host_extra_a11y_focus_key(host : *mut GtkHost, index : u32) : Key {
+lang/libs/ui_native/src/gtk.ch:3787:public unsafe func gtk_host_extra_last_full_present(host : *mut GtkHost, index : u32) : bool {
+lang/libs/ui_native/src/gtk.ch:3793:public unsafe func gtk_host_extra_activate_test_id(host : *mut GtkHost, index : u32, test_id : string_view) : bool {
+lang/libs/ui_native/src/gtk.ch:3814:public unsafe func gtk_host_extra_scroll_test_id(host : *mut GtkHost, index : u32, test_id : string_view, dy : float) : bool {
+lang/libs/ui_native/src/gtk.ch:3842:public unsafe func gtk_host_extra_a11y_has_test_id(host : *mut GtkHost, index : u32, test_id : string_view) : bool {
+lang/libs/ui_native/src/gtk.ch:3881:public unsafe func gtk_host_extra_size(host : *mut GtkHost, index : u32) : Size {
+lang/libs/ui_native/src/gtk.ch:3889:public unsafe func gtk_host_primary_pixel_hash(host : *mut GtkHost) : u64 {
+lang/libs/ui_native/src/gtk.ch:3892:public unsafe func gtk_host_extra_pixel_hash(host : *mut GtkHost, index : u32) : u64 {
+lang/libs/ui_native/src/gtk.ch:3900:public unsafe func gtk_host_set_window_size(host : *mut GtkHost, id : WindowId, w : float, h : float) : bool {
+lang/libs/ui_native/src/gtk.ch:3914:public unsafe func gtk_host_set_window_title(host : *mut GtkHost, id : WindowId, title : string_view) : bool {
+lang/libs/ui_native/src/gtk.ch:3928:public unsafe func gtk_host_request_close_window(host : *mut GtkHost, id : WindowId) : bool {
+lang/libs/ui_native/src/gtk.ch:3941:public unsafe func gtk_host_focus_window(host : *mut GtkHost, id : WindowId) : bool {
+lang/libs/ui_native/src/gtk.ch:4086:public unsafe func gtk_host_area(host : *mut GtkHost) : *mut GtkWidget {
+lang/libs/ui_native/src/gtk.ch:4091:public unsafe func gtk_host_window(host : *mut GtkHost) : *mut GtkWidget {
+lang/libs/ui_native/src/gtk.ch:4099:public unsafe func gtk_host_enqueue_command(host : *mut GtkHost, command : CommandId) {
+lang/libs/ui_native/src/gtk.ch:4118:public unsafe func gtk_host_activate_semantic(host : *mut GtkHost, node_id : NodeId) {
+lang/libs/ui_native/src/gtk.ch:4597:public unsafe func gtk_draw_cb(widget : *mut GtkWidget, cr : *mut cairo_t, data : *mut void) : int where A : Application {
+lang/libs/ui_native/src/gtk.ch:4679:public unsafe func gtk_host_drain_ime(host : *mut GtkHost) {
+lang/libs/ui_native/src/gtk.ch:4744:public unsafe func gtk_host_raw_key(host : *mut GtkHost, kind : int, raw : *mut void) : bool {
+lang/libs/ui_native/src/gtk.ch:4774:public unsafe func gtk_host_ime_inject(host : *mut GtkHost, keyval : int, state : u32, text : string_view) : bool {
+lang/libs/ui_native/src/gtk.ch:4824:public unsafe func gtk_host_ime_filtered(host : *mut GtkHost) : u32 { unsafe { return host.ime_filtered } }
+lang/libs/ui_native/src/gtk.ch:4825:public unsafe func gtk_host_ime_committed(host : *mut GtkHost) : u32 { unsafe { return host.ime_committed } }
+lang/libs/ui_native/src/gtk.ch:4826:public unsafe func gtk_host_ime_preedits(host : *mut GtkHost) : u32 { unsafe { return host.ime_preedits } }
+lang/libs/ui_native/src/gtk.ch:4827:public unsafe func gtk_host_ime_cursor(host : *mut GtkHost) : Rect { unsafe { return host.ime_bridge.cursor_rect() } }
+lang/libs/ui_native/src/gtk.ch:4828:public unsafe func gtk_host_ime_engine(host : *mut GtkHost) : string_view { unsafe { return host.ime_bridge.engine_name() } }
+lang/libs/ui_native/src/gtk.ch:4829:public unsafe func gtk_host_ime_preedit(host : *mut GtkHost) : string_view { unsafe { return host.ime_bridge.preedit() } }
+lang/libs/ui_native/src/gtk.ch:4833:public unsafe func gtk_host_ime_focus(host : *mut GtkHost, focused : bool) {
+lang/libs/ui_native/src/gtk.ch:4841:public unsafe func gtk_host_ime_set_candidate(host : *mut GtkHost, r : Rect) {
+lang/libs/ui_native/src/gtk.ch:4914:public unsafe func gtk_host_event(host : *mut GtkHost, ev : &window::Event) {
+lang/libs/ui_native/src/gtk.ch:4923:public unsafe func gtk_host_resize(host : *mut GtkHost, w : int, h : int) {
+lang/libs/ui_native/src/gtk.ch:4942:public unsafe func gtk_area_button(widget : *mut GtkWidget, event : *mut window::GdkEventButton, data : *mut void, kind : int) : int {
+lang/libs/ui_native/src/gtk.ch:4964:public unsafe func gtk_area_press(widget : *mut GtkWidget, event : *mut window::GdkEventButton, data : *mut void) : int { return unsafe(gtk_area_button(widget, event, data, window::EVENT_MOUSE_DOWN)) }
+lang/libs/ui_native/src/gtk.ch:4966:public unsafe func gtk_area_release(widget : *mut GtkWidget, event : *mut window::GdkEventButton, data : *mut void) : int { return unsafe(gtk_area_button(widget, event, data, window::EVENT_MOUSE_UP)) }
+lang/libs/ui_native/src/gtk.ch:4968:public unsafe func gtk_area_motion(widget : *mut GtkWidget, event : *mut window::GdkEventMotion, data : *mut void) : int {
+lang/libs/ui_native/src/gtk.ch:4979:public unsafe func gtk_area_leave(widget : *mut GtkWidget, event : *mut void, data : *mut void) : int {
+lang/libs/ui_native/src/gtk.ch:4988:public unsafe func gtk_area_scroll(widget : *mut GtkWidget, event : *mut window::GdkEventScroll, data : *mut void) : int {
+lang/libs/ui_native/src/gtk.ch:5001:public unsafe func gtk_anim_timer(data : *mut void) : int {
+lang/libs/ui_native/src/gtk.ch:5014:public unsafe func gtk_extra_anim_timer(data : *mut void) : int {
+lang/libs/ui_native/src/gtk.ch:5031:public unsafe func gtk_click_timer(data : *mut void) : int {
+lang/libs/ui_native/src/gtk.ch:5128:public unsafe func gtk_host_test_flush(host : *mut GtkHost) : void {
+lang/libs/ui_native/src/gtk.ch:5136:public unsafe func gtk_host_test_click(host : *mut GtkHost, x : float, y : float) : bool {
+lang/libs/ui_native/src/gtk.ch:5163:public unsafe func gtk_host_test_key(host : *mut GtkHost, keyval : int, shift : bool, ctrl : bool, alt : bool) : bool {
+lang/libs/ui_native/src/gtk.ch:5171:public unsafe func gtk_host_test_scroll(host : *mut GtkHost, x : float, y : float, dy : float) : bool {
+lang/libs/ui_native/src/gtk.ch:5232:public unsafe func gtk_host_test_click_key(host : *mut GtkHost, k : Key) : bool {
+lang/libs/ui_native/src/gtk.ch:5241:public unsafe func gtk_host_test_hover_key(host : *mut GtkHost, k : Key) : bool {
+lang/libs/ui_native/src/gtk.ch:5250:public unsafe func gtk_host_test_scroll_center(host : *mut GtkHost, dx : float, dy : float) : bool {
+lang/libs/ui_native/src/gtk.ch:5257:public unsafe func gtk_host_test_center_pixel(host : *mut GtkHost) : Color {
+lang/libs/ui_native/src/gtk.ch:5267:public unsafe func gtk_key_timer(data : *mut void) : int {
+lang/libs/ui_native/src/gtk.ch:5278:public unsafe func gtk_key2_timer(data : *mut void) : int {
+lang/libs/ui_native/src/gtk.ch:5289:public unsafe func gtk_resize_timer(data : *mut void) : int {
+lang/libs/ui_native/src/gtk.ch:5302:public unsafe func gtk_quit_timer(data : *mut void) : int {
+lang/libs/ui_native/src/gtk.ch:5337:public unsafe func gtk_host_info(host : *mut GtkHost) : HostInfo {
+lang/libs/ui_native/src/gtk.ch:5345:public unsafe func gtk_host_set_cursor(host : *mut GtkHost, c : Cursor) {
+lang/libs/ui_native/src/gtk.ch:5355:public unsafe func gtk_host_cursor_value(host : *mut GtkHost) : Cursor {
+lang/libs/ui_native/src/gtk.ch:5358:public unsafe func gtk_host_gdk_cursor(host : *mut GtkHost) : *mut GdkCursor {
+lang/libs/ui_native/src/gtk.ch:5371:public unsafe func gtk_host_put_motion(host : *mut GtkHost, x : float, y : float) : bool {
+lang/libs/ui_native/src/gtk.ch:5426:public unsafe func gtk_host_put_button(host : *mut GtkHost, x : float, y : float, press : bool) : bool {
+lang/libs/ui_native/src/gtk.ch:5466:public unsafe func gtk_host_put_leave(host : *mut GtkHost) : bool {
+lang/libs/ui_native/src/gtk.ch:5496:public unsafe func gtk_host_clipboard_set(host : *mut GtkHost, text : string_view) : bool {
+lang/libs/ui_native/src/gtk.ch:5502:public unsafe func gtk_host_clipboard_get(host : *mut GtkHost) : Option<string> {
+lang/libs/ui_native/src/gtk.ch:5507:public unsafe func gtk_host_renders(host : *mut GtkHost) : u32 { unsafe{return host.renders} }
+lang/libs/ui_native/src/gtk.ch:5508:public unsafe func gtk_host_presents(host : *mut GtkHost) : u32 { unsafe{return host.presents} }
+lang/libs/ui_native/src/gtk.ch:5509:public unsafe func gtk_host_damage(host : *mut GtkHost) : Rect { unsafe{return host.damage_rect} }
+lang/libs/ui_native/src/gtk.ch:5510:public unsafe func gtk_host_damage_count(host : *mut GtkHost) : u32 { unsafe{return host.last_damage_count} }
+lang/libs/ui_native/src/gtk.ch:5511:public unsafe func gtk_host_damage_bounds(host : *mut GtkHost) : Rect { unsafe{return host.last_damage_bounds} }
+lang/libs/ui_native/src/gtk.ch:5512:public unsafe func gtk_host_pixels_converted(host : *mut GtkHost) : u64 { unsafe{return host.pixels_converted} }
+lang/libs/ui_native/src/gtk.ch:5513:public unsafe func gtk_host_pixels_painted(host : *mut GtkHost) : u64 { unsafe{return host.pixels_painted} }
+lang/libs/ui_native/src/gtk.ch:5514:public unsafe func gtk_host_partial_presents(host : *mut GtkHost) : u32 { unsafe{return host.partial_presents} }
+lang/libs/ui_native/src/gtk.ch:5515:public unsafe func gtk_host_full_presents(host : *mut GtkHost) : u32 { unsafe{return host.full_presents} }
+lang/libs/ui_native/src/gtk.ch:5516:public unsafe func gtk_host_last_full_present(host : *mut GtkHost) : bool { unsafe{return host.last_full_present} }
+lang/libs/ui_native/src/gtk.ch:5517:public unsafe func gtk_host_last_scrolled(host : *mut GtkHost) : bool { unsafe{return host.last_scrolled} }
+lang/libs/ui_native/src/gtk.ch:5773:@extern public unsafe func dlopen(filename : *char, flag : int) : *mut void
+lang/libs/ui_native/src/gtk.ch:5774:@extern public unsafe func dlclose(handle : *mut void) : int
+lang/libs/ui_native/src/gtk.ch:5775:@extern public unsafe func dlsym(handle : *mut void, symbol : *char) : *mut void
 lang/libs/ui_native/src/gtk_wsi.ch:41:@extern public unsafe func gdk_wayland_display_get_wl_display(display : *mut window::GdkDisplay) : *mut void
 lang/libs/ui_native/src/gtk_wsi.ch:42:@extern public unsafe func gdk_wayland_window_get_wl_surface(window_ : *mut window::GdkWindow) : *mut void
 lang/libs/ui_native/src/gtk_wsi.ch:43:@extern public unsafe func gdk_x11_display_get_xdisplay(display : *mut window::GdkDisplay) : *mut void
@@ -301,6 +306,7 @@ lang/libs/ui_native/src/gtk_wsi.ch:52:@extern public unsafe func cairo_region_de
 lang/libs/ui_native/src/gtk_wsi.ch:70:public unsafe func gtk_native_window_handles(widget : *mut void) : GtkNativeHandles {
 lang/libs/ui_native/src/gtk_wsi.ch:139:public unsafe func gtk_native_wait_mapped(widget : *mut void, timeout_ms : u32) : GtkNativeHandles {
 lang/libs/ui_native/src/gtk_wsi.ch:154:public unsafe func gtk_native_make_translucent(widget : *mut void) {
+lang/libs/ui_native/src/win32_a11y.ch:225:unsafe impl Zeroable for Win32AccessibleVtbl { }
 lang/libs/ui_native/src/presenter.ch:30:    public unsafe func new(buffer : *mut ui_internal::ColorBuffer, scale : float) : GtkPresenter {
 lang/libs/ui_native/src/presenter.ch:33:    public unsafe func new_backend(buffer : *mut ui_internal::ColorBuffer, scale : float, backend : string_view) : GtkPresenter {
 lang/libs/ui_native/src/win32_presenter.ch:73:@extern @stdcall @dllimport public unsafe func GetClientRect(hwnd : window::HWND, lpRect : *mut window::RECT) : BOOL
@@ -311,7 +317,6 @@ lang/libs/ui_native/src/win32_presenter.ch:78:@extern @stdcall @dllimport public
 lang/libs/ui_native/src/win32_presenter.ch:79:@extern @stdcall @dllimport public unsafe func SetTimer(hWnd : window::HWND, nIDEvent : UINT, uElapse : UINT, lpTimerFunc : *mut void) : UINT
 lang/libs/ui_native/src/win32_presenter.ch:83:@extern @stdcall @dllimport public unsafe func CreateDIBSection(hdc : window::HDC, pbmi : *mut BITMAPINFO, usage : u32, bits : *mut *mut void, hSection : HANDLE, offset : u32) : HANDLE
 lang/libs/ui_native/src/win32_presenter.ch:255:    public unsafe func new(buffer : *mut ui_internal::ColorBuffer, hwnd : window::HWND, scale : float, monitors : u32) : Win32Presenter {
-lang/libs/ui_native/src/win32_a11y.ch:225:unsafe impl Zeroable for Win32AccessibleVtbl { }
 lang/libs/ui_native/src/win32.ch:654:public unsafe func win32_host_enqueue_command_window(host : *mut Win32Host, command : CommandId, window_id : WindowId) {
 lang/libs/ui_native/src/win32.ch:671:public unsafe func win32_host_enqueue_command(host : *mut Win32Host, command : CommandId) {
 lang/libs/ui_native/src/win32.ch:688:public unsafe func win32_host_window_hwnd(host : *mut Win32Host, id : WindowId) : window::HWND {
@@ -363,6 +368,8 @@ lang/libs/ui_native/src/win32.ch:2582:public unsafe func win32_host_post_ime_sta
 lang/libs/ui_native/src/win32.ch:2590:public unsafe func win32_host_post_ime_end(host : *mut Win32Host, id : WindowId) : bool {
 lang/libs/ui_native/src/win32.ch:2598:public unsafe func win32_host_post_ime_composition(host : *mut Win32Host, id : WindowId, flags : u32) : bool {
 lang/libs/ui_native/src/win32.ch:2606:public unsafe func win32_host_post_ime_char(host : *mut Win32Host, id : WindowId, ch : u32) : bool {
+lang/libs/ui_native/src/win32_debug.ch:58:public unsafe func win32_debug_start(host : *mut Win32Host, port : u16) {
+lang/libs/ui_native/src/win32_debug.ch:98:public unsafe func win32_debug_stop(host : *mut Win32Host) {
 lang/libs/ui_native/src/win32_shell.ch:68:@extern @stdcall @dllimport public unsafe func TrackPopupMenu(hMenu : window::HMENU, uFlags : UINT, x : int, y : int, nReserved : int, hWnd : window::HWND, prcRect : *mut window::RECT) : BOOL
 lang/libs/ui_native/src/win32_shell.ch:70:@extern @stdcall @dllimport public unsafe func ClientToScreen(hwnd : window::HWND, pt : *mut window::POINT) : BOOL
 lang/libs/ui_native/src/win32_shell.ch:73:@extern @stdcall @dllimport public unsafe func Shell_NotifyIconW(dwMessage : u32, lpData : *mut Win32NotifyIconDataW) : BOOL
@@ -374,14 +381,12 @@ lang/libs/ui_native/src/win32_shell.ch:299:    public unsafe func show_at_rect(&
 lang/libs/ui_native/src/win32_shell.ch:1053:public unsafe func gtk_host_window(host : *mut void) : *mut void { return null }
 lang/libs/ui_native/src/win32_shell.ch:1064:    public unsafe func show_at(&mut self, host : *mut void, x : float, y : float) : Result<Unit,UiError> {
 lang/libs/ui_native/src/win32_shell.ch:1080:    public unsafe func open(title : string_view, filters : &[NativeFileFilter], save : bool, parent : *mut void, start_path : string_view = "") : Result<GtkFileDialog,UiError> {
-lang/libs/ui_native/src/win32_debug.ch:58:public unsafe func win32_debug_start(host : *mut Win32Host, port : u16) {
-lang/libs/ui_native/src/win32_debug.ch:98:public unsafe func win32_debug_stop(host : *mut Win32Host) {
 ```
 
 ## Unsafe call/dereference sites (count)
 
-- unsafe blocks: 543
+- unsafe blocks: 544
 - unsafe expressions: 129
-- raw-pointer dereferences/indexing: 1326
+- raw-pointer dereferences/indexing: 1339
 
 Review rule: a safe wrapper must validate null/length/ownership before any raw call.

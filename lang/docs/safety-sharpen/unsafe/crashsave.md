@@ -20,10 +20,10 @@ lang/libs/crashsave/tcc/posix.ch:2:public unsafe func tcc_backtrace(thing : *cha
 lang/libs/crashsave/tcc/posix.ch:22:public unsafe func install_crash_handler(exe_path : *char, onCrash : () => void) {
 lang/libs/crashsave/tcc/windows.ch:2:public unsafe func tcc_backtrace(thing : *char, _ : any...) : int
 lang/libs/crashsave/tcc/windows.ch:22:public unsafe func install_crash_handler(exe_path : *char, onCrash : () => void) {
-lang/libs/crashsave/common.ch:2:public unsafe func backtrace(buffer : *mut *void, size : int) : int
-lang/libs/crashsave/common.ch:5:public unsafe func backtrace_symbols(buffer : *mut *void, size : int) : *mut *mut char
 lang/libs/crashsave/posix/stacktrace.ch:3:public unsafe func readlink(path : *char, buf : *mut char, bufsiz : size_t) : ssize_t
 lang/libs/crashsave/posix/stacktrace.ch:124:public unsafe func install_crash_handler(exe_path : *char, onCrash : () => void) {
+lang/libs/crashsave/common.ch:2:public unsafe func backtrace(buffer : *mut *void, size : int) : int
+lang/libs/crashsave/common.ch:5:public unsafe func backtrace_symbols(buffer : *mut *void, size : int) : *mut *mut char
 ```
 
 ## Unsafe call/dereference sites (count)

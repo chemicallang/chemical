@@ -20,8 +20,6 @@ lang/libs/compiler_runtime/src/RuntimeSourceProvider.ch:154:public unsafe func c
 lang/libs/compiler_runtime/src/RuntimeSourceProvider.ch:170:public unsafe func compiler_SourceProviderhasNewLine(provider : *mut SourceProvider) : bool {
 lang/libs/compiler_runtime/src/RuntimeSourceProvider.ch:176:public unsafe func compiler_SourceProviderreadNewLineChars(provider : *mut SourceProvider) : bool {
 lang/libs/compiler_runtime/src/RuntimeSourceProvider.ch:193:public unsafe func compiler_SourceProviderreadWhitespacesAndNewLines(provider : *mut SourceProvider) {
-lang/libs/compiler_runtime/src/ASTAllocator.ch:53:    public unsafe func store_cleanup(&mut self, obj : *void, cleanup_fn : (obj : *void) => void) {
-lang/libs/compiler_runtime/src/ASTAllocator.ch:78:    public unsafe func allocate_with_cleanup(&mut self, obj_size : size_t, alignment : size_t, cleanup_fn : (obj : *void) => void) : *mut void {
 lang/libs/compiler_runtime/src/RuntimeSymRes.ch:134:public unsafe func compiler_ASTDiagnosererror(diagnoser : *mut ASTDiagnoser, msg : &std::string_view, loc : ubigint) {
 lang/libs/compiler_runtime/src/RuntimeSymRes.ch:138:public unsafe func compiler_ASTNodegetParent(node : *mut ASTNode) : *mut ASTNode {
 lang/libs/compiler_runtime/src/RuntimeSymRes.ch:143:public unsafe func compiler_ASTNodegetKind(node : *mut ASTNode) : ASTNodeKind {
@@ -30,6 +28,8 @@ lang/libs/compiler_runtime/src/RuntimeSymRes.ch:153:public unsafe func compiler_
 lang/libs/compiler_runtime/src/RuntimeSymRes.ch:169:public unsafe func compiler_LexerunsetUserLexer(lexer : *mut Lexer) {
 lang/libs/compiler_runtime/src/RuntimeSymRes.ch:173:public unsafe func compiler_ModuleScopegetScopeName(scope : *mut ModuleScope) : std::string_view {
 lang/libs/compiler_runtime/src/RuntimeSymRes.ch:178:public unsafe func compiler_ModuleScopegetModuleName(scope : *mut ModuleScope) : std::string_view {
+lang/libs/compiler_runtime/src/ASTAllocator.ch:53:    public unsafe func store_cleanup(&mut self, obj : *void, cleanup_fn : (obj : *void) => void) {
+lang/libs/compiler_runtime/src/ASTAllocator.ch:78:    public unsafe func allocate_with_cleanup(&mut self, obj_size : size_t, alignment : size_t, cleanup_fn : (obj : *void) => void) : *mut void {
 ```
 
 ## Unsafe call/dereference sites (count)

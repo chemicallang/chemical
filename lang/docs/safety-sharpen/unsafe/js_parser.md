@@ -8,10 +8,10 @@ boundary; safe callers use the facade documented in the library README/api snaps
 ```
 lang/libs/js_parser/src/converter/convert_universal.ch:10:public unsafe func convert_universal_node(node : *mut JsNode, emitter : &mut JsNodeEmitter) {
 lang/libs/js_parser/src/converter/convert_universal.ch:14:public unsafe func convert_universal_root(root : *mut JsBlock, emitter : &mut JsNodeEmitter) {
-lang/libs/js_parser/src/parser/facade.ch:5:public unsafe func parseJsRoot(parser : *mut Parser, builder : *mut ASTBuilder) : *JsRoot {
 lang/libs/js_parser/src/converter/convert.ch:82:public unsafe func emit_js_var_decl_items(decl : *mut JsVarDecl, emitter : &mut JsNodeEmitter, universal_mode : bool) {
 lang/libs/js_parser/src/converter/convert.ch:102:public unsafe func convert_js_node(node : *mut JsNode, emitter : &mut JsNodeEmitter, universal_mode : bool = false) {
 lang/libs/js_parser/src/converter/convert.ch:680:public unsafe func convert_js_root(root : *mut JsRoot, emitter : &mut JsNodeEmitter) {
+lang/libs/js_parser/src/parser/facade.ch:5:public unsafe func parseJsRoot(parser : *mut Parser, builder : *mut ASTBuilder) : *JsRoot {
 ```
 
 ## Unsafe call/dereference sites (count)

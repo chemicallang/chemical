@@ -6,6 +6,9 @@ boundary; safe callers use the facade documented in the library README/api snaps
 ## Unsafe declarations
 
 ```
+lang/libs/diagnostics/posix/crash_linux.ch:26:public unsafe func openat(dirfd : int, path : *char, flags : int, mode : u32) : int
+lang/libs/diagnostics/posix/crash_linux.ch:29:public unsafe func readlink(path : *char, buf : *mut char, bufsiz : size_t) : isize
+lang/libs/diagnostics/posix/crash_linux.ch:38:public unsafe func backtrace(buffer : *mut *void, size : int) : int
 lang/libs/diagnostics/windows/crash_windows.ch:65:@extern @stdcall @dllimport unsafe func GetModuleFileNameW(hModule : *mut void, lpFilename : *mut u16, nSize : u32) : u32
 lang/libs/diagnostics/windows/crash_windows.ch:66:@extern @stdcall @dllimport unsafe func CreateFileW(lpFileName : *u16, dwDesiredAccess : u32, dwShareMode : u32,
 lang/libs/diagnostics/windows/crash_windows.ch:69:@extern @stdcall @dllimport unsafe func WriteFile(hFile : *mut void, lpBuffer : *void, nNumberOfBytesToWrite : u32,
@@ -26,9 +29,6 @@ lang/libs/diagnostics/windows/crash_windows.ch:265:unsafe func win_crash_write_s
 lang/libs/diagnostics/windows/crash_windows.ch:278:unsafe func win_crash_write_minidump(info : *mut WinExceptionPointers) { unsafe {
 lang/libs/diagnostics/windows/crash_windows.ch:335:unsafe func win_is_fatal_exception(code : u32) : bool { unsafe {
 lang/libs/diagnostics/windows/crash_windows.ch:361:unsafe func win_load_minidump() { unsafe {
-lang/libs/diagnostics/posix/crash_linux.ch:26:public unsafe func openat(dirfd : int, path : *char, flags : int, mode : u32) : int
-lang/libs/diagnostics/posix/crash_linux.ch:29:public unsafe func readlink(path : *char, buf : *mut char, bufsiz : size_t) : isize
-lang/libs/diagnostics/posix/crash_linux.ch:38:public unsafe func backtrace(buffer : *mut *void, size : int) : int
 ```
 
 ## Unsafe call/dereference sites (count)

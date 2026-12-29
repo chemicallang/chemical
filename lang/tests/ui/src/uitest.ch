@@ -696,9 +696,99 @@ func command_checks() : bool {
     return ok
 }
 
+// Per-button shape/metrics/type hook (ui_kit ButtonStyle). Guards the root-cause
+// fix for the material3 LG->999 global-token stopgap: a default Md button keeps
+// Radius.LG / 36 height / 12 horizontal padding, while an opted-in
+// button_styled may request a stadium (Radius.Full) shape plus explicit
+// height/horizontal padding for that one button, without remapping shared
+// theme tokens that cards/fields/dialogs also read.
+@direct_init
+public struct ButtonStyleApp { var none : u8 }
+impl Application for ButtonStyleApp {
+    public func on_start(&mut self, frame : &FrameInfo, ctx : &mut UiCtx) : Result<Unit,UiError> { return Result.Ok<Unit,UiError>(Unit{}) }
+    public func view(&self, frame : &FrameInfo, b : &mut ViewBuilder) : Result<NodeId,UiError> {
+        var root = ui_internal::view_root(b)
+        b.style(root, Style.new().width(Dim.Fill()).height(Dim.Fill()).background(ColorToken.Surface))
+        var row = b.row(key("bs_row"), Style.new().width(Dim.Fill()).padding_all(Space.LG).gap(Space.LG).align_items(Align.Center).justify(Justify.Start))
+        b.child(root, row)
+        // Distinct stable numeric ids keep the buttons' derived child keys
+        // (btn_label:<parent id>) globally unique; plain key() has id 0, so two
+        // coexisting buttons would share btn_label:0 under the whole-tree audit.
+        var dk = key_of("bs_default", 901u64)
+        var d = button(b, dk, ButtonProps.make("Action", CommandId.make(901u32), ButtonVariant.Primary, ControlSize.Md, 0u32, false, false, "bs-default"))
+        b.child(row, d)
+        var ov = ButtonStyle.make(Radius.Full, 40.0f, 24.0f)
+        var pk = key_of("bs_pill", 902u64)
+        var p = button_styled(b, pk, ButtonProps.make("Action", CommandId.make(902u32), ButtonVariant.Primary, ControlSize.Md, 0u32, false, false, "bs-pill"), ov)
+        b.child(row, p)
+        return Result.Ok<NodeId,UiError>(root)
+    }
+    public func update(&mut self, ev : &UiEvent, ctx : &mut UiCtx) : Result<Unit,UiError> { return Result.Ok<Unit,UiError>(Unit{}) }
+    public func paint(&self, frame : &FrameInfo, canvas : CanvasPaint, p : &mut Painter) : Result<Unit,UiError> { return Result.Ok<Unit,UiError>(Unit{}) }
+    public func on_close(&mut self, frame : &FrameInfo, ctx : &mut UiCtx) : CloseAction { return CloseAction.Allow }
+}
+func bs_close(a : float, b : float) : bool { var d=a-b; if(d<0.0f){d=0.0f-d}; return d<=1.0f }
+func button_style_checks() : bool {
+    var app = ButtonStyleApp{ none : 0u8 }
+    var h_r = make_harness(&mut app, options())
+    if(h_r is Result.Err) { return fail("bs-new") }
+    var Ok(h) = h_r else return false
+    var ok = true
+    var st = h.settle()
+    if(st is Result.Err) { h.close(); return fail("bs-settle") }
+    var fr = h.frame()
+    if(fr is Result.Err) { h.close(); return fail("bs-frame") }
+
+    var d_o = h.find_test_id("bs-default")
+    var p_o = h.find_test_id("bs-pill")
+    if(d_o is Option.None || p_o is Option.None) { h.close(); return fail("bs-find") }
+    var Some(dn) = d_o else return false
+    var Some(pn) = p_o else return false
+    var dbr = h.bounds(dn)
+    var pbr = h.bounds(pn)
+    if(dbr is Option.None || pbr is Option.None) { h.close(); return fail("bs-bounds") }
+    var Some(dr) = dbr else return false
+    var Some(pr) = pbr else return false
+
+    // (a) Default Md button metrics are unchanged: 36 high, LG radius path.
+    ok = check("bs-default-h", bs_close(dr.h, 36.0f)) && ok
+    // (b) Opted-in stadium metrics: 40 high; horizontal padding 24 vs 12 each
+    // side on the same label makes the pill ~24 px wider. The Full stadium
+    // shape itself is guarded by the reviewed golden/hash below.
+    ok = check("bs-pill-h", bs_close(pr.h, 40.0f)) && ok
+    ok = check("bs-pill-wider", pr.w > dr.w + 12.0f) && ok
+    ok = check("bs-pill-pad-delta", bs_close(pr.w - dr.w, 24.0f)) && ok
+
+    var s1 = ComponentSpec.make().with_test_id("bs-default").with_role(Role.Button).with_name("Action")
+    ok = check("bs-sem-default", h.assert_semantics(&s1) is Result.Ok) && ok
+    var s2 = ComponentSpec.make().with_test_id("bs-pill").with_role(Role.Button).with_name("Action")
+    ok = check("bs-sem-pill", h.assert_semantics(&s2) is Result.Ok) && ok
+
+    ok = check("bs-overflow", h.assert_no_overflow() is Result.Ok) && ok
+    var rep = h.audit()
+    // Compact Md controls are 36/40 high (24 is the enforced minimum; 44 is the
+    // preferred target, UI-A11Y-006 warning only). The bar here is 0 errors.
+    ok = check("bs-audit", rep.errors == 0u32) && ok
+
+    var upd = false
+    var e = environment::get("CHEMICAL_UI_UPDATE_GOLDENS")
+    if(e is Option.Some) { var Some(v) = e else return false; upd = v.to_view().equals_with_len("1", 1u) }
+    var golden = string("lang/tests/ui/fixtures/uitest/button_style.png")
+    if(upd) {
+        var sh = h.screenshot(golden.to_view())
+        ok = check("bs-golden-update", sh is Result.Ok) && ok
+    } else {
+        var g = h.assert_golden(golden.to_view(), GoldenOptions.make())
+        ok = check("bs-golden", g is Result.Ok) && ok
+    }
+    h.close()
+    return ok
+}
+
 public func run() : bool {
     var ok = true
     ok = command_checks() && ok
+    ok = button_style_checks() && ok
     ok = constructor_checks() && ok
     ok = real_clock_checks() && ok
     ok = golden_mask_checks() && ok

@@ -562,10 +562,53 @@ func control_states_variant(b : &mut ViewBuilder, n : NodeId, variant : ButtonVa
 public func control_sem(role : Role, label : string_view, disabled : bool, checked : bool, selected : bool) : Semantics {
     var s=kit_sem(role,label);s.states.disabled=disabled;s.states.checked=checked;s.states.selected=selected;s.states.focusable=true;s.actions.press=true;s.actions.focus=true;return s
 }
+// Additive per-button visual overrides. Every field is a no-op default, so a
+// default-constructed ButtonStyle changes nothing and the plain button() keeps
+// its exact size/theme appearance. This is the per-component hook that lets a
+// design system request a stadium shape or custom metrics/label type for one
+// button without remapping shared theme tokens such as Radius.LG, which cards,
+// fields, menus and dialogs also read. `radius` defaults to the historical LG;
+// zero height_px/pad_x_px/label_height_px mean "use the current size/theme
+// default"; label_role_set/label_style optionally override the label role and
+// fully-resolved label style (typographic values stay theme/token supplied).
+// Construct with ButtonStyle.make(...) and pass to button_styled(); the plain
+// button() uses the defaults. New fields are appended after the existing
+// ButtonProps.make contract, which is unchanged.
+@direct_init public struct ButtonStyle {
+    var radius : Radius
+    var height_px : float
+    var pad_x_px : float
+    var label_height_px : float
+    var label_role : TextRole
+    var label_role_set : bool
+    var label_style : Option<TextStyle>
+    @make func make(radius : Radius = Radius.LG, height_px : float = 0.0f, pad_x_px : float = 0.0f, label_height_px : float = 0.0f, label_role : TextRole = TextRole.Label, label_role_set : bool = false) : ButtonStyle {
+        return ButtonStyle{radius:radius,height_px:height_px,pad_x_px:pad_x_px,label_height_px:label_height_px,label_role:label_role,label_role_set:label_role_set,label_style:Option.None<TextStyle>()}
+    }
+}
 public func button(b : &mut ViewBuilder, key : Key, props : ButtonProps) : NodeId {
+    return button_styled(b, key, props, ButtonStyle.make())
+}
+// Extended button entry point: same Props, stable keys, commands and semantics
+// as button(), with additive per-component shape, metrics and label-style
+// overrides. button() delegates here with a default ButtonStyle, so this is the
+// single render path and default buttons render byte-for-byte as before.
+public func button_styled(b : &mut ViewBuilder, key : Key, props : ButtonProps, ov : ButtonStyle) : NodeId {
     var ts=b.frame_data.text_scale;if(ts<=0.0f){ts=1.0f}
+    var pad_s=control_pad(props.size)
     var box_h=(control_h(props.size)+8.0f)*ts
-    var st=Style.new().height(Dim.Px(box_h)).padding_all(control_pad(props.size)).gap(Space.XS).align_items(Align.Center).justify(Justify.Center).background(button_bg(props.variant)).foreground(button_fg(props.variant)).border(button_border(props.variant)).radius(Radius.LG)
+    if(ov.height_px>0.0f){box_h=ov.height_px*ts}
+    var rad=ov.radius
+    var st=Style.new().height(Dim.Px(box_h))
+    if(ov.pad_x_px>0.0f){
+        // Fixed-height, center-justified control: horizontal-only padding uses
+        // zero vertical insets (same as the text-field chrome), so an explicit
+        // metric is independent of the size token's vertical padding.
+        st=st.padding(Insets{left:ov.pad_x_px*ts,top:0.0f,right:ov.pad_x_px*ts,bottom:0.0f})
+    } else {
+        st=st.padding_all(pad_s)
+    }
+    st=st.gap(Space.XS).align_items(Align.Center).justify(Justify.Center).background(button_bg(props.variant)).foreground(button_fg(props.variant)).border(button_border(props.variant)).radius(rad)
     var n=b.row(key,st)
     if(props.icon!=0u32){var i=icon(b,key_of("btn_icon",key.id()),IconProps.make(IconId.make(props.icon),"",icon_space_for_box(box_h),button_fg(props.variant)));b.child(n,i)}
     var text=props.label
@@ -575,7 +618,12 @@ public func button(b : &mut ViewBuilder, key : Key, props : ButtonProps) : NodeI
     // (16/24 H4 overflowed the 40 px box once Lg followed the control token.)
     var trole=TextRole.Label;var th=18.0f
     if(props.size==ControlSize.Lg){trole=TextRole.BodyStrong;th=20.0f}
+    if(ov.label_role_set){trole=ov.label_role}
+    if(ov.label_height_px>0.0f){th=ov.label_height_px}
     var tst=Style.new().height(Dim.Px(th*ts)).max_width(160.0f*ts).text(trole).foreground(button_fg(props.variant)).text_overflow(TextOverflow.Ellipsis)
+    // Optional fully-resolved label style (size/weight/tracking/...). None keeps
+    // the theme role above; Style.text_style replaces the resolved role style.
+    switch(ov.label_style){Some(lst)=>{tst=tst.text_style(lst)}None()=>{}}
     // The design uses a 6px icon/text gap; Space has no 6px step, so add the
     // missing 2px as a leading margin on the label.
     if(props.icon!=0u32){tst=tst.margin(Insets{left:2.0f*ts,top:0.0f,right:0.0f,bottom:0.0f})}

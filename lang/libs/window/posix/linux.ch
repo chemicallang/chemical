@@ -755,7 +755,9 @@ public unsafe func window_create(w : *mut NativeWindow) : std::Result<std::Unit,
         w.dpi = scale * 96
 
         unsafe { gtk_window_set_title(w.widget as *mut GtkWindow, w.title.data()) }
-        unsafe { gtk_window_set_default_size(w.widget as *mut GtkWindow, (w.width * scale), (w.height * scale)) }
+        // GTK window sizes are already in logical coordinates; GTK applies
+        // the monitor scale factor itself.
+        unsafe { gtk_window_set_default_size(w.widget as *mut GtkWindow, w.width, w.height) }
         unsafe { gtk_window_set_position(w.widget as *mut GtkWindow, GTK_WIN_POS_CENTER) }
         // Test runs must not flash hundreds of windows on the developer's
         // desktop. The window is still a real mapped GTK surface (layout,
@@ -903,7 +905,11 @@ public unsafe func window_client_size(w : *mut NativeWindow) : Size {
             var width : int = 0
             var height : int = 0
             unsafe { gtk_window_get_size(w.widget as *mut GtkWindow, &raw mut width, &raw mut height) }
-            return Size.make(width, height)
+            // gtk_window_get_size returns logical pixels; the API contract
+            // reports physical client pixels, matching the Win32 backend.
+            var scale = w.dpi / 96
+            if(scale <= 0) { scale = 1 }
+            return Size.make(width * scale, height * scale)
         }
         return Size.make(w.width, w.height)
 
@@ -917,11 +923,8 @@ public unsafe func window_set_size(w : *mut NativeWindow, width : int, height : 
         if(w.widget == null) {
             return
         }
-        var scale = (w.dpi / 96)
-        if(scale <= 0) {
-            scale = 1
-        }
-        unsafe { gtk_window_set_default_size(w.widget as *mut GtkWindow, width * scale, height * scale) }
+        // GTK window sizes are already in logical coordinates.
+        unsafe { gtk_window_set_default_size(w.widget as *mut GtkWindow, width, height) }
 
         }
     }

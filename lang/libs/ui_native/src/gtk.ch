@@ -2652,11 +2652,12 @@ func host_extra_update(hp : *mut GtkHost, ew : *mut GtkExtraWindow) {
             if(sz.width != ew.spec_w || sz.height != ew.spec_h) {
                 ew.spec_w = sz.width
                 ew.spec_h = sz.height
-                var wpx = (sz.width * hp.scale) as int
-                var hpx = (sz.height * hp.scale) as int
-                if(wpx <= 0) { wpx = 1 }
-                if(hpx <= 0) { hpx = 1 }
-                gtk_window_resize(ew.widget, wpx, hpx)
+                // Context sizes are logical; GTK window sizes are logical too.
+                var wlx = sz.width as int
+                var hlx = sz.height as int
+                if(wlx <= 0) { wlx = 1 }
+                if(hlx <= 0) { hlx = 1 }
+                gtk_window_resize(ew.widget, wlx, hlx)
             }
         }
         var title = hp.ctx.window_title(ew.id)
@@ -2783,8 +2784,14 @@ func host_extra_render(hp : *mut GtkHost, ew : *mut GtkExtraWindow) : bool {
         var aw = gtk_widget_get_allocated_width(ew.area)
         var ah = gtk_widget_get_allocated_height(ew.area)
         if(aw <= 0 || ah <= 0) { return false }
-        var w = aw as u32
-        var h = ah as u32
+        // GTK allocates widgets in logical pixels; the render buffer and
+        // display commands are in physical pixels (logical * scale).
+        var pscale = hp.scale
+        if(pscale <= 0.0f || pscale != pscale) { pscale = 1.0f }
+        var w = ((aw as float) * pscale + 0.5f) as u32
+        var h = ((ah as float) * pscale + 0.5f) as u32
+        if(w == 0u32) { w = 1u32 }
+        if(h == 0u32) { h = 1u32 }
         if(w != ew.width || h != ew.height) { host_extra_reset(hp, ew, w, h) }
         var st = &raw mut ew.state
         host_bind_ctx_window(hp, st, ew.id)
@@ -3046,12 +3053,18 @@ func host_extra_create(hp : *mut GtkHost, id : WindowId) : *mut GtkExtraWindow {
         var widget = window::gtk_window_new(GTK_WINDOW_TOPLEVEL_VALUE)
         if(widget == null) { delete ew; hp.multi_window = false; return null }
         ew.widget = widget
-        var wpx = (sw * hp.scale) as int
-        var hpx = (sh * hp.scale) as int
-        if(wpx <= 0) { wpx = 1 }
-        if(hpx <= 0) { hpx = 1 }
+        // Context window sizes are logical; GTK sizes the native window in
+        // logical units and applies the monitor scale factor itself.
+        var wlx = sw as int
+        var hlx = sh as int
+        if(wlx <= 0) { wlx = 1 }
+        if(hlx <= 0) { hlx = 1 }
+        var pw = ((sw * hp.scale) + 0.5f) as u32
+        var ph = ((sh * hp.scale) + 0.5f) as u32
+        if(pw == 0u32) { pw = 1u32 }
+        if(ph == 0u32) { ph = 1u32 }
         window::gtk_window_set_title(widget as *mut window::GtkWindow, ew.title.data())
-        window::gtk_window_set_default_size(widget as *mut window::GtkWindow, wpx, hpx)
+        window::gtk_window_set_default_size(widget as *mut window::GtkWindow, wlx, hlx)
         window::gtk_window_set_position(widget as *mut window::GtkWindow, 1)
         var area = gtk_drawing_area_new()
         if(area == null) { window::gtk_widget_destroy(widget); ew.widget = null; delete ew; hp.multi_window = false; return null }
@@ -3069,9 +3082,7 @@ func host_extra_create(hp : *mut GtkHost, id : WindowId) : *mut GtkExtraWindow {
             gtk_widget_set_vexpand(fixed, 1)
             gtk_widget_set_halign(fixed, GTK_ALIGN_FILL)
             gtk_widget_set_valign(fixed, GTK_ALIGN_FILL)
-            var lw = (wpx as float) / hp.scale
-            var lh = (hpx as float) / hp.scale
-            gtk_widget_set_size_request(fixed, lw as int, lh as int)
+            gtk_widget_set_size_request(fixed, wlx, hlx)
             gtk_widget_set_opacity(fixed, 0.0)
             ew.a11y.overlay = overlay
             ew.a11y.fixed = fixed
@@ -3098,7 +3109,7 @@ func host_extra_create(hp : *mut GtkHost, id : WindowId) : *mut GtkExtraWindow {
         var gdkwin = window::gtk_widget_get_window(area)
         ew.ime_bridge = GtkImeBridge.new(gdkwin as *mut void)
         if(ew.ime_bridge.is_available()) { ew.ime_bridge.connect_signals() }
-        if(!host_extra_state_init(hp, ew, wpx as u32, hpx as u32)) {
+        if(!host_extra_state_init(hp, ew, pw, ph)) {
             window::gtk_widget_destroy(widget)
             ew.widget = null
             delete ew
@@ -3961,7 +3972,13 @@ func host_window_device_size(hp : *mut GtkHost, id : WindowId,
         if(ew == null || ew.area == null) { return false }
         var aw = gtk_widget_get_allocated_width(ew.area)
         var ah = gtk_widget_get_allocated_height(ew.area)
-        if(aw > 0 && ah > 0) { *out_w = aw as u32; *out_h = ah as u32; return true }
+        if(aw > 0 && ah > 0) {
+            var s = hp.scale
+            if(s <= 0.0f || s != s) { s = 1.0f }
+            *out_w = ((aw as float) * s + 0.5f) as u32
+            *out_h = ((ah as float) * s + 0.5f) as u32
+            return true
+        }
         var wsz = hp.ctx.window_size(id)
         if(wsz is Option.Some) {
             var Some(sz) = wsz else return false
@@ -4206,8 +4223,14 @@ func host_render(host : *mut GtkHost) : bool {
         var aw = gtk_widget_get_allocated_width(hp.area)
         var ah = gtk_widget_get_allocated_height(hp.area)
         if(aw <= 0 || ah <= 0) { return false }
-        var w = aw as u32
-        var h = ah as u32
+        // GTK allocates widgets in logical pixels; the render buffer and
+        // display commands are in physical pixels (logical * scale).
+        var pscale = hp.scale
+        if(pscale <= 0.0f || pscale != pscale) { pscale = 1.0f }
+        var w = ((aw as float) * pscale + 0.5f) as u32
+        var h = ((ah as float) * pscale + 0.5f) as u32
+        if(w == 0u32) { w = 1u32 }
+        if(h == 0u32) { h = 1u32 }
         if(w != hp.width || h != hp.height) { host_reset(hp, w, h) }
         hp.state.frame.window = hp.primary
         hp.state.frame.frame = hp.frames as u64
@@ -4459,6 +4482,19 @@ func host_present(host : *mut GtkHost, cr : *mut cairo_t) : int {
         // everything outside a tiny damage rectangle.
         var full = true
         cairo_reset_clip(cr)
+        // The framebuffer is physical pixels, while GTK's cairo context is in
+        // logical widget coordinates. Scale the presentation so one buffer
+        // pixel maps to one device pixel instead of being cropped/blurred.
+        var paw = gtk_widget_get_allocated_width(hp.area)
+        var pah = gtk_widget_get_allocated_height(hp.area)
+        var sx = 1.0
+        var sy = 1.0
+        if(paw > 0 && pah > 0 && hp.width > 0u32 && hp.height > 0u32) {
+            sx = (paw as double) / (hp.width as double)
+            sy = (pah as double) / (hp.height as double)
+        }
+        cairo_save(cr)
+        cairo_scale(cr, sx, sy)
         var present_start = clock()
         hp.last_full_present = full
         var converted : u64 = 0u64
@@ -4496,6 +4532,7 @@ func host_present(host : *mut GtkHost, cr : *mut cairo_t) : int {
             cairo_paint(cr)
             cairo_restore(cr)
         }
+        cairo_restore(cr)
         cairo_surface_flush(surface)
         if(!hp.saved_first && hp.plan.first_png.size() > 0u) {
             cairo_surface_write_to_png(surface, hp.first_path.data())
@@ -4872,10 +4909,14 @@ public unsafe func gtk_area_button(widget : *mut GtkWidget, event : *mut window:
     unsafe {
         var host = data as *mut GtkHost
         if(host == null || event == null) { return 0 }
+        // GDK event coordinates are window (logical) pixels. window::Event and
+        // the event mapper keep device pixels, so scale once here.
+        var s = host.scale
+        if(s <= 0.0f || s != s) { s = 1.0f }
         var ev = window::Event.make()
         ev.kind = kind
-        ev.x = event.x as int
-        ev.y = event.y as int
+        ev.x = (event.x * s) as int
+        ev.y = (event.y * s) as int
         ev.button = event.button as int
         ev.modifiers = 0
         if((event.state & 0x1u32) != 0u32) { ev.modifiers |= window::MOD_SHIFT }
@@ -4894,7 +4935,9 @@ public unsafe func gtk_area_motion(widget : *mut GtkWidget, event : *mut window:
     unsafe {
         var host = data as *mut GtkHost
         if(host == null || event == null) { return 0 }
-        var ev = window::Event.make(); ev.kind = window::EVENT_MOUSE_MOVE; ev.x = event.x as int; ev.y = event.y as int; ev.button = window::MOUSE_LEFT
+        var s = host.scale
+        if(s <= 0.0f || s != s) { s = 1.0f }
+        var ev = window::Event.make(); ev.kind = window::EVENT_MOUSE_MOVE; ev.x = (event.x * s) as int; ev.y = (event.y * s) as int; ev.button = window::MOUSE_LEFT
         gtk_host_event(host, &ev); return 0
     }
 }
@@ -4913,7 +4956,9 @@ public unsafe func gtk_area_scroll(widget : *mut GtkWidget, event : *mut window:
         var host = data as *mut GtkHost
         if(host == null || event == null) { return 0 }
         g_gtk_scroll_gdk_ok = true
-        var ev = window::Event.make(); ev.kind = window::EVENT_MOUSE_WHEEL; ev.x = event.x as int; ev.y = event.y as int; ev.scroll_dx = (event.delta_x * 100.0) as int; ev.scroll_dy = (event.delta_y * 100.0) as int
+        var s = host.scale
+        if(s <= 0.0f || s != s) { s = 1.0f }
+        var ev = window::Event.make(); ev.kind = window::EVENT_MOUSE_WHEEL; ev.x = (event.x * s) as int; ev.y = (event.y * s) as int; ev.scroll_dx = (event.delta_x * 100.0) as int; ev.scroll_dy = (event.delta_y * 100.0) as int
         gtk_host_event(host, &ev); return 1
     }
 }
@@ -4963,12 +5008,17 @@ public unsafe func gtk_click_timer(data : *mut void) : int {
         }
         var gdkwin = window::gtk_widget_get_window(hp.area)
         if(gdkwin != null) {
-            var r1 = gdk_test_simulate_button(gdkwin, hp.plan.click_x, hp.plan.click_y, 1u32, 0u32, GDK_BUTTON_PRESS)
-            var r2 = gdk_test_simulate_button(gdkwin, hp.plan.click_x, hp.plan.click_y, 1u32, 0u32, GDK_BUTTON_RELEASE)
+            // Plan coordinates are device pixels; GDK simulate expects logical.
+            var sc = hp.scale
+            if(sc <= 0.0f || sc != sc) { sc = 1.0f }
+            var lx = (hp.plan.click_x as float) / sc
+            var ly = (hp.plan.click_y as float) / sc
+            var r1 = gdk_test_simulate_button(gdkwin, lx as int, ly as int, 1u32, 0u32, GDK_BUTTON_PRESS)
+            var r2 = gdk_test_simulate_button(gdkwin, lx as int, ly as int, 1u32, 0u32, GDK_BUTTON_RELEASE)
             var top = window::gtk_widget_get_window(hp.handle)
             if(top != null) {
-                var t1 = gdk_test_simulate_button(top, hp.plan.click_x, hp.plan.click_y, 1u32, 0u32, GDK_BUTTON_PRESS)
-                var t2 = gdk_test_simulate_button(top, hp.plan.click_x, hp.plan.click_y, 1u32, 0u32, GDK_BUTTON_RELEASE)
+                var t1 = gdk_test_simulate_button(top, lx as int, ly as int, 1u32, 0u32, GDK_BUTTON_PRESS)
+                var t2 = gdk_test_simulate_button(top, lx as int, ly as int, 1u32, 0u32, GDK_BUTTON_RELEASE)
             }
             g_gtk_click_gdk_ok = r1 != 0
             if(r1 == 0) {
@@ -5056,8 +5106,13 @@ public unsafe func gtk_host_test_click(host : *mut GtkHost, x : float, y : float
         var gdkwin = window::gtk_widget_get_window(hp.area)
         var ok = false
         if(gdkwin != null) {
-            var r1 = gdk_test_simulate_button(gdkwin, x as int, y as int, 1u32, 0u32, GDK_BUTTON_PRESS)
-            var r2 = gdk_test_simulate_button(gdkwin, x as int, y as int, 1u32, 0u32, GDK_BUTTON_RELEASE)
+            // Callers pass device pixels; GDK simulate expects logical pixels.
+            var sc = hp.scale
+            if(sc <= 0.0f || sc != sc) { sc = 1.0f }
+            var lx = x / sc
+            var ly = y / sc
+            var r1 = gdk_test_simulate_button(gdkwin, lx as int, ly as int, 1u32, 0u32, GDK_BUTTON_PRESS)
+            var r2 = gdk_test_simulate_button(gdkwin, lx as int, ly as int, 1u32, 0u32, GDK_BUTTON_RELEASE)
             if(r1 != 0) { ok = true; g_gtk_click_gdk_ok = true }
         }
         if(!ok) {
@@ -5102,12 +5157,16 @@ public unsafe func gtk_host_test_scroll(host : *mut GtkHost, x : float, y : floa
         s.type_ = GDK_SCROLL
         s.send_event = 1i8
         s.time = 0u32
-        s.x = x as double
-        s.y = y as double
+        var sc = hp.scale
+        if(sc <= 0.0f || sc != sc) { sc = 1.0f }
+        var lx = x / sc
+        var ly = y / sc
+        s.x = lx as double
+        s.y = ly as double
         s.state = 0u32
         s.direction = GDK_SCROLL_SMOOTH
-        s.x_root = x as double
-        s.y_root = y as double
+        s.x_root = lx as double
+        s.y_root = ly as double
         s.delta_x = 0.0
         s.delta_y = (dy / 100.0) as double
         gtk_main_do_event(ev)
@@ -5298,12 +5357,16 @@ public unsafe func gtk_host_put_motion(host : *mut GtkHost, x : float, y : float
         m.type_ = GDK_MOTION_NOTIFY
         m.send_event = 1i8
         m.time = 0u32
-        m.x = x as double
-        m.y = y as double
+        var sc = hp.scale
+        if(sc <= 0.0f || sc != sc) { sc = 1.0f }
+        var lx = x / sc
+        var ly = y / sc
+        m.x = lx as double
+        m.y = ly as double
         m.state = 0u32
         m.is_hint = 0i16
-        m.x_root = x as double
-        m.y_root = y as double
+        m.x_root = lx as double
+        m.y_root = ly as double
         // GTK3 has no gdk_test_simulate_motion. Dispatch the real
         // GdkEventMotion through GTK's main event path so the production
         // motion-notify handler and cursor path see it synchronously.
@@ -5341,13 +5404,17 @@ public unsafe func gtk_host_put_button(host : *mut GtkHost, x : float, y : float
         if(press) { b.type_ = GDK_BUTTON_PRESS } else { b.type_ = GDK_BUTTON_RELEASE }
         b.send_event = 1i8
         b.time = 0u32
-        b.x = x as double
-        b.y = y as double
+        var sc = hp.scale
+        if(sc <= 0.0f || sc != sc) { sc = 1.0f }
+        var lx = x / sc
+        var ly = y / sc
+        b.x = lx as double
+        b.y = ly as double
         b.axes = null
         b.state = 0u32
         b.button = 1u32
-        b.x_root = x as double
-        b.y_root = y as double
+        b.x_root = lx as double
+        b.y_root = ly as double
         var disp = window::gdk_display_get_default()
         if(disp!=null){
             var seat = gdk_display_get_default_seat(disp)

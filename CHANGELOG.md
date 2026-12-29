@@ -8,7 +8,26 @@ under `bench/competitive/results/<version>/` and a generated report
 unmeasured rival numbers, never include Bend in runtime/RSS/binary-size rows,
 and never delete a loss or unavailable-rival note.
 
-**Status of this file (2026-12-28, post sanitizer matrix report `308e2a6`, LinkedType race fix chemical `68980ecef` / report setup `5f519f7`, MIR type race fix chemical `d53215fd5` / report setup `4f520fc`, metrics refresh, and A1.23 migration start: sanitizer matrix completed verification-only with documented gaps — ASAN-only no UBSan flags/runtime, full TSAN negative skipped, LLVM sanitizers not run, ASAN/TSAN safety 282/284 harness artifacts; residual LinkedType + MIR TSAN races fixed and TSAN safety-runner build 4/4 clean; final release TCC **3,936,904 B** sha `2f408176...90db9` PASS 3,936,904/5,000,000, **63,096 B under 4 MB goal**, +1.72% A/B; metrics TCC 3,936,904/3,936,904 sample 518 ms/58,672 KiB; LLVM value 199,932,328 kept but **stale relative to `68980ecef`/`d53215fd5` — release LLVM rebuild/reverify/full negative pending**; A1.23 migration **in progress/uncommitted**, legacy accepted, deletion gate NOT READY, B2 removal gated; 0 claim-grade receipts/pinned host not provisioned; raw/API audits red; B deferred; C6 unpublished; version bump/tag not done): Release A is a DRAFT, not released. NOT certified / NOT signed off / NOT READY TO TAG; 0 claim-grade receipts; no tag/publish.**
+**Status of this file (2026-12-29, r3 final verification COMPLETE — A1.23 implementation + final verification PASS clean on both TCC and LLVM; committed chemical `e96d8c479`, pushed to origin/main; supersedes r3 "in progress/uncommitted/pending final LLVM negative/r3 report pending" wording; earlier summary retained as history: post sanitizer matrix report `308e2a6`, LinkedType race fix chemical `68980ecef` / report setup `5f519f7`, MIR type race fix chemical `d53215fd5` / report setup `4f520fc`, metrics refresh: sanitizer matrix completed verification-only with documented gaps — ASAN-only no UBSan flags/runtime, full TSAN negative skipped, LLVM sanitizers not run, ASAN/TSAN safety 282/284 harness artifacts; residual LinkedType + MIR TSAN races fixed and TSAN safety-runner build 4/4 clean; final r3 release TCC **3,941,000 B** sha `6b8d182b...0378d` PASS 3,941,000/5,000,000, **59,000 B under 4 MB goal**, release LLVM **199,936,424 B** sha `4a551911...e3fc`; metrics TCC 3,941,000/3,941,000 sample 553 ms/57,380 KiB; legacy accepted, B2 removal gated; 0 claim-grade receipts/pinned host not provisioned; raw/API audits red; B deferred; C6 unpublished; version bump/tag not done): Release A is a DRAFT, not released. NOT certified / NOT signed off / NOT READY TO TAG; 0 claim-grade receipts; no tag/publish.** A1.23 status (updated 2026-12-29): **implementation + final verification PASS clean on both backends**, committed chemical `e96d8c479` (pushed to origin/main); strict mode `--deny-legacy-lifetimes` + migration tool/corpus implemented and verified; feature-usage audit CLEAN 0 uses; deletion gate still NOT READY (owner OD-19/20/21 removal approval + evidence missing); legacy accepted; no B2 removal; see dated update below.
+
+> **Latest current-status update (2026-12-29, r3 final verification COMPLETE — A1.23 implementation + final verification PASS clean on both TCC and LLVM; committed chemical `e96d8c479`, pushed to origin/main; supersedes r3 "verification in progress/uncommitted/pending final LLVM negative/r3 report pending" wording; earlier dated updates remain history):**
+>
+> - **Release A remains DRAFT / NOT RELEASED; NOT certified / NOT signed off / NOT READY TO TAG; 0 claim-grade receipts; no tag/publish.** No report grants release sign-off; no tests/baselines weakened.
+> - **A1.23 implementation + final r3 verification PASS clean on both backends:** report `docs/memory-safety-a1.23-verification-r3.md` complete (2026-12-28 23:40 → 2026-12-29 00:20 +05:00); committed chemical `e96d8c479` (`feat(A1.23): migrate first-party code to origin-only lifetimes`; pushed to origin/main). r2 fixes confirmed: true zero-sized Copy `std::OriginBorrowMarker` in `lang/libs/std/src/phantom.ch` + `string_view.ch` (layout probe `string_view`/`str`/`span`/`mut_span` **16 B**, `OriginBorrowMarker` 0/1); compiler `origin_borrow_view_name` in `AnnotationController.cpp` recognizes `OriginBorrowMarker` (+ resolved linked name); `LinkSignature.cpp` `type_carries_borrow` recognizes borrow-view names (`OriginBorrowMarker`, `span`, `mut_span`, `string_view`, `str`, `FutureHandle`, `Chunk`, `slice_pair`) on `Linked`/`Generic` canonical types, restoring async `FutureHandle` borrow inference; removed incorrect `@from(app_)`/`@from(app)` from `lang/libs/ui_test/src/harness.ch` and `lang/tests/ui/contracts/src/main.ch` (UI apps/contracts compile both backends); API snapshots `lang/docs/safety-sharpen/api/{http,net,std,tls}.txt` regenerated/reviewed (106 insertions/105 deletions; fresh diff **0**); 18 HRTB probes (197 uses) archived to `/var/tmp/chem-legacy-probes-archive/`; audit **CLEAN 0 uses** (1,999 files, self-test OK); migration tests **18/18**; deletion-gate tests **20/20**.
+> - **Final r3 release binaries and suites:** release TCC **3,941,000 B** sha256 `6b8d182b7e96499ccd20ed8268472d791ee5526bca7bd0be04a1f386dd30378d`; release LLVM **199,936,424 B** sha256 `4a551911d570099eaf05b77dad348b84cc8054a9e0675aad9f6d2929bd7ea3fc` (release TCC unchanged after LLVM; gate **PASS 3,941,000 / 5,000,000**, **59,000 B under 4 MB goal**). **Full suites clean:** TCC safety **284/284**, libs **1041/1041**, API **4/4**, negative **1169/1169**; LLVM safety **284/284**, libs **1041/1041**, API **4/4**, **full LLVM negative 1169/1169** (13:14.30). Targeted 3-test negative (`neg_future_handle_cannot_return_local_view`, `neg_p25_window_handle_is_not_send`, `neg_p25_webview_handle_is_not_send`) passed **3/3 twice both backends**; compat **14/14 both**; UI apps/contracts compile both; examples **4/4**; strict smoke both; latest read-only `safety-sharpen-metrics.sh` sample **553 ms / 57,380 KiB**; gate PASS.
+> - **OD-21 / deletion gate:** A1.23 migration implementation/verification complete; OD-21 authorized migration only. **B2 removal still NOT approved** (OD-19/OD-20/OD-21 removal approvals + `docs/evidence/deletion-gate/lifetimes` missing); deletion gate **NOT READY** despite `zero_legacy_usage` passing 0 uses; legacy lifetime syntax accepted; no B2 removal.
+> - **Known gaps:** migration tool 3 false-positive `#universal` JS/template manual refusals (`Sheet.ch:83`, `Surface.ch:315`, `theme.ch:62`; no source corruption); origin-inference microbench r1 exploratory inferred slower than explicit (target fail; `claim=false`); origin inference gaps for variant payloads/`%maybe_runtime`/scope/async fallback (documented for B2); 18 archived HRTB probes await origin-inferred higher-ranked callbacks.
+> - **Final audit status — verification blockers reduced, still NOT READY:** **13 open blocker rows remain** (A1.23 implementation/verification complete; B-05 remains open only on deletion-gate removal approvals/evidence). Still **NOT certified / NOT signed off / NOT READY TO TAG** due to **0 claim-grade receipts/pinned host not provisioned** (OD-10 in principle; OD-11 core suites C/clang/Rust/self only); **pre-existing raw/API audits red** (276 raw; API 276 raw + 2 `*_safe`, partial/omitted `universal_cbi`); **deletion gate NOT READY/B2 removal not approved**; **B deferred**; **C6 unpublished**; **sanitizer gaps** (UBSan absent/not run, full TSAN negative skipped, LLVM sanitizers not run, ASAN/TSAN safety 282/284 harness artifacts); **origin micro target fail + inference gaps**; **migration tool 3 false-positive refusals**; **version bump/tag not done** (`CMakeLists.txt` `0.6.10`); **pre-existing known issues** (moved-payload lambda, plugins 1324/1328, stale web baseline, jobs>1 byte-identical check pending).
+
+> **Prior current-status update (2026-12-28, post A1.23 migration implementation — working tree complete/uncommitted pending combined TCC/LLVM verification; supersedes A1.23 "in progress/not started/tooling+agents in progress" and "deletion gate NOT READY 35,630 uses/64 files" wording; earlier dated updates remain history):**
+>
+> - **Release A remains DRAFT / NOT RELEASED; NOT certified / NOT signed off / NOT READY TO TAG; 0 claim-grade receipts; no tag/publish.** No report grants release sign-off; no tests/baselines weakened.
+> - **A1.23 implementation complete in working tree — UNCOMMITTED, combined verification pending:** consolidated report `docs/memory-safety-migration-report.md`. Strict mode `--deny-legacy-lifetimes` implemented (`SAFE-LIFETIME-001`, default off; legacy syntax remains accepted); `scripts/migrate-lifetimes.py` + 8 golden cases (`lang/tests/migration/lifetimes/**`) + 11 strict negatives + manual-review refusal cases; migration tool tests **18/18** (after `string_view` borrow marker fix from `PhantomData<&char>` to `[0]&char` zero-length array — prior safety-smoke `SAFE-COPY-003` resolved, check passes). **Combined TCC/LLVM full verification is in progress/uncommitted by another agent — results not claimed yet.**
+> - **Usage audit clean / deletion gate still NOT READY:** `python3 scripts/feature-usage-audit.py --feature lifetimes --summary` → **CLEAN 0 uses / 0 files** (1,999 files scanned); self-test OK; deletion gate tests **20/20**; migration tool tests **18/18**. Original **35,630 uses / 64 files** accounted for: **44 files migrated** (34 git-tracked libs: std 15 files/173 uses + non-std 19 files/143 uses; 4 git-tracked tests/64 uses; 6 git-ignored `lang/compiled` probes/22 uses incl. 1 false positive); **18 HRTB-only git-ignored probes (197 uses) archived out of repo** to `/var/tmp/chem-legacy-probes-archive/` (`MANIFEST.txt`); **2 exact bench/compat fixtures (35,031 uses) intentionally excluded** (explicit micro baseline 35,000 + frozen compat 06 31; default-excluded, fail-closed allowlisted). Deletion gate dry-run `--feature lifetimes --root .. --dry-run --json` → **exit 1 NOT READY**: `zero_legacy_usage` **passed** (0 uses), `owner_approval` **failed** (OD-19/OD-20/OD-21 removal approvals pending), `evidence_bundle` **failed** (`docs/evidence/deletion-gate/lifetimes` absent). **Legacy accepted; no B2 removal; OD-21 migration-only authorization unchanged.**
+> - **Manual-review/follow-ups:** `Surface.borrow_marker` additive public zero-sized field needs API/layout/ABI snapshot review; origin inference gaps for variant payloads (`mut_pair`/`arena_mut`/`compact_mut`, multi-ref `get_disjoint_mut`), `%maybe_runtime` span constructors, conservative scope spawn union; async `FutureHandle<T>` compiler fallback review; `'static` generic-arg review; archived HRTB probes await origin-inferred higher-ranked callback support.
+> - **Release-level blockers unchanged:** LLVM release verification is **STALE** relative to latest race fixes `68980ecef`/`d53215fd5` (existing 199,932,328 B measurement/report setup `ca58ac2` predates them; release LLVM rebuild + full verification/negative pending); sanitizer matrix completed verification-only with documented gaps (UBSan absent/not run, full TSAN negative skipped, LLVM sanitizers not run, ASAN/TSAN safety 282/284 harness artifacts); 0 claim-grade receipts / pinned host not provisioned; pre-existing raw/API audits red (276 raw + 2 `*_safe`, partial `universal_cbi`); B deferred; C6 unpublished; version bump/tag not done; pre-existing known issues (plugins 1324/1328, stale web baseline, moved-payload lambda, jobs>1 byte-identical check pending). Current release TCC remains **3,936,904 B** (under 4 MB goal by 63,096 B, gate PASS; OD-15 accepted size class).
+
+> **Prior current-status update (2026-12-28, post sanitizer matrix report `docs/memory-safety-final-sanitizer-matrix.md` setup `308e2a6`, LinkedType atomic publication fix chemical `68980ecef` / report `docs/memory-safety-linkedtype-race-fix.md` setup `5f519f7`, MIR type publication fix chemical `d53215fd5` / report `docs/memory-safety-mir-type-race-fix.md` setup `4f520fc`, metrics refresh, and A1.23 migration start; retained as history, superseded for A1.23 status by the latest update above):**
 
 > **Latest current-status update (2026-12-28, post sanitizer matrix report `docs/memory-safety-final-sanitizer-matrix.md` setup `308e2a6`, LinkedType atomic publication fix chemical `68980ecef` / report `docs/memory-safety-linkedtype-race-fix.md` setup `5f519f7`, MIR type publication fix chemical `d53215fd5` / report `docs/memory-safety-mir-type-race-fix.md` setup `4f520fc`, metrics refresh, and A1.23 migration start; supersedes prior "sanitizer matrix in progress", "A1.23 not started", "release TCC 3,932,808 B", "release LLVM verified/current", and "LLVM verification report current" wording; earlier dated updates remain history):**
 >
@@ -385,6 +404,7 @@ default, caps default-deny, call-mode enforcement, closure default rejection).
 
 ### Added (opt-in)
 
+- **A1.23 strict lifetime mode + migration tooling (implementation + final r3 verification PASS clean on both TCC and LLVM; committed chemical `e96d8c479`, pushed to origin/main):** opt-in `--deny-legacy-lifetimes` rejects written legacy lifetime syntax with stable `SAFE-LIFETIME-001` (default off; legacy syntax remains accepted; compilation cache disabled when strict flag is enabled); `scripts/migrate-lifetimes.py` deterministic token-based migration helper with manual-review refusal/idempotence; 8 golden cases under `lang/tests/migration/lifetimes/**` + 11 strict negatives + tool unit tests (18/18). First-party migration: original audit 35,630 lifetime uses/64 files → default audit CLEAN **0 uses** (34 libs: std 15/173 + non-std 19/143; 4 tests/64; 6 git-ignored `lang/compiled` probes; 18 HRTB probes archived out of repo to `/var/tmp/chem-legacy-probes-archive/`; 2 exact intentional bench/compat fixtures excluded/fail-closed allowlisted). Final r3 verification: release TCC **3,941,000 B** sha `6b8d182b...0378d` (gate PASS, 59,000 B under 4 MB goal), release LLVM **199,936,424 B** sha `4a551911...e3fc`; TCC safety 284/284, libs 1041/1041, API 4/4, negative 1169/1169; LLVM safety 284/284, libs 1041/1041, API 4/4, full negative 1169/1169; layout probe 16 B; API snapshots diff 0; compat 14/14 both; strict smoke both; migration tests 18/18; deletion-gate tests 20/20; audit CLEAN 0 uses; metrics sample 553 ms / 57,380 KiB. Deletion gate remains **NOT READY** (usage passes; owner removal approvals OD-19/20/21 + evidence bundle missing); **B2 removal not approved**; no B2 removal; legacy accepted. Report: `docs/memory-safety-a1.23-verification-r3.md`, `docs/memory-safety-migration-report.md`; slice reports `docs/memory-safety-a1.23-*.md`. Release A remains DRAFT/NOT RELEASED; 0 claim-grade receipts.
 - **Origin inference + `@from` (A1.2/A1.1/A1.5):** omitted lifetime binders
   with default union return origin accepted; optional leading or same-line
   trailing `@from(x, y)` / `@from(static)` narrows return origins; explicit
@@ -1143,9 +1163,15 @@ Historical addenda above preserved.
   (A1.2/A1.1/A1.5), `SAFE-CHECKFREE-001..003` (A1.4), `SAFE-CAP-001..007` and
   `SAFE-CAP-010..013` (A1.13), `SAFE-LINEAR-001..003` (A1.22),
   `SAFE-CALLMODE-001..004` (A1.25), `SAFE-PAR-001..006` and
-  `SAFE-PAR-DIST-001..003` (A1.17), `SAFE-TRUSTED-001..004` (A1.27); existing
+  `SAFE-PAR-DIST-001..003` (A1.17), `SAFE-TRUSTED-001..004` (A1.27), and
+  A1.23 `SAFE-LIFETIME-001` (`--deny-legacy-lifetimes`, default off; verified on
+  both backends, committed chemical `e96d8c479`); existing
   `SAFE-BORROW-*`/`SAFE-LIFE-*`/`SAFE-SEND-*`/`SAFE-VIS-*` and effect codes
-  are exercised by new positive/negative tests. No invented codes.
+  are exercised by new positive/negative tests. No invented codes. A1.23 adds
+  `scripts/tests/test_migrate_lifetimes.py` (18/18 pass) and
+  `lang/tests/migration/lifetimes/**` (8 golden cases, 11 strict negatives, 2
+  manual-review refusals); deletion-gate tests 20/20; feature-usage audit
+  self-test OK and `--summary` CLEAN 0 uses.
 - Added safety/negative/lib/API tests across A1.1–A1.14/A1.16/A1.18/
   A1.19/A1.22/A1.25/A1.26/A1.27 plus P0.5/P0.7/baseline/security fixes; no
   existing test/baseline deleted/relaxed. A1.13 added `lang/tests/negative/src/
@@ -1211,9 +1237,15 @@ Historical addenda above preserved.
   `universal_cbi::body_check` at `sym_res/body_check.ch:2172`); API sharpen
   audit exits 1 on pre-existing 276 raw + **2 `*_safe` names** with partial
   `universal_cbi` coverage (A1.27 `std.txt` snapshot adds 2 additive lines);
-  deletion gate NOT READY (final TCC matrix dry-run **35,630 legacy uses / 64
-  files**, earlier A1.24 35,546/60; OD-19/20/21 pending; evidence absent;
-  bare gate exits 2 needing `--feature`); `--tcc --plugins` 1324/1328
+  deletion gate NOT READY (A1.23 implementation + final r3 verification
+  complete, committed chemical `e96d8c479`; feature-usage audit CLEAN **0 uses
+  / 0 files** in default scope, 1,999 scanned; original 35,630 legacy uses/64
+  files = 44 migrated files + 18 HRTB probes archived out of repo + 2 exact
+  intentional bench/compat fixtures excluded; gate dry-run still exit 1 NOT
+  READY because OD-19/20/21 removal approvals are pending and
+  `docs/evidence/deletion-gate/lifetimes` is absent; legacy accepted; B2
+  removal not approved/no B2 removal; bare gate still exits 2 needing
+  `--feature`); `--tcc --plugins` 1324/1328
   pre-existing failures; stale `web-component-typing` baseline unfixed.
 
 ### Performance (receipt links)
@@ -1311,11 +1343,19 @@ Historical addenda above preserved.
   and `std::with_borrowed_mut` are new opt-in/additive names, no existing
   source needs changes. Once first-party manifests use `caps`, older compilers
   cannot parse them (forward syntax) — keep manifest migration separate.
-- No removal, migration tool or strict legacy-deny flag exists yet. A1.23
-  migration and A1.24 evidence bundle are not started/owner-gated; the
-  deletion gate reports **NOT READY** (final TCC matrix dry-run **35,630
-  legacy lifetime uses in 64 files**; earlier A1.24 35,546/60; OD-19/20/21
-  pending; evidence absent). Release B migration scaffolding remains pending.
+- No removal (B2) is approved or implemented; legacy lifetime syntax remains
+  accepted. A1.23 strict mode `--deny-legacy-lifetimes` (`SAFE-LIFETIME-001`)
+  and `scripts/migrate-lifetimes.py` + golden corpus/tests are implemented and
+  final-verified on both TCC and LLVM (committed chemical `e96d8c479`, push
+  pending/upcoming); first-party migration is complete with feature-usage audit
+  CLEAN **0 uses / 0 files** (1,999 scanned) and manual-review/archive caveats
+  documented in `docs/memory-safety-migration-report.md` (migration tool 3
+  false-positive manual refusals). The deletion gate still reports **NOT READY**
+  (exit 1): `zero_legacy_usage` passes at 0 uses, but OD-19/OD-20/OD-21 removal
+  approvals are pending and the evidence bundle
+  (`docs/evidence/deletion-gate/lifetimes`) is absent; exact intentional
+  bench/compat fixtures remain default-excluded/fail-closed allowlisted.
+  Release B migration scaffolding remains pending; B2 removal not approved.
 - **Compatibility item fixed additively (confirmed by frozen TCC audit):**
   preliminary A1.21b audit flagged two non-std public signature changes from
   Phase 0 fixes (gzip `gz_build_lengths`/`gz_assign_codes` void→bool;

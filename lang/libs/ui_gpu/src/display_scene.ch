@@ -206,7 +206,13 @@ func ds_push_with_clip(scene : &mut GpuDisplayScene, op : GpuSceneOp,
     scene.ops.push(out)
 }
 
-public func display_scene_convert(list : &ui_internal::DisplayList,
+// Safe additive view wrapper over the raw display_scene_convert entry point.
+public func convert_display_list(list : &ui_internal::DisplayList,
+                                 atlas : &ui_internal::GlyphAtlas,
+                                 extra_scale : float = 1.0f) : GpuDisplayScene {
+    return unsafe(display_scene_convert(list, unsafe(atlas as *mut ui_internal::GlyphAtlas), extra_scale))
+}
+public unsafe func display_scene_convert(list : &ui_internal::DisplayList,
                                   atlas : *mut ui_internal::GlyphAtlas,
                                   extra_scale : float = 1.0f) : GpuDisplayScene {
     var scene = GpuDisplayScene {
@@ -472,13 +478,13 @@ func ds_cpu_fallback(desc : &GpuSceneDesc, list : &ui_internal::DisplayList,
     }
     var required = required64 as u32
     var buf = ui_internal::ColorBuffer.new(desc.width, desc.height)
-    ui_internal::raster_fill(&raw mut buf, desc.clear)
+    unsafe(ui_internal::raster_fill(&raw mut buf, desc.clear))
     var full = Rect.new(0.0f, 0.0f, desc.width as float, desc.height as float)
     if(atlas != null) {
-        var raster = ui_internal::Rasterizer.new_with_atlas(&raw mut buf, atlas)
+        var raster = unsafe(ui_internal::Rasterizer.new_with_atlas(&raw mut buf, atlas))
         var _ = raster.render_tile(list, full, false)
     } else {
-        var raster2 = ui_internal::Rasterizer.new(&raw mut buf)
+        var raster2 = unsafe(ui_internal::Rasterizer.new(&raw mut buf))
         var _ = raster2.render_tile(list, full, false)
     }
     out.status = GpuSceneStatus.Ok
@@ -506,11 +512,11 @@ func ds_cpu_fallback(desc : &GpuSceneDesc, list : &ui_internal::DisplayList,
 
 public const GPU_FALLBACK_MAX_ATTEMPTS : u32 = 3u32
 
-public func scene_draw_display_list_recovering(desc : &GpuSceneDesc,
+public unsafe func scene_draw_display_list_recovering(desc : &GpuSceneDesc,
                                                list : &ui_internal::DisplayList,
                                                atlas : *mut ui_internal::GlyphAtlas,
                                                extra_scale : float = 1.0f) : GpuSceneResult {
-    var conv = display_scene_convert(list, atlas, extra_scale)
+    var conv = unsafe(display_scene_convert(list, atlas, extra_scale))
     var pages = vector<GpuGlyphPage>()
     var pi : size_t = 0u
     while(pi < conv.pages.size()) {
@@ -562,11 +568,11 @@ public func scene_draw_display_list_recovering(desc : &GpuSceneDesc,
     return ds_cpu_fallback(&d, list, atlas, attempts, last_status)
 }
 
-public func scene_draw_display_list(desc : &GpuSceneDesc,
+public unsafe func scene_draw_display_list(desc : &GpuSceneDesc,
                                     list : &ui_internal::DisplayList,
                                     atlas : *mut ui_internal::GlyphAtlas,
                                     extra_scale : float = 1.0f) : GpuSceneResult {
-    var conv = display_scene_convert(list, atlas, extra_scale)
+    var conv = unsafe(display_scene_convert(list, atlas, extra_scale))
     var pages = vector<GpuGlyphPage>()
     var pi : size_t = 0u
     while(pi < conv.pages.size()) {

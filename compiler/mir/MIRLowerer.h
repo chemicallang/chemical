@@ -1999,6 +1999,18 @@ private:
      * (`__chemda_0` twice is a redefinition, not two functions).
      */
     std::string lambda_scope_tag_;
+    /**
+     * Per-function sequence counters for generated helper names (lambdas,
+     * capturing lambdas, async capture lambdas, named-function thunks, for-in
+     * cursors). Reset at the start of every `lower_function` so names depend
+     * only on source order inside that function, never on which worker lowered
+     * it or how many functions ran before it.
+     */
+    uint64_t lambda_name_seq_ = 0;
+    uint64_t capturing_lambda_name_seq_ = 0;
+    uint64_t async_lambda_name_seq_ = 0;
+    uint64_t named_fn_name_seq_ = 0;
+    uint64_t forin_name_seq_ = 0;
     /** `lambda_scope_tag_`'s input: a symbol's linker name, reduced to `[A-Za-z0-9_]`. */
     std::string sanitized_symbol_tag(SymbolId sym);
     // per-site lowering info

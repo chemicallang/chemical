@@ -15,7 +15,7 @@
 4. **Generic compiler, specific plugin.** No `dom`/`universal` string in `compiler/`; no AST reads in backends; no plugin logic in C++.
 5. **Fixtures are code.** Small, named, cleaned up after the run; no generated build artifacts checked in.
 6. **The plan is reviewed before the code; the code is reviewed against the plan.** Two plan reviews are already done; each phase gets one design/code review.
-7. **Counts are not failures.** An untyped edge is a measured number, not an error. Phase 5b makes the typed rules strict and pins the `005` count per component in `lang/tests/web/component-body-baseline.txt`; strict-005 is an explicit non-claim until the typing follow-ups in the plan §11 land.
+7. **Counts are not failures.** An untyped edge is a measured number, not an error; a bare call to a top-level Chemical function from a `#universal` body is **WEB-BODY-009**, an error on every job. Phase 5b makes the typed rules strict and pins the `005` count per component in `lang/tests/web/component-body-baseline.txt`; strict-005 is an explicit non-claim until the typing follow-ups in the plan §11 land.
 
 ---
 
@@ -44,7 +44,7 @@
 | **metadata/parser** | `index_with` parse, repeated/comma values, bad value, `clear()` reparse, `addIndexer` copy | parser unit test or a `--check` fixture + log assertion |
 | **CBI probe** | enum sync, hook registration, one call per marked module, job lifecycle | a tiny `index_probe` CBI fixture; `-v` dump |
 | **index unit** | duplicate ambient names, namespace flattening, internal-namespace leak, zero-arg detection, generated `init`/`drop` filtering | plugin tests or a fixture that asserts the diagnostic |
-| **compile-time fixtures** | 001/002/006/008, counted 005, built-ins, `$__uni_*`, untyped props, user provider | `lang/tests/web/fixtures/body_*`, `index_*` |
+| **compile-time fixtures** | 001/002/006/008, 009 chemical-call diagnostic (negative + JS-local shadowing positive), counted 005, built-ins, `$__uni_*`, untyped props, user provider | `lang/tests/web/fixtures/body_*`, `index_*`; negative `html_raw_text.ch` |
 | **two-job integration** | server skips the check, client runs it, index does not leak | a `--web` fixture with a bad body in both logs |
 | **DOM harness** | the `dom` rename and the browser surface still work under Node | `scripts/web-dom-test.sh` |
 | **WebView** | the allowed `document`/`window` surface works after SSR/hydration; no false positives in the corpus | `lang/tests/universal_webview/src/tests_document.ch` (new); `--universal` |
@@ -64,6 +64,7 @@
 | direct ambient member (002) | | ✓ neg/pos | ✓ | ✓ allowed surface | |
 | unknown host (008) | | ✓ neg/pos | ✓ | ✓ built-ins | |
 | hook placement (006) | | ✓ neg/pos | ✓ | ✓ corpus | |
+| bare Chemical call (009) | | ✓ neg/pos (negative + JS-local shadow positive) | ✓ (runs every job) | ✓ corpus | |
 | counted edge (005) | | ✓ pos | | ✓ | |
 | `dom` rename/surface | | ✓ | | ✓ | ✓ bundle |
 | server skip / client run | | | ✓ | | |
@@ -122,7 +123,7 @@
 |---|---|---|
 | `scripts/check-cbi-enum-sync.sh` | `./scripts/check-cbi-enum-sync.sh` | `CBIFunctionType` values/order match in `CBIFunctionType.h` and `lab.ch` |
 | `scripts/web-index-test.sh` | `./scripts/web-index-test.sh` | parse/round-trip, probe, namespace flattening, duplicates, internal namespace |
-| `scripts/web-body-check-test.sh` | `./scripts/web-body-check-test.sh` | 001/002/006/008 negative, 005 positive, built-ins, `$__uni_*`, dedup, message quality |
+| `scripts/web-body-check-test.sh` | `./scripts/web-body-check-test.sh` | 001/002/006/008 negative, 005 positive, built-ins, `$__uni_*`, dedup, message quality; negative `neg_chemical_call_in_universal_body_is_diagnosed` + positive `chemical_call_shadowed_by_js_local_is_allowed` cover 009 |
 | `scripts/web-two-side-test.sh` | `./scripts/web-two-side-test.sh` | server skips, client runs, index isolation, native-only build |
 | `scripts/web-two-pass-test.sh` | `./scripts/web-two-pass-test.sh` | a **shared** `#universal` component builds in both `--web` passes; the server renders its markup, the client body-checks it and ships its function; no `symbol is not a component` |
 | `scripts/web-types-only-test.sh` | `./scripts/web-types-only-test.sh` | Phase 4: declarations-only `dom` on a server job; caller-site refusal; no `chx_dom_*`; cache bypass |
@@ -144,6 +145,7 @@ Place under `lang/tests/web/fixtures/`:
 - `body_ok_surface` — allowed roots and built-ins; must build.
 - `body_ok_chains` — `document.body.classList`, `document.activeElement.focus()`, `document.querySelector(...).textContent`, `document.querySelectorAll(...)`, `getBoundingClientRect().width`, `style.setProperty`, `Math`, `console`, `$__uni_*`, `sessionStorage`; must build with no 002.
 - `body_unknown_deep_member` — `document.body.textContnt` → 002 with a suggestion (Phase 5b chain).
+- `lang/tests/negative/src/html_raw_text.ch` — `neg_chemical_call_in_universal_body_is_diagnosed` (WEB-BODY-009 names the Chemical helper) and `chemical_call_shadowed_by_js_local_is_allowed` (JS local shadowing positive).
 - `body_ok_deep_chains` — one component per typed chain shape (ClassList, `Option<Element>`, `querySelector`, `Option<vector<Element>>` indexing, `DOMRect`/`Style`); each must report `untyped=0`, so a broken unwrap/container model fails the gate.
 - `body_props_shadow` / `body_props_destructure` — counted; no false 001.
 - `body_two_providers` / `body_internal_namespace` / `body_user_provider` / `body_user_document_unmarked`.
@@ -319,7 +321,7 @@ Artifacts on failure: the fixture logs, `/tmp/web_*`, `lang/compiled/web-*`, and
 ## 11. Definition of done (feature)
 
 - [ ] Phase 0–5 complete on `feature/component-body-typing`.
-- [x] Rules 001/002/006/008 **strict** over `lang/libs/components` on both `--web` sides; `005` implemented, counted and pinned by a per-component baseline. Strict-005 is an explicit non-claim until the plan §11 Phase 5b typing follow-ups land.
+- [x] Rules 001/002/006/008 **strict** over `lang/libs/components` on both `--web` sides; **WEB-BODY-009** implemented for every job with negative/positive tests; `005` implemented, counted and pinned by a per-component baseline (measured 60 vs pinned 124 after the 2026-12-29 typing follow-up). Strict-005 is an explicit non-claim until the plan §11 Phase 5b typing follow-ups land.
 - [ ] Compiler-side generic hooks + metadata + JS library mode; no DOM special-case.
 - [ ] `dom` browser spelling and full surface (`Element`/`DOMRect`/`classList`/`style`/`dataset`, chains, `Option<T>`).
 - [ ] `components/chemical.mod` uses `import dom` (unconditional); `dom` is declarations-only on the server/native side in Phase 4b and the checker runs on both `--web` sides plus native consumers.

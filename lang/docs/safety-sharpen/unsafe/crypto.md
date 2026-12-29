@@ -6,12 +6,34 @@ boundary; safe callers use the facade documented in the library README/api snaps
 ## Unsafe declarations
 
 ```
+lang/libs/crypto/src/raw.ch:31:public unsafe func base64_encode(data : *u8, data_len : size_t, out : *mut char, out_len : size_t) : Result<size_t, CryptoError> {
+lang/libs/crypto/src/raw.ch:58:public unsafe func base64_decode(b64 : *char, b64_len : size_t, out : *mut u8, out_len : size_t) : Result<size_t, CryptoError> {
+lang/libs/crypto/src/raw.ch:111:public unsafe func sha256_init(ctx : *mut Sha256Context) {
+lang/libs/crypto/src/raw.ch:127:public unsafe func sha256_update(ctx : *mut Sha256Context, data : *u8, data_len : size_t) {
+lang/libs/crypto/src/raw.ch:152:public unsafe func sha256_final(ctx : *mut Sha256Context, digest : *mut u8) {
+lang/libs/crypto/src/raw.ch:192:public unsafe func sha256_hash(data : *u8, data_len : size_t, digest : *mut u8) {
+lang/libs/crypto/src/raw.ch:336:public unsafe func sha512_init(ctx : *mut Sha512Context) {
+lang/libs/crypto/src/raw.ch:343:public unsafe func sha384_init(ctx : *mut Sha512Context) {
+lang/libs/crypto/src/raw.ch:376:public unsafe func sha512_update(ctx : *mut Sha512Context, data : *u8, data_len : size_t) {
+lang/libs/crypto/src/raw.ch:383:public unsafe func sha384_update(ctx : *mut Sha512Context, data : *u8, data_len : size_t) {
+lang/libs/crypto/src/raw.ch:447:public unsafe func sha512_final(ctx : *mut Sha512Context, digest : *mut u8) {
+lang/libs/crypto/src/raw.ch:454:public unsafe func sha384_final(ctx : *mut Sha512Context, digest : *mut u8) {
+lang/libs/crypto/src/raw.ch:461:public unsafe func sha512_hash(data : *u8, data_len : size_t, digest : *mut u8) {
+lang/libs/crypto/src/raw.ch:471:public unsafe func sha384_hash(data : *u8, data_len : size_t, digest : *mut u8) {
+lang/libs/crypto/src/raw.ch:637:public unsafe func md5_init(ctx : *mut Md5Context) {
+lang/libs/crypto/src/raw.ch:649:public unsafe func md5_update(ctx : *mut Md5Context, data : *u8, data_len : size_t) {
+lang/libs/crypto/src/raw.ch:680:public unsafe func md5_final(ctx : *mut Md5Context, digest : *mut u8) {
+lang/libs/crypto/src/raw.ch:718:public unsafe func md5_hash(data : *u8, data_len : size_t, digest : *mut u8) {
+lang/libs/crypto/src/raw.ch:820:public unsafe func hmac_sha256(key : *u8, key_len : size_t, data : *u8, data_len : size_t, digest : *mut u8) {
+lang/libs/crypto/src/raw.ch:882:public unsafe func hmac_sha384(key : *u8, key_len : size_t, data : *u8, data_len : size_t, digest : *mut u8) {
+lang/libs/crypto/src/raw.ch:939:public unsafe func hmac_md5(key : *u8, key_len : size_t, data : *u8, data_len : size_t, digest : *mut u8) {
+lang/libs/crypto/src/raw.ch:998:public unsafe func constant_time_equal(a : *u8, b : *u8, len : size_t) : bool {
 ```
 
 ## Unsafe call/dereference sites (count)
 
-- unsafe blocks: 0
-- unsafe expressions: 0
-- raw-pointer dereferences/indexing: 0
+- unsafe blocks: 44
+- unsafe expressions: 60
+- raw-pointer dereferences/indexing: 357
 
 Review rule: a safe wrapper must validate null/length/ownership before any raw call.

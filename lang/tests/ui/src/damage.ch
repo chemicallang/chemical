@@ -48,7 +48,7 @@ func raster_list(d : &DamageState) : vector<Rect> {
 }
 func oneline(w : u32, h : u32, col : Color, offset : float) : DisplayState {
     var ds=DisplayState.new(128u32);var theme=Theme.light()
-    var p=new_painter(&raw mut ds.list,&raw mut theme,Size.new(w as float,h as float))
+    var p=unsafe(new_painter(&raw mut ds.list,&raw mut theme,Size.new(w as float,h as float)))
     p.rect(Rect.new(0.0f,0.0f,w as float,h as float),Color.rgba(245u8,245u8,245u8,255u8))
     p.rect(Rect.new(10.0f,10.0f,40.0f,20.0f),col)
     p.rect(Rect.new(80.0f,40.0f,30.0f,30.0f),Color.rgba(40u8,80u8,160u8,255u8))
@@ -57,7 +57,7 @@ func oneline(w : u32, h : u32, col : Color, offset : float) : DisplayState {
 }
 func scroll_scene(w : u32, h : u32, offset : float, bg : Color) : DisplayState {
     var ds=DisplayState.new(256u32);var theme=Theme.light()
-    var p=new_painter(&raw mut ds.list,&raw mut theme,Size.new(w as float,h as float))
+    var p=unsafe(new_painter(&raw mut ds.list,&raw mut theme,Size.new(w as float,h as float)))
     p.rect(Rect.new(0.0f,0.0f,w as float,h as float),bg)
     {
         var g=p.push_clip(Rect.new(40.0f,40.0f,320.0f,200.0f),0.0f)
@@ -102,14 +102,14 @@ func reorder_zero() : bool {
     var d=DamageState.new()
     var theme=Theme.light()
     var a=DisplayState.new(64u32)
-    var pa=new_painter(&raw mut a.list,&raw mut theme,Size.new(100.0f,80.0f))
+    var pa=unsafe(new_painter(&raw mut a.list,&raw mut theme,Size.new(100.0f,80.0f)))
     pa.rect(Rect.new(0.0f,0.0f,10.0f,10.0f),Color.rgba(10u8,20u8,30u8,255u8))
     pa.rect(Rect.new(20.0f,0.0f,10.0f,10.0f),Color.rgba(40u8,50u8,60u8,255u8))
     pa.rect(Rect.new(40.0f,0.0f,10.0f,10.0f),Color.rgba(70u8,80u8,90u8,255u8))
     a.list.viewport=Size.new(100.0f,80.0f)
     var _n=damage_update(&a,&mut d,Size.new(100.0f,80.0f),ThemeMode.Light,1.0f,true)
     var b=DisplayState.new(64u32)
-    var pb=new_painter(&raw mut b.list,&raw mut theme,Size.new(100.0f,80.0f))
+    var pb=unsafe(new_painter(&raw mut b.list,&raw mut theme,Size.new(100.0f,80.0f)))
     pb.rect(Rect.new(40.0f,0.0f,10.0f,10.0f),Color.rgba(70u8,80u8,90u8,255u8))
     pb.rect(Rect.new(0.0f,0.0f,10.0f,10.0f),Color.rgba(10u8,20u8,30u8,255u8))
     pb.rect(Rect.new(20.0f,0.0f,10.0f,10.0f),Color.rgba(40u8,50u8,60u8,255u8))
@@ -122,13 +122,13 @@ func removed_damages_old() : bool {
     var d=DamageState.new()
     var theme=Theme.light()
     var a=DisplayState.new(64u32)
-    var pa=new_painter(&raw mut a.list,&raw mut theme,Size.new(100.0f,80.0f))
+    var pa=unsafe(new_painter(&raw mut a.list,&raw mut theme,Size.new(100.0f,80.0f)))
     pa.rect(Rect.new(10.0f,10.0f,20.0f,20.0f),Color.rgba(200u8,0u8,0u8,255u8))
     pa.rect(Rect.new(60.0f,50.0f,10.0f,10.0f),Color.rgba(0u8,200u8,0u8,255u8))
     a.list.viewport=Size.new(100.0f,80.0f)
     var _n=damage_update(&a,&mut d,Size.new(100.0f,80.0f),ThemeMode.Light,1.0f,true)
     var b=DisplayState.new(64u32)
-    var pb=new_painter(&raw mut b.list,&raw mut theme,Size.new(100.0f,80.0f))
+    var pb=unsafe(new_painter(&raw mut b.list,&raw mut theme,Size.new(100.0f,80.0f)))
     pb.rect(Rect.new(60.0f,50.0f,10.0f,10.0f),Color.rgba(0u8,200u8,0u8,255u8))
     b.list.viewport=Size.new(100.0f,80.0f)
     var n=damage_update(&b,&mut d,Size.new(100.0f,80.0f),ThemeMode.Light,1.0f,false)
@@ -141,13 +141,13 @@ func coalesce_adjacent() : bool {
     var d=DamageState.new()
     var theme=Theme.light()
     var a=DisplayState.new(64u32)
-    var pa=new_painter(&raw mut a.list,&raw mut theme,Size.new(100.0f,60.0f))
+    var pa=unsafe(new_painter(&raw mut a.list,&raw mut theme,Size.new(100.0f,60.0f)))
     var i=0u32
     while(i<6u32){pa.rect(Rect.new((i as float)*10.0f,10.0f,10.0f,10.0f),Color.rgba(10u8,10u8,10u8,255u8));i=i+1u32}
     a.list.viewport=Size.new(100.0f,60.0f)
     var _n=damage_update(&a,&mut d,Size.new(100.0f,60.0f),ThemeMode.Light,1.0f,true)
     var b=DisplayState.new(64u32)
-    var pb=new_painter(&raw mut b.list,&raw mut theme,Size.new(100.0f,60.0f))
+    var pb=unsafe(new_painter(&raw mut b.list,&raw mut theme,Size.new(100.0f,60.0f)))
     i=0u32
     while(i<6u32){pb.rect(Rect.new((i as float)*10.0f,10.0f,10.0f,10.0f),Color.rgba(200u8,10u8,10u8,255u8));i=i+1u32}
     b.list.viewport=Size.new(100.0f,60.0f)
@@ -176,9 +176,9 @@ func scroll_blit_and_strips() : bool {
     var a=scroll_scene(400u32,300u32,0.0f,Color.rgba(245u8,245u8,245u8,255u8))
     var _n=damage_update(&a,&mut d,Size.new(400.0f,300.0f),ThemeMode.Light,1.0f,true)
     var full=ColorBuffer.new(400u32,300u32)
-    var r0=Rasterizer.new(&raw mut full); var _s0=r0.render(&a.list)
+    var r0=unsafe(Rasterizer.new(&raw mut full)); var _s0=r0.render(&a.list)
     var buf=ColorBuffer.new(400u32,300u32)
-    raster_copy(&raw mut buf,&full,0u32,0u32,400u32,300u32,0u32,0u32)
+    unsafe(raster_copy(&raw mut buf,&full,0u32,0u32,400u32,300u32,0u32,0u32))
     var b=scroll_scene(400u32,300u32,-8.0f,Color.rgba(245u8,245u8,245u8,255u8))
     var n=damage_update(&b,&mut d,Size.new(400.0f,300.0f),ThemeMode.Light,1.0f,false)
     if(n!=1u32||damage_is_full(&d)){return fail("scroll-present")}
@@ -186,13 +186,13 @@ func scroll_blit_and_strips() : bool {
     if(damage_scroll_dy(&d)!=-8i32){return fail("scroll-delta")}
     var reg=damage_scroll_region(&d)
     if(reg.x!=40.0f||reg.y!=40.0f||reg.w!=320.0f||reg.h!=200.0f){return fail("scroll-region")}
-    raster_scroll_blit(&raw mut buf,reg,0i32,-8i32)
+    unsafe(raster_scroll_blit(&raw mut buf,reg,0i32,-8i32))
     var rl=vector<Rect>()
     var i=0u32
     while(i<damage_raster_count(&d)){rl.push(damage_raster_rect(&d,i));i=i+1u32}
-    var rd=Rasterizer.new(&raw mut buf);var _sd=rd.render_damage(&b.list,rl.as_span(),64u32)
+    var rd=unsafe(Rasterizer.new(&raw mut buf));var _sd=rd.render_damage(&b.list,rl.as_span(),64u32)
     var want=ColorBuffer.new(400u32,300u32)
-    var rf=Rasterizer.new(&raw mut want);var _sf=rf.render(&b.list)
+    var rf=unsafe(Rasterizer.new(&raw mut want));var _sf=rf.render(&b.list)
     if(!same_buffer(&buf,&want)){return fail("scroll-equivalence")}
     var present_area=rects_area(n,&d)
     if(present_area >= 400u64*300u64){return fail("scroll-present-not-full")}
@@ -204,7 +204,7 @@ func scroll_rejects_bad_background() : bool {
     var _n=damage_update(&a,&mut d,Size.new(400.0f,300.0f),ThemeMode.Light,1.0f,true)
     // A non-uniform unchanged background (rounded rect) must not be blitted.
     var b=DisplayState.new(256u32);var theme=Theme.light()
-    var p=new_painter(&raw mut b.list,&raw mut theme,Size.new(400.0f,300.0f))
+    var p=unsafe(new_painter(&raw mut b.list,&raw mut theme,Size.new(400.0f,300.0f)))
     p.rounded_rect(Rect.new(0.0f,0.0f,400.0f,300.0f),12.0f,Color.rgba(245u8,245u8,245u8,255u8))
     {
         var g=p.push_clip(Rect.new(40.0f,40.0f,320.0f,200.0f),0.0f)
@@ -222,19 +222,19 @@ func scroll_rejects_bad_background() : bool {
 func tile_damage_seams() : bool {
     var a=oneline(320u32,240u32,Color.rgba(200u8,40u8,40u8,255u8),0.0f)
     var full=ColorBuffer.new(320u32,240u32)
-    var r0=Rasterizer.new(&raw mut full);var _s=r0.render(&a.list)
+    var r0=unsafe(Rasterizer.new(&raw mut full));var _s=r0.render(&a.list)
     var buf=ColorBuffer.new(320u32,240u32)
-    raster_copy(&raw mut buf,&full,0u32,0u32,320u32,240u32,0u32,0u32)
+    unsafe(raster_copy(&raw mut buf,&full,0u32,0u32,320u32,240u32,0u32,0u32))
     var b=oneline(320u32,240u32,Color.rgba(30u8,190u8,60u8,255u8),0.0f)
     var want=ColorBuffer.new(320u32,240u32)
-    var rw=Rasterizer.new(&raw mut want);var _sw=rw.render(&b.list)
+    var rw=unsafe(Rasterizer.new(&raw mut want));var _sw=rw.render(&b.list)
     // Deliberately unsorted, overlapping tile rects crossing 64px boundaries.
     var rl=vector<Rect>()
     rl.push(Rect.new(0.0f,0.0f,80.0f,80.0f))
     rl.push(Rect.new(64.0f,32.0f,128.0f,96.0f))
     rl.push(Rect.new(0.0f,96.0f,96.0f,128.0f))
     rl.push(Rect.new(8.0f,8.0f,44.0f,30.0f))
-    var rb=Rasterizer.new(&raw mut buf);var _sd=rb.render_damage(&b.list,rl.as_span(),64u32)
+    var rb=unsafe(Rasterizer.new(&raw mut buf));var _sd=rb.render_damage(&b.list,rl.as_span(),64u32)
     // Only the changed rect lies in these regions, so the rest of buf is already
     // correct; compare the damage region against the full render.
     var y=8u32
@@ -248,22 +248,22 @@ func present_conversion_partial() : bool {
     var buf=ColorBuffer.new(64u32,48u32)
     var y=0u32
     while(y<48u32){var x=0u32
-        while(x<64u32){ui_internal::raster_set_pixel(&raw mut buf,x,y,Color.rgba((x*3u32) as u8,(y*5u32) as u8,((x+y)*2u32) as u8,255u8));x=x+1u32}
+        while(x<64u32){unsafe(ui_internal::raster_set_pixel(&raw mut buf,x,y,Color.rgba((x*3u32) as u8,(y*5u32) as u8,((x+y)*2u32) as u8,255u8)));x=x+1u32}
         y=y+1u32}
     var full_bgra=vector<u8>();full_bgra.resize((64u32 as size_t)*(48u32 as size_t)*4u)
     var part_bgra=vector<u8>();part_bgra.resize((64u32 as size_t)*(48u32 as size_t)*4u)
     var far=vector<Rect>();far.push(Rect.new(0.0f,0.0f,64.0f,48.0f))
-    var fc=raster_present_convert(&buf,full_bgra.mutable_data(),64u32*4u32,far.as_span())
-    var pc0=raster_present_convert(&buf,part_bgra.mutable_data(),64u32*4u32,far.as_span())
+    var fc=unsafe(raster_present_convert(&buf,full_bgra.mutable_data(),64u32*4u32,far.as_span()))
+    var pc0=unsafe(raster_present_convert(&buf,part_bgra.mutable_data(),64u32*4u32,far.as_span()))
     if(fc!=3072u64||pc0!=3072u64){return fail("convert-full-count")}
     // Change two pixels, then convert only the damage rect. The untouched BGRA
     // bytes must remain identical to a full conversion.
-    ui_internal::raster_set_pixel(&raw mut buf,20u32,10u32,Color.rgba(1u8,2u8,3u8,255u8))
-    ui_internal::raster_set_pixel(&raw mut buf,21u32,10u32,Color.rgba(4u8,5u8,6u8,255u8))
+    unsafe(ui_internal::raster_set_pixel(&raw mut buf,20u32,10u32,Color.rgba(1u8,2u8,3u8,255u8)))
+    unsafe(ui_internal::raster_set_pixel(&raw mut buf,21u32,10u32,Color.rgba(4u8,5u8,6u8,255u8)))
     var dr=vector<Rect>();dr.push(Rect.new(20.0f,10.0f,2.0f,1.0f))
-    var pc=raster_present_convert(&buf,part_bgra.mutable_data(),64u32*4u32,dr.as_span())
+    var pc=unsafe(raster_present_convert(&buf,part_bgra.mutable_data(),64u32*4u32,dr.as_span()))
     if(pc!=2u64){return fail("convert-partial-count")}
-    var fc2=raster_present_convert(&buf,full_bgra.mutable_data(),64u32*4u32,far.as_span())
+    var fc2=unsafe(raster_present_convert(&buf,full_bgra.mutable_data(),64u32*4u32,far.as_span()))
     if(fc2!=3072u64){return fail("convert-full2-count")}
     var k:size_t=0u
     while(k<full_bgra.size()){if(unsafe(full_bgra.data()[k])!=unsafe(part_bgra.data()[k])){return fail("convert-equivalence")};k=k+1u}
@@ -272,7 +272,7 @@ func present_conversion_partial() : bool {
 func measured_path() : bool {
     var theme=Theme.light()
     var a=DisplayState.new(2048u32)
-    var pa=new_painter(&raw mut a.list,&raw mut theme,Size.new(800.0f,600.0f))
+    var pa=unsafe(new_painter(&raw mut a.list,&raw mut theme,Size.new(800.0f,600.0f)))
     pa.rect(Rect.new(0.0f,0.0f,800.0f,600.0f),Color.rgba(240u8,240u8,240u8,255u8))
     var i=0u32
     while(i<500u32){var gx=i%25u32;var gy=i/25u32;pa.rect(Rect.new((gx as float)*30.0f+4.0f,(gy as float)*20.0f+4.0f,24.0f,14.0f),Color.rgba(40u8,120u8,200u8,255u8));i=i+1u32}
@@ -281,7 +281,7 @@ func measured_path() : bool {
     var _n=damage_update(&a,&mut d,Size.new(800.0f,600.0f),ThemeMode.Light,1.0f,true)
     var buf=ColorBuffer.new(800u32,600u32)
     var tb=std::chrono::Instant.now()
-    var rf=Rasterizer.new(&raw mut buf);var _sf=rf.render(&a.list)
+    var rf=unsafe(Rasterizer.new(&raw mut buf));var _sf=rf.render(&a.list)
     var full_us=tb.elapsed().as_micros()
     // Frame 1: no visual change.
     var t0=std::chrono::Instant.now()
@@ -289,7 +289,7 @@ func measured_path() : bool {
     var update0_us=t0.elapsed().as_micros()
     // Frame 2: one small rect changes colour.
     var b=DisplayState.new(2048u32)
-    var pb=new_painter(&raw mut b.list,&raw mut theme,Size.new(800.0f,600.0f))
+    var pb=unsafe(new_painter(&raw mut b.list,&raw mut theme,Size.new(800.0f,600.0f)))
     pb.rect(Rect.new(0.0f,0.0f,800.0f,600.0f),Color.rgba(240u8,240u8,240u8,255u8))
     i=0u32
     while(i<500u32){var gx=i%25u32;var gy=i/25u32;var col=Color.rgba(40u8,120u8,200u8,255u8);if(i==0u32){col=Color.rgba(220u8,60u8,60u8,255u8)};pb.rect(Rect.new((gx as float)*30.0f+4.0f,(gy as float)*20.0f+4.0f,24.0f,14.0f),col);i=i+1u32}
@@ -298,12 +298,12 @@ func measured_path() : bool {
     var n1=damage_update(&b,&mut d,Size.new(800.0f,600.0f),ThemeMode.Light,1.0f,false)
     var update1_us=t1.elapsed().as_micros()
     var want=ColorBuffer.new(800u32,600u32)
-    var rw=Rasterizer.new(&raw mut want);var _sw=rw.render(&b.list)
+    var rw=unsafe(Rasterizer.new(&raw mut want));var _sw=rw.render(&b.list)
     var rl=vector<Rect>()
     i=0u32
     while(i<damage_raster_count(&d)){rl.push(damage_raster_rect(&d,i));i=i+1u32}
     var t2=std::chrono::Instant.now()
-    var rd=Rasterizer.new(&raw mut buf);var sd=rd.render_damage(&b.list,rl.as_span(),64u32)
+    var rd=unsafe(Rasterizer.new(&raw mut buf));var sd=rd.render_damage(&b.list,rl.as_span(),64u32)
     var damage_us=t2.elapsed().as_micros()
     var present_area=rects_area(n1,&d)
     var full_area=800u64*600u64
@@ -315,13 +315,13 @@ func measured_path() : bool {
     var he=environment::get("CHEMICAL_UI_DAMAGE_HEATMAP")
     if(he is Option.Some){
         var heat=ColorBuffer.new(800u32,600u32)
-        raster_copy(&raw mut heat,&want,0u32,0u32,800u32,600u32,0u32,0u32)
+        unsafe(raster_copy(&raw mut heat,&want,0u32,0u32,800u32,600u32,0u32,0u32))
         var hri=0u32
         while(hri<n1){
             var hr=damage_present_rect(&d,hri)
             var hy=(hr.y as u32);var hy1=(hr.y2() as u32);var hx=(hr.x as u32);var hx1=(hr.x2() as u32)
             while(hy<hy1){var hx2=hx
-                while(hx2<hx1){ui_internal::raster_set_pixel(&raw mut heat,hx2,hy,Color.rgba(220u8,30u8,30u8,255u8));hx2=hx2+1u32}
+                while(hx2<hx1){unsafe(ui_internal::raster_set_pixel(&raw mut heat,hx2,hy,Color.rgba(220u8,30u8,30u8,255u8)));hx2=hx2+1u32}
                 hy=hy+1u32}
             hri=hri+1u32
         }

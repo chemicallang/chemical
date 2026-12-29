@@ -10,8 +10,8 @@ boundary; safe callers use the facade documented in the library README/api snaps
 
 ## Unsafe call/dereference sites (count)
 
-- unsafe blocks: 0
-- unsafe expressions: 0
-- raw-pointer dereferences/indexing: 0
+- unsafe blocks: 5
+- unsafe expressions: 5
+- raw-pointer dereferences/indexing: 15
 
 Review rule: a safe wrapper must validate null/length/ownership before any raw call.

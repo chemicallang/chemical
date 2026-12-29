@@ -65,7 +65,7 @@ const NATIVE_MESSAGE_MAX_BUTTONS : u32 = 3u32
 @extern @stdcall @dllimport public func CreatePopupMenu() : window::HMENU
 @extern @stdcall @dllimport public func AppendMenuW(hMenu : window::HMENU, uFlags : UINT, uIDNewItem : usize, lpNewItem : LPCWSTR) : BOOL
 @extern @stdcall @dllimport public func DestroyMenu(hMenu : window::HMENU) : BOOL
-@extern @stdcall @dllimport public func TrackPopupMenu(hMenu : window::HMENU, uFlags : UINT, x : int, y : int, nReserved : int, hWnd : window::HWND, prcRect : *mut window::RECT) : BOOL
+@extern @stdcall @dllimport public unsafe func TrackPopupMenu(hMenu : window::HMENU, uFlags : UINT, x : int, y : int, nReserved : int, hWnd : window::HWND, prcRect : *mut window::RECT) : BOOL
 @extern @stdcall @dllimport public func EndMenu() : BOOL
 @extern @stdcall @dllimport public unsafe func ClientToScreen(hwnd : window::HWND, pt : *mut window::POINT) : BOOL
 @extern @stdcall @dllimport public func IsWindow(hwnd : window::HWND) : BOOL
@@ -275,7 +275,7 @@ public struct Win32NativeMenu {
         }
     }
 
-    public func bind_host(&mut self, host : *mut Win32Host) {
+    public unsafe func bind_host(&mut self, host : *mut Win32Host) {
         unsafe {
             if(host == null) { return }
             self.owner = host.hwnd
@@ -292,11 +292,11 @@ public struct Win32NativeMenu {
         }
     }
 
-    public func show_at(&mut self, host : *mut Win32Host, x : float, y : float) : Result<Unit,UiError> {
-        return self.show_at_rect(host, Rect.new(x, y, 1.0f, 1.0f))
+    public unsafe func show_at(&mut self, host : *mut Win32Host, x : float, y : float) : Result<Unit,UiError> {
+        return unsafe(self.show_at_rect(host, Rect.new(x, y, 1.0f, 1.0f)))
     }
 
-    public func show_at_rect(&mut self, host : *mut Win32Host, rect : Rect) : Result<Unit,UiError> {
+    public unsafe func show_at_rect(&mut self, host : *mut Win32Host, rect : Rect) : Result<Unit,UiError> {
         unsafe {
             if(host == null) { return Result.Err<Unit,UiError>(UiError.make(ErrorCode.InvalidArgument, "native menu needs a live Win32 host")) }
             self.owner = host.hwnd
@@ -1050,7 +1050,7 @@ public struct NativeNotification {
 
 public func gtk_host_current() : *mut void { return null }
 
-public func gtk_host_window(host : *mut void) : *mut void { return null }
+public unsafe func gtk_host_window(host : *mut void) : *mut void { return null }
 
 @direct_init
 public struct GtkNativeMenu {
@@ -1061,7 +1061,7 @@ public struct GtkNativeMenu {
     public func build(items : &[NativeMenuItem]) : Result<GtkNativeMenu, UiError> {
         return Result.Err<GtkNativeMenu,UiError>(UiError.make(ErrorCode.Platform, "native menu unavailable on Win32"))
     }
-    public func show_at(&mut self, host : *mut void, x : float, y : float) : Result<Unit,UiError> {
+    public unsafe func show_at(&mut self, host : *mut void, x : float, y : float) : Result<Unit,UiError> {
         return Result.Err<Unit,UiError>(UiError.make(ErrorCode.Platform, "native menu unavailable on Win32"))
     }
     public func close(&mut self) { }
@@ -1077,7 +1077,7 @@ public struct GtkFileDialog {
     public func error(&self) : string_view { return "" }
     public func response_count(&self) : u32 { return 0u32 }
     public func last_response(&self) : int { return 0 }
-    public func open(title : string_view, filters : &[NativeFileFilter], save : bool, parent : *mut void, start_path : string_view = "") : Result<GtkFileDialog,UiError> {
+    public unsafe func open(title : string_view, filters : &[NativeFileFilter], save : bool, parent : *mut void, start_path : string_view = "") : Result<GtkFileDialog,UiError> {
         return Result.Err<GtkFileDialog,UiError>(UiError.make(ErrorCode.Platform, "file dialog unavailable on Win32"))
     }
     public func run_modal(&mut self) : NativeDialogStatus { return NativeDialogStatus.Failed }

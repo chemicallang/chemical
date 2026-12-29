@@ -442,7 +442,7 @@ public func edit_caret_visible(now_ms : double, reduced_motion : bool) : bool {
     return phase < 500.0
 }
 @retained
-public func display_edit_overlay(state : *mut ui_internal::DisplayState, b : &ViewBuilder, layout : &ui_internal::LayoutState,
+public unsafe func display_edit_overlay(state : *mut ui_internal::DisplayState, b : &ViewBuilder, layout : &ui_internal::LayoutState,
                                  textctx : &TextContext, theme : &Theme, key : Key, edit : &EditModel,
                                  caret_visible : bool) {
     unsafe {

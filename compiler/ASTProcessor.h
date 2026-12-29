@@ -151,6 +151,15 @@ public:
      */
     std::mutex print_mutex;
 
+    /** Parse/lex diagnostics buffered from parallel import tasks, flushed in
+     *  deterministic path order once the batch is joined. */
+    struct DeferredFilePrint {
+        ASTFileResult* result = nullptr;
+        std::string abs_path;
+        bool benchmark = false;
+    };
+    std::vector<DeferredFilePrint> deferred_file_prints;
+
     /**
      * cache is where files parsed are stored, before parsing the
      * file we search for it in this cache
@@ -229,6 +238,9 @@ public:
      * prints the result to console
      */
     virtual void print_file_results(ASTFileResult& result, const chem::string_view& abs_path, bool benchmark);
+
+    /** Print buffered parse/lex diagnostics in deterministic (path-sorted) order. */
+    void flush_file_results();
 
     /**
      * this imports the given files in parallel using the given thread pool

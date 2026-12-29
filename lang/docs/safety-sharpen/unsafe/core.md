@@ -6,12 +6,32 @@ boundary; safe callers use the facade documented in the library README/api snaps
 ## Unsafe declarations
 
 ```
+lang/libs/core/pin.ch:22:    public unsafe func <T> pin_unchecked(ptr : *mut T) : Pin<'static, T> {
+lang/libs/core/pin.ch:38:        public unsafe func from_raw(ptr : *mut T) : Pin<'static, T> {
+lang/libs/core/pin.ch:61:        public unsafe func get_unchecked_mut(&mut self) : &mut T {
+lang/libs/core/stream.ch:18:    unsafe func writeStr(&self, value : *char, length : ubigint, spec : u64);
+lang/libs/core/async.ch:35:        public unsafe func from_raw(data : *mut void, vtbl : *WakerVTable) : Waker {
+lang/libs/core/async.ch:66:    unsafe impl Send for Waker {}
+lang/libs/core/async.ch:67:    unsafe impl Sync for Waker {}
+lang/libs/core/async.ch:105:        public unsafe func set_raw(&mut self, frame_ : *mut void, vtbl_ : *mut FutureTable<T>) {
+lang/libs/core/async.ch:139:        public unsafe func set_raw(&mut self, frame_ : *mut void, vtbl_ : *mut FutureTable<T>) {
+lang/libs/core/async.ch:154:        public unsafe func into_future(&mut self) : FutureHandle<'static, T> {
+lang/libs/core/async.ch:171:    unsafe impl<T> Send for SendFutureHandle<T> where T : Send { }
+lang/libs/core/async.ch:172:    unsafe impl<T> Sync for SendFutureHandle<T> where T : Send { }
+lang/libs/core/async.ch:177:    public unsafe func <T> future_handle_into_send(handle : &mut FutureHandle<T>) : SendFutureHandle<T> {
+lang/libs/core/async.ch:190:    public unsafe func <T> future_handle_raw(frame : *mut void,
+lang/libs/core/async.ch:202:    @extern public unsafe func chemical_async_frame_free(ptr : *mut void, size : u64, align : u64)
+lang/libs/core/iterable.ch:5:public unsafe interface Linear<T> {
+lang/libs/core/iterable.ch:32:public unsafe func <T> chunk_unchecked(ptr : *T, len : u64) : Chunk<T> {
+lang/libs/core/interfaces.ch:11:// only with an explicit `unsafe impl Zeroable`; the compiler derives it
+lang/libs/core/interfaces.ch:13:public unsafe interface Zeroable {}
+lang/libs/core/interfaces.ch:18:public unsafe func <T> zeroed_unchecked_raw() : T {
 ```
 
 ## Unsafe call/dereference sites (count)
 
-- unsafe blocks: 0
-- unsafe expressions: 0
-- raw-pointer dereferences/indexing: 0
+- unsafe blocks: 8
+- unsafe expressions: 10
+- raw-pointer dereferences/indexing: 42
 
 Review rule: a safe wrapper must validate null/length/ownership before any raw call.

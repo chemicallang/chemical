@@ -6,12 +6,15 @@ boundary; safe callers use the facade documented in the library README/api snaps
 ## Unsafe declarations
 
 ```
+lang/libs/http/src/server.ch:636:unsafe impl Send for Server { }
+lang/libs/http/src/client.ch:340:unsafe impl Send for TrustStore { }
+lang/libs/http/src/client.ch:341:unsafe impl Sync for TrustStore { }
 ```
 
 ## Unsafe call/dereference sites (count)
 
-- unsafe blocks: 0
-- unsafe expressions: 0
-- raw-pointer dereferences/indexing: 0
+- unsafe blocks: 133
+- unsafe expressions: 74
+- raw-pointer dereferences/indexing: 158
 
 Review rule: a safe wrapper must validate null/length/ownership before any raw call.

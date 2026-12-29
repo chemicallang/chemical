@@ -51,7 +51,7 @@ public struct GtkImeBridge {
             has_commit_value:false,active_value:false,focused_value:false,cursor:Rect.zero(),events:0u32,
             preedit_generation_value:0u32,preedit_cursor_value:0u32,preedit_events_value:0u32}
     }
-    public func new(client_window : *mut void) : GtkImeBridge {
+    public unsafe func new(client_window : *mut void) : GtkImeBridge {
         var b=GtkImeBridge.empty()
         unsafe {
             b.context=gtk_im_multicontext_new()
@@ -112,7 +112,7 @@ public struct GtkImeBridge {
             gtk_im_context_set_cursor_location(self.context,&raw mut gr)
         }
     }
-    public func filter_key(&mut self, ev : *mut void) : bool {
+    public unsafe func filter_key(&mut self, ev : *mut void) : bool {
         if(self.context==null||ev==null){return false}
         unsafe { return gtk_im_context_filter_keypress(self.context,ev)!=0 }
     }
@@ -138,7 +138,7 @@ public struct GtkImeBridge {
             self.events=self.events+1u32
         }
     }
-    public func on_commit(&mut self, text : *char) {
+    public unsafe func on_commit(&mut self, text : *char) {
         self.commit_value.clear();self.has_commit_value=false
         unsafe { if(text!=null){var v=string_view.make_no_len(text);self.commit_value.append_view(&v);self.has_commit_value=true} }
         self.active_value=false;self.preedit_value.clear();self.preedit_cursor_value=0u32
@@ -157,17 +157,17 @@ public struct GtkImeBridge {
 }
 
 @retained
-public func gtk_ime_preedit_cb(ctx : *mut GtkIMContext, data : *mut void) : int {
+public unsafe func gtk_ime_preedit_cb(ctx : *mut GtkIMContext, data : *mut void) : int {
     unsafe { var b=data as *mut GtkImeBridge;if(b!=null){b.on_preedit_changed()} }
     return 0
 }
 @retained
-public func gtk_ime_commit_cb(ctx : *mut GtkIMContext, text : *char, data : *mut void) : int {
+public unsafe func gtk_ime_commit_cb(ctx : *mut GtkIMContext, text : *char, data : *mut void) : int {
     unsafe { var b=data as *mut GtkImeBridge;if(b!=null){b.on_commit(text)} }
     return 0
 }
 @retained
-public func gtk_ime_preedit_end_cb(ctx : *mut GtkIMContext, data : *mut void) : int {
+public unsafe func gtk_ime_preedit_end_cb(ctx : *mut GtkIMContext, data : *mut void) : int {
     unsafe { var b=data as *mut GtkImeBridge;if(b!=null){b.on_preedit_end()} }
     return 0
 }

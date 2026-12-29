@@ -99,25 +99,25 @@ func cache_basic() : bool {
     var op=open_cache(4u32,4u64*1024u64*1024u64)
     if(op is Result.Err){return fail("open")}
     var Ok(c)=op else return false
-    var h=ui_fonts::cache_store_file(&raw mut c, asset_path(), &spec(string_view("Liberation Sans"), asset_sha(), false))
+    var h=c.store_file(asset_path(), &spec(string_view("Liberation Sans"), asset_sha(), false))
     if(h is Result.Err){return fail("put")}
     var Ok(handle)=h else return false
-    var rf=ui_fonts::cache_load_font(&raw mut c, handle)
+    var rf=c.load_font(handle)
     if(rf is Result.Err){return fail("load-font")}
     var Ok(f)=rf else return false
     if(f.glyph(0x41u32) is Result.Err){return fail("glyph")}
-    var e1=ui_fonts::cache_find_entry(&raw mut c, string_view("Liberation Sans"), string_view("Regular"), string_view("normal"))
+    var e1=c.find_entry(string_view("Liberation Sans"), string_view("Regular"), string_view("normal"))
     if(e1 is Result.Err){return fail("hit")}
-    var e2=ui_fonts::cache_find_entry(&raw mut c, string_view("Liberation Sans"), string_view("Regular"), string_view("normal"))
+    var e2=c.find_entry(string_view("Liberation Sans"), string_view("Regular"), string_view("normal"))
     if(e2 is Result.Err){return fail("hit-2")}
     if(c.hits_value() < 2u32){return fail("hit-counter")}
-    var miss=ui_fonts::cache_find_entry(&raw mut c, string_view("Missing"), string_view("Regular"), string_view("normal"))
+    var miss=c.find_entry(string_view("Missing"), string_view("Regular"), string_view("normal"))
     if(miss is Result.Ok){return fail("miss")}
-    var meta=ui_fonts::cache_record_at(&raw mut c,0u32)
+    var meta=c.record_at(0u32)
     if(meta.is_none()){return fail("meta")}
     var Some(m)=meta else return false
     if(m.bytes==0u64 || m.pinned){return fail("meta-shape")}
-    var st_bytes=ui_fonts::cache_bytes_used(&raw mut c)
+    var st_bytes=c.bytes_used()
     unsafe { printf("font_cache basic entries=%u bytes=%llu hits=%u misses=%u\n", c.count(), st_bytes, c.hits_value(), c.misses_value()) }
     c.close()
     return true
@@ -127,36 +127,36 @@ func cache_lru_and_pin() : bool {
     var op=open_cache(2u32,16u64*1024u64*1024u64)
     if(op is Result.Err){return fail("lru-open")}
     var Ok(c)=op else return false
-    var h1=ui_fonts::cache_store_file(&raw mut c, asset_path(), &spec(string_view("A"), asset_sha(), false))
+    var h1=unsafe(ui_fonts::cache_store_file(&raw mut c, asset_path(), &spec(string_view("A"), asset_sha(), false)))
     if(h1 is Result.Err){return fail("lru-a")}
     var r2=read_bytes(second_path())
     if(r2 is Result.Err){unsafe{printf("font_cache BLOCKED no second font\n")}; c.close(); return true}
     var Ok(b2)=r2 else return false
     var sh2=digest(b2.as_span())
     var sh2v=sh2.to_view()
-    var h2=ui_fonts::cache_store_bytes(&raw mut c,b2.as_span(),&spec(string_view("B"),sh2v,false))
+    var h2=unsafe(ui_fonts::cache_store_bytes(&raw mut c,b2.as_span(),&spec(string_view("B"),sh2v,false)))
     if(h2 is Result.Err){return fail("lru-b")}
-    var _hit=ui_fonts::cache_find_entry(&raw mut c,string_view("A"),string_view("Regular"),string_view("normal"))
+    var _hit=unsafe(ui_fonts::cache_find_entry(&raw mut c,string_view("A"),string_view("Regular"),string_view("normal")))
     var r3=read_bytes(third_path())
     if(r3 is Result.Err){unsafe{printf("font_cache BLOCKED no third font\n")}; c.close(); return true}
     var Ok(b3)=r3 else return false
     var sh3=digest(b3.as_span())
     var sh3v=sh3.to_view()
-    var h3=ui_fonts::cache_store_bytes(&raw mut c,b3.as_span(),&spec(string_view("C"),sh3v,false))
+    var h3=unsafe(ui_fonts::cache_store_bytes(&raw mut c,b3.as_span(),&spec(string_view("C"),sh3v,false)))
     if(h3 is Result.Err){return fail("lru-c")}
-    var b=ui_fonts::cache_find_entry(&raw mut c,string_view("B"),string_view("Regular"),string_view("normal"))
+    var b=unsafe(ui_fonts::cache_find_entry(&raw mut c,string_view("B"),string_view("Regular"),string_view("normal")))
     if(b is Result.Ok){return fail("lru-evict")}
-    var a=ui_fonts::cache_find_entry(&raw mut c,string_view("A"),string_view("Regular"),string_view("normal"))
+    var a=unsafe(ui_fonts::cache_find_entry(&raw mut c,string_view("A"),string_view("Regular"),string_view("normal")))
     if(a is Result.Err){return fail("lru-lru")}
-    if(ui_fonts::cache_pin_family(&raw mut c,string_view("Missing")) is Result.Ok){return fail("pin-missing")}
-    if(ui_fonts::cache_pin_family(&raw mut c,string_view("A")) is Result.Err){return fail("pin")}
+    if(unsafe(ui_fonts::cache_pin_family(&raw mut c,string_view("Missing"))) is Result.Ok){return fail("pin-missing")}
+    if(unsafe(ui_fonts::cache_pin_family(&raw mut c,string_view("A"))) is Result.Err){return fail("pin")}
     var sh4=digest(b2.as_span())
     var sh4v=sh4.to_view()
-    var h4=ui_fonts::cache_store_bytes(&raw mut c,b2.as_span(),&spec(string_view("D"),sh4v,false))
+    var h4=unsafe(ui_fonts::cache_store_bytes(&raw mut c,b2.as_span(),&spec(string_view("D"),sh4v,false)))
     if(h4 is Result.Err){return fail("pin-add")}
-    if(ui_fonts::cache_find_entry(&raw mut c,string_view("A"),string_view("Regular"),string_view("normal")) is Result.Err){return fail("pin-keep")}
-    if(ui_fonts::cache_unpin_family(&raw mut c,string_view("A")) is Result.Err){return fail("unpin")}
-    var _store=ui_fonts::cache_store_bytes(&raw mut c,b3.as_span(),&spec(string_view("E"),sh3v,false))
+    if(unsafe(ui_fonts::cache_find_entry(&raw mut c,string_view("A"),string_view("Regular"),string_view("normal"))) is Result.Err){return fail("pin-keep")}
+    if(unsafe(ui_fonts::cache_unpin_family(&raw mut c,string_view("A"))) is Result.Err){return fail("unpin")}
+    var _store=unsafe(ui_fonts::cache_store_bytes(&raw mut c,b3.as_span(),&spec(string_view("E"),sh3v,false)))
     unsafe { printf("font_cache lru entries=%u evictions=%u a_retained=%u\n", c.count(), c.evictions_value(), (ui_fonts::cache_find_entry(&raw mut c,string_view("A"),string_view("Regular"),string_view("normal")) is Result.Ok) as int) }
     c.close()
     return true
@@ -166,9 +166,9 @@ func corrupt_and_reopen() : bool {
     var op=open_cache(4u32,16u64*1024u64*1024u64)
     if(op is Result.Err){return fail("corrupt-open")}
     var Ok(c)=op else return false
-    var h=ui_fonts::cache_store_file(&raw mut c, asset_path(), &spec(string_view("Liberation Sans"), asset_sha(), false))
+    var h=c.store_file(asset_path(), &spec(string_view("Liberation Sans"), asset_sha(), false))
     if(h is Result.Err){return fail("corrupt-put")}
-    var m=ui_fonts::cache_record_at(&raw mut c,0u32)
+    var m=c.record_at(0u32)
     if(m.is_none()){return fail("corrupt-meta")}
     var Some(meta)=m else return false
     var pp=path::PathBuf.from(meta.path)
@@ -176,21 +176,21 @@ func corrupt_and_reopen() : bool {
     var bspan=unsafe(std::span<u8>(&raw mut bad[0],3u))
     var wr=fs::write(&pp.as_path(), bspan)
     if(wr is Result.Err){return fail("corrupt-write")}
-    var hit=ui_fonts::cache_find_entry(&raw mut c,string_view("Liberation Sans"),string_view("Regular"),string_view("normal"))
+    var hit=unsafe(ui_fonts::cache_find_entry(&raw mut c,string_view("Liberation Sans"),string_view("Regular"),string_view("normal")))
     if(hit is Result.Ok){return fail("corrupt-accepted")}
     if(c.count() != 0u32){return fail("corrupt-not-removed")}
     c.close()
     var op2=open_cache(4u32,16u64*1024u64*1024u64)
     if(op2 is Result.Err){return fail("reopen")}
     var Ok(c2)=op2 else return false
-    var h2=ui_fonts::cache_store_file(&raw mut c2, asset_path(), &spec(string_view("Liberation Sans"), asset_sha(), false))
+    var h2=unsafe(ui_fonts::cache_store_file(&raw mut c2, asset_path(), &spec(string_view("Liberation Sans"), asset_sha(), false)))
     if(h2 is Result.Err){return fail("reopen-put")}
     c2.close()
     var op3=open_cache(4u32,16u64*1024u64*1024u64)
     if(op3 is Result.Err){return fail("reopen2")}
     var Ok(c3)=op3 else return false
     if(c3.count()!=1u32){return fail("reopen-count")}
-    var e=ui_fonts::cache_find_entry(&raw mut c3,string_view("Liberation Sans"),string_view("Regular"),string_view("normal"))
+    var e=unsafe(ui_fonts::cache_find_entry(&raw mut c3,string_view("Liberation Sans"),string_view("Regular"),string_view("normal")))
     if(e is Result.Err){return fail("reopen-meta")}
     c3.close()
     return true
@@ -200,11 +200,11 @@ func limits_and_handles() : bool {
     var op=open_cache(2u32,1024u64)
     if(op is Result.Err){return fail("limit-open")}
     var Ok(c)=op else return false
-    var over=ui_fonts::cache_store_file(&raw mut c,asset_path(),&spec(string_view("TooBig"),asset_sha(),false))
+    var over=unsafe(ui_fonts::cache_store_file(&raw mut c,asset_path(),&spec(string_view("TooBig"),asset_sha(),false)))
     if(over is Result.Ok){return fail("oversize")}
-    var trav=ui_fonts::cache_store_file(&raw mut c,string_view("../../etc/passwd"),&spec(string_view("Bad"),asset_sha(),false))
+    var trav=unsafe(ui_fonts::cache_store_file(&raw mut c,string_view("../../etc/passwd"),&spec(string_view("Bad"),asset_sha(),false)))
     if(trav is Result.Ok){return fail("traversal")}
-    var dev=ui_fonts::cache_store_file(&raw mut c,string_view("/dev/zero"),&spec(string_view("Device"),asset_sha(),false))
+    var dev=unsafe(ui_fonts::cache_store_file(&raw mut c,string_view("/dev/zero"),&spec(string_view("Device"),asset_sha(),false)))
     if(dev is Result.Ok){return fail("device")}
     comptime if(def.windows) {
         unsafe { printf("font_cache symlink BLOCKED Windows test symlink creation not available\n") }
@@ -214,18 +214,18 @@ func limits_and_handles() : bool {
         var _rmlink=fs::remove_file(&link.as_path())
         var ts=target.as_string(); var ls=link.as_string()
         unsafe { var _sl=symlink(ts.c_str(), ls.c_str()) }
-        var sym=ui_fonts::cache_store_file(&raw mut c,link.as_view(),&spec(string_view("Symlink"),asset_sha(),false))
+        var sym=unsafe(ui_fonts::cache_store_file(&raw mut c,link.as_view(),&spec(string_view("Symlink"),asset_sha(),false)))
         var _rmlink2=fs::remove_file(&link.as_path())
         if(sym is Result.Ok){return fail("symlink")}
     }
     var op2=open_cache(2u32,16u64*1024u64*1024u64)
     if(op2 is Result.Err){return fail("handle-open")}
     var Ok(c2)=op2 else return false
-    var h=ui_fonts::cache_store_file(&raw mut c2,asset_path(),&spec(string_view("Liberation Sans"),asset_sha(),false))
+    var h=unsafe(ui_fonts::cache_store_file(&raw mut c2,asset_path(),&spec(string_view("Liberation Sans"),asset_sha(),false)))
     if(h is Result.Err){return fail("handle-put")}
     var Ok(handle)=h else return false
     c2.close()
-    var stale=ui_fonts::cache_load_font(&raw mut c2,handle)
+    var stale=unsafe(ui_fonts::cache_load_font(&raw mut c2,handle))
     if(stale is Result.Ok){return fail("stale-handle")}
     c2.close()
     return true
@@ -236,32 +236,32 @@ func network_off_and_fake() : bool {
     if(op is Result.Err){return fail("net-open")}
     var Ok(c)=op else return false
     var off=ui_fonts::FontSource { path:string_view(""), url:string_view("https://example.invalid/font"), sha256:asset_sha(), bytes:0u64, license:string_view("OFL-1.1"), source_url:string_view("test"), version:string_view("1"), allow_network:false }
-    var r=ui_fonts::cache_add_source(&raw mut c,&off,&spec(string_view("Remote"),asset_sha(),false))
+    var r=unsafe(ui_fonts::cache_add_source(&raw mut c,&off,&spec(string_view("Remote"),asset_sha(),false)))
     if(r is Result.Ok){return fail("network-default")}
     if(c.count()!=0u32){return fail("network-written")}
     unsafe { g_fake_mode=2 }
     var on=ui_fonts::FontSource { path:string_view(""), url:string_view("https://example.invalid/font"), sha256:asset_sha(), bytes:0u64, license:string_view("OFL-1.1"), source_url:string_view("test"), version:string_view("1"), allow_network:true }
-    var r2=ui_fonts::cache_add_source(&raw mut c,&on,&spec(string_view("Remote"),asset_sha(),false))
+    var r2=unsafe(ui_fonts::cache_add_source(&raw mut c,&on,&spec(string_view("Remote"),asset_sha(),false)))
     if(r2 is Result.Ok){return fail("fake-404")}
     unsafe { g_fake_mode=1 }
     unsafe { g_fake_mode=3 }
-    var short=ui_fonts::cache_add_source(&raw mut c,&on,&spec(string_view("Short"),asset_sha(),false))
+    var short=unsafe(ui_fonts::cache_add_source(&raw mut c,&on,&spec(string_view("Short"),asset_sha(),false)))
     if(short is Result.Ok){return fail("fake-short")}
     if(c.count()!=0u32){return fail("short-written")}
     unsafe { g_fake_mode=4 }
-    var wrong=ui_fonts::cache_add_source(&raw mut c,&on,&spec(string_view("Wrong"),string_view("0000000000000000000000000000000000000000000000000000000000000000"),false))
+    var wrong=unsafe(ui_fonts::cache_add_source(&raw mut c,&on,&spec(string_view("Wrong"),string_view("0000000000000000000000000000000000000000000000000000000000000000"),false)))
     if(wrong is Result.Ok){return fail("fake-wrong-hash")}
     unsafe { g_fake_mode=5 }
-    var timeout=ui_fonts::cache_add_source(&raw mut c,&on,&spec(string_view("Timeout"),asset_sha(),false))
+    var timeout=unsafe(ui_fonts::cache_add_source(&raw mut c,&on,&spec(string_view("Timeout"),asset_sha(),false)))
     if(timeout is Result.Ok){return fail("fake-timeout")}
     unsafe { g_fake_mode=6 }
-    var abort=ui_fonts::cache_add_source(&raw mut c,&on,&spec(string_view("Abort"),asset_sha(),false))
+    var abort=unsafe(ui_fonts::cache_add_source(&raw mut c,&on,&spec(string_view("Abort"),asset_sha(),false)))
     if(abort is Result.Ok){return fail("fake-abort")}
     unsafe { g_fake_mode=1 }
     var sized=ui_fonts::FontSource { path:string_view(""), url:string_view("https://example.invalid/font"), sha256:asset_sha(), bytes:999999999u64, license:string_view("OFL-1.1"), source_url:string_view("test"), version:string_view("1"), allow_network:true }
-    var wrongsize=ui_fonts::cache_add_source(&raw mut c,&sized,&spec(string_view("Size"),asset_sha(),false))
+    var wrongsize=unsafe(ui_fonts::cache_add_source(&raw mut c,&sized,&spec(string_view("Size"),asset_sha(),false)))
     if(wrongsize is Result.Ok){return fail("fake-size")}
-    var r3=ui_fonts::cache_add_source(&raw mut c,&on,&spec(string_view("RemoteOK"),asset_sha(),false))
+    var r3=unsafe(ui_fonts::cache_add_source(&raw mut c,&on,&spec(string_view("RemoteOK"),asset_sha(),false)))
     if(r3 is Result.Err){return fail("fake-ok")}
     if(c.count()!=1u32){return fail("fake-count")}
     if(unsafe(g_fake_calls) < 2u32){return fail("fake-calls")}
@@ -283,7 +283,7 @@ func file_url_source() : bool {
     if(op is Result.Err){return fail("fileurl-open")}
     var Ok(c)=op else return false
     var src=ui_fonts::FontSource { path:string_view(""), url:string_view("file://lang/tests/ui/assets/fonts/LiberationSans-Regular.ttf"), sha256:asset_sha(), bytes:0u64, license:string_view("OFL-1.1"), source_url:string_view("file"), version:string_view("1"), allow_network:false }
-    var h=ui_fonts::cache_add_source(&raw mut c,&src,&spec(string_view("FileURL"),asset_sha(),false))
+    var h=unsafe(ui_fonts::cache_add_source(&raw mut c,&src,&spec(string_view("FileURL"),asset_sha(),false)))
     if(h is Result.Err){return fail("fileurl")}
     if(c.count()!=1u32){return fail("fileurl-count")}
     c.close()

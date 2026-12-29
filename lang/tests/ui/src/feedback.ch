@@ -136,7 +136,7 @@ func bounds_one(scale:float,compact:bool) : bool {
     var o=Options.make();o.width=480;o.height=1200;o.headless=true;o.fixed_time=true;o.max_frames=1u32;o.scale=scale
     var th=Theme.light();if(compact){th.set_density(Density.Compact)}
     var fs=ui_internal::text_font_set_new()
-    if(!ui_internal::text_font_set_add_path(&raw mut fs,"lang/tests/ui/assets/fonts/LiberationSans-Regular.ttf")){return ffail("bounds-font")}
+    if(!unsafe(ui_internal::text_font_set_add_path(&raw mut fs,"lang/tests/ui/assets/fonts/LiberationSans-Regular.ttf"))){return ffail("bounds-font")}
     var b=ui_internal::new_view_builder(1024u32,480.0f,1200.0f)
     var vp=Viewport{size:Size.new(480.0f,1200.0f),safe_area:Insets.zero(),breakpoint:headless_breakpoint(480.0f)}
     b.frame_data=headless_make_frame(&o,vp,scale,0u64);b.viewport_data=vp
@@ -149,7 +149,7 @@ func bounds_one(scale:float,compact:bool) : bool {
     var sk=key_of("fb_bounds_stat",6u64);var st=stat(&mut b,sk,StatProps.make("Revenue","$42k","+12%",StatDeltaTone.Positive,ControlSize.Md));b.child(col,st)
     var kk=key_of("fb_bounds_kbd",7u64);var kb=kbd(&mut b,kk,KbdProps.make("Ctrl + K"));b.child(col,kb)
     var dk=key_of("fb_bounds_dot",8u64);var d=status_dot(&mut b,dk,StatusDotProps.make(FeedbackTone.Success,"Online"));b.child(col,d)
-    var ls=ui_internal::new_layout_state(1024u32);var tc=ui_internal::text_context_from_set(&raw mut fs);var lc=ui_internal::new_layout_context(tc,480.0f,1200.0f);var _=ui_internal::layout_run(&mut ls,&b,&lc,&th)
+    var ls=ui_internal::new_layout_state(1024u32);var tc=unsafe(ui_internal::text_context_from_set(&raw mut fs));var lc=ui_internal::new_layout_context(tc,480.0f,1200.0f);var _=ui_internal::layout_run(&mut ls,&b,&lc,&th)
     var s=scale
     if(!inside(&ls,ak,key_of("feedback_title",ak.id()),"alert-title-inside")){return false}
     if(!inside(&ls,ak,key_of("feedback_body",ak.id()),"alert-body-inside")){return false}
@@ -193,13 +193,13 @@ func empty_centered(scale:float) : bool {
     var o=Options.make();o.width=480;o.height=400;o.headless=true;o.fixed_time=true;o.max_frames=1u32;o.scale=scale
     var th=Theme.light()
     var fs=ui_internal::text_font_set_new()
-    if(!ui_internal::text_font_set_add_path(&raw mut fs,"lang/tests/ui/assets/fonts/LiberationSans-Regular.ttf")){return ffail("empty-font")}
+    if(!unsafe(ui_internal::text_font_set_add_path(&raw mut fs,"lang/tests/ui/assets/fonts/LiberationSans-Regular.ttf"))){return ffail("empty-font")}
     var b=ui_internal::new_view_builder(128u32,480.0f,400.0f)
     var vp=Viewport{size:Size.new(480.0f,400.0f),safe_area:Insets.zero(),breakpoint:headless_breakpoint(480.0f)}
     b.frame_data=headless_make_frame(&o,vp,scale,0u64);b.viewport_data=vp
     var root=ui_internal::view_root(&b);var col=b.column(key("empty_col"),Style.new().width(Dim.Px(360.0f)));b.child(root,col)
     var e=empty_state(&mut b,key("empty_center"),EmptyStateProps.make("Nothing here",CommandId.make(1u32),"","",""));b.child(col,e)
-    var ls=ui_internal::new_layout_state(128u32);var tc=ui_internal::text_context_from_set(&raw mut fs);var lc=ui_internal::new_layout_context(tc,480.0f,400.0f);var _=ui_internal::layout_run(&mut ls,&b,&lc,&th)
+    var ls=ui_internal::new_layout_state(128u32);var tc=unsafe(ui_internal::text_context_from_set(&raw mut fs));var lc=ui_internal::new_layout_context(tc,480.0f,400.0f);var _=ui_internal::layout_run(&mut ls,&b,&lc,&th)
     var ds=DisplayState.new(4096u32)
     var _n=ui_internal::display_build(&mut ds,&b,&ls,&th,&lc.text,Size.new(480.0f,400.0f))
     if(ui_internal::display_glyph_count(&ds)==0u32){fs.close();return ffail("empty-glyphs")}

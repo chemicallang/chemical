@@ -46,7 +46,8 @@ public func is_installed() : bool {
     return unsafe(installed != null)
 }
 
-/// Map one request onto `site`'s artifacts, honouring `If-None-Match`.
+/// Shared implementation for the raw/safe entry points: maps one request onto
+/// `site`'s artifacts, honouring `If-None-Match`.
 ///
 /// The body is **borrowed**, not copied (`http::ResponseBody.View`): the bytes are
 /// the site's frozen artifacts and the site outlives every response, so the encoder
@@ -55,7 +56,7 @@ public func is_installed() : bool {
 /// and the ratio.
 ///
 /// `site` may be null: the answer is a 503, never a crash.
-public func serve(site : *mut StaticSite, req : &http::Request) : http::Response {
+func serve_impl(site : *mut StaticSite, req : &http::Request) : http::Response {
     var res = http::Response()
     if(site == null) {
         res.status = 503u
@@ -114,10 +115,22 @@ public func serve(site : *mut StaticSite, req : &http::Request) : http::Response
     return res
 }
 
+/// Raw-pointer entry point (`site` must be valid or null); prefer `serve_site`
+/// when holding a reference.
+public unsafe func serve(site : *mut StaticSite, req : &http::Request) : http::Response {
+    return serve_impl(site, req)
+}
+
+/// Safe entry point for a referenced site: the reference guarantees a live
+/// `StaticSite` for the duration of the call.
+public func serve_site(site : &StaticSite, req : &http::Request) : http::Response {
+    return unsafe { serve_impl(site as *mut StaticSite, req) }
+}
+
 /// The `web.Router` handler form, serving the installed site:
 /// `router.add("GET", "/*path", respond_to_request)`.
 public func respond_to_request(req : http.Request) : http::Response {
-    return serve(unsafe(installed), &req)
+    return serve_impl(unsafe(installed), &req)
 }
 
 } // namespace webserve

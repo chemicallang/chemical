@@ -64,29 +64,29 @@ func check_parser() : bool {
     return true
 }
 func check_path_raster() : bool {
-    var ds=DisplayState.new(32u32);var theme=Theme.light();var p=new_painter(&raw mut ds.list,&raw mut theme,Size.new(32.0f,32.0f))
+    var ds=DisplayState.new(32u32);var theme=Theme.light();var p=unsafe(new_painter(&raw mut ds.list,&raw mut theme,Size.new(32.0f,32.0f)))
     var cmds=vector<PathCommand>();cmds.push(PathCommand.MoveTo(Point.new(4.0f,4.0f)));cmds.push(PathCommand.LineTo(Point.new(20.0f,4.0f)));cmds.push(PathCommand.LineTo(Point.new(20.0f,20.0f)));cmds.push(PathCommand.LineTo(Point.new(4.0f,20.0f)));cmds.push(PathCommand.Close())
     var fill=Path{commands:cmds,fill_rule:0u8};p.path(&fill,Color.rgba(255u8,0u8,0u8,255u8))
-    var buf=ColorBuffer.new(32u32,32u32);var r=Rasterizer.new(&raw mut buf);var st=r.render(&ds.list)
+    var buf=ColorBuffer.new(32u32,32u32);var r=unsafe(Rasterizer.new(&raw mut buf));var st=r.render(&ds.list)
     if(st.drawn==0u32){return fail("path-draw")}
     var inpx=raster_pixel(&buf,8u32,8u32);if(inpx.r!=255u8||inpx.g!=0u8){return fail("path-fill")}
     var outpx=raster_pixel(&buf,26u32,26u32);if(outpx.a!=0u8){return fail("path-outside")}
     // Even-odd vs nonzero: inner contour has the same orientation.
     var hole=vector<PathCommand>();hole.push(PathCommand.MoveTo(Point.new(2.0f,2.0f)));hole.push(PathCommand.LineTo(Point.new(30.0f,2.0f)));hole.push(PathCommand.LineTo(Point.new(30.0f,30.0f)));hole.push(PathCommand.LineTo(Point.new(2.0f,30.0f)));hole.push(PathCommand.Close());hole.push(PathCommand.MoveTo(Point.new(10.0f,10.0f)));hole.push(PathCommand.LineTo(Point.new(22.0f,10.0f)));hole.push(PathCommand.LineTo(Point.new(22.0f,22.0f)));hole.push(PathCommand.LineTo(Point.new(10.0f,22.0f)));hole.push(PathCommand.Close())
     var pn=Path{commands:clone_cmds(&hole),fill_rule:0u8};var pe=Path{commands:clone_cmds(&hole),fill_rule:1u8}
-    var dsn=DisplayState.new(8u32);var pnt=new_painter(&raw mut dsn.list,&raw mut theme,Size.new(32.0f,32.0f));pnt.path(&pn,Color.rgba(0u8,255u8,0u8,255u8));var bn=ColorBuffer.new(32u32,32u32);var rn=Rasterizer.new(&raw mut bn);var _=rn.render(&dsn.list);if(raster_pixel(&bn,16u32,16u32).g!=255u8){return fail("nonzero-rule")}
-    var dse=DisplayState.new(8u32);var pet=new_painter(&raw mut dse.list,&raw mut theme,Size.new(32.0f,32.0f));pet.path(&pe,Color.rgba(0u8,255u8,0u8,255u8));var be=ColorBuffer.new(32u32,32u32);var re=Rasterizer.new(&raw mut be);var _2=re.render(&dse.list);if(raster_pixel(&be,16u32,16u32).a!=0u8){return fail("evenodd-hole")}
+    var dsn=DisplayState.new(8u32);var pnt=unsafe(new_painter(&raw mut dsn.list,&raw mut theme,Size.new(32.0f,32.0f)));pnt.path(&pn,Color.rgba(0u8,255u8,0u8,255u8));var bn=ColorBuffer.new(32u32,32u32);var rn=unsafe(Rasterizer.new(&raw mut bn));var _=rn.render(&dsn.list);if(raster_pixel(&bn,16u32,16u32).g!=255u8){return fail("nonzero-rule")}
+    var dse=DisplayState.new(8u32);var pet=unsafe(new_painter(&raw mut dse.list,&raw mut theme,Size.new(32.0f,32.0f)));pet.path(&pe,Color.rgba(0u8,255u8,0u8,255u8));var be=ColorBuffer.new(32u32,32u32);var re=unsafe(Rasterizer.new(&raw mut be));var _2=re.render(&dse.list);if(raster_pixel(&be,16u32,16u32).a!=0u8){return fail("evenodd-hole")}
     // Stroke: a horizontal stroke must cover the centerline, not a point away.
     var line=vector<PathCommand>();line.push(PathCommand.MoveTo(Point.new(2.0f,16.0f)));line.push(PathCommand.LineTo(Point.new(22.0f,16.0f)));var lp=Path{commands:line,fill_rule:0u8}
-    var dss=DisplayState.new(4u32);var ps=new_painter(&raw mut dss.list,&raw mut theme,Size.new(32.0f,32.0f));ps.path_stroke(&lp,4.0f,Color.rgba(0u8,0u8,255u8,255u8));var bs=ColorBuffer.new(32u32,32u32);var rs=Rasterizer.new(&raw mut bs);var _3=rs.render(&dss.list)
+    var dss=DisplayState.new(4u32);var ps=unsafe(new_painter(&raw mut dss.list,&raw mut theme,Size.new(32.0f,32.0f)));ps.path_stroke(&lp,4.0f,Color.rgba(0u8,0u8,255u8,255u8));var bs=ColorBuffer.new(32u32,32u32);var rs=unsafe(Rasterizer.new(&raw mut bs));var _3=rs.render(&dss.list)
     if(raster_pixel(&bs,12u32,16u32).b!=255u8){return fail("path-stroke")}
     if(raster_pixel(&bs,12u32,26u32).a!=0u8){return fail("path-stroke-outside")}
     var line2=vector<PathCommand>();line2.push(PathCommand.MoveTo(Point.new(8.0f,16.0f)));line2.push(PathCommand.LineTo(Point.new(16.0f,16.0f)));var lp2=Path{commands:line2,fill_rule:0u8}
-    var dsc=DisplayState.new(4u32);var pc=new_painter(&raw mut dsc.list,&raw mut theme,Size.new(32.0f,32.0f));pc.path_stroke_style(&lp2,8.0f,StrokeCap.Round,StrokeJoin.Round,Color.rgba(0u8,128u8,0u8,255u8));var bc=ColorBuffer.new(32u32,32u32);var rc=Rasterizer.new(&raw mut bc);var _4=rc.render(&dsc.list)
+    var dsc=DisplayState.new(4u32);var pc=unsafe(new_painter(&raw mut dsc.list,&raw mut theme,Size.new(32.0f,32.0f)));pc.path_stroke_style(&lp2,8.0f,StrokeCap.Round,StrokeJoin.Round,Color.rgba(0u8,128u8,0u8,255u8));var bc=ColorBuffer.new(32u32,32u32);var rc=unsafe(Rasterizer.new(&raw mut bc));var _4=rc.render(&dsc.list)
     if(raster_pixel(&bc,18u32,16u32).g==0u8){return fail("path-round-cap")}
     // Clip and transform are applied to paths exactly like filled primitives.
     var clipcmds=vector<PathCommand>();clipcmds.push(PathCommand.MoveTo(Point.new(0.0f,0.0f)));clipcmds.push(PathCommand.LineTo(Point.new(32.0f,0.0f)));clipcmds.push(PathCommand.LineTo(Point.new(32.0f,32.0f)));clipcmds.push(PathCommand.LineTo(Point.new(0.0f,32.0f)));clipcmds.push(PathCommand.Close());var cp=Path{commands:clipcmds,fill_rule:0u8}
-    var dclip=DisplayState.new(8u32);var pclip=new_painter(&raw mut dclip.list,&raw mut theme,Size.new(32.0f,32.0f));var _g=pclip.push_clip(Rect.new(0.0f,0.0f,16.0f,32.0f),0.0f);pclip.path(&cp,Color.rgba(10u8,20u8,30u8,255u8));var bclip=ColorBuffer.new(32u32,32u32);var rclip=Rasterizer.new(&raw mut bclip);var _5=rclip.render(&dclip.list)
+    var dclip=DisplayState.new(8u32);var pclip=unsafe(new_painter(&raw mut dclip.list,&raw mut theme,Size.new(32.0f,32.0f)));var _g=pclip.push_clip(Rect.new(0.0f,0.0f,16.0f,32.0f),0.0f);pclip.path(&cp,Color.rgba(10u8,20u8,30u8,255u8));var bclip=ColorBuffer.new(32u32,32u32);var rclip=unsafe(Rasterizer.new(&raw mut bclip));var _5=rclip.render(&dclip.list)
     if(raster_pixel(&bclip,4u32,4u32).r!=10u8){return fail("path-clip-in")}
     if(raster_pixel(&bclip,24u32,4u32).a!=0u8){return fail("path-clip-out")}
     return true
@@ -311,19 +311,19 @@ func cache_tint_and_size() : bool {
     var ds=DisplayState.new(32u32);ds.list.viewport=Size.new(64.0f,64.0f)
     var id=IconId.make(11u32)
     var i:u32=0u32
-    while(i<8u32){display_push_test_icon(&raw mut ds,id,Rect.new((i as float)*8.0f,0.0f,8.0f,8.0f),Color.rgba(200u8,20u8,20u8,255u8));i=i+1u32}
-    var b1=ColorBuffer.new(64u32,64u32);var r1=Rasterizer.new_with_cache(&raw mut b1,&raw mut ds.list.mask_cache);var _=r1.render(&ds.list)
+    while(i<8u32){unsafe(display_push_test_icon(&raw mut ds,id,Rect.new((i as float)*8.0f,0.0f,8.0f,8.0f),Color.rgba(200u8,20u8,20u8,255u8)));i=i+1u32}
+    var b1=ColorBuffer.new(64u32,64u32);var r1=unsafe(Rasterizer.new_with_cache(&raw mut b1,&raw mut ds.list.mask_cache));var _=r1.render(&ds.list)
     var s1=ds.list.mask_cache.stats();if(s1.entries!=1u32 || s1.misses!=1u64){return fail("cache-first")}
-    var b1b=ColorBuffer.new(64u32,64u32);var r1b=Rasterizer.new_with_cache(&raw mut b1b,&raw mut ds.list.mask_cache);var _1b=r1b.render(&ds.list)
+    var b1b=ColorBuffer.new(64u32,64u32);var r1b=unsafe(Rasterizer.new_with_cache(&raw mut b1b,&raw mut ds.list.mask_cache));var _1b=r1b.render(&ds.list)
     if(!same_buffer(&b1,&b1b)){return fail("cache-integrity")}
     // Tint changes must reuse every mask.
     i=0u32;while(i<8u32){var cp=ds.list.commands.get_ptr(i as size_t);unsafe{cp.color=Color.rgba(20u8,20u8,220u8,255u8)};i=i+1u32}
-    var b2=ColorBuffer.new(64u32,64u32);var r2=Rasterizer.new_with_cache(&raw mut b2,&raw mut ds.list.mask_cache);var _2=r2.render(&ds.list)
+    var b2=ColorBuffer.new(64u32,64u32);var r2=unsafe(Rasterizer.new_with_cache(&raw mut b2,&raw mut ds.list.mask_cache));var _2=r2.render(&ds.list)
     var s2=ds.list.mask_cache.stats();if(s2.misses!=s1.misses || s2.hits<=s1.hits){return fail("cache-tint")}
     var px=raster_pixel(&b2,4u32,4u32);if(px.b<=px.r){return fail("cache-color")}
     // A different pixel size is a new key.
-    display_push_test_icon(&raw mut ds,id,Rect.new(0.0f,32.0f,16.0f,16.0f),Color.rgba(20u8,200u8,20u8,255u8))
-    var b3=ColorBuffer.new(64u32,64u32);var r3=Rasterizer.new_with_cache(&raw mut b3,&raw mut ds.list.mask_cache);var _3=r3.render(&ds.list)
+    unsafe(display_push_test_icon(&raw mut ds,id,Rect.new(0.0f,32.0f,16.0f,16.0f),Color.rgba(20u8,200u8,20u8,255u8)))
+    var b3=ColorBuffer.new(64u32,64u32);var r3=unsafe(Rasterizer.new_with_cache(&raw mut b3,&raw mut ds.list.mask_cache));var _3=r3.render(&ds.list)
     var s3=ds.list.mask_cache.stats();if(s3.misses<=s2.misses){return fail("cache-size")}
     ds.list.mask_cache.close();ds.list.clear_paths()
     return true
@@ -333,11 +333,11 @@ func cached_1k() : bool {
     var spell=0u32
     var icon_count=ui_icons::list().size() as u32
     var y=0u32
-    while(y<25u32){var x=0u32;while(x<40u32){var id=IconId.make((spell%icon_count)+1u32);display_push_test_icon(&raw mut ds,id,Rect.new((x as float)*20.0f,(y as float)*20.0f,20.0f,20.0f),Color.rgba(15u8,23u8,42u8,255u8));spell=spell+1u32;x=x+1u32};y=y+1u32}
+    while(y<25u32){var x=0u32;while(x<40u32){var id=IconId.make((spell%icon_count)+1u32);unsafe(display_push_test_icon(&raw mut ds,id,Rect.new((x as float)*20.0f,(y as float)*20.0f,20.0f,20.0f),Color.rgba(15u8,23u8,42u8,255u8)));spell=spell+1u32;x=x+1u32};y=y+1u32}
     var buf=ColorBuffer.new(900u32,660u32)
     var t:[5]i64
     var k:u32=0u32
-    while(k<5u32){var r=Rasterizer.new_with_cache(&raw mut buf,&raw mut ds.list.mask_cache);var st=std::chrono::Instant.now();var _=r.render(&ds.list);t[k]=st.elapsed().as_micros();k=k+1u32}
+    while(k<5u32){var r=unsafe(Rasterizer.new_with_cache(&raw mut buf,&raw mut ds.list.mask_cache));var st=std::chrono::Instant.now();var _=r.render(&ds.list);t[k]=st.elapsed().as_micros();k=k+1u32}
     // insertion sort the five samples
     var a:u32=1u32;while(a<5u32){var v=t[a];var bb=a;while(bb>0u32 && t[bb-1u32]>v){t[bb]=t[bb-1u32];bb=bb-1u32};t[bb]=v;a=a+1u32}
     var stats=ds.list.mask_cache.stats()
@@ -352,26 +352,26 @@ func cached_1k() : bool {
 func path_cache() : bool {
     var ds=DisplayState.new(8u32);ds.list.viewport=Size.new(64.0f,64.0f)
     var cmds=vector<PathCommand>();cmds.push(PathCommand.MoveTo(Point.new(2.0f,2.0f)));cmds.push(PathCommand.LineTo(Point.new(20.0f,2.0f)));cmds.push(PathCommand.LineTo(Point.new(20.0f,20.0f)));cmds.push(PathCommand.Close());var p=Path{commands:cmds,fill_rule:0u8}
-    display_push_test_path(&raw mut ds,&p,0.0f,Color.rgba(220u8,30u8,30u8,255u8),Transform2D.identity())
-    var b=ColorBuffer.new(64u32,64u32);var r=Rasterizer.new_with_cache(&raw mut b,&raw mut ds.list.mask_cache);var _=r.render(&ds.list);var s1=ds.list.mask_cache.stats()
-    var b2=ColorBuffer.new(64u32,64u32);var r2=Rasterizer.new_with_cache(&raw mut b2,&raw mut ds.list.mask_cache);var _2=r2.render(&ds.list);var s2=ds.list.mask_cache.stats()
+    unsafe(display_push_test_path(&raw mut ds,&p,0.0f,Color.rgba(220u8,30u8,30u8,255u8),Transform2D.identity()))
+    var b=ColorBuffer.new(64u32,64u32);var r=unsafe(Rasterizer.new_with_cache(&raw mut b,&raw mut ds.list.mask_cache));var _=r.render(&ds.list);var s1=ds.list.mask_cache.stats()
+    var b2=ColorBuffer.new(64u32,64u32);var r2=unsafe(Rasterizer.new_with_cache(&raw mut b2,&raw mut ds.list.mask_cache));var _2=r2.render(&ds.list);var s2=ds.list.mask_cache.stats()
     if(!same_buffer(&b,&b2)){return fail("path-cache-integrity")}
     if(s1.entries!=1u32 || s2.hits<=s1.hits){return fail("path-cache")}
-    display_push_test_path(&raw mut ds,&p,4.0f,Color.rgba(30u8,30u8,220u8,255u8),Transform2D.identity())
-    var b3=ColorBuffer.new(64u32,64u32);var r3=Rasterizer.new_with_cache(&raw mut b3,&raw mut ds.list.mask_cache);var _3=r3.render(&ds.list);var s3=ds.list.mask_cache.stats()
+    unsafe(display_push_test_path(&raw mut ds,&p,4.0f,Color.rgba(30u8,30u8,220u8,255u8),Transform2D.identity()))
+    var b3=ColorBuffer.new(64u32,64u32);var r3=unsafe(Rasterizer.new_with_cache(&raw mut b3,&raw mut ds.list.mask_cache));var _3=r3.render(&ds.list);var s3=ds.list.mask_cache.stats()
     if(s3.misses<=s2.misses || s3.entries!=2u32){return fail("path-stroke-key")}
-    display_push_test_path(&raw mut ds,&p,0.0f,Color.rgba(30u8,220u8,30u8,255u8),Transform2D.translate(7.0f,3.0f))
-    var b4=ColorBuffer.new(64u32,64u32);var r4=Rasterizer.new_with_cache(&raw mut b4,&raw mut ds.list.mask_cache);var _4=r4.render(&ds.list);var s4=ds.list.mask_cache.stats()
+    unsafe(display_push_test_path(&raw mut ds,&p,0.0f,Color.rgba(30u8,220u8,30u8,255u8),Transform2D.translate(7.0f,3.0f)))
+    var b4=ColorBuffer.new(64u32,64u32);var r4=unsafe(Rasterizer.new_with_cache(&raw mut b4,&raw mut ds.list.mask_cache));var _4=r4.render(&ds.list);var s4=ds.list.mask_cache.stats()
     if(s4.misses<=s3.misses){return fail("path-transform-key")}
     ds.list.mask_cache.close();ds.list.clear_paths()
     return true
 }
 func icon_clip_transform() : bool {
     var ds=DisplayState.new(8u32); ds.list.viewport=Size.new(200.0f,200.0f)
-    display_push_test_icon(&raw mut ds,IconId.make(11u32),Rect.new(180.0f,80.0f,20.0f,20.0f),Color.rgba(0u8,0u8,0u8,255u8))
+    unsafe(display_push_test_icon(&raw mut ds,IconId.make(11u32),Rect.new(180.0f,80.0f,20.0f,20.0f),Color.rgba(0u8,0u8,0u8,255u8)))
     var cp=ds.list.commands.get_ptr(0)
     unsafe { cp.has_clip=true; cp.clip=Rect.new(0.0f,0.0f,200.0f,200.0f) }
-    var buf=ColorBuffer.new(200u32,200u32); var r=Rasterizer.new(&raw mut buf); var _=r.render(&ds.list)
+    var buf=ColorBuffer.new(200u32,200u32); var r=unsafe(Rasterizer.new(&raw mut buf)); var _=r.render(&ds.list)
     var painted=0u32
     var y=80u32
     while(y<100u32){var x=180u32;while(x<200u32){if(raster_pixel(&buf,x,y).a!=0u8){painted=painted+1u32};x=x+1u32};y=y+1u32}

@@ -98,31 +98,31 @@ func goldens() : bool {
 }
 func fallback_picks() : bool {
     var set=ui_internal::text_font_set_new()
-    if(!ui_internal::text_font_set_add_path(&raw mut set,asset_font())){return fail("latin-add")}
-    var latin=ui_internal::text_font_set_pick(&raw mut set,0x41u32)
+    if(!unsafe(ui_internal::text_font_set_add_path(&raw mut set,asset_font()))){return fail("latin-add")}
+    var latin=unsafe(ui_internal::text_font_set_pick(&raw mut set,0x41u32))
     if(!latin.found || latin.kind!=1u8){return fail("latin-pick")}
     if(fs::is_file(&path::PathBuf.from(droid_font()).as_path())) {
-        if(!ui_internal::text_font_set_add_path(&raw mut set,droid_font())){return fail("droid-add")}
-        var cjk=ui_internal::text_font_set_pick(&raw mut set,0x4E16u32)
+        if(!unsafe(ui_internal::text_font_set_add_path(&raw mut set,droid_font()))){return fail("droid-add")}
+        var cjk=unsafe(ui_internal::text_font_set_pick(&raw mut set,0x4E16u32))
         if(!cjk.found || cjk.kind!=1u8 || cjk.face==0u32){return fail("cjk-fallback")}
-        var emoji=ui_internal::text_font_set_pick(&raw mut set,0x1F600u32)
+        var emoji=unsafe(ui_internal::text_font_set_pick(&raw mut set,0x1F600u32))
         if(emoji.found){return fail("emoji-claimed")}
         unsafe{printf("text_pipeline cjk_face=%u kind=%u\n",cjk.face as int,cjk.kind as int)}
     } else { unsafe{printf("text_pipeline CJK BLOCKED missing=%s\n",droid_font().data())} }
     if(fs::is_file(&path::PathBuf.from(emoji_font()).as_path())) {
-        if(!ui_internal::text_font_set_add_path(&raw mut set,emoji_font())){return fail("emoji-add")}
-        var color=ui_internal::text_font_set_pick(&raw mut set,0x1F600u32)
+        if(!unsafe(ui_internal::text_font_set_add_path(&raw mut set,emoji_font()))){return fail("emoji-add")}
+        var color=unsafe(ui_internal::text_font_set_pick(&raw mut set,0x1F600u32))
         if(!color.found || color.kind!=3u8){return fail("emoji-color-kind")}
         unsafe{printf("text_pipeline emoji_kind=%u\n",color.kind as int)}
     } else { unsafe{printf("text_pipeline EMOJI BLOCKED missing=%s\n",emoji_font().data())} }
-    var missing=ui_internal::text_font_set_pick(&raw mut set,0x10FFFFu32)
+    var missing=unsafe(ui_internal::text_font_set_pick(&raw mut set,0x10FFFFu32))
     if(missing.found){return fail("missing-claimed")}
     return true
 }
 func display_quads() : bool {
     var set=ui_internal::text_font_set_new()
-    if(!ui_internal::text_font_set_add_path(&raw mut set,asset_font())){return fail("quads-font")}
-    var ctx=ui_internal::text_context_from_set(&raw mut set)
+    if(!unsafe(ui_internal::text_font_set_add_path(&raw mut set,asset_font()))){return fail("quads-font")}
+    var ctx=unsafe(ui_internal::text_context_from_set(&raw mut set))
     var b=ui_internal::new_view_builder(64u32,200.0f,60.0f)
     var root=ui_internal::view_root(&b)
     b.style(root,Style.new().width(Dim.Fill()).height(Dim.Fill()).background(ColorToken.Surface))

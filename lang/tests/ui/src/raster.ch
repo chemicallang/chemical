@@ -40,7 +40,7 @@ func sr(x : float, y : float, w : float, h : float, s : float) : Rect {
 func torture(scale : u32) : DisplayState {
     var w=320u32*scale; var h=240u32*scale
     var s=scale as float
-    var ds=DisplayState.new(128u32); var theme=Theme.light(); var p=new_painter(&raw mut ds.list,&raw mut theme,Size.new(w as float,h as float))
+    var ds=DisplayState.new(128u32); var theme=Theme.light(); var p=unsafe(new_painter(&raw mut ds.list,&raw mut theme,Size.new(w as float,h as float)))
     p.rect(sr(0.0f,0.0f,320.0f,240.0f,s),Color.rgba(24u8,32u8,48u8,255u8))
     p.rect(sr(12.0f,12.0f,120.0f,70.0f,s),Color.rgba(220u8,60u8,70u8,255u8))
     p.rounded_rect(sr(150.0f,18.0f,140.0f,80.0f,s),16.0f*s,Color.rgba(40u8,120u8,220u8,190u8))
@@ -65,7 +65,7 @@ func render_torture(scale : u32, update : bool) : bool {
     var ds=torture(scale)
     var w=320u32*scale; var h=240u32*scale
     var buf=ColorBuffer.new(w,h)
-    var r=Rasterizer.new(&raw mut buf)
+    var r=unsafe(Rasterizer.new(&raw mut buf))
     var st=r.render(&ds.list)
     if(st.drawn == 0u32 || st.pixels == 0u64) { return fail("torture-draw") }
     var full=string("lang/tests/ui/fixtures/raster/torture_")
@@ -86,11 +86,11 @@ func fuzz() : bool {
     var buf=ColorBuffer.new(180u32,140u32); var rng=Rng{state:0x12345678u64}
     var i=0u32
     while(i<500u32) {
-        var ds=DisplayState.new(32u32); var theme=Theme.light(); var p=new_painter(&raw mut ds.list,&raw mut theme,Size.new(180.0f,140.0f))
+        var ds=DisplayState.new(32u32); var theme=Theme.light(); var p=unsafe(new_painter(&raw mut ds.list,&raw mut theme,Size.new(180.0f,140.0f)))
         var x=(rng.next()%150u64) as float; var y=(rng.next()%110u64) as float; var w=(rng.next()%80u64+1u64) as float; var h=(rng.next()%60u64+1u64) as float
         var r=(rng.next()%255u64) as u8; var g=(rng.next()%255u64) as u8; var b=(rng.next()%255u64) as u8; var a=(rng.next()%255u64) as u8
         p.rounded_rect(Rect.new(x,y,w,h),(rng.next()%20u64) as float,Color.rgba(r,g,b,a))
-        var back=Rasterizer.new(&raw mut buf); var _=back.render(&ds.list)
+        var back=unsafe(Rasterizer.new(&raw mut buf)); var _=back.render(&ds.list)
         i=i+1u32
     }
     return true
@@ -105,8 +105,8 @@ func simd_scalar() : bool {
     var ds=torture(1u32)
     var a=ColorBuffer.new(320u32,240u32)
     var b=ColorBuffer.new(320u32,240u32)
-    var ra=Rasterizer.new(&raw mut a); var sa=ra.render(&ds.list)
-    var rb=Rasterizer.new_scalar(&raw mut b); var sb=rb.render(&ds.list)
+    var ra=unsafe(Rasterizer.new(&raw mut a)); var sa=ra.render(&ds.list)
+    var rb=unsafe(Rasterizer.new_scalar(&raw mut b)); var sb=rb.render(&ds.list)
     if(sa.drawn != sb.drawn || sa.skipped != sb.skipped) { return fail("simd-stats") }
     if(!same_buffer(&a,&b)) { return fail("simd-scalar") }
     return true
@@ -116,13 +116,13 @@ func simd_scalar() : bool {
 // Chemical path for fully visible, integral shapes (the tile cases only cover
 // clipped shapes, which take the general loop).
 func fast_parity() : bool {
-    var ds=DisplayState.new(16u32); var theme=Theme.light(); var p=new_painter(&raw mut ds.list,&raw mut theme,Size.new(96.0f,64.0f))
+    var ds=DisplayState.new(16u32); var theme=Theme.light(); var p=unsafe(new_painter(&raw mut ds.list,&raw mut theme,Size.new(96.0f,64.0f)))
     p.rect(Rect.new(0.0f,0.0f,96.0f,64.0f),Color.rgba(24u8,32u8,48u8,255u8))
     p.rounded_rect(Rect.new(8.0f,6.0f,60.0f,40.0f),10.0f,Color.rgba(40u8,120u8,220u8,190u8))
     p.border(Rect.new(24.0f,16.0f,48.0f,32.0f),6.0f,3.0f,Color.rgba(255u8,255u8,255u8,200u8))
     p.rounded_rect(Rect.new(70.0f,4.0f,20.0f,20.0f),20.0f,Color.rgba(255u8,200u8,40u8,255u8))
-    var a=ColorBuffer.new(96u32,64u32); var sa=Rasterizer.new(&raw mut a).render(&ds.list)
-    var b=ColorBuffer.new(96u32,64u32); var sb=Rasterizer.new_scalar(&raw mut b).render(&ds.list)
+    var a=ColorBuffer.new(96u32,64u32); var ra=unsafe(Rasterizer.new(&raw mut a)); var sa=ra.render(&ds.list)
+    var b=ColorBuffer.new(96u32,64u32); var rb=unsafe(Rasterizer.new_scalar(&raw mut b)); var sb=rb.render(&ds.list)
     if(sa.drawn != sb.drawn || sa.skipped != sb.skipped) { return fail("fast-stats") }
     if(!same_buffer(&a,&b)) { return fail("fast-parity") }
     return true
@@ -155,23 +155,23 @@ func zb_partials(buf : &ColorBuffer) : u32 {
 }
 func zb_render(buf : *mut ColorBuffer, w : u32, h : u32, r : Rect, radius : float, width : float, scale : float) {
     var ds=DisplayState.new(8u32); var theme=Theme.light()
-    var p=new_painter(&raw mut ds.list,&raw mut theme,Size.new(w as float,h as float))
+    var p=unsafe(new_painter(&raw mut ds.list,&raw mut theme,Size.new(w as float,h as float)))
     var g=p.push_transform(Transform2D.scale(scale,scale))
     p.border(r,radius,width,Color.rgba(255u8,255u8,255u8,255u8))
-    var rz=Rasterizer.new(buf); var _=rz.render(&ds.list)
+    var rz=unsafe(Rasterizer.new(buf)); var _=rz.render(&ds.list)
 }
 func zb_render_scalar(buf : *mut ColorBuffer, w : u32, h : u32, r : Rect, radius : float, width : float, scale : float) {
     var ds=DisplayState.new(8u32); var theme=Theme.light()
-    var p=new_painter(&raw mut ds.list,&raw mut theme,Size.new(w as float,h as float))
+    var p=unsafe(new_painter(&raw mut ds.list,&raw mut theme,Size.new(w as float,h as float)))
     var g=p.push_transform(Transform2D.scale(scale,scale))
     p.border(r,radius,width,Color.rgba(255u8,255u8,255u8,255u8))
-    var rz=Rasterizer.new_scalar(buf); var _=rz.render(&ds.list)
+    var rz=unsafe(Rasterizer.new_scalar(buf)); var _=rz.render(&ds.list)
 }
 func zb_render_filled(buf : *mut ColorBuffer, w : u32, h : u32, r : Rect) {
     var ds=DisplayState.new(8u32); var theme=Theme.light()
-    var p=new_painter(&raw mut ds.list,&raw mut theme,Size.new(w as float,h as float))
+    var p=unsafe(new_painter(&raw mut ds.list,&raw mut theme,Size.new(w as float,h as float)))
     p.rect(r,Color.rgba(255u8,255u8,255u8,255u8))
-    var rz=Rasterizer.new(buf); var _=rz.render(&ds.list)
+    var rz=unsafe(Rasterizer.new(buf)); var _=rz.render(&ds.list)
 }
 func border_zero_radius() : bool {
     // Filled-rect control: the ring's outer rect alone is 16x16 = 256 pixels.
@@ -232,13 +232,13 @@ func border_zero_radius() : bool {
     return true
 }
 func tile_seams() : bool {
-    var ds=DisplayState.new(16u32); var theme=Theme.light(); var p=new_painter(&raw mut ds.list,&raw mut theme,Size.new(32.0f,16.0f))
+    var ds=DisplayState.new(16u32); var theme=Theme.light(); var p=unsafe(new_painter(&raw mut ds.list,&raw mut theme,Size.new(32.0f,16.0f)))
     p.rounded_rect(Rect.new(4.0f,2.0f,24.0f,12.0f),4.0f,Color.rgba(30u8,180u8,210u8,255u8))
     p.border(Rect.new(12.0f,4.0f,16.0f,8.0f),3.0f,2.0f,Color.rgba(255u8,255u8,255u8,200u8))
     var full=ColorBuffer.new(32u32,16u32)
-    var rf=Rasterizer.new(&raw mut full); var fs=rf.render(&ds.list)
+    var rf=unsafe(Rasterizer.new(&raw mut full)); var fs=rf.render(&ds.list)
     var tiled=ColorBuffer.new(32u32,16u32)
-    var rt=Rasterizer.new(&raw mut tiled)
+    var rt=unsafe(Rasterizer.new(&raw mut tiled))
     var ts1=rt.render_tile(&ds.list,Rect.new(0.0f,0.0f,16.0f,16.0f),true)
     var ts2=rt.render_tile(&ds.list,Rect.new(16.0f,0.0f,16.0f,16.0f),false)
     if(fs.drawn == 0u32 || ts1.drawn == 0u32 || ts2.drawn == 0u32) { return fail("tile-stats") }
@@ -248,7 +248,7 @@ func tile_seams() : bool {
 func damage_tiles() : bool {
     var ds=torture(1u32)
     var full=ColorBuffer.new(320u32,240u32)
-    var rf=Rasterizer.new(&raw mut full);var _f=rf.render(&ds.list)
+    var rf=unsafe(Rasterizer.new(&raw mut full));var _f=rf.render(&ds.list)
     var tiled=ColorBuffer.new(320u32,240u32)
     var tiles=vector<Rect>()
     // Walk the tile grid backwards and include an out-of-bounds rect; render_damage
@@ -258,7 +258,7 @@ func damage_tiles() : bool {
         while(tx>=0){tiles.push(Rect.new(tx as float,ty as float,64.0f,64.0f));tx=tx-64i32}
         ty=ty-64i32}
     tiles.push(Rect.new(-32.0f,-32.0f,500.0f,400.0f))
-    var rt=Rasterizer.new(&raw mut tiled)
+    var rt=unsafe(Rasterizer.new(&raw mut tiled))
     var st=rt.render_damage(&ds.list,tiles.as_span(),64u32)
     if(st.commands==0u32||st.drawn==0u32){return fail("damage-tile-stats")}
     if(!same_buffer(&full,&tiled)){return fail("damage-tile-seam")}
@@ -266,7 +266,7 @@ func damage_tiles() : bool {
 }
 func edge_clamps() : bool {
     var buf=ColorBuffer.new(24u32,24u32)
-    var ds=DisplayState.new(16u32); var theme=Theme.light(); var p=new_painter(&raw mut ds.list,&raw mut theme,Size.new(24.0f,24.0f))
+    var ds=DisplayState.new(16u32); var theme=Theme.light(); var p=unsafe(new_painter(&raw mut ds.list,&raw mut theme,Size.new(24.0f,24.0f)))
     var z=0.0f
     var nan=z/z
     p.rect(Rect.new(-8.0f,-8.0f,-10.0f,-10.0f),Color.rgba(255u8,0u8,0u8,255u8))
@@ -278,7 +278,7 @@ func edge_clamps() : bool {
         var g=p.push_transform(Transform2D.translate(-1000.0f,0.0f))
         p.rect(Rect.new(0.0f,0.0f,10.0f,10.0f),Color.rgba(0u8,0u8,255u8,255u8))
     }
-    var r=Rasterizer.new(&raw mut buf); var st=r.render(&ds.list)
+    var r=unsafe(Rasterizer.new(&raw mut buf)); var st=r.render(&ds.list)
     if(st.commands == 0u32) { return fail("edge-commands") }
     // The invalid/off-surface commands must not write outside the buffer; the
     // in-bounds NaN-opacity command must leave the cleared pixel untouched.
@@ -290,7 +290,7 @@ func edge_clamps() : bool {
 // the full transform in effect when it is pushed; raster then applies only the
 // linear part of each command's transform to the stored (command-space) clip.
 func clip_scene(mode : u32, w : u32, h : u32) : DisplayState {
-    var ds=DisplayState.new(16u32); var theme=Theme.light(); var p=new_painter(&raw mut ds.list,&raw mut theme,Size.new(w as float,h as float))
+    var ds=DisplayState.new(16u32); var theme=Theme.light(); var p=unsafe(new_painter(&raw mut ds.list,&raw mut theme,Size.new(w as float,h as float)))
     var red=Color.rgba(255u8,0u8,0u8,255u8)
     if(mode==0u32) {
         var g=p.push_clip(Rect.new(10.0f,10.0f,50.0f,50.0f),0.0f)
@@ -319,7 +319,7 @@ func count_red(buf : &ColorBuffer) : u32 {
 }
 func render_clip_case(mode : u32, w : u32, h : u32) : u32 {
     var ds=clip_scene(mode,w,h); var buf=ColorBuffer.new(w,h)
-    var r=Rasterizer.new(&raw mut buf); var _=r.render(&ds.list)
+    var r=unsafe(Rasterizer.new(&raw mut buf)); var _=r.render(&ds.list)
     return count_red(&buf)
 }
 func clip_transform_compose() : bool {
@@ -336,11 +336,11 @@ func clip_transform_compose() : bool {
 }
 func clip_seam() : bool {
     var buf=ColorBuffer.new(32u32,16u32)
-    var ds=DisplayState.new(8u32); var theme=Theme.light(); var p=new_painter(&raw mut ds.list,&raw mut theme,Size.new(32.0f,16.0f))
+    var ds=DisplayState.new(8u32); var theme=Theme.light(); var p=unsafe(new_painter(&raw mut ds.list,&raw mut theme,Size.new(32.0f,16.0f)))
     var g=p.push_clip(Rect.new(0.0f,0.0f,16.0f,16.0f),0.0f)
     p.rect(Rect.new(0.0f,0.0f,16.0f,16.0f),Color.rgba(255u8,0u8,0u8,255u8))
     p.rect(Rect.new(16.0f,0.0f,16.0f,16.0f),Color.rgba(0u8,0u8,255u8,255u8))
-    var r=Rasterizer.new(&raw mut buf); var _=r.render(&ds.list)
+    var r=unsafe(Rasterizer.new(&raw mut buf)); var _=r.render(&ds.list)
     var a=raster_pixel(&buf,15u32,8u32); var b=raster_pixel(&buf,16u32,8u32)
     if(a.r != 255u8 || a.b != 0u8 || b.b != 0u8) { unsafe { printf("clip px15=%u,%u,%u,%u px16=%u,%u,%u,%u\n",a.r,a.g,a.b,a.a,b.r,b.g,b.b,b.a) }; return fail("clip") }
     return true
@@ -350,7 +350,7 @@ func is_llvm() : bool { var e=environment::get("CHEMICAL_UI_TEST_BACKEND"); if(e
 func is_release() : bool { var e=environment::get("CHEMICAL_UI_RELEASE"); if(e is Option.Some){var Some(v)=e else return false; return v.to_view().equals_with_len("1",1u)}; return false }
 func sorted5(a:*mut i64) { var i=0; while(i<5){var j=i+1; while(j<5){if(unsafe(a[j])<unsafe(a[i])){var t=unsafe(a[i]);unsafe{a[i]=unsafe(a[j]);a[j]=t}};j=j+1};i=i+1} }
 func make_quads(aa : bool) : DisplayState {
-    var ds=DisplayState.new(10032u32); var theme=Theme.light(); var p=new_painter(&raw mut ds.list,&raw mut theme,Size.new(1920.0f,1080.0f))
+    var ds=DisplayState.new(10032u32); var theme=Theme.light(); var p=unsafe(new_painter(&raw mut ds.list,&raw mut theme,Size.new(1920.0f,1080.0f)))
     var n=0u32
     while(n<10000u32) {
         var gx=n%100u32; var gy=n/100u32
@@ -365,16 +365,16 @@ func perf_raster() : bool {
     var solid=make_quads(false); var aa=make_quads(true)
     var buf=ColorBuffer.new(1920u32,1080u32)
     var st:[5]i64; var i=0
-    while(i<5){var r=Rasterizer.new(&raw mut buf); var s=std::chrono::Instant.now(); var _=r.render(&solid.list); st[i]=s.elapsed().as_micros(); i=i+1} sorted5(&raw mut st[0])
+    while(i<5){var r=unsafe(Rasterizer.new(&raw mut buf)); var s=std::chrono::Instant.now(); var _=r.render(&solid.list); st[i]=s.elapsed().as_micros(); i=i+1} sorted5(&raw mut st[0])
     unsafe { printf("raster solid10k_us p50=%ld p95=%ld\n",st[2],st[4]) }
     var at:[5]i64; i=0
-    while(i<5){var r=Rasterizer.new(&raw mut buf); var s=std::chrono::Instant.now(); var _=r.render(&aa.list); at[i]=s.elapsed().as_micros(); i=i+1} sorted5(&raw mut at[0])
+    while(i<5){var r=unsafe(Rasterizer.new(&raw mut buf)); var s=std::chrono::Instant.now(); var _=r.render(&aa.list); at[i]=s.elapsed().as_micros(); i=i+1} sorted5(&raw mut at[0])
     unsafe { printf("raster aa10k_us p50=%ld p95=%ld\n",at[2],at[4]) }
     var ct:[5]i64; i=0
-    while(i<5){var s=std::chrono::Instant.now(); buf.clear(); var c=Color.rgba(10u8,20u8,30u8,255u8); raster_fill(&raw mut buf,c); ct[i]=s.elapsed().as_micros(); i=i+1} sorted5(&raw mut ct[0])
+    while(i<5){var s=std::chrono::Instant.now(); buf.clear(); var c=Color.rgba(10u8,20u8,30u8,255u8); buf.fill(c); ct[i]=s.elapsed().as_micros(); i=i+1} sorted5(&raw mut ct[0])
     unsafe { printf("raster clearfill1080p_us p50=%ld p95=%ld\n",ct[2],ct[4]) }
     var dt:[5]i64; i=0
-    while(i<5){var s=std::chrono::Instant.now(); raster_copy(&raw mut buf,&buf,0u32,0u32,200u32,120u32,300u32,200u32); dt[i]=s.elapsed().as_micros(); i=i+1} sorted5(&raw mut dt[0])
+    while(i<5){var s=std::chrono::Instant.now(); unsafe(raster_copy(&raw mut buf,&buf,0u32,0u32,200u32,120u32,300u32,200u32)); dt[i]=s.elapsed().as_micros(); i=i+1} sorted5(&raw mut dt[0])
     unsafe { printf("raster damage200x120_us p50=%ld p95=%ld\n",dt[2],dt[4]) }
     if(is_llvm()) {
         if(st[2] > 2000i64) { return fail("solid-gate") }
@@ -390,7 +390,7 @@ func perf_raster() : bool {
 func span_parity() : bool {
     var w=97u32; var h=61u32
     var ds=DisplayState.new(512u32); var theme=Theme.light()
-    var p=new_painter(&raw mut ds.list,&raw mut theme,Size.new(w as float,h as float))
+    var p=unsafe(new_painter(&raw mut ds.list,&raw mut theme,Size.new(w as float,h as float)))
     p.rect(Rect.new(0.0f,0.0f,w as float,h as float),Color.rgba(24u8,32u8,48u8,255u8))
     var ai=0u32
     while(ai<8u32) {
@@ -423,27 +423,27 @@ func span_parity() : bool {
     p.border(Rect.new(11.0f,7.0f,61.0f,41.0f),7.0f,2.5f,Color.rgba(255u8,255u8,255u8,210u8))
     p.rounded_rect(Rect.new(24.0f,12.0f,40.0f,24.0f),8.0f,Color.rgba(40u8,120u8,220u8,190u8))
     p.border(Rect.new(30.0f,16.0f,28.0f,16.0f),4.0f,2.0f,Color.rgba(240u8,240u8,240u8,200u8))
-    var a=ColorBuffer.new(w,h); var sa=Rasterizer.new(&raw mut a).render(&ds.list)
-    var b=ColorBuffer.new(w,h); var sb=Rasterizer.new_scalar(&raw mut b).render(&ds.list)
+    var a=ColorBuffer.new(w,h); var ra=unsafe(Rasterizer.new(&raw mut a)); var sa=ra.render(&ds.list)
+    var b=ColorBuffer.new(w,h); var rb=unsafe(Rasterizer.new_scalar(&raw mut b)); var sb=rb.render(&ds.list)
     if(sa.drawn!=sb.drawn||sa.skipped!=sb.skipped){return fail("span-stats")}
     if(!same_buffer(&a,&b)){return fail("span-parity")}
     var f=ColorBuffer.new(17u32,5u32)
-    raster_fill(&raw mut f,Color.rgba(11u8,22u8,33u8,44u8))
+    f.fill(Color.rgba(11u8,22u8,33u8,44u8))
     var y=0u32
     while(y<5u32){var x=0u32
         while(x<17u32){var c=raster_pixel(&f,x,y)
             if(c.r!=11u8||c.g!=22u8||c.b!=33u8||c.a!=44u8){return fail("fill-odd")}
             x=x+1u32}
         y=y+1u32}
-    raster_clear(&raw mut f)
+    f.clear()
     if(raster_pixel(&f,3u32,2u32).a!=0u8){return fail("clear-odd")}
-    raster_fill(&raw mut f,Color.rgba(1u8,2u8,3u8,255u8))
-    raster_clear_cpu(&raw mut f)
+    f.fill(Color.rgba(1u8,2u8,3u8,255u8))
+    unsafe(raster_clear_cpu(&raw mut f))
     if(raster_pixel(&f,16u32,4u32).a!=0u8){return fail("clear-cpu")}
-    raster_fill(&raw mut f,Color.rgba(9u8,8u8,7u8,6u8))
+    f.fill(Color.rgba(9u8,8u8,7u8,6u8))
     var src=ColorBuffer.new(11u32,4u32)
-    raster_fill(&raw mut src,Color.rgba(100u8,110u8,120u8,130u8))
-    raster_copy(&raw mut f,&src,1u32,1u32,7u32,2u32,3u32,1u32)
+    src.fill(Color.rgba(100u8,110u8,120u8,130u8))
+    unsafe(raster_copy(&raw mut f,&src,1u32,1u32,7u32,2u32,3u32,1u32))
     if(raster_pixel(&f,3u32,1u32).r!=100u8||raster_pixel(&f,9u32,2u32).a!=130u8){return fail("copy-odd")}
     if(raster_pixel(&f,2u32,1u32).r!=9u8||raster_pixel(&f,10u32,2u32).r!=9u8){return fail("copy-bounds")}
     return true
@@ -493,7 +493,7 @@ func am_expected(dst:*mut ColorBuffer,page:&[u8],pw:u32,ph:u32,sx:u32,sy:u32,sw:
 }
 func mask_case(dst:*mut ColorBuffer,ref:*mut ColorBuffer,page:&[u8],
                sx:u32,sy:u32,sw:u32,sh:u32,dx:i32,dy:i32,color:Color,opacity:float) : bool {
-    glyph_blit_page_region(page,8u32,8u32,sx,sy,sw,sh,dx,dy,dst,color,opacity)
+    unsafe(glyph_blit_page_region(page,8u32,8u32,sx,sy,sw,sh,dx,dy,dst,color,opacity))
     am_expected(ref,page,8u32,8u32,sx,sy,sw,sh,dx,dy,color,opacity)
     return same_buffer(unsafe(&*dst),unsafe(&*ref))
 }
@@ -515,8 +515,8 @@ func alpha_mask_checks() : bool {
         while(x<24u32){
             var c=Color.rgba(((x*7u32+y*3u32)%256u32) as u8,((x*5u32+y*11u32)%256u32) as u8,
                              ((x*13u32+y*17u32)%256u32) as u8,255u8)
-            raster_set_pixel(&raw mut dst,x,y,c)
-            raster_set_pixel(&raw mut ref,x,y,c)
+            unsafe(raster_set_pixel(&raw mut dst,x,y,c))
+            unsafe(raster_set_pixel(&raw mut ref,x,y,c))
             x=x+1u32}
         y=y+1u32}
     var pg=page.as_span()
@@ -537,9 +537,9 @@ func alpha_mask_checks() : bool {
 // closed wedge. The arms must paint while the enclosed interior stays clear.
 func icon_open_path_strokes() : bool {
     var ds=DisplayState.new(8u32); ds.list.viewport=Size.new(24.0f,24.0f)
-    display_push_test_icon(&raw mut ds,IconId.make(25u32),Rect.new(0.0f,0.0f,24.0f,24.0f),Color.rgba(0u8,0u8,0u8,255u8))
+    unsafe(display_push_test_icon(&raw mut ds,IconId.make(25u32),Rect.new(0.0f,0.0f,24.0f,24.0f),Color.rgba(0u8,0u8,0u8,255u8)))
     var buf=ColorBuffer.new(24u32,24u32)
-    var r=Rasterizer.new(&raw mut buf); var _=r.render(&ds.list)
+    var r=unsafe(Rasterizer.new(&raw mut buf)); var _=r.render(&ds.list)
     // chevron-left: (15,6)->(9,12)->(15,18); arm midpoints paint, the middle of
     // the triangle (12,12) does not.
     if(raster_pixel(&buf,12u32,9u32).a==0u8){return fail("icon-arm-upper")}
@@ -550,18 +550,18 @@ func icon_open_path_strokes() : bool {
     if(raster_pixel(&buf,15u32,12u32).a!=0u8){return fail("icon-open-closed")}
     // A zero-width command must still stroke an open icon (default width).
     var ds0=DisplayState.new(8u32); ds0.list.viewport=Size.new(24.0f,24.0f)
-    display_push_test_icon(&raw mut ds0,IconId.make(25u32),Rect.new(0.0f,0.0f,24.0f,24.0f),Color.rgba(0u8,0u8,0u8,255u8))
+    unsafe(display_push_test_icon(&raw mut ds0,IconId.make(25u32),Rect.new(0.0f,0.0f,24.0f,24.0f),Color.rgba(0u8,0u8,0u8,255u8)))
     var cp=ds0.list.commands.get_ptr(0); unsafe{cp.width=0.0f}
     var buf0=ColorBuffer.new(24u32,24u32)
-    var r0=Rasterizer.new(&raw mut buf0); var _0=r0.render(&ds0.list)
+    var r0=unsafe(Rasterizer.new(&raw mut buf0)); var _0=r0.render(&ds0.list)
     if(raster_pixel(&buf0,12u32,9u32).a==0u8){return fail("icon-zero-width-arm")}
     if(raster_pixel(&buf0,12u32,12u32).a!=0u8){return fail("icon-zero-width-wedge")}
     // Closed glyphs keep filling when the command asks for fill (width 0).
     var dsc=DisplayState.new(8u32); dsc.list.viewport=Size.new(24.0f,24.0f)
-    display_push_test_icon(&raw mut dsc,IconId.make(17u32),Rect.new(0.0f,0.0f,24.0f,24.0f),Color.rgba(0u8,0u8,0u8,255u8))
+    unsafe(display_push_test_icon(&raw mut dsc,IconId.make(17u32),Rect.new(0.0f,0.0f,24.0f,24.0f),Color.rgba(0u8,0u8,0u8,255u8)))
     var cpc=dsc.list.commands.get_ptr(0); unsafe{cpc.width=0.0f}
     var bufc=ColorBuffer.new(24u32,24u32)
-    var rc=Rasterizer.new(&raw mut bufc); var _c=rc.render(&dsc.list)
+    var rc=unsafe(Rasterizer.new(&raw mut bufc)); var _c=rc.render(&dsc.list)
     if(raster_pixel(&bufc,14u32,12u32).a==0u8){return fail("icon-closed-fill")}
     return true
 }

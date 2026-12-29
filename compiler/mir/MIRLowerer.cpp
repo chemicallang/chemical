@@ -1318,6 +1318,13 @@ std::string MIRLowerer::sanitized_symbol_tag(SymbolId sym) {
 bool MIRLowerer::lower_function(FunctionDeclaration* decl, MIRArena& arena,
                                 MIRFunction& func, std::string& error) {
     MIR_OP(functions);
+    // Generated helper names are scoped to this function's symbol tag; start
+    // their counters here so parallel lowering order cannot change them.
+    lambda_name_seq_ = 0;
+    capturing_lambda_name_seq_ = 0;
+    async_lambda_name_seq_ = 0;
+    named_fn_name_seq_ = 0;
+    forin_name_seq_ = 0;
 #ifdef MIR_OPS_COUNTERS
     struct LowerTimer {
         std::chrono::steady_clock::time_point t0 = std::chrono::steady_clock::now();

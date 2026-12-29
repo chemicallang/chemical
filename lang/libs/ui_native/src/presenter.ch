@@ -27,10 +27,10 @@ public struct GtkPresenter {
     var cursor : Cursor
     var ime_rect : Rect
 
-    public func new(buffer : *mut ui_internal::ColorBuffer, scale : float) : GtkPresenter {
-        return GtkPresenter.new_backend(buffer,scale,"gtk3")
+    public unsafe func new(buffer : *mut ui_internal::ColorBuffer, scale : float) : GtkPresenter {
+        return unsafe(GtkPresenter.new_backend(buffer,scale,"gtk3"))
     }
-    public func new_backend(buffer : *mut ui_internal::ColorBuffer, scale : float, backend : string_view) : GtkPresenter {
+    public unsafe func new_backend(buffer : *mut ui_internal::ColorBuffer, scale : float, backend : string_view) : GtkPresenter {
         var s=scale;if(s<=0.0f||s!=s){s=1.0f}
         var p=GtkPresenter{buffer:buffer,backend_value:string(backend),scale_value:s,closed_value:false,presents:0u64,
             frame_requests:0u64,last_damage_count:0u32,last_damage_bounds:Rect.zero(),damage_dropped:0u32,

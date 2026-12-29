@@ -216,6 +216,13 @@ func range_assert_functions_complete(env : &mut TestEnv, label : &std::string_vi
         var found = view.subview(i, view.size()).find_or_npos(&marker)
         if(found == std::NPOS) { break }
         var start = i + found
+        // Only top-level definition lines start with `function `. The embedded
+        // universal runtime has comments that mention "function " mid-line, and
+        // brace counting those comments is not a JS parse.
+        if(start != 0u && view.at(start - 1u) != '\n') {
+            i = start + marker.size()
+            continue
+        }
         var depth = 0
         var j = start
         var closed = false
@@ -243,12 +250,11 @@ func range_assert_functions_complete(env : &mut TestEnv, label : &std::string_vi
 // it into the same sink. The definitions are hoisted between the two, which is
 // what shifted the ranges.
 //
-// BUG (this test fails today, on the first unit check, for RangeOuter): the
-// recorded unit length is short by the hoisted nested definition, so the outer
-// component's JS is cut mid-statement and its tail lands in a later component.
-// In Web/manage that produced a bundle that no longer parsed while every
-// substring assertion stayed green. Kept failing rather than deleted, like the
-// other known-bug tests in this repo.
+// Regression: the outer unit used to be recorded from the pre-emit hoist
+// position, so its range included the hoisted nested definition and cut the
+// outer component mid-statement; its tail landed in a later component. In
+// Web/manage that produced a bundle that no longer parsed while every
+// substring assertion stayed green.
 @test
 public func shared_sink_unit_ranges_survive_a_nested_component(env : &mut TestEnv) {
     unsafe {

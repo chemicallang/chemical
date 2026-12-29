@@ -6,12 +6,16 @@ boundary; safe callers use the facade documented in the library README/api snaps
 ## Unsafe declarations
 
 ```
+lang/libs/mime/src/main.ch:108:    public unsafe func get_type_cstr(ext : *char) : std::string_view {
+lang/libs/mime/src/main.ch:112:    public unsafe func extension_cstr(path : *char) : std::string {
+lang/libs/mime/src/main.ch:143:    public unsafe func is_text_cstr(content_type : *char) : bool {
+lang/libs/mime/src/main.ch:147:    public unsafe func is_image_cstr(content_type : *char) : bool {
 ```
 
 ## Unsafe call/dereference sites (count)
 
-- unsafe blocks: 0
-- unsafe expressions: 0
-- raw-pointer dereferences/indexing: 0
+- unsafe blocks: 1
+- unsafe expressions: 3
+- raw-pointer dereferences/indexing: 8
 
 Review rule: a safe wrapper must validate null/length/ownership before any raw call.

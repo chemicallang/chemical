@@ -14,10 +14,10 @@ func mopts(w:i32,h:i32) : Options { var o=Options.make();o.width=w;o.height=h;o.
 func run_app(app:&mut ui_media::MediaApp,w:i32,h:i32) : bool { return run_headless(app,mopts(w,h)) is Result.Ok }
 func app_make() : ui_media::MediaApp { return ui_media::MediaApp.make() }
 func audit_ok(app:&mut ui_media::MediaApp,w:i32,h:i32,check_overflow:bool=false) : bool {
-    var o=mopts(w,h);var sc=app.text_scale;if(sc<=0.0f){sc=1.0f};o.font_size_scale=sc;var fs=ui_internal::text_font_set_new();if(!ui_internal::text_font_set_add_path(&raw mut fs,"lang/tests/ui/assets/fonts/LiberationSans-Regular.ttf")){return mfail("audit-font")}
+    var o=mopts(w,h);var sc=app.text_scale;if(sc<=0.0f){sc=1.0f};o.font_size_scale=sc;var fs=ui_internal::text_font_set_new();if(!unsafe(ui_internal::text_font_set_add_path(&raw mut fs,"lang/tests/ui/assets/fonts/LiberationSans-Regular.ttf"))){return mfail("audit-font")}
     var b=ui_internal::new_view_builder(16384u32,w as float,h as float);var vp=Viewport{size:Size.new(w as float,h as float),safe_area:Insets.zero(),breakpoint:headless_breakpoint(w as float)};var fr=headless_make_frame(&o,vp,1.0f,0u64);b.frame_data=fr;b.viewport_data=vp
     var r=app.view(&fr,&mut b);if(r is Result.Err){return mfail("audit-view")}
-    var th=app.make_theme();var lc=ui_internal::new_layout_context(ui_internal::text_context_from_set(&raw mut fs),w as float,h as float);var ls=ui_internal::new_layout_state(16384u32);var _=ui_internal::layout_run(&mut ls,&b,&lc,&th)
+    var th=app.make_theme();var lc=ui_internal::new_layout_context(unsafe(ui_internal::text_context_from_set(&raw mut fs)),w as float,h as float);var ls=ui_internal::new_layout_state(16384u32);var _=ui_internal::layout_run(&mut ls,&b,&lc,&th)
     var tree=ui_internal::semantics_build(&b,&ls,&th,Size.new(w as float,h as float),Option.None<Key>());var audit=ui_internal::semantics_audit(&tree,AuditOptions.make());var snap=capture(&tree,&ls);fs.close()
     unsafe{printf("media audit %dx%d scale=%f findings=%u errors=%u warnings=%u\n",w,h,sc,ui_internal::audit_finding_count(&audit),ui_internal::audit_error_count(&audit),ui_internal::audit_warning_count(&audit))}
 
@@ -67,7 +67,7 @@ func image_cache_check() : bool {
     var s=ui_images::image("lang/examples/ui_media/assets/covers/cover_0.png");if(s is ImageState.Failed){return mfail("image-load")};var st=ui_images::stats();if(st.entries==0u32){return mfail("image-cache")};unsafe{printf("media_image_cache entries=%u bytes=%lu hits=%lu misses=%lu\n",st.entries as int,st.bytes as long,st.hits as long,st.misses as long)};return true
 }
 func visualizer_perf() : bool {
-    var app=app_make();app.playing=true;var ds=DisplayState.new(8192u32);var th=Theme.light();var p=ui_internal::new_painter(&raw mut ds.list,&raw mut th,Size.new(320.0f,96.0f));var cp=CanvasPaint{node:zeroed<NodeId>(),key:ui_media::k_visualizer(),id:CanvasId.zero(),bounds:Rect.new(0.0f,0.0f,320.0f,96.0f),scale:1.0f};var times:[31]i64=zeroed:unsafe<[31]i64>();var i:size_t=0u;while(i<31u){var t=std::chrono::Instant.now();app.paint_visualizer(cp,&mut p,(i as double)*16.0);times[i]=t.elapsed().as_micros();i=i+1u};i=0u;while(i<31u){var j=i+1u;while(j<31u){if(times[j]<times[i]){var z=times[i];times[i]=times[j];times[j]=z};j=j+1u};i=i+1u};unsafe{printf("media_visualizer_us p50=%ld p95=%ld p99=%ld\n",times[15],times[29],times[30])};if(times[30]>8000i64){return mfail("visualizer-budget")};return true
+    var app=app_make();app.playing=true;var ds=DisplayState.new(8192u32);var th=Theme.light();var p=unsafe(ui_internal::new_painter(&raw mut ds.list,&raw mut th,Size.new(320.0f,96.0f)));var cp=CanvasPaint{node:zeroed<NodeId>(),key:ui_media::k_visualizer(),id:CanvasId.zero(),bounds:Rect.new(0.0f,0.0f,320.0f,96.0f),scale:1.0f};var times:[31]i64=zeroed:unsafe<[31]i64>();var i:size_t=0u;while(i<31u){var t=std::chrono::Instant.now();app.paint_visualizer(cp,&mut p,(i as double)*16.0);times[i]=t.elapsed().as_micros();i=i+1u};i=0u;while(i<31u){var j=i+1u;while(j<31u){if(times[j]<times[i]){var z=times[i];times[i]=times[j];times[j]=z};j=j+1u};i=i+1u};unsafe{printf("media_visualizer_us p50=%ld p95=%ld p99=%ld\n",times[15],times[29],times[30])};if(times[30]>8000i64){return mfail("visualizer-budget")};return true
 }
 func shot(app:&mut ui_media::MediaApp,name:string_view,w:i32,h:i32,scale:float,update:bool) : bool {
     var o=mopts(w,h);o.scale=scale;o.font_size_scale=1.0f;var p=path::PathBuf.from("lang/examples/ui_media/screenshots/");var _outer=fs::create_dir_all(&p.as_path())
@@ -82,13 +82,13 @@ func shot(app:&mut ui_media::MediaApp,name:string_view,w:i32,h:i32,scale:float,u
 }
 func page_assert(app:&mut ui_media::MediaApp, spec:&PageSpec) : bool {
     var o=mopts(1440,900)
-    var fs=ui_internal::text_font_set_new();if(!ui_internal::text_font_set_add_path(&raw mut fs,"lang/tests/ui/assets/fonts/LiberationSans-Regular.ttf")){return mfail("page-font")}
+    var fs=ui_internal::text_font_set_new();if(!unsafe(ui_internal::text_font_set_add_path(&raw mut fs,"lang/tests/ui/assets/fonts/LiberationSans-Regular.ttf"))){return mfail("page-font")}
     var b=ui_internal::new_view_builder(16384u32,1440.0f,900.0f)
     var vp=Viewport{size:Size.new(1440.0f,900.0f),safe_area:Insets.zero(),breakpoint:headless_breakpoint(1440.0f)}
     var fr=headless_make_frame(&o,vp,1.0f,0u64);b.frame_data=fr;b.viewport_data=vp
     var vr=app.view(&fr,&mut b);if(vr is Result.Err){fs.close();return mfail("page-view")}
     var th=app.make_theme()
-    var lc=ui_internal::new_layout_context(ui_internal::text_context_from_set(&raw mut fs),1440.0f,900.0f)
+    var lc=ui_internal::new_layout_context(unsafe(ui_internal::text_context_from_set(&raw mut fs)),1440.0f,900.0f)
     var ls=ui_internal::new_layout_state(16384u32)
     var _lr=ui_internal::layout_run(&mut ls,&b,&lc,&th)
     var tree=ui_internal::semantics_build(&b,&ls,&th,Size.new(1440.0f,900.0f),Option.None<Key>())

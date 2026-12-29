@@ -1183,6 +1183,37 @@ lang/libs/std/src/vector.ch:47:    public func try_with_capacity(init_cap : size
 lang/libs/std/src/vector.ch:4:public func __vector_bounds_check(index : size_t, size : size_t) {
 lang/libs/std/src/vector.ch:56:    func make_with_capacity(init_cap : size_t) {
 lang/libs/std/src/vector.ch:83:    func resize(&mut self, new_size : size_t) where T: Zeroable {
+lang/libs/std/wasm/locks.ch:102:        func wait(&mut self, mutex : &mut std::mutex) {
+lang/libs/std/wasm/locks.ch:105:        func timed_wait(&mut self, mutex : &mut std::mutex, timeout_ms : ulong) : bool {
+lang/libs/std/wasm/locks.ch:109:        func notify_one(&mut self) {
+lang/libs/std/wasm/locks.ch:112:        func notify_all(&mut self) {
+lang/libs/std/wasm/locks.ch:116:        func delete(&mut self) {
+lang/libs/std/wasm/locks.ch:120:    public type condvar = CondVar
+lang/libs/std/wasm/locks.ch:12:    public struct mutex {
+lang/libs/std/wasm/locks.ch:15:        func constructor() {
+lang/libs/std/wasm/locks.ch:19:        func lock(&mut self) {
+lang/libs/std/wasm/locks.ch:22:        func try_lock(&mut self) : bool {
+lang/libs/std/wasm/locks.ch:26:        func unlock(&mut self) {
+lang/libs/std/wasm/locks.ch:30:        func delete(&mut self) {
+lang/libs/std/wasm/locks.ch:35:    public struct recursive_mutex {
+lang/libs/std/wasm/locks.ch:38:        func constructor() {
+lang/libs/std/wasm/locks.ch:42:        func lock(&mut self) {
+lang/libs/std/wasm/locks.ch:45:        func try_lock(&mut self) : bool {
+lang/libs/std/wasm/locks.ch:49:        func unlock(&mut self) {
+lang/libs/std/wasm/locks.ch:53:        func delete(&mut self) {
+lang/libs/std/wasm/locks.ch:58:    public struct rwlock {
+lang/libs/std/wasm/locks.ch:61:        func constructor() {
+lang/libs/std/wasm/locks.ch:65:        func read_lock(&mut self) {
+lang/libs/std/wasm/locks.ch:68:        func try_read_lock(&mut self) : bool {
+lang/libs/std/wasm/locks.ch:72:        func write_lock(&mut self) {
+lang/libs/std/wasm/locks.ch:75:        func try_write_lock(&mut self) : bool {
+lang/libs/std/wasm/locks.ch:79:        func read_unlock(&mut self) {
+lang/libs/std/wasm/locks.ch:82:        func write_unlock(&mut self) {
+lang/libs/std/wasm/locks.ch:86:        func delete(&mut self) {
+lang/libs/std/wasm/locks.ch:95:    public struct CondVar {
+lang/libs/std/wasm/locks.ch:98:        func constructor() {
+lang/libs/std/wasm/time.ch:13:    public func now_milli() : i64 {
+lang/libs/std/wasm/time.ch:9:public func chc_now_millis() : double
 lang/libs/std/win/condvar.ch:14:public unsafe func WakeAllConditionVariable(cond : *mut u8) : void
 lang/libs/std/win/condvar.ch:20:public unsafe func SleepConditionVariableSRW(cond : *mut u8, srw : *mut u8, ms : ulong, flags : ulong) : int
 lang/libs/std/win/condvar.ch:28:    public struct CondVar {

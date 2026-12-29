@@ -651,7 +651,7 @@ func win32_host_enqueue_text(host : *mut Win32Host, text : string_view, mods : M
 }
 
 @retained
-public func win32_host_enqueue_command_window(host : *mut Win32Host, command : CommandId, window_id : WindowId) {
+public unsafe func win32_host_enqueue_command_window(host : *mut Win32Host, command : CommandId, window_id : WindowId) {
     unsafe {
         var hp = host
         if(hp == null || !command.is_valid()) { return }
@@ -668,7 +668,7 @@ public func win32_host_enqueue_command_window(host : *mut Win32Host, command : C
 }
 
 @retained
-public func win32_host_enqueue_command(host : *mut Win32Host, command : CommandId) {
+public unsafe func win32_host_enqueue_command(host : *mut Win32Host, command : CommandId) {
     unsafe {
         if(host == null) { return }
         win32_host_enqueue_command_window(host, command, host.primary)
@@ -685,7 +685,7 @@ func win32_host_hwnd_for_command(hp : *mut Win32Host, window_id : WindowId) : wi
     }
 }
 
-public func win32_host_window_hwnd(host : *mut Win32Host, id : WindowId) : window::HWND {
+public unsafe func win32_host_window_hwnd(host : *mut Win32Host, id : WindowId) : window::HWND {
     unsafe { return win32_host_hwnd_for_command(host, id) }
 }
 
@@ -762,7 +762,7 @@ func win32_host_error_view(host : *mut Win32Host) {
 }
 
 @retained
-public func win32_host_render(host : *mut Win32Host) : bool {
+public unsafe func win32_host_render(host : *mut Win32Host) : bool {
     unsafe {
         var hp = host
         if(!hp.state.dirty) { return false }
@@ -986,7 +986,7 @@ public func win32_host_render(host : *mut Win32Host) : bool {
 }
 
 @retained
-public func win32_host_present_to(host : *mut Win32Host, hdc : window::HDC) : bool {
+public unsafe func win32_host_present_to(host : *mut Win32Host, hdc : window::HDC) : bool {
     unsafe {
         var hp = host
         if(hp == null || hp.presenter.is_closed()) { return false }
@@ -1156,7 +1156,7 @@ public func win32_quit_after_env_ms() : u32 {
     return 0u32
 }
 
-public func win32_host_on_resize(host : *mut Win32Host, w : int, h : int) {
+public unsafe func win32_host_on_resize(host : *mut Win32Host, w : int, h : int) {
     unsafe {
         var hp = host
         if(hp == null) { return }
@@ -1170,7 +1170,7 @@ public func win32_host_on_resize(host : *mut Win32Host, w : int, h : int) {
     }
 }
 
-public func win32_host_on_close_request(host : *mut Win32Host) {
+public unsafe func win32_host_on_close_request(host : *mut Win32Host) {
     unsafe {
         var hp = host
         if(hp == null) { return }
@@ -1185,7 +1185,7 @@ public func win32_host_on_close_request(host : *mut Win32Host) {
 }
 
 @retained
-public func win32_host_event_window(host : *mut Win32Host, ev : &window::Event, window_id : WindowId) {
+public unsafe func win32_host_event_window(host : *mut Win32Host, ev : &window::Event, window_id : WindowId) {
     unsafe {
         var hp = host
         if(hp == null) { return }
@@ -1239,7 +1239,7 @@ public func win32_host_event_window(host : *mut Win32Host, ev : &window::Event, 
 }
 
 @retained
-public func win32_host_event(host : *mut Win32Host, ev : &window::Event) {
+public unsafe func win32_host_event(host : *mut Win32Host, ev : &window::Event) {
     unsafe {
         var hp = host
         if(hp == null) { return }
@@ -1815,7 +1815,7 @@ func win32_extra_destroy(hp : *mut Win32Host, ew : *mut Win32ExtraWindow, remove
 }
 
 @retained
-public func win32_host_destroy_extras(hp : *mut Win32Host) {
+public unsafe func win32_host_destroy_extras(hp : *mut Win32Host) {
     unsafe {
         if(hp == null) { return }
         if(hp.ctx_edit_window.equals_window(hp.primary) == false) {
@@ -2063,7 +2063,7 @@ func win32_note_focus_event(hp : *mut Win32Host, id : WindowId) {
 }
 
 @retained
-public func win32_host_set_window_focus(host : *mut Win32Host, id : WindowId, focused : bool) {
+public unsafe func win32_host_set_window_focus(host : *mut Win32Host, id : WindowId, focused : bool) {
     unsafe {
         var hp = host
         if(hp == null) { return }
@@ -2106,7 +2106,7 @@ public func win32_host_set_window_focus(host : *mut Win32Host, id : WindowId, fo
 }
 
 @retained
-public func win32_host_set_focus(host : *mut Win32Host, focused : bool) {
+public unsafe func win32_host_set_focus(host : *mut Win32Host, focused : bool) {
     unsafe {
         var hp = host
         if(hp == null) { return }
@@ -2115,7 +2115,7 @@ public func win32_host_set_focus(host : *mut Win32Host, focused : bool) {
 }
 
 @retained
-public func win32_host_request_close_window(host : *mut Win32Host, id : WindowId) : bool {
+public unsafe func win32_host_request_close_window(host : *mut Win32Host, id : WindowId) : bool {
     unsafe {
         var hp = host
         if(hp == null) { return false }
@@ -2135,7 +2135,7 @@ public func win32_host_request_close_window(host : *mut Win32Host, id : WindowId
 }
 
 @retained
-public func win32_host_focus_window(host : *mut Win32Host, id : WindowId) : bool {
+public unsafe func win32_host_focus_window(host : *mut Win32Host, id : WindowId) : bool {
     unsafe {
         var hp = host
         if(hp == null) { return false }
@@ -2172,7 +2172,7 @@ func win32_set_window_title_utf8(hwnd : window::HWND, title : string_view) {
 }
 
 @retained
-public func win32_host_set_window_size(host : *mut Win32Host, id : WindowId, w : float, h : float) : bool {
+public unsafe func win32_host_set_window_size(host : *mut Win32Host, id : WindowId, w : float, h : float) : bool {
     unsafe {
         var hp = host
         if(hp == null) { return false }
@@ -2196,7 +2196,7 @@ public func win32_host_set_window_size(host : *mut Win32Host, id : WindowId, w :
 }
 
 @retained
-public func win32_host_set_window_title(host : *mut Win32Host, id : WindowId, title : string_view) : bool {
+public unsafe func win32_host_set_window_title(host : *mut Win32Host, id : WindowId, title : string_view) : bool {
     unsafe {
         var hp = host
         if(hp == null) { return false }
@@ -2427,7 +2427,7 @@ func win32_subclass_proc(hwnd : window::HWND, msg : UINT, wp : WPARAM, lp : LPAR
 // Public observability / contract helpers
 // ---------------------------------------------------------------------------
 
-public func win32_host_info(host : *mut Win32Host) : HostInfo {
+public unsafe func win32_host_info(host : *mut Win32Host) : HostInfo {
     unsafe {
         var hp = host
         if(hp == null) {
@@ -2439,21 +2439,21 @@ public func win32_host_info(host : *mut Win32Host) : HostInfo {
     }
 }
 
-public func win32_host_renders(host : *mut Win32Host) : u32 { unsafe { if(host == null) { return 0u32 }; return host.renders } }
-public func win32_host_presents(host : *mut Win32Host) : u32 { unsafe { if(host == null) { return 0u32 }; return host.presents } }
-public func win32_host_frames(host : *mut Win32Host) : u32 { unsafe { if(host == null) { return 0u32 }; return host.frames } }
-public func win32_host_size(host : *mut Win32Host) : Size { unsafe { if(host == null) { return Size.new(0.0f, 0.0f) }; return Size.new(host.width as float, host.height as float) } }
-public func win32_host_scale(host : *mut Win32Host) : float { unsafe { if(host == null) { return 1.0f }; return host.scale } }
-public func win32_host_damage_count(host : *mut Win32Host) : u32 { unsafe { if(host == null) { return 0u32 }; return host.last_damage_count } }
-public func win32_host_damage_bounds(host : *mut Win32Host) : Rect { unsafe { if(host == null) { return Rect.zero() }; return host.last_damage_bounds } }
-public func win32_host_cursor_value(host : *mut Win32Host) : Cursor { unsafe { if(host == null) { return Cursor.Arrow }; return host.cursor_value } }
-public func win32_host_clipboard_set(host : *mut Win32Host, text : string_view) : bool {
+public unsafe func win32_host_renders(host : *mut Win32Host) : u32 { unsafe { if(host == null) { return 0u32 }; return host.renders } }
+public unsafe func win32_host_presents(host : *mut Win32Host) : u32 { unsafe { if(host == null) { return 0u32 }; return host.presents } }
+public unsafe func win32_host_frames(host : *mut Win32Host) : u32 { unsafe { if(host == null) { return 0u32 }; return host.frames } }
+public unsafe func win32_host_size(host : *mut Win32Host) : Size { unsafe { if(host == null) { return Size.new(0.0f, 0.0f) }; return Size.new(host.width as float, host.height as float) } }
+public unsafe func win32_host_scale(host : *mut Win32Host) : float { unsafe { if(host == null) { return 1.0f }; return host.scale } }
+public unsafe func win32_host_damage_count(host : *mut Win32Host) : u32 { unsafe { if(host == null) { return 0u32 }; return host.last_damage_count } }
+public unsafe func win32_host_damage_bounds(host : *mut Win32Host) : Rect { unsafe { if(host == null) { return Rect.zero() }; return host.last_damage_bounds } }
+public unsafe func win32_host_cursor_value(host : *mut Win32Host) : Cursor { unsafe { if(host == null) { return Cursor.Arrow }; return host.cursor_value } }
+public unsafe func win32_host_clipboard_set(host : *mut Win32Host, text : string_view) : bool {
     unsafe {
         var hp = host
         return window::raw::window_set_clipboard(text)
     }
 }
-public func win32_host_clipboard_get(host : *mut Win32Host) : Option<string> {
+public unsafe func win32_host_clipboard_get(host : *mut Win32Host) : Option<string> {
     unsafe {
         var hp = host
         return window::raw::window_get_clipboard()
@@ -2462,77 +2462,77 @@ public func win32_host_clipboard_get(host : *mut Win32Host) : Option<string> {
 public func win32_host_clipboard() : Option<string> { return unsafe(window::raw::window_get_clipboard()) }
 
 // P3.6a/c Windows multi-window observability / test helpers.
-public func win32_host_primary_id(host : *mut Win32Host) : WindowId {
+public unsafe func win32_host_primary_id(host : *mut Win32Host) : WindowId {
     unsafe { if(host == null) { return zeroed<WindowId>() }; return host.primary }
 }
-public func win32_host_focused_window(host : *mut Win32Host) : WindowId {
+public unsafe func win32_host_focused_window(host : *mut Win32Host) : WindowId {
     unsafe { if(host == null) { return zeroed<WindowId>() }; return host.ctx.focused_window() }
 }
-public func win32_host_extra_count(host : *mut Win32Host) : u32 {
+public unsafe func win32_host_extra_count(host : *mut Win32Host) : u32 {
     unsafe { if(host == null) { return 0u32 }; return host.extras.size() as u32 }
 }
-public func win32_host_extra_presents(host : *mut Win32Host) : u32 {
+public unsafe func win32_host_extra_presents(host : *mut Win32Host) : u32 {
     unsafe { if(host == null) { return 0u32 }; return host.extra_presents } }
-public func win32_host_extra_destroyed(host : *mut Win32Host) : u32 {
+public unsafe func win32_host_extra_destroyed(host : *mut Win32Host) : u32 {
     unsafe { if(host == null) { return 0u32 }; return host.extra_destroyed } }
-public func win32_host_extra_id(host : *mut Win32Host, index : u32) : WindowId {
+public unsafe func win32_host_extra_id(host : *mut Win32Host, index : u32) : WindowId {
     unsafe {
         var ew = win32_extra_at(host, index)
         if(ew == null) { return zeroed<WindowId>() }
         return ew.id
     }
 }
-public func win32_host_extra_title(host : *mut Win32Host, index : u32) : string_view {
+public unsafe func win32_host_extra_title(host : *mut Win32Host, index : u32) : string_view {
     unsafe {
         var ew = win32_extra_at(host, index)
         if(ew == null) { return string_view("") }
         return ew.title.to_view()
     }
 }
-public func win32_host_extra_mapped(host : *mut Win32Host, index : u32) : bool {
+public unsafe func win32_host_extra_mapped(host : *mut Win32Host, index : u32) : bool {
     unsafe {
         var ew = win32_extra_at(host, index)
         if(ew == null || ew.hwnd == null) { return false }
         return ew.mapped
     }
 }
-public func win32_host_extra_size(host : *mut Win32Host, index : u32) : Size {
+public unsafe func win32_host_extra_size(host : *mut Win32Host, index : u32) : Size {
     unsafe {
         var ew = win32_extra_at(host, index)
         if(ew == null) { return Size.new(0.0f, 0.0f) }
         return Size.new(ew.width as float, ew.height as float)
     }
 }
-public func win32_host_extra_renders(host : *mut Win32Host, index : u32) : u32 {
+public unsafe func win32_host_extra_renders(host : *mut Win32Host, index : u32) : u32 {
     unsafe { var ew = win32_extra_at(host, index); if(ew == null) { return 0u32 }; return ew.renders }
 }
-public func win32_host_extra_presents_at(host : *mut Win32Host, index : u32) : u32 {
+public unsafe func win32_host_extra_presents_at(host : *mut Win32Host, index : u32) : u32 {
     unsafe { var ew = win32_extra_at(host, index); if(ew == null) { return 0u32 }; return ew.presents }
 }
-public func win32_host_primary_pixel_hash(host : *mut Win32Host) : u64 {
+public unsafe func win32_host_primary_pixel_hash(host : *mut Win32Host) : u64 {
     unsafe { if(host == null) { return 0u64 }; return headless_shot_hash(&host.state.buffer) }
 }
-public func win32_host_extra_pixel_hash(host : *mut Win32Host, index : u32) : u64 {
+public unsafe func win32_host_extra_pixel_hash(host : *mut Win32Host, index : u32) : u64 {
     unsafe {
         var ew = win32_extra_at(host, index)
         if(ew == null || !ew.state_ready) { return 0u64 }
         return headless_shot_hash(&ew.state.buffer)
     }
 }
-public func win32_host_extra_pixel(host : *mut Win32Host, index : u32, x : u32, y : u32) : Color {
+public unsafe func win32_host_extra_pixel(host : *mut Win32Host, index : u32, x : u32, y : u32) : Color {
     unsafe {
         var ew = win32_extra_at(host, index)
         if(ew == null || !ew.state_ready) { return Color.rgba(0u8, 0u8, 0u8, 0u8) }
         return ui_internal::raster_pixel(&ew.state.buffer, x, y)
     }
 }
-public func win32_host_primary_pixel(host : *mut Win32Host, x : u32, y : u32) : Color {
+public unsafe func win32_host_primary_pixel(host : *mut Win32Host, x : u32, y : u32) : Color {
     unsafe {
         if(host == null) { return Color.rgba(0u8, 0u8, 0u8, 0u8) }
         return ui_internal::raster_pixel(&host.state.buffer, x, y)
     }
 }
-public func win32_host_extra_click(host : *mut Win32Host, index : u32, x : int, y : int) : bool {
+public unsafe func win32_host_extra_click(host : *mut Win32Host, index : u32, x : int, y : int) : bool {
     unsafe {
         var ew = win32_extra_at(host, index)
         if(ew == null || ew.hwnd == null) { return false }
@@ -2542,7 +2542,7 @@ public func win32_host_extra_click(host : *mut Win32Host, index : u32, x : int, 
         return true
     }
 }
-public func win32_host_extra_key(host : *mut Win32Host, index : u32, vk : int, shift : bool) : bool {
+public unsafe func win32_host_extra_key(host : *mut Win32Host, index : u32, vk : int, shift : bool) : bool {
     unsafe {
         var ew = win32_extra_at(host, index)
         if(ew == null || ew.hwnd == null) { return false }
@@ -2560,7 +2560,7 @@ func win32_host_hwnd_for(hp : *mut Win32Host, id : WindowId) : window::HWND {
         return ew.hwnd
     }
 }
-public func win32_host_click(host : *mut Win32Host, id : WindowId, x : int, y : int) : bool {
+public unsafe func win32_host_click(host : *mut Win32Host, id : WindowId, x : int, y : int) : bool {
     unsafe {
         var hwnd = win32_host_hwnd_for(host, id)
         if(hwnd == null) { return false }
@@ -2570,7 +2570,7 @@ public func win32_host_click(host : *mut Win32Host, id : WindowId, x : int, y : 
         return true
     }
 }
-public func win32_host_key(host : *mut Win32Host, id : WindowId, vk : int) : bool {
+public unsafe func win32_host_key(host : *mut Win32Host, id : WindowId, vk : int) : bool {
     unsafe {
         var hwnd = win32_host_hwnd_for(host, id)
         if(hwnd == null) { return false }
@@ -2579,7 +2579,7 @@ public func win32_host_key(host : *mut Win32Host, id : WindowId, vk : int) : boo
         return true
     }
 }
-public func win32_host_post_ime_start(host : *mut Win32Host, id : WindowId) : bool {
+public unsafe func win32_host_post_ime_start(host : *mut Win32Host, id : WindowId) : bool {
     unsafe {
         var hwnd = win32_host_hwnd_for(host, id)
         if(hwnd == null) { return false }
@@ -2587,7 +2587,7 @@ public func win32_host_post_ime_start(host : *mut Win32Host, id : WindowId) : bo
         return true
     }
 }
-public func win32_host_post_ime_end(host : *mut Win32Host, id : WindowId) : bool {
+public unsafe func win32_host_post_ime_end(host : *mut Win32Host, id : WindowId) : bool {
     unsafe {
         var hwnd = win32_host_hwnd_for(host, id)
         if(hwnd == null) { return false }
@@ -2595,7 +2595,7 @@ public func win32_host_post_ime_end(host : *mut Win32Host, id : WindowId) : bool
         return true
     }
 }
-public func win32_host_post_ime_composition(host : *mut Win32Host, id : WindowId, flags : u32) : bool {
+public unsafe func win32_host_post_ime_composition(host : *mut Win32Host, id : WindowId, flags : u32) : bool {
     unsafe {
         var hwnd = win32_host_hwnd_for(host, id)
         if(hwnd == null) { return false }
@@ -2603,7 +2603,7 @@ public func win32_host_post_ime_composition(host : *mut Win32Host, id : WindowId
         return true
     }
 }
-public func win32_host_post_ime_char(host : *mut Win32Host, id : WindowId, ch : u32) : bool {
+public unsafe func win32_host_post_ime_char(host : *mut Win32Host, id : WindowId, ch : u32) : bool {
     unsafe {
         var hwnd = win32_host_hwnd_for(host, id)
         if(hwnd == null) { return false }
@@ -2663,7 +2663,7 @@ public func <A> run_win32_selected(app : &mut A, options : Options, selection : 
     var plan = unsafe { g_win32_plan }
     var env_ms = win32_quit_after_env_ms()
     var hfont_set = ui_internal::text_font_set_new()
-    if(!headless_font_set_into(&raw mut hfont_set, &options)) {
+    if(!unsafe(headless_font_set_into(&raw mut hfont_set, &options))) {
         win.close()
         return Result.Err<Unit,UiError>(UiError.make(ErrorCode.Font, "font set failed"))
     }
@@ -2671,7 +2671,7 @@ public func <A> run_win32_selected(app : &mut A, options : Options, selection : 
     var state = HeadlessState {
         options : options, frame : headless_make_frame(&options, viewport, scale, 0u64), viewport : viewport,
         theme : headless_theme(&options),
-        layout_ctx : ui_internal::new_layout_context(ui_internal::text_context_from_set(&raw mut hfont_set), logical_w, logical_h),
+        layout_ctx : ui_internal::new_layout_context(unsafe(ui_internal::text_context_from_set(&raw mut hfont_set)), logical_w, logical_h),
         font_set : hfont_set,
         builder : ui_internal::new_view_builder(capacity, logical_w, logical_h),
         retained : ui_internal::new_retained_tree(capacity),
@@ -2687,9 +2687,9 @@ public func <A> run_win32_selected(app : &mut A, options : Options, selection : 
         frames_run : 0u32, view_calls : 0u32, buffer_ready : false
     }
     ui_gpu::apply_to_frame(selection, &mut state.frame)
-    state.layout_ctx.text = ui_internal::text_context_from_set(&raw mut state.font_set)
+    state.layout_ctx.text = unsafe(ui_internal::text_context_from_set(&raw mut state.font_set))
     state.layout_ctx.text.set_shaper(options.shaper)
-    var ctx = ui_ctx_new(state.frame, state.viewport, state.theme, ui_internal::text_context_from_set(&raw mut state.font_set), state.stats, state.focus_key, state.frame.text_scale)
+    var ctx = ui_ctx_new(state.frame, state.viewport, state.theme, unsafe(ui_internal::text_context_from_set(&raw mut state.font_set)), state.stats, state.focus_key, state.frame.text_scale)
     var primary_id = ctx.window()
     // Publish the real initial window title in the host window registry
     // (window.list / state.windows / app.info.window.title) so it matches the
@@ -2731,7 +2731,7 @@ public func <A> run_win32_selected(app : &mut A, options : Options, selection : 
         inspector_revision : 0u64
     }
     host.ime = Win32ImeBridge.new(hwnd, scale)
-    host.presenter = Win32Presenter.new(&raw mut host.state.buffer, hwnd, scale, monitors)
+    host.presenter = unsafe(Win32Presenter.new(&raw mut host.state.buffer, hwnd, scale, monitors))
     if(!host.presenter.is_ready()) {
         host.presenter.close()
         host.state.font_set.close()
@@ -2783,23 +2783,23 @@ public func <A> run_win32_selected(app : &mut A, options : Options, selection : 
             if(hp != null) { win32_host_on_close_request(hp) } else { window::raw::window_quit() }
         }
     })
-    win32_debug_start(&raw mut host, options.debug_port)
+    unsafe(win32_debug_start(&raw mut host, options.debug_port))
     win.show()
     win.focus()
     if(host.renders == 0u32) {
-        var rendered = win32_host_render(&raw mut host)
-        if(rendered) { var _p = win32_host_present_to(&raw mut host, null) }
+        var rendered = unsafe(win32_host_render(&raw mut host))
+        if(rendered) { var _p = unsafe(win32_host_present_to(&raw mut host, null)) }
     }
     var tid = unsafe(SetTimer(null, 0 as UINT, 16u32, win32_timer_proc as *mut void))
     host.timer_id = tid as u32
     unsafe { window::raw::window_run() }
-    win32_debug_stop(&raw mut host)
+    unsafe(win32_debug_stop(&raw mut host))
     if(host.timer_id != 0u32) {
         var _k = unsafe(KillTimer(null, host.timer_id as UINT))
         host.timer_id = 0u32
     }
     host.tearing_down = true
-    win32_host_destroy_extras(&raw mut host)
+    unsafe(win32_host_destroy_extras(&raw mut host))
     if(host.subclassed && host.old_wndproc != 0 && win.is_open()) {
         var _r = unsafe(SetWindowLongPtrW(host.hwnd, WIN32_GWLP_WNDPROC, host.old_wndproc))
         host.subclassed = false
@@ -2819,7 +2819,7 @@ public func <A> run_win32_selected(app : &mut A, options : Options, selection : 
         }
     }
     host.presenter.close()
-    ui_ctx_update(&mut host.ctx, host.state.frame, host.state.viewport, ui_internal::text_context_from_set(&raw mut host.state.font_set), host.state.stats)
+    ui_ctx_update(&mut host.ctx, host.state.frame, host.state.viewport, unsafe(ui_internal::text_context_from_set(&raw mut host.state.font_set)), host.state.stats)
     var _close = host.close_fn(host.app, &host.state.frame as *FrameInfo, &mut host.ctx as *mut UiCtx)
     if(options.debug) {
         unsafe {

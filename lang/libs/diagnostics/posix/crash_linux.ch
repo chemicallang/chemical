@@ -23,10 +23,10 @@ const O_NOFOLLOW_ASM_GENERIC : int = 0o100000
 const CRASH_FRAME_MAX : int = 64
 
 @extern
-public func openat(dirfd : int, path : *char, flags : int, mode : u32) : int
+public unsafe func openat(dirfd : int, path : *char, flags : int, mode : u32) : int
 
 @extern
-public func readlink(path : *char, buf : *mut char, bufsiz : size_t) : isize
+public unsafe func readlink(path : *char, buf : *mut char, bufsiz : size_t) : isize
 
 @extern
 public func getpid() : int
@@ -35,7 +35,7 @@ public func getpid() : int
 public func _exit(status : int) : void
 
 @extern
-public func backtrace(buffer : *mut *void, size : int) : int
+public unsafe func backtrace(buffer : *mut *void, size : int) : int
 
 public func platform_pid() : int {
     return unsafe(getpid())

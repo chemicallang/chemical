@@ -425,7 +425,7 @@ struct VkSwapchainContext {
         }
         comptime if(def.windows) {
             if(self.win32_window != null) {
-                win32_headless_destroy(self.win32_window)
+                unsafe(win32_headless_destroy(self.win32_window))
                 self.win32_window = null
             }
         }

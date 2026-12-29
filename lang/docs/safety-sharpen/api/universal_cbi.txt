@@ -115,31 +115,31 @@ lang/libs/universal_cbi/src/converter/converter_utils.ch:338:func (converter : &
 lang/libs/universal_cbi/src/converter/converter_utils.ch:3395:func is_non_ssr_expression(expr : *mut JsNode) : bool {
 lang/libs/universal_cbi/src/converter/converter_utils.ch:3410:func (converter : &mut JsConverter) convert_js_literal_to_ssr_value(lit : *mut JsLiteral, attrValConv : &mut AttrValueConverter, location : ubigint) : *mut Value {
 lang/libs/universal_cbi/src/converter/converter_utils.ch:3430:func (converter : &mut JsConverter) convert_ssr_attr_bool_expr(node : *mut JsNode, attrValConv : &mut AttrValueConverter) : *mut Value {
-lang/libs/universal_cbi/src/converter/converter_utils.ch:3545:func (converter : &mut JsConverter) find_ssr_local(name : std::string_view) : *JsSsrLocal {
-lang/libs/universal_cbi/src/converter/converter_utils.ch:3564:func (converter : &mut JsConverter) is_ssr_children_alias(name : std::string_view) : bool {
-lang/libs/universal_cbi/src/converter/converter_utils.ch:3575:func (converter : &mut JsConverter) make_attr_value_converter() : AttrValueConverter {
-lang/libs/universal_cbi/src/converter/converter_utils.ch:3594:func (converter : &mut JsConverter) emit_ssr_local_decl(decl : *mut JsVarDecl) : bool {
-lang/libs/universal_cbi/src/converter/converter_utils.ch:3674:func (converter : &mut JsConverter) emit_ssr_assignment_stmt(expr : *mut JsNode) : bool {
-lang/libs/universal_cbi/src/converter/converter_utils.ch:3721:func (converter : &mut JsConverter) emit_ssr_if_stmt(ifNode : *mut JsIf, skipReturnValue : *mut JsNode) {
+lang/libs/universal_cbi/src/converter/converter_utils.ch:3566:func (converter : &mut JsConverter) find_ssr_local(name : std::string_view) : *JsSsrLocal {
+lang/libs/universal_cbi/src/converter/converter_utils.ch:3585:func (converter : &mut JsConverter) is_ssr_children_alias(name : std::string_view) : bool {
+lang/libs/universal_cbi/src/converter/converter_utils.ch:3596:func (converter : &mut JsConverter) make_attr_value_converter() : AttrValueConverter {
+lang/libs/universal_cbi/src/converter/converter_utils.ch:3615:func (converter : &mut JsConverter) emit_ssr_local_decl(decl : *mut JsVarDecl) : bool {
+lang/libs/universal_cbi/src/converter/converter_utils.ch:3695:func (converter : &mut JsConverter) emit_ssr_assignment_stmt(expr : *mut JsNode) : bool {
 lang/libs/universal_cbi/src/converter/converter_utils.ch:372:func (converter : &mut JsConverter) make_char_ptr_value_call(value : *mut Value) : *mut FunctionCallNode {
-lang/libs/universal_cbi/src/converter/converter_utils.ch:3764:func (converter : &mut JsConverter) emit_ssr_return_stmt(ret : *mut JsReturn) : bool {
-lang/libs/universal_cbi/src/converter/converter_utils.ch:3783:func (converter : &mut JsConverter) emit_ssr_single_stmt(stmt : *mut JsNode, skipReturnValue : *mut JsNode) {
+lang/libs/universal_cbi/src/converter/converter_utils.ch:3742:func (converter : &mut JsConverter) emit_ssr_if_stmt(ifNode : *mut JsIf, skipReturnValue : *mut JsNode) {
+lang/libs/universal_cbi/src/converter/converter_utils.ch:3785:func (converter : &mut JsConverter) emit_ssr_return_stmt(ret : *mut JsReturn) : bool {
+lang/libs/universal_cbi/src/converter/converter_utils.ch:3804:func (converter : &mut JsConverter) emit_ssr_single_stmt(stmt : *mut JsNode, skipReturnValue : *mut JsNode) {
 lang/libs/universal_cbi/src/converter/converter_utils.ch:381:func (converter : &mut JsConverter) make_escaped_char_ptr_value_call(value : *mut Value) : *mut FunctionCallNode {
-lang/libs/universal_cbi/src/converter/converter_utils.ch:3841:func is_return_jsx_if(ifNode : *mut JsIf) : bool {
-lang/libs/universal_cbi/src/converter/converter_utils.ch:3860:func return_has_jsx(ret : *mut JsReturn) : bool {
-lang/libs/universal_cbi/src/converter/converter_utils.ch:3871:func (converter : &mut JsConverter) emit_return_jsx_body(body : *mut JsNode) {
-lang/libs/universal_cbi/src/converter/converter_utils.ch:3890:func (converter : &mut JsConverter) emit_ssr_return_chain(ifs : &std::vector<*mut JsIf>, finalReturn : *mut JsReturn, skipReturnValue : *mut JsNode) {
-lang/libs/universal_cbi/src/converter/converter_utils.ch:3952:func (converter : &mut JsConverter) emit_ssr_body_statements(block : *mut JsBlock, skipReturnValue : *mut JsNode) : bool {
+lang/libs/universal_cbi/src/converter/converter_utils.ch:3862:func is_return_jsx_if(ifNode : *mut JsIf) : bool {
+lang/libs/universal_cbi/src/converter/converter_utils.ch:3881:func return_has_jsx(ret : *mut JsReturn) : bool {
+lang/libs/universal_cbi/src/converter/converter_utils.ch:3892:func (converter : &mut JsConverter) emit_return_jsx_body(body : *mut JsNode) {
+lang/libs/universal_cbi/src/converter/converter_utils.ch:3911:func (converter : &mut JsConverter) emit_ssr_return_chain(ifs : &std::vector<*mut JsIf>, finalReturn : *mut JsReturn, skipReturnValue : *mut JsNode) {
 lang/libs/universal_cbi/src/converter/converter_utils.ch:396:func (converter : &mut JsConverter) make_char_value_call(value : *mut Value) : *mut FunctionCallNode {
-lang/libs/universal_cbi/src/converter/converter_utils.ch:3986:func (converter : &mut JsConverter) convert_ssr_attr_value_expr(node : *mut JsNode, attrValConv : &mut AttrValueConverter) : *mut Value {
+lang/libs/universal_cbi/src/converter/converter_utils.ch:3973:func (converter : &mut JsConverter) emit_ssr_body_statements(block : *mut JsBlock, skipReturnValue : *mut JsNode) : bool {
+lang/libs/universal_cbi/src/converter/converter_utils.ch:4007:func (converter : &mut JsConverter) convert_ssr_attr_value_expr(node : *mut JsNode, attrValConv : &mut AttrValueConverter) : *mut Value {
 lang/libs/universal_cbi/src/converter/converter_utils.ch:403:func (converter : &mut JsConverter) make_integer_value_call(value : *mut Value) : *mut FunctionCallNode {
 lang/libs/universal_cbi/src/converter/converter_utils.ch:410:func (converter : &mut JsConverter) make_uinteger_value_call(value : *mut Value) : *mut FunctionCallNode {
 lang/libs/universal_cbi/src/converter/converter_utils.ch:417:func (converter : &mut JsConverter) make_float_value_call(value : *mut Value) : *mut FunctionCallNode {
 lang/libs/universal_cbi/src/converter/converter_utils.ch:424:func (converter : &mut JsConverter) make_double_value_call(value : *mut Value) : *mut FunctionCallNode {
-lang/libs/universal_cbi/src/converter/converter_utils.ch:4261:func (converter : &mut JsConverter) collect_ssr_concat_parts(node : *mut JsNode, attrValConv : &mut AttrValueConverter, out : &mut std::vector<*mut Value>) : bool {
-lang/libs/universal_cbi/src/converter/converter_utils.ch:4288:func (converter : &mut JsConverter) is_declared_component_prop(element : *mut JsJSXElement, name : &std::string_view) : bool {
-lang/libs/universal_cbi/src/converter/converter_utils.ch:4305:func (converter : &mut JsConverter) build_ssr_attributes(element : *mut JsJSXElement) : *mut Value {
+lang/libs/universal_cbi/src/converter/converter_utils.ch:4302:func (converter : &mut JsConverter) collect_ssr_concat_parts(node : *mut JsNode, attrValConv : &mut AttrValueConverter, out : &mut std::vector<*mut Value>) : bool {
 lang/libs/universal_cbi/src/converter/converter_utils.ch:431:func (converter : &mut JsConverter) make_value_call(value : *mut Value, len : size_t) : *mut FunctionCallNode {
+lang/libs/universal_cbi/src/converter/converter_utils.ch:4329:func (converter : &mut JsConverter) is_declared_component_prop(element : *mut JsJSXElement, name : &std::string_view) : bool {
+lang/libs/universal_cbi/src/converter/converter_utils.ch:4346:func (converter : &mut JsConverter) build_ssr_attributes(element : *mut JsJSXElement) : *mut Value {
 lang/libs/universal_cbi/src/converter/converter_utils.ch:466:func (converter : &mut JsConverter) make_ssr_props_ref(location : ubigint) : *mut Value {
 lang/libs/universal_cbi/src/converter/converter_utils.ch:480:func (converter : &mut JsConverter) make_ssr_prop_v_call(propName : std::string_view) : *mut Value {
 lang/libs/universal_cbi/src/converter/converter_utils.ch:498:func (converter : &mut JsConverter) render_ssr_value_call(value : *mut Value) : *mut FunctionCallNode {
@@ -258,37 +258,44 @@ lang/libs/universal_cbi/src/router/emit.ch:884:func (converter : &mut JsConverte
 lang/libs/universal_cbi/src/router/emit.ch:96:func router_route_comp(root : *mut JsNode) : std::string {
 lang/libs/universal_cbi/src/router/emit.ch:985:func (converter : &mut JsConverter) router_validate(rd : *mut JsRouterDecl) {
 lang/libs/universal_cbi/src/router/emit.ch:992:func (converter : &mut JsConverter) router_validate_routes(routes : &std::vector<*mut JsNode>, routerName : std::string_view,
-lang/libs/universal_cbi/src/sym_res/body_check.ch:1013:func bc_report_unknown_prop(ctx : &mut BcCtx, prop : &std::string_view) {
-lang/libs/universal_cbi/src/sym_res/body_check.ch:1051:func bc_report_unknown_member(ctx : &mut BcCtx, rootName : &std::string_view,
-lang/libs/universal_cbi/src/sym_res/body_check.ch:1092:func bc_report_chemical_call(ctx : &mut BcCtx, name : &std::string_view) {
+lang/libs/universal_cbi/src/sym_res/body_check.ch:1021:func bc_suggest_member(container : *mut StructDefinition, name : &std::string_view) : std::string_view {
+lang/libs/universal_cbi/src/sym_res/body_check.ch:1052:func bc_append_members(msg : &mut std::string, container : *mut StructDefinition, limit : uint) {
+lang/libs/universal_cbi/src/sym_res/body_check.ch:1089:func bc_report_missing(compName : &std::string_view, name : &std::string_view,
 lang/libs/universal_cbi/src/sym_res/body_check.ch:109:func bc_untyped(ctx : &mut BcCtx, kind : &std::string_view, name : &std::string_view) {
-lang/libs/universal_cbi/src/sym_res/body_check.ch:1111:func bc_resolves_chemical_callable(resolver : *mut SymbolResolver, name : &std::string_view) : bool {
-lang/libs/universal_cbi/src/sym_res/body_check.ch:1122:func bc_report_hook(ctx : &mut BcCtx, hook : &std::string_view) {
-lang/libs/universal_cbi/src/sym_res/body_check.ch:1139:func bc_collect_pattern(node : *mut JsNode, locals : &mut std::vector<std::string_view>) {
-lang/libs/universal_cbi/src/sym_res/body_check.ch:1157:func bc_collect(node : *mut JsNode, locals : &mut std::vector<std::string_view>,
+lang/libs/universal_cbi/src/sym_res/body_check.ch:1102:func bc_report_conflict(compName : &std::string_view, name : &std::string_view,
+lang/libs/universal_cbi/src/sym_res/body_check.ch:1121:func bc_report_unknown_prop(ctx : &mut BcCtx, prop : &std::string_view) {
+lang/libs/universal_cbi/src/sym_res/body_check.ch:1159:func bc_report_unknown_member(ctx : &mut BcCtx, rootName : &std::string_view,
+lang/libs/universal_cbi/src/sym_res/body_check.ch:1200:func bc_report_chemical_call(ctx : &mut BcCtx, name : &std::string_view) {
+lang/libs/universal_cbi/src/sym_res/body_check.ch:1219:func bc_resolves_chemical_callable(resolver : *mut SymbolResolver, name : &std::string_view) : bool {
 lang/libs/universal_cbi/src/sym_res/body_check.ch:122:func bc_list_has(list : &std::vector<std::string_view>, name : &std::string_view) : bool {
+lang/libs/universal_cbi/src/sym_res/body_check.ch:1230:func bc_report_hook(ctx : &mut BcCtx, hook : &std::string_view) {
+lang/libs/universal_cbi/src/sym_res/body_check.ch:1247:func bc_collect_pattern(node : *mut JsNode, locals : &mut std::vector<std::string_view>) {
+lang/libs/universal_cbi/src/sym_res/body_check.ch:1265:func bc_collect(node : *mut JsNode, locals : &mut std::vector<std::string_view>,
 lang/libs/universal_cbi/src/sym_res/body_check.ch:132:func bc_list_push(list : &mut std::vector<std::string_view>, name : &std::string_view) {
-lang/libs/universal_cbi/src/sym_res/body_check.ch:1347:func bc_jsx_expr_value(node : *mut JsNode) : *mut JsNode {
-lang/libs/universal_cbi/src/sym_res/body_check.ch:1361:func bc_ambient_type(ctx : &mut BcCtx, name : &std::string_view) : *mut BaseType {
-lang/libs/universal_cbi/src/sym_res/body_check.ch:1374:func bc_callable_node(ctx : &mut BcCtx, node : *mut JsNode) : *mut JsNode {
-lang/libs/universal_cbi/src/sym_res/body_check.ch:1392:func bc_seed_attribute(ctx : &mut BcCtx, node : *mut JsNode) {
 lang/libs/universal_cbi/src/sym_res/body_check.ch:142:func bc_ptr_list_has(list : *mut std::vector<std::string_view>, name : &std::string_view) : bool {
-lang/libs/universal_cbi/src/sym_res/body_check.ch:1435:func bc_find_function(container : *mut StructDefinition, name : &std::string_view) : *mut FunctionDeclaration {
-lang/libs/universal_cbi/src/sym_res/body_check.ch:1457:func bc_seed_callback_params(ctx : &mut BcCtx, call : *mut JsFunctionCall) {
-lang/libs/universal_cbi/src/sym_res/body_check.ch:1504:func bc_seed_loop_binding(ctx : &mut BcCtx, node : *mut JsNode) {
-lang/libs/universal_cbi/src/sym_res/body_check.ch:1517:func bc_call_returns_array(call : *mut JsFunctionCall) : bool {
+lang/libs/universal_cbi/src/sym_res/body_check.ch:1455:func bc_jsx_expr_value(node : *mut JsNode) : *mut JsNode {
+lang/libs/universal_cbi/src/sym_res/body_check.ch:1469:func bc_ambient_type(ctx : &mut BcCtx, name : &std::string_view) : *mut BaseType {
+lang/libs/universal_cbi/src/sym_res/body_check.ch:1482:func bc_callable_node(ctx : &mut BcCtx, node : *mut JsNode) : *mut JsNode {
+lang/libs/universal_cbi/src/sym_res/body_check.ch:1500:func bc_seed_attribute(ctx : &mut BcCtx, node : *mut JsNode) {
 lang/libs/universal_cbi/src/sym_res/body_check.ch:152:func bc_ptr_list_push(list : *mut std::vector<std::string_view>, name : &std::string_view) {
-lang/libs/universal_cbi/src/sym_res/body_check.ch:1539:func bc_seed(ctx : &mut BcCtx, node : *mut JsNode) {
+lang/libs/universal_cbi/src/sym_res/body_check.ch:1530:func bc_seed_event_handler(ctx : &mut BcCtx, expr : *mut JsNode, eventType : *mut BaseType) {
+lang/libs/universal_cbi/src/sym_res/body_check.ch:1568:func bc_find_function(container : *mut StructDefinition, name : &std::string_view) : *mut FunctionDeclaration {
+lang/libs/universal_cbi/src/sym_res/body_check.ch:1590:func bc_seed_callback_params(ctx : &mut BcCtx, call : *mut JsFunctionCall) {
 lang/libs/universal_cbi/src/sym_res/body_check.ch:162:func bc_key_seen(list : *mut std::vector<std::string>, key : &std::string) : bool {
-lang/libs/universal_cbi/src/sym_res/body_check.ch:1740:func bc_is_unknown_call_target(ctx : &mut BcCtx, name : &std::string_view) : bool {
-lang/libs/universal_cbi/src/sym_res/body_check.ch:1753:func bc_examine(ctx : &mut BcCtx, node : *mut JsNode, inLambda : bool, conditional : bool) {
+lang/libs/universal_cbi/src/sym_res/body_check.ch:1650:func bc_is_js_callback_method(name : &std::string_view) : bool {
+lang/libs/universal_cbi/src/sym_res/body_check.ch:1665:func bc_seed_js_callback_params(ctx : &mut BcCtx, call : *mut JsFunctionCall) {
+lang/libs/universal_cbi/src/sym_res/body_check.ch:1697:func bc_seed_loop_binding(ctx : &mut BcCtx, node : *mut JsNode) {
+lang/libs/universal_cbi/src/sym_res/body_check.ch:1710:func bc_call_returns_array(call : *mut JsFunctionCall) : bool {
+lang/libs/universal_cbi/src/sym_res/body_check.ch:1732:func bc_seed(ctx : &mut BcCtx, node : *mut JsNode) {
 lang/libs/universal_cbi/src/sym_res/body_check.ch:179:func bc_is_exposed(node : *mut ASTNode) : bool {
 lang/libs/universal_cbi/src/sym_res/body_check.ch:187:func bc_find_field(container : *mut StructDefinition, name : &std::string_view,
-lang/libs/universal_cbi/src/sym_res/body_check.ch:1959:func bc_examine_member(ctx : &mut BcCtx, m : *mut JsMemberAccess) {
-lang/libs/universal_cbi/src/sym_res/body_check.ch:2095:func body_check_with_resolver(body : *mut void, compName : &std::string_view, propsName : &std::string_view,
+lang/libs/universal_cbi/src/sym_res/body_check.ch:1949:func bc_is_unknown_call_target(ctx : &mut BcCtx, name : &std::string_view) : bool {
+lang/libs/universal_cbi/src/sym_res/body_check.ch:1963:func bc_examine(ctx : &mut BcCtx, node : *mut JsNode, inLambda : bool, conditional : bool) {
 lang/libs/universal_cbi/src/sym_res/body_check.ch:210:func bc_find_member(container : *mut StructDefinition, name : &std::string_view,
-lang/libs/universal_cbi/src/sym_res/body_check.ch:2172:public func body_check(body : *mut void, compName : &std::string_view, propsName : &std::string_view,
-lang/libs/universal_cbi/src/sym_res/body_check.ch:2186:func body_check_pre_a_signature_compile_guard(body : *mut void, compName : &std::string_view, propsName : &std::string_view,
+lang/libs/universal_cbi/src/sym_res/body_check.ch:2169:func bc_examine_member(ctx : &mut BcCtx, m : *mut JsMemberAccess) {
+lang/libs/universal_cbi/src/sym_res/body_check.ch:2305:func body_check_with_resolver(body : *mut void, compName : &std::string_view, propsName : &std::string_view,
+lang/libs/universal_cbi/src/sym_res/body_check.ch:2382:public unsafe func body_check(body : *mut void, compName : &std::string_view, propsName : &std::string_view,
+lang/libs/universal_cbi/src/sym_res/body_check.ch:2396:func body_check_pre_a_signature_compile_guard(body : *mut void, compName : &std::string_view, propsName : &std::string_view,
 lang/libs/universal_cbi/src/sym_res/body_check.ch:239:func bc_struct_of_type(type : *mut BaseType) : *mut StructDefinition {
 lang/libs/universal_cbi/src/sym_res/body_check.ch:256:struct BcLocal {
 lang/libs/universal_cbi/src/sym_res/body_check.ch:273:struct BcCtx {
@@ -308,26 +315,27 @@ lang/libs/universal_cbi/src/sym_res/body_check.ch:47:func bc_is_ambient_root(nam
 lang/libs/universal_cbi/src/sym_res/body_check.ch:519:func bc_is_container(type : *mut BaseType) : bool {
 lang/libs/universal_cbi/src/sym_res/body_check.ch:532:func bc_container_element(type : *mut BaseType) : *mut BaseType {
 lang/libs/universal_cbi/src/sym_res/body_check.ch:553:func bc_container_member(type : *mut BaseType, name : &std::string_view,
-lang/libs/universal_cbi/src/sym_res/body_check.ch:590:func bc_struct_name(type : *mut BaseType) : std::string_view {
-lang/libs/universal_cbi/src/sym_res/body_check.ch:599:func bc_is_string_like(type : *mut BaseType) : bool {
+lang/libs/universal_cbi/src/sym_res/body_check.ch:596:func bc_struct_name(type : *mut BaseType) : std::string_view {
 lang/libs/universal_cbi/src/sym_res/body_check.ch:59:func bc_is_hook_name(name : &std::string_view) : bool {
-lang/libs/universal_cbi/src/sym_res/body_check.ch:612:func bc_is_js_string_same_member(name : &std::string_view) : bool {
-lang/libs/universal_cbi/src/sym_res/body_check.ch:638:func bc_is_js_string_scalar_member(name : &std::string_view) : bool {
-lang/libs/universal_cbi/src/sym_res/body_check.ch:663:func bc_js_string_member(base : *mut BaseType, name : &std::string_view,
-lang/libs/universal_cbi/src/sym_res/body_check.ch:685:func bc_is_js_builtin_call(name : &std::string_view) : bool {
-lang/libs/universal_cbi/src/sym_res/body_check.ch:745:func bc_member_type(base : *mut BaseType, name : &std::string_view,
-lang/libs/universal_cbi/src/sym_res/body_check.ch:768:func bc_expr_type(ctx : &mut BcCtx, node : *mut JsNode) : *mut BaseType {
+lang/libs/universal_cbi/src/sym_res/body_check.ch:609:func bc_is_js_dom_member(name : &std::string_view) : bool {
+lang/libs/universal_cbi/src/sym_res/body_check.ch:622:func bc_is_js_dom_dynamic_member(name : &std::string_view) : bool {
+lang/libs/universal_cbi/src/sym_res/body_check.ch:628:func bc_is_element_type(type : *mut BaseType) : bool {
+lang/libs/universal_cbi/src/sym_res/body_check.ch:635:func bc_is_string_like(type : *mut BaseType) : bool {
+lang/libs/universal_cbi/src/sym_res/body_check.ch:648:func bc_is_js_string_same_member(name : &std::string_view) : bool {
+lang/libs/universal_cbi/src/sym_res/body_check.ch:674:func bc_is_js_string_scalar_member(name : &std::string_view) : bool {
+lang/libs/universal_cbi/src/sym_res/body_check.ch:699:func bc_js_string_member(base : *mut BaseType, name : &std::string_view,
+lang/libs/universal_cbi/src/sym_res/body_check.ch:721:func bc_is_js_builtin_call(name : &std::string_view) : bool {
+lang/libs/universal_cbi/src/sym_res/body_check.ch:781:func bc_member_type(base : *mut BaseType, name : &std::string_view,
+lang/libs/universal_cbi/src/sym_res/body_check.ch:809:func bc_expr_type(ctx : &mut BcCtx, node : *mut JsNode) : *mut BaseType {
 lang/libs/universal_cbi/src/sym_res/body_check.ch:82:func bc_is_framework_member(name : &std::string_view) : bool {
-lang/libs/universal_cbi/src/sym_res/body_check.ch:834:func bc_rooted_in_ambient(ctx : &mut BcCtx, node : *mut JsNode) : bool {
-lang/libs/universal_cbi/src/sym_res/body_check.ch:863:func bc_one_deleted(longer : &std::string_view, shorter : &std::string_view) : bool {
-lang/libs/universal_cbi/src/sym_res/body_check.ch:884:func bc_is_near_name(a : &std::string_view, b : &std::string_view) : bool {
-lang/libs/universal_cbi/src/sym_res/body_check.ch:913:func bc_suggest_member(container : *mut StructDefinition, name : &std::string_view) : std::string_view {
-lang/libs/universal_cbi/src/sym_res/body_check.ch:944:func bc_append_members(msg : &mut std::string, container : *mut StructDefinition, limit : uint) {
+lang/libs/universal_cbi/src/sym_res/body_check.ch:874:func bc_expr_is_dynamic(ctx : &mut BcCtx, node : *mut JsNode) : bool {
+lang/libs/universal_cbi/src/sym_res/body_check.ch:942:func bc_rooted_in_ambient(ctx : &mut BcCtx, node : *mut JsNode) : bool {
 lang/libs/universal_cbi/src/sym_res/body_check.ch:96:func bc_debug_enabled() : bool {
-lang/libs/universal_cbi/src/sym_res/body_check.ch:981:func bc_report_missing(compName : &std::string_view, name : &std::string_view,
-lang/libs/universal_cbi/src/sym_res/body_check.ch:994:func bc_report_conflict(compName : &std::string_view, name : &std::string_view,
+lang/libs/universal_cbi/src/sym_res/body_check.ch:971:func bc_one_deleted(longer : &std::string_view, shorter : &std::string_view) : bool {
+lang/libs/universal_cbi/src/sym_res/body_check.ch:992:func bc_is_near_name(a : &std::string_view, b : &std::string_view) : bool {
 lang/libs/universal_cbi/src/sym_res/hydration_safety.ch:18:func hs_is_browser_global(name : &std::string_view) : bool {
-lang/libs/universal_cbi/src/sym_res/hydration_safety.ch:237:public func hydration_check_body(body : *mut void, compName : &std::string_view, diag : *mut ASTDiagnoser, loc : ubigint) {
+lang/libs/universal_cbi/src/sym_res/hydration_safety.ch:237:func hydration_check_body_impl(body : *mut void, compName : &std::string_view, diag : *mut ASTDiagnoser, loc : ubigint) {
+lang/libs/universal_cbi/src/sym_res/hydration_safety.ch:250:public unsafe func hydration_check_body(body : *mut void, compName : &std::string_view, diag : *mut ASTDiagnoser, loc : ubigint) {
 lang/libs/universal_cbi/src/sym_res/hydration_safety.ch:31:func hs_is_nondeterministic_call(callee : *mut JsNode) : std::string_view {
 lang/libs/universal_cbi/src/sym_res/hydration_safety.ch:51:func hs_push_unique(out : &mut std::vector<std::string_view>, name : std::string_view) {
 lang/libs/universal_cbi/src/sym_res/hydration_safety.ch:61:func hs_report(diag : *mut ASTDiagnoser, compName : &std::string_view, what : &std::string_view, loc : ubigint) {

@@ -70,7 +70,7 @@ func app_status(app : &mut web::App, path : string_view) : u16 {
     var req = http::Request()
     req.method.append_view("GET")
     req.path.append_view(&path)
-    var res = app.handle(&raw mut req)
+    var res = app.handle_request(&mut req)
     return res.status
 }
 

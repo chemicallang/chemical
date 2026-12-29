@@ -136,7 +136,7 @@ public func gtk_native_pump(wait_ms : u32) : u32 {
 
 // Pump until the toplevel is realized, mapped and has native handles, or the
 // timeout expires. Returns the last handles read.
-public func gtk_native_wait_mapped(widget : *mut void, timeout_ms : u32) : GtkNativeHandles {
+public unsafe func gtk_native_wait_mapped(widget : *mut void, timeout_ms : u32) : GtkNativeHandles {
     var h = unsafe(gtk_native_window_handles(widget))
     var waited = 0u32
     while(waited < timeout_ms) {

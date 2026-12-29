@@ -6,12 +6,23 @@ boundary; safe callers use the facade documented in the library README/api snaps
 ## Unsafe declarations
 
 ```
+lang/libs/page/src/raw.ch:28:public unsafe func escape_html(value : *char) : std::string {
+lang/libs/page/src/raw.ch:49:public unsafe func append_html(page : &mut HtmlPage, value : *char, len : size_t) {
+lang/libs/page/src/raw.ch:54:public unsafe func append_js(page : &mut HtmlPage, value : *char, len : size_t) {
+lang/libs/page/src/raw.ch:59:public unsafe func append_css(page : &mut HtmlPage, value : *char, len : size_t) {
+lang/libs/page/src/raw.ch:64:public unsafe func append_head(page : &mut HtmlPage, value : *char, len : size_t) {
+lang/libs/page/src/raw.ch:69:public unsafe func append_js_end(page : &mut HtmlPage, value : *char, len : size_t) {
+lang/libs/page/src/raw.ch:76:public unsafe func add_parameter_object(page : &mut HtmlPage, key : std::string_view, ptr : *mut void) {
+lang/libs/page/src/raw.ch:82:public unsafe func attach_shared(page : &mut HtmlPage, assets : *mut SharedAssets) {
+lang/libs/page/src/page.ch:371:    public unsafe func attach_shared(&mut self, s : *mut SharedAssets) {
+lang/libs/page/src/page.ch:779:    public unsafe func add_parameter_object_raw(&mut self, key : std::string_view, ptr : *mut void) {
+lang/libs/page/src/shared_assets.ch:729:public unsafe func shared_assets_free(s : *mut SharedAssets) {
 ```
 
 ## Unsafe call/dereference sites (count)
 
-- unsafe blocks: 0
-- unsafe expressions: 0
-- raw-pointer dereferences/indexing: 0
+- unsafe blocks: 131
+- unsafe expressions: 158
+- raw-pointer dereferences/indexing: 342
 
 Review rule: a safe wrapper must validate null/length/ownership before any raw call.

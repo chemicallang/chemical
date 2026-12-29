@@ -2927,10 +2927,9 @@ bool MIRLowerer::lower_for_in(ForInLoop* loop, std::string& error) {
     const ConstantId ne_op =
         module_.constants.add_int(MIR_INVALID_ID, static_cast<uint64_t>(MIRBinaryOp::Ne));
     const ValueId one32 = builder_->const_int(u32t, module_.constants.add_int(u32t, 1));
-    static uint64_t s_forin_counter = 0;
-    // the loop counter, spelled once into a stack buffer: every cursor name
-    // built from it is only bound as a lowering name (a map key)
-    const uint64_t uniq = s_forin_counter++;
+    // Per-function sequence: parallel workers must not share a plain static
+    // counter (data race), and names must not depend on lowering order.
+    const uint64_t uniq = forin_name_seq_++;
 
     auto emit_idx_step = [&](bool increment) {
         if (idx_place == MIR_INVALID_ID) return;

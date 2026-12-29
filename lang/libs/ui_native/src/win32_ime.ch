@@ -375,7 +375,7 @@ func win32_utf16_n_to_utf8(wide : *ushort, n_chars : i32, out : *mut char, cap :
 }
 
 @retained
-public func win32_host_drain_ime_window(host : *mut Win32Host, window_id : WindowId) {
+public unsafe func win32_host_drain_ime_window(host : *mut Win32Host, window_id : WindowId) {
     unsafe {
         var hp = host
         if(hp == null) { return }
@@ -435,7 +435,7 @@ public func win32_host_drain_ime_window(host : *mut Win32Host, window_id : Windo
 }
 
 @retained
-public func win32_host_ime_start(host : *mut Win32Host, window_id : WindowId) {
+public unsafe func win32_host_ime_start(host : *mut Win32Host, window_id : WindowId) {
     unsafe {
         var hp = host
         if(hp == null) { return }
@@ -447,7 +447,7 @@ public func win32_host_ime_start(host : *mut Win32Host, window_id : WindowId) {
 }
 
 @retained
-public func win32_host_ime_end(host : *mut Win32Host, window_id : WindowId) {
+public unsafe func win32_host_ime_end(host : *mut Win32Host, window_id : WindowId) {
     unsafe {
         var hp = host
         if(hp == null) { return }
@@ -459,7 +459,7 @@ public func win32_host_ime_end(host : *mut Win32Host, window_id : WindowId) {
 }
 
 @retained
-public func win32_host_ime_compose(host : *mut Win32Host, window_id : WindowId, text : string_view, caret : u32) {
+public unsafe func win32_host_ime_compose(host : *mut Win32Host, window_id : WindowId, text : string_view, caret : u32) {
     unsafe {
         var hp = host
         if(hp == null) { return }
@@ -471,7 +471,7 @@ public func win32_host_ime_compose(host : *mut Win32Host, window_id : WindowId, 
 }
 
 @retained
-public func win32_host_ime_commit(host : *mut Win32Host, window_id : WindowId, text : string_view) {
+public unsafe func win32_host_ime_commit(host : *mut Win32Host, window_id : WindowId, text : string_view) {
     unsafe {
         var hp = host
         if(hp == null) { return }
@@ -483,7 +483,7 @@ public func win32_host_ime_commit(host : *mut Win32Host, window_id : WindowId, t
 }
 
 @retained
-public func win32_host_ime_cancel(host : *mut Win32Host, window_id : WindowId) {
+public unsafe func win32_host_ime_cancel(host : *mut Win32Host, window_id : WindowId) {
     unsafe {
         var hp = host
         if(hp == null) { return }
@@ -533,7 +533,7 @@ func win32_ime_read_comp(himc : *mut void, index : u32, buf : *mut ushort, max_c
 }
 
 @retained
-public func win32_host_ime_composition(host : *mut Win32Host, window_id : WindowId, hwnd : window::HWND, flags : u32) {
+public unsafe func win32_host_ime_composition(host : *mut Win32Host, window_id : WindowId, hwnd : window::HWND, flags : u32) {
     unsafe {
         var hp = host
         if(hp == null) { return }
@@ -581,7 +581,7 @@ public func win32_host_ime_composition(host : *mut Win32Host, window_id : Window
 }
 
 @retained
-public func win32_host_on_ime_char(host : *mut Win32Host, window_id : WindowId, ch : u32) {
+public unsafe func win32_host_on_ime_char(host : *mut Win32Host, window_id : WindowId, ch : u32) {
     unsafe {
         var hp = host
         if(hp == null) { return }
@@ -592,7 +592,7 @@ public func win32_host_on_ime_char(host : *mut Win32Host, window_id : WindowId, 
 }
 
 @retained
-public func win32_host_ime_sync_candidate(host : *mut Win32Host, window_id : WindowId) {
+public unsafe func win32_host_ime_sync_candidate(host : *mut Win32Host, window_id : WindowId) {
     unsafe {
         var hp = host
         if(hp == null) { return }
@@ -609,7 +609,7 @@ public func win32_host_ime_sync_candidate(host : *mut Win32Host, window_id : Win
 // Public IME observability/test hooks. Synthetic compose/commit feeds the same
 // Win32ImeBridge state and UiCtx drain path used by real WM_IME_COMPOSITION.
 @retained
-public func win32_host_ime_set_candidate(host : *mut Win32Host, window_id : WindowId, r : Rect) {
+public unsafe func win32_host_ime_set_candidate(host : *mut Win32Host, window_id : WindowId, r : Rect) {
     unsafe {
         var hp = host
         if(hp == null) { return }
@@ -623,32 +623,32 @@ public func win32_host_ime_set_candidate(host : *mut Win32Host, window_id : Wind
     }
 }
 
-public func win32_host_ime_is_available(host : *mut Win32Host, window_id : WindowId) : bool {
+public unsafe func win32_host_ime_is_available(host : *mut Win32Host, window_id : WindowId) : bool {
     unsafe {
         var bridge = win32_ime_bridge_for(host, window_id)
         if(bridge == null) { return false }
         return bridge.is_available()
     }
 }
-public func win32_host_ime_active(host : *mut Win32Host, window_id : WindowId) : bool {
+public unsafe func win32_host_ime_active(host : *mut Win32Host, window_id : WindowId) : bool {
     unsafe { var b = win32_ime_bridge_for(host, window_id); if(b == null) { return false }; return b.is_active() }
 }
-public func win32_host_ime_preedit(host : *mut Win32Host, window_id : WindowId) : string_view {
+public unsafe func win32_host_ime_preedit(host : *mut Win32Host, window_id : WindowId) : string_view {
     unsafe { var b = win32_ime_bridge_for(host, window_id); if(b == null) { return string_view("") }; return b.preedit() }
 }
-public func win32_host_ime_cursor(host : *mut Win32Host, window_id : WindowId) : Rect {
+public unsafe func win32_host_ime_cursor(host : *mut Win32Host, window_id : WindowId) : Rect {
     unsafe { var b = win32_ime_bridge_for(host, window_id); if(b == null) { return Rect.zero() }; return b.cursor_rect() }
 }
-public func win32_host_ime_committed(host : *mut Win32Host, window_id : WindowId) : u32 {
+public unsafe func win32_host_ime_committed(host : *mut Win32Host, window_id : WindowId) : u32 {
     unsafe { var b = win32_ime_bridge_for(host, window_id); if(b == null) { return 0u32 }; return b.committed() }
 }
-public func win32_host_ime_preedits(host : *mut Win32Host, window_id : WindowId) : u32 {
+public unsafe func win32_host_ime_preedits(host : *mut Win32Host, window_id : WindowId) : u32 {
     unsafe { var b = win32_ime_bridge_for(host, window_id); if(b == null) { return 0u32 }; return b.preedits() }
 }
-public func win32_host_ime_engine(host : *mut Win32Host, window_id : WindowId) : string_view {
+public unsafe func win32_host_ime_engine(host : *mut Win32Host, window_id : WindowId) : string_view {
     unsafe { var b = win32_ime_bridge_for(host, window_id); if(b == null) { return string_view("none") }; return b.engine_name() }
 }
-public func win32_host_ime_filtered(host : *mut Win32Host, window_id : WindowId) : u32 {
+public unsafe func win32_host_ime_filtered(host : *mut Win32Host, window_id : WindowId) : u32 {
     unsafe { var b = win32_ime_bridge_for(host, window_id); if(b == null) { return 0u32 }; return b.filtered() }
 }
 

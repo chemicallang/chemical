@@ -7,7 +7,7 @@ public namespace shaper_tests {
 func fail(name : *char) : bool { unsafe { printf("shaper FAIL %s\n", name) }; return false }
 func set_for() : Result<TextFontSet,UiError> {
     var s=ui_internal::text_font_set_new()
-    if(!ui_internal::text_font_set_add_path(&raw mut s,"lang/tests/ui/assets/fonts/LiberationSans-Regular.ttf")){return Result.Err<TextFontSet,UiError>(UiError.make(ErrorCode.Font,"asset"))}
+    if(!unsafe(ui_internal::text_font_set_add_path(&raw mut s,"lang/tests/ui/assets/fonts/LiberationSans-Regular.ttf"))){return Result.Err<TextFontSet,UiError>(UiError.make(ErrorCode.Font,"asset"))}
     return Result.Ok<TextFontSet,UiError>(s)
 }
 func style() : TextStyle { return Theme.light().text(TextRole.Body) }
@@ -43,7 +43,7 @@ func check_report() : bool {
 }
 func check_dispatch() : bool {
     var sr=set_for(); if(sr is Result.Err){return fail("set")}; var Ok(set)=sr else return false
-    var ctx=ui_internal::text_context_from_set(&raw mut set)
+    var ctx=unsafe(ui_internal::text_context_from_set(&raw mut set))
     var s=style(); var c=constraints()
     var b=shaper_shape(&ctx,"AV",s,c,0u32)
     if(b is Result.Err){return fail("builtin-shape")}
@@ -74,10 +74,10 @@ func check_dispatch() : bool {
 func check_harfbuzz() : bool {
     if(!harfbuzz_available()){unsafe{printf("shaper HARFBUZZ BLOCKED unavailable\n")};return true}
     var s=ui_internal::text_font_set_new()
-    if(!ui_internal::text_font_set_add_path(&raw mut s,"lang/tests/ui/assets/fonts/LiberationSans-Regular.ttf")){return fail("hb-asset")}
+    if(!unsafe(ui_internal::text_font_set_add_path(&raw mut s,"lang/tests/ui/assets/fonts/LiberationSans-Regular.ttf"))){return fail("hb-asset")}
     var ar:string_view="/usr/share/fonts/truetype/noto/NotoSansArabic-Regular.ttf"
-    if(fs::is_file(&path::PathBuf.from(ar).as_path())){if(!ui_internal::text_font_set_add_path(&raw mut s,ar)){return fail("hb-arabic")}}else{unsafe{printf("shaper ARABIC BLOCKED missing=NotoSansArabic\n")}}
-    var ctx=ui_internal::text_context_from_set(&raw mut s); ctx.set_shaper(ShaperKind.HarfBuzz)
+    if(fs::is_file(&path::PathBuf.from(ar).as_path())){if(!unsafe(ui_internal::text_font_set_add_path(&raw mut s,ar))){return fail("hb-arabic")}}else{unsafe{printf("shaper ARABIC BLOCKED missing=NotoSansArabic\n")}}
+    var ctx=unsafe(ui_internal::text_context_from_set(&raw mut s)); ctx.set_shaper(ShaperKind.HarfBuzz)
     var st=style(); var c=constraints()
     var l=shaper_shape(&ctx,"fi",st,c,0u32)
     if(l is Result.Ok){var Ok(ls)=l else return false;if(ls.glyphs.size()>2u){return fail("hb-liga-count")};ls.close()}
@@ -151,16 +151,16 @@ func result_hash(a : &TextShapeResult) : u64 {
 }
 func add_if_present(set : *mut TextFontSet, p : string_view) : bool {
     if(!fs::is_file(&path::PathBuf.from(p).as_path())){return false}
-    return ui_internal::text_font_set_add_path(set,p)
+    return unsafe(ui_internal::text_font_set_add_path(set,p))
 }
 func auto_set() : Result<TextFontSet,UiError> {
     var s=ui_internal::text_font_set_new()
-    if(!ui_internal::text_font_set_add_path(&raw mut s,"lang/tests/ui/assets/fonts/LiberationSans-Regular.ttf")){return Result.Err<TextFontSet,UiError>(UiError.make(ErrorCode.Font,"asset"))}
+    if(!unsafe(ui_internal::text_font_set_add_path(&raw mut s,"lang/tests/ui/assets/fonts/LiberationSans-Regular.ttf"))){return Result.Err<TextFontSet,UiError>(UiError.make(ErrorCode.Font,"asset"))}
     return Result.Ok<TextFontSet,UiError>(s)
 }
 func auto_complex_set() : Result<TextFontSet,UiError> {
     var s=ui_internal::text_font_set_new()
-    if(!ui_internal::text_font_set_add_path(&raw mut s,"lang/tests/ui/assets/fonts/LiberationSans-Regular.ttf")){return Result.Err<TextFontSet,UiError>(UiError.make(ErrorCode.Font,"asset"))}
+    if(!unsafe(ui_internal::text_font_set_add_path(&raw mut s,"lang/tests/ui/assets/fonts/LiberationSans-Regular.ttf"))){return Result.Err<TextFontSet,UiError>(UiError.make(ErrorCode.Font,"asset"))}
     var ar:string_view="/usr/share/fonts/truetype/noto/NotoSansArabic-Regular.ttf"
     var he:string_view="/usr/share/fonts/truetype/noto/NotoSansHebrew-Regular.ttf"
     var dv:string_view="/usr/share/fonts/truetype/noto/NotoSansDevanagari-Regular.ttf"
@@ -186,12 +186,12 @@ if(def.windows) {
 func check_auto_latin() : bool {
     var sr=auto_set(); if(sr is Result.Err){return fail("auto-latin-set")}
     var Ok(set)=sr else return false
-    var actx=ui_internal::text_context_from_set(&raw mut set); actx.set_shaper(ShaperKind.Auto)
+    var actx=unsafe(ui_internal::text_context_from_set(&raw mut set)); actx.set_shaper(ShaperKind.Auto)
     var samples : [7]string_view = ["Hello world","AVATAR fi 0123","The quick brown fox jumps over the lazy dog.","A","hello-world","hello\u00A0world","Kerning AV works."]
     // On Windows Auto selects DirectWrite for every run, not the built-in
     // shaper; verify Auto matches explicit DirectWrite byte-for-byte.
     if(!directwrite_available()){set.close();unsafe{printf("shaper auto latin BLOCKED directwrite unavailable\n")};return true}
-    var dctx=ui_internal::text_context_from_set(&raw mut set); dctx.set_shaper(ShaperKind.DirectWrite)
+    var dctx=unsafe(ui_internal::text_context_from_set(&raw mut set)); dctx.set_shaper(ShaperKind.DirectWrite)
     var wi:size_t=0u
     while(wi<7u) {
         var wc=constraints()
@@ -213,8 +213,8 @@ func check_auto_latin() : bool {
 func check_auto_latin() : bool {
     var sr=auto_set(); if(sr is Result.Err){return fail("auto-latin-set")}
     var Ok(set)=sr else return false
-    var bctx=ui_internal::text_context_from_set(&raw mut set)
-    var actx=ui_internal::text_context_from_set(&raw mut set); actx.set_shaper(ShaperKind.Auto)
+    var bctx=unsafe(ui_internal::text_context_from_set(&raw mut set))
+    var actx=unsafe(ui_internal::text_context_from_set(&raw mut set)); actx.set_shaper(ShaperKind.Auto)
     var samples : [7]string_view = ["Hello world","AVATAR fi 0123","The quick brown fox jumps over the lazy dog.","A","hello-world","hello\u00A0world","Kerning AV works."]
     var i:size_t=0u
     while(i<7u) {
@@ -239,9 +239,9 @@ func check_auto_features() : bool {
     if(!harfbuzz_available()){unsafe{printf("shaper auto features BLOCKED harfbuzz unavailable\n")};return true}
     var sr=auto_set(); if(sr is Result.Err){return fail("auto-feature-set")}
     var Ok(set)=sr else return false
-    var actx=ui_internal::text_context_from_set(&raw mut set); actx.set_shaper(ShaperKind.Auto)
-    var hctx=ui_internal::text_context_from_set(&raw mut set); hctx.set_shaper(ShaperKind.HarfBuzz)
-    var bctx=ui_internal::text_context_from_set(&raw mut set)
+    var actx=unsafe(ui_internal::text_context_from_set(&raw mut set)); actx.set_shaper(ShaperKind.Auto)
+    var hctx=unsafe(ui_internal::text_context_from_set(&raw mut set)); hctx.set_shaper(ShaperKind.HarfBuzz)
+    var bctx=unsafe(ui_internal::text_context_from_set(&raw mut set))
     var fstyle=style(); fstyle.features.ligatures=true; fstyle.features.tabular_numbers=true
     var c=constraints()
     var a=shaper_shape(&actx,"fi 1234",fstyle,c,0u32)
@@ -259,9 +259,9 @@ func check_auto_complex() : bool {
     var sr=auto_complex_set()
     if(sr is Result.Err){unsafe{printf("shaper auto complex BLOCKED missing fonts\n")};return true}
     var Ok(set)=sr else return false
-    var bctx=ui_internal::text_context_from_set(&raw mut set)
-    var actx=ui_internal::text_context_from_set(&raw mut set); actx.set_shaper(ShaperKind.Auto)
-    var hctx=ui_internal::text_context_from_set(&raw mut set); hctx.set_shaper(ShaperKind.HarfBuzz)
+    var bctx=unsafe(ui_internal::text_context_from_set(&raw mut set))
+    var actx=unsafe(ui_internal::text_context_from_set(&raw mut set)); actx.set_shaper(ShaperKind.Auto)
+    var hctx=unsafe(ui_internal::text_context_from_set(&raw mut set)); hctx.set_shaper(ShaperKind.HarfBuzz)
     var st=style(); var c=constraints()
     // Pure runs must equal the explicit HarfBuzz path for scripts where the
     // existing explicit path has a script tag (Arabic, Devanagari, Han).
@@ -317,8 +317,8 @@ func check_auto_fallback() : bool {
     var sr=auto_complex_set()
     if(sr is Result.Err){unsafe{printf("shaper auto fallback BLOCKED missing fonts\n")};return true}
     var Ok(set)=sr else return false
-    var bctx=ui_internal::text_context_from_set(&raw mut set)
-    var actx=ui_internal::text_context_from_set(&raw mut set); actx.set_shaper(ShaperKind.Auto)
+    var bctx=unsafe(ui_internal::text_context_from_set(&raw mut set))
+    var actx=unsafe(ui_internal::text_context_from_set(&raw mut set)); actx.set_shaper(ShaperKind.Auto)
     var st=style(); var c=constraints()
     var samples : [2]string_view = ["Hello مرحبا שלום नमस्ते 世界","مرحبا"]
     var ok=true
@@ -411,8 +411,8 @@ func check_auto_perf() : bool {
     var srb=auto_complex_set(); var sra=auto_complex_set()
     if(srb is Result.Err || sra is Result.Err){unsafe{printf("shaper auto perf BLOCKED missing fonts\n")};return true}
     var Ok(setb)=srb else return false; var Ok(seta)=sra else return false
-    var bctx=ui_internal::text_context_from_set(&raw mut setb)
-    var actx=ui_internal::text_context_from_set(&raw mut seta); actx.set_shaper(ShaperKind.Auto)
+    var bctx=unsafe(ui_internal::text_context_from_set(&raw mut setb))
+    var actx=unsafe(ui_internal::text_context_from_set(&raw mut seta)); actx.set_shaper(ShaperKind.Auto)
     var latin1=make_repeat("The quick brown fox. ",1000u)
     var latin2=make_repeat("The quick brown fox. ",2000u)
     var mixed1=make_repeat("Hello مرحبا שלום नमस्ते 世界 ",1000u)

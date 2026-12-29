@@ -4248,6 +4248,7 @@ TCCState* LabBuildCompiler::built_lab_file(
         lab_processor.import_chemical_files_recursive(pool, state, direct_files_in_lab, true, false);
         // wait for all files to parse ( returns at once if nothing had to be pushed )
         state.wait();
+        lab_processor.flush_file_results();
 
         // return failure if parse failed
         if(state.get_has_errors()) {

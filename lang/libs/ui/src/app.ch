@@ -621,8 +621,8 @@ public struct UiCtx {
     }
     public func clipboard(&self) : string_view { return self.clipboard_value.to_view() }
     public func set_clipboard(&mut self, t : string_view) { self.clipboard_value.clear(); self.clipboard_value.append_view(&t) }
-    public func render_edit_overlay(&self, state : *mut ui_internal::DisplayState, b : &ViewBuilder, layout : &ui_internal::LayoutState, textctx : &TextContext, theme : &Theme, now_ms : double, reduced_motion : bool) {
-        if(self.edit_active_value) { display_edit_overlay(state,b,layout,textctx,theme,self.edit_key_value,&self.edit_value,edit_caret_visible(now_ms,reduced_motion)) }
+    public unsafe func render_edit_overlay(&self, state : *mut ui_internal::DisplayState, b : &ViewBuilder, layout : &ui_internal::LayoutState, textctx : &TextContext, theme : &Theme, now_ms : double, reduced_motion : bool) {
+        if(self.edit_active_value) { unsafe(display_edit_overlay(state,b,layout,textctx,theme,self.edit_key_value,&self.edit_value,edit_caret_visible(now_ms,reduced_motion))) }
     }
     public func edit_event(&mut self, ev : &UiEvent) : bool {
         if(!self.edit_active_value){return false}
@@ -1416,7 +1416,7 @@ public func <A> headless_paint_node(app : &A, state : &mut HeadlessState, index 
                 var rect = headless_option_rect(rct, Rect.zero())
                 var pf = headless_fault_take(6u8)
                 if(pf.is_some()) { return pf }
-                var painter = ui_internal::new_painter(&raw mut state.display.list, &raw mut state.theme, Size.new(state.viewport.size.width, state.viewport.size.height))
+                var painter = unsafe(ui_internal::new_painter(&raw mut state.display.list, &raw mut state.theme, Size.new(state.viewport.size.width, state.viewport.size.height)))
                 var nk = unsafe(n.key)
                 var cp = CanvasPaint { node : id, key : nk, id : cv, bounds : rect, scale : scale }
                 var cmd_start = state.display.list.commands.size() as u32
@@ -1591,7 +1591,7 @@ public func headless_font(options : &Options) : Result<TextContext, UiError> {
 }
 
 @retained
-public func headless_font_set_into(set : *mut TextFontSet, options : &Options) : bool {
+public unsafe func headless_font_set_into(set : *mut TextFontSet, options : &Options) : bool {
     unsafe {
     if(set == null) { return false }
     set.close()
@@ -1641,7 +1641,7 @@ public func headless_font_set_into(set : *mut TextFontSet, options : &Options) :
 @retained
 public func headless_font_set(options : &Options) : Result<TextFontSet, UiError> {
     var set = ui_internal::text_font_set_new()
-    if(!headless_font_set_into(&raw mut set, options)) {
+    if(!unsafe(headless_font_set_into(&raw mut set, options))) {
         return Result.Err<TextFontSet,UiError>(UiError.make(ErrorCode.Font, "font set failed"))
     }
     return Result.Ok<TextFontSet,UiError>(set)
@@ -1703,7 +1703,7 @@ public func ui_ctx_bind_host_window(ctx : &mut UiCtx, window : WindowId, frame :
     ctx.focus_value = focus
     ctx.text_scale_value = frame.text_scale
 }
-public func ui_ctx_take_edit_into(ctx : &mut UiCtx, out : *mut HostEditSlot) {
+public unsafe func ui_ctx_take_edit_into(ctx : &mut UiCtx, out : *mut HostEditSlot) {
     unsafe {
         if(out == null) { return }
         // Manual move: EditModel owns heap storage, so copy the bytes and zero
@@ -1718,7 +1718,7 @@ public func ui_ctx_take_edit_into(ctx : &mut UiCtx, out : *mut HostEditSlot) {
         ctx.edit_key_value = zeroed<Key>()
     }
 }
-public func ui_ctx_put_edit_from(ctx : &mut UiCtx, src : *mut HostEditSlot) {
+public unsafe func ui_ctx_put_edit_from(ctx : &mut UiCtx, src : *mut HostEditSlot) {
     unsafe {
         if(src == null) { return }
         memcpy(&raw mut ctx.edit_value as *mut void, &raw mut src.value as *mut void, sizeof(EditModel))
@@ -1861,10 +1861,10 @@ public func <A> headless_run_impl(app : &mut A, options : Options, out_path : st
         dirty : true, frame_requested : false, frame_queued : false, quit : false, frame_no : 0u64,
         frames_run : 0u32, view_calls : 0u32, buffer_ready : false
     }
-    if(!headless_font_set_into(&raw mut state.font_set, &options)) { return Result.Err<Screenshot,UiError>(UiError.make(ErrorCode.Font, "font set failed")) }
-    state.layout_ctx.text = ui_internal::text_context_from_set(&raw mut state.font_set)
+    if(!unsafe(headless_font_set_into(&raw mut state.font_set, &options))) { return Result.Err<Screenshot,UiError>(UiError.make(ErrorCode.Font, "font set failed")) }
+    state.layout_ctx.text = unsafe(ui_internal::text_context_from_set(&raw mut state.font_set))
     state.layout_ctx.text.set_shaper(options.shaper)
-    var ctx_text=ui_internal::text_context_from_set(&raw mut state.font_set)
+    var ctx_text=unsafe(ui_internal::text_context_from_set(&raw mut state.font_set))
     ctx_text.set_shaper(options.shaper)
     var ctx = UiCtx {
         frame_value : state.frame, viewport_value : state.viewport,
@@ -1986,7 +1986,7 @@ public func <A> headless_run_impl(app : &mut A, options : Options, out_path : st
         }
         var pstart = std::chrono::Instant.now()
         var _commands = ui_internal::display_build(&mut state.display, &state.builder, &state.layout, &state.theme, &state.layout_ctx.text, Size.new(physical_w as float, physical_h as float))
-        ctx.render_edit_overlay(&raw mut state.display, &state.builder, &state.layout, &state.layout_ctx.text, &state.theme, state.frame.now_ms, state.options.reduced_motion)
+        unsafe(ctx.render_edit_overlay(&raw mut state.display, &state.builder, &state.layout, &state.layout_ctx.text, &state.theme, state.frame.now_ms, state.options.reduced_motion))
         var ui_before_cmds = state.display.list.commands.size() as u32
         var paint_err = headless_paint_and_splice(app, &mut state, scale, ui_before_cmds)
         if(paint_err.is_some()) {
@@ -1996,7 +1996,7 @@ public func <A> headless_run_impl(app : &mut A, options : Options, out_path : st
             if(prec is Result.Err) { return Result.Err<Screenshot,UiError>(UiError.make(ErrorCode.Internal, "error-card reconcile failed")) }
             layout_stats = ui_internal::layout_run(&mut state.layout, &mut state.builder, &mut state.layout_ctx, &state.theme)
             _commands = ui_internal::display_build(&mut state.display, &state.builder, &state.layout, &state.theme, &state.layout_ctx.text, Size.new(physical_w as float, physical_h as float))
-            ctx.render_edit_overlay(&raw mut state.display, &state.builder, &state.layout, &state.layout_ctx.text, &state.theme, state.frame.now_ms, state.options.reduced_motion)
+            unsafe(ctx.render_edit_overlay(&raw mut state.display, &state.builder, &state.layout, &state.layout_ctx.text, &state.theme, state.frame.now_ms, state.options.reduced_motion))
             ui_before_cmds = state.display.list.commands.size() as u32
             state.display.canvas_ranges.clear()
             state.display.canvas_paint_keys.clear()
@@ -2009,7 +2009,7 @@ public func <A> headless_run_impl(app : &mut A, options : Options, out_path : st
                 state.dirty = true
             }
         }
-        var raster = ui_internal::Rasterizer.new_with_atlas_cache(&raw mut state.buffer, &raw mut state.display.atlas, &raw mut state.display.list.mask_cache)
+        var raster = unsafe(ui_internal::Rasterizer.new_with_atlas_cache(&raw mut state.buffer, &raw mut state.display.atlas, &raw mut state.display.list.mask_cache))
         var _rstats = raster.render(&state.display.list)
         state.buffer_ready = true
         state.stats = FrameStats {

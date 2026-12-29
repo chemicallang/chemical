@@ -6,12 +6,163 @@ boundary; safe callers use the facade documented in the library README/api snaps
 ## Unsafe declarations
 
 ```
+lang/libs/tls/src/safe.ch:174:    public unsafe func raw_handle(&self) : *mut raw::X509Cert {
+lang/libs/tls/src/safe.ch:178:    public unsafe func from_raw_borrowed(ptr : *mut raw::X509Cert) : CertificateChain {
+lang/libs/tls/src/safe.ch:407:    public unsafe func set_ca_chain_ptr(&mut self, ca : *mut raw::X509Cert) : Result<std::Unit, TlsError> {
+lang/libs/tls/src/safe.ch:506:public unsafe func peer_from_ctx(ctx : *mut raw::SSLContext) : Certificate {
+lang/libs/tls/src/raw.ch:329:    public unsafe func tls13_key_schedule_init(ks : *mut TLS13KeySchedule) {
+lang/libs/tls/src/raw.ch:669:    public unsafe func ssl_context_init(ssl : *mut SSLContext) { unsafe {
+lang/libs/tls/src/raw.ch:756:    public unsafe func transform_init(tr : *mut Transform) {
+lang/libs/tls/src/raw.ch:841:    public unsafe func handshake_params_init(hs : *mut HandshakeParams) {
+lang/libs/tls/src/raw.ch:986:    public unsafe func tls12_prf(secret : *u8, secret_len : size_t,
+lang/libs/tls/src/raw.ch:1055:    public unsafe func tls12_prf_sha384(secret : *u8, secret_len : size_t,
+lang/libs/tls/src/raw.ch:1186:    public unsafe func tls13_derive_secret(secret : *u8, secret_len : size_t,
+lang/libs/tls/src/raw.ch:1265:    public unsafe func tls13_derive_handshake_keys(ssl : *mut SSLContext,
+lang/libs/tls/src/raw.ch:1430:    public unsafe func tls13_derive_application_keys(ssl : *mut SSLContext,
+lang/libs/tls/src/raw.ch:1611:    public unsafe func tls13_update_send_keys(ssl : *mut SSLContext) : int {
+lang/libs/tls/src/raw.ch:1685:    public unsafe func tls13_update_recv_keys(ssl : *mut SSLContext) : int {
+lang/libs/tls/src/raw.ch:1758:    public unsafe func tls13_send_key_update(ssl : *mut SSLContext, request_response : bool) : int {
+lang/libs/tls/src/raw.ch:1788:    public unsafe func tls12_derive_master_secret(pre_master : *u8, pre_master_len : size_t,
+lang/libs/tls/src/raw.ch:1816:    public unsafe func tls12_derive_key_block(master_secret : *u8,
+lang/libs/tls/src/raw.ch:1842:    public unsafe func tls12_key_block_size(info : *CipherSuiteInfo) : size_t {
+lang/libs/tls/src/raw.ch:1862:    public unsafe func tls12_populate_transform(tr : *mut Transform, info : *CipherSuiteInfo,
+lang/libs/tls/src/raw.ch:1947:    public unsafe func tls12_compute_finished(master_secret : *u8, is_client : bool,
+lang/libs/tls/src/raw.ch:1974:    public unsafe func tls12_encrypt_record(tr : *mut Transform, seq_num : *u8,
+lang/libs/tls/src/raw.ch:2133:    public unsafe func tls12_decrypt_record(tr : *mut Transform, seq_num : *u8,
+lang/libs/tls/src/raw.ch:2332:    public unsafe func tls13_encrypt_record(ssl : *mut SSLContext,
+lang/libs/tls/src/raw.ch:2401:    public unsafe func tls13_decrypt_record(ssl : *mut SSLContext,
+lang/libs/tls/src/raw.ch:2737:    public unsafe func ssl_consume_record(ssl : *mut SSLContext) {
+lang/libs/tls/src/raw.ch:2805:    public unsafe func build_client_hello(ssl : *mut SSLContext, buf : *mut u8, buf_size : size_t) : int {
+lang/libs/tls/src/raw.ch:3329:    public unsafe func x509_extract_rsa_pubkey(crt : *mut X509Cert, rsa : *mut RSAContext) : int {
+lang/libs/tls/src/raw.ch:3418:    public unsafe func x509_extract_ecdsa_pubkey(crt : *mut X509Cert, ecdsa : *mut ECDSAContext) : int {
+lang/libs/tls/src/raw.ch:3486:    public unsafe func x509_verify_cert_ecdsa_signature(crt : *mut X509Cert,
+lang/libs/tls/src/raw.ch:3530:    public unsafe func x509_verify_cert_signature(crt : *mut X509Cert,
+lang/libs/tls/src/raw.ch:3575:    public unsafe func x509_verify_hostname(crt : *mut X509Cert, hostname : *char) : int {
+lang/libs/tls/src/raw.ch:3760:    public unsafe func x509_check_date(crt : *mut X509Cert) : int {
+lang/libs/tls/src/raw.ch:3959:    public unsafe func x509_verify_chain(leaf : *mut X509Cert, trusted_ca : *mut X509Cert,
+lang/libs/tls/src/raw.ch:5416:    public unsafe func tls_accept(sock : net::raw::Socket, cert : *mut X509Cert,
+lang/libs/tls/src/raw.ch:5509:    public unsafe func ec_privkey_load_hex_file(path : *char) : *mut ECDSAContext {
+lang/libs/tls/src/raw.ch:5558:    public unsafe func ecdsa_context_free(ctx : *mut ECDSAContext) {
+lang/libs/tls/src/raw.ch:5566:    public unsafe func x509_crt_load_pem_file(path : *char) : *mut X509Cert {
+lang/libs/tls/src/raw.ch:5657:    public unsafe func ssl_set_ca_chain(conf : *mut SSLConfig, ca : *mut X509Cert) {
+lang/libs/tls/src/raw.ch:5671:    public unsafe func rsa_privkey_load_pem_file(path : *char) : *mut RSAContext {
+lang/libs/tls/src/raw.ch:5867:    public unsafe func ssl_set_own_rsa_key(conf : *mut SSLConfig, rsa_key : *mut RSAContext) {
+lang/libs/tls/src/raw.ch:5878:    public unsafe func ssl_set_alpn_protocols(conf : *mut SSLConfig, protocols : *mut *char, count : u8) {
+lang/libs/tls/src/raw.ch:5904:    public unsafe func ssl_get_alpn_negotiated(ssl : *mut SSLContext) : *char {
+lang/libs/tls/src/raw.ch:5922:    public unsafe func ssl_init(ssl : *mut SSLContext) {
+lang/libs/tls/src/raw.ch:5942:    public unsafe func ssl_set_socket(ssl : *mut SSLContext, socket : net::raw::Socket) {
+lang/libs/tls/src/raw.ch:5973:    public unsafe func ssl_use_async_transport(ssl : *mut SSLContext) {
+lang/libs/tls/src/raw.ch:5990:    public unsafe func ssl_set_hostname(ssl : *mut SSLContext, hostname : *char) {
+lang/libs/tls/src/raw.ch:6018:    public unsafe func ssl_set_config(ssl : *mut SSLContext, conf : *mut SSLConfig) {
+lang/libs/tls/src/raw.ch:6899:    public unsafe func ssl_handshake(ssl : *mut SSLContext) : int {
+lang/libs/tls/src/raw.ch:7020:    public unsafe func ssl_read(ssl : *mut SSLContext, buf : *mut u8, len : i32) : int {
+lang/libs/tls/src/raw.ch:7114:    public unsafe func ssl_write(ssl : *mut SSLContext, data : *u8, len : i32) : int {
+lang/libs/tls/src/raw.ch:7139:    public unsafe func ssl_close_notify(ssl : *mut SSLContext) : int {
+lang/libs/tls/src/raw.ch:7148:    public unsafe func ssl_free(ssl : *mut SSLContext) {
+lang/libs/tls/src/raw.ch:7245:    public unsafe func tls_connect(ssl : *mut SSLContext, host : *char, port : uint) : int {
+lang/libs/tls/src/raw.ch:7311:    public unsafe func ssl_read_new_session_ticket(ssl : *mut SSLContext) : int {
+lang/libs/tls/src/raw.ch:7824:    public unsafe func cert_free(crt : *mut X509Cert) {
+lang/libs/tls/src/raw.ch:7847:    public unsafe func cert_chain_free(head : *mut X509Cert) {
+lang/libs/tls/src/raw.ch:7869:    public unsafe func x509_cert_init(crt : *mut X509Cert) {
+lang/libs/tls/src/raw.ch:7916:    public unsafe func cert_get_cn(crt : *mut X509Cert, out : *mut string) { unsafe {
+lang/libs/tls/src/raw.ch:8203:    public unsafe func parse_cert_der(crt : *mut X509Cert, der_data : *u8, der_len : size_t) : int {
+lang/libs/tls/src/raw.ch:8520:    public unsafe func parse_cert_pem(crt : *mut X509Cert, pem_data : *u8, pem_len : size_t) : int {
+lang/libs/tls/src/raw.ch:8658:    public unsafe func rsa_init(ctx : *mut RSAContext, padding : int, hash_id : int) {
+lang/libs/tls/src/raw.ch:8670:    public unsafe func rsa_free(ctx : *mut RSAContext) {
+lang/libs/tls/src/raw.ch:8685:    public unsafe func rsa_import_pubkey(ctx : *mut RSAContext,
+lang/libs/tls/src/raw.ch:8703:    public unsafe func rsa_get_len(ctx : *mut RSAContext) : size_t {
+lang/libs/tls/src/raw.ch:8719:    public unsafe func rsa_check_pubkey(ctx : *mut RSAContext) : int {
+lang/libs/tls/src/raw.ch:8738:    public unsafe func pkcs1_v15_encode(message : *u8, message_len : size_t,
+lang/libs/tls/src/raw.ch:8796:    public unsafe func pkcs1_v15_decode(input : *u8, input_len : size_t,
+lang/libs/tls/src/raw.ch:8831:    public unsafe func rsa_public(ctx : *mut RSAContext, input : *u8, output : *mut u8) : int {
+lang/libs/tls/src/raw.ch:8861:    public unsafe func rsa_pkcs1_encrypt(ctx : *mut RSAContext,
+lang/libs/tls/src/raw.ch:8938:    public unsafe func rsa_pkcs1_verify(ctx : *mut RSAContext,
+lang/libs/tls/src/raw.ch:9108:    public unsafe func rsa_pkcs1_decrypt(ctx : *mut RSAContext,
+lang/libs/tls/src/raw.ch:9135:    public unsafe func rsa_import_privkey(ctx : *mut RSAContext,
+lang/libs/tls/src/raw.ch:9310:    public unsafe func rsa_gen_key(ctx : *mut RSAContext, nbits : size_t, exponent : u32) : int {
+lang/libs/tls/src/raw.ch:9412:    public unsafe func ecdsa_init(ctx : *mut ECDSAContext) {
+lang/libs/tls/src/raw.ch:9434:    public unsafe func ecdsa_import_pubkey(ctx : *mut ECDSAContext,
+lang/libs/tls/src/raw.ch:9488:    public unsafe func ecdsa_import_privkey(ctx : *mut ECDSAContext,
+lang/libs/tls/src/raw.ch:9505:    public unsafe func ecdsa_sign(ctx : *mut ECDSAContext,
+lang/libs/tls/src/raw.ch:9739:    public unsafe func ecdsa_verify(ctx : *mut ECDSAContext,
+lang/libs/tls/src/raw.ch:9944:    public unsafe func ecp_curve_gx(gx : *mut Mpi) {
+lang/libs/tls/src/raw.ch:9948:    public unsafe func ecp_curve_gx_c(curve : int, gx : *mut Mpi) {
+lang/libs/tls/src/raw.ch:9961:    public unsafe func ecp_curve_gy(gy : *mut Mpi) {
+lang/libs/tls/src/raw.ch:9965:    public unsafe func ecp_curve_gy_c(curve : int, gy : *mut Mpi) {
+lang/libs/tls/src/raw.ch:9978:    public unsafe func ecp_curve_b(b : *mut Mpi) {
+lang/libs/tls/src/raw.ch:9982:    public unsafe func ecp_curve_b_c(curve : int, b : *mut Mpi) {
+lang/libs/tls/src/raw.ch:10022:    public unsafe func ecp_point_init(p : *mut ECPPoint) {
+lang/libs/tls/src/raw.ch:10039:    public unsafe func ecdh_init(ctx : *mut ECDHContext) {
+lang/libs/tls/src/raw.ch:10053:    public unsafe func ecp_curve_p(p : *mut Mpi) {
+lang/libs/tls/src/raw.ch:10057:    public unsafe func ecp_curve_p_c(curve : int, p : *mut Mpi) {
+lang/libs/tls/src/raw.ch:10075:    public unsafe func ecp_curve_n(p : *mut Mpi) {
+lang/libs/tls/src/raw.ch:10079:    public unsafe func ecp_curve_n_c(curve : int, p : *mut Mpi) {
+lang/libs/tls/src/raw.ch:10224:    public unsafe func ecp_add_jac(R : *mut ECPPoint, P : *mut ECPPoint, Q : *mut ECPPoint) : int {
+lang/libs/tls/src/raw.ch:10228:    public unsafe func ecp_add_jac_c(curve : int, R : *mut ECPPoint, P : *mut ECPPoint, Q : *mut ECPPoint) : int {
+lang/libs/tls/src/raw.ch:10398:    public unsafe func ecp_mul(R : *mut ECPPoint, k : *mut Mpi, P : *mut ECPPoint) : int {
+lang/libs/tls/src/raw.ch:10402:    public unsafe func ecp_mul_c(curve : int, R : *mut ECPPoint, k : *mut Mpi, P : *mut ECPPoint) : int {
+lang/libs/tls/src/raw.ch:10462:    public unsafe func ecp_mul_sum_c(curve : int, R : *mut ECPPoint, k1 : *mut Mpi, P1 : *mut ECPPoint, k2 : *mut Mpi, P2 : *mut ECPPoint) : int {
+lang/libs/tls/src/raw.ch:10549:    public unsafe func ecp_check_affine(x : *mut Mpi, y : *mut Mpi) : int {
+lang/libs/tls/src/raw.ch:10553:    public unsafe func ecp_check_affine_c(curve : int, x : *mut Mpi, y : *mut Mpi) : int {
+lang/libs/tls/src/raw.ch:10610:    public unsafe func ecp_normalize_jac(P : *mut ECPPoint) : int {
+lang/libs/tls/src/raw.ch:10614:    public unsafe func ecp_normalize_jac_c(curve : int, P : *mut ECPPoint) : int {
+lang/libs/tls/src/raw.ch:10663:    public unsafe func ecdh_generate_keypair(ctx : *mut ECDHContext,
+lang/libs/tls/src/raw.ch:10741:    public unsafe func ecdh_compute_shared(ctx : *mut ECDHContext,
+lang/libs/tls/src/raw.ch:10808:    public unsafe func mpi_init(m : *mut Mpi) {
+lang/libs/tls/src/raw.ch:10849:    public unsafe func mpi_lset(m : *mut Mpi, val : i64) {
+lang/libs/tls/src/raw.ch:10868:    public unsafe func mpi_grow(m : *mut Mpi, nlimbs : size_t) : int {
+lang/libs/tls/src/raw.ch:10882:    public unsafe func mpi_trim(m : *mut Mpi) {
+lang/libs/tls/src/raw.ch:10891:    public unsafe func mpi_bitlen(m : *mut Mpi) : size_t {
+lang/libs/tls/src/raw.ch:10910:    public unsafe func mpi_size(m : *mut Mpi) : size_t {
+lang/libs/tls/src/raw.ch:10914:    public unsafe func mpi_copy(dst : *mut Mpi, src : *mut Mpi) {
+lang/libs/tls/src/raw.ch:10925:    public unsafe func mpi_cmp_abs(a : *mut Mpi, b : *mut Mpi) : int {
+lang/libs/tls/src/raw.ch:10941:    public unsafe func mpi_cmp(a : *mut Mpi, b : *mut Mpi) : int {
+lang/libs/tls/src/raw.ch:10955:    public unsafe func mpi_cmp_int(m : *mut Mpi, val : i64) : int {
+lang/libs/tls/src/raw.ch:10960:    public unsafe func mpi_is_zero(m : *mut Mpi) : bool {
+lang/libs/tls/src/raw.ch:10971:    public unsafe func mpi_add_abs(x : *mut Mpi, a : *mut Mpi, b : *mut Mpi) : int {
+lang/libs/tls/src/raw.ch:10994:    public unsafe func mpi_sub_abs(x : *mut Mpi, a : *mut Mpi, b : *mut Mpi) : int {
+lang/libs/tls/src/raw.ch:11016:    public unsafe func mpi_add(x : *mut Mpi, a : *mut Mpi, b : *mut Mpi) : int {
+lang/libs/tls/src/raw.ch:11042:    public unsafe func mpi_sub(x : *mut Mpi, a : *mut Mpi, b : *mut Mpi) : int {
+lang/libs/tls/src/raw.ch:11070:    public unsafe func mpi_mul(x : *mut Mpi, a : *mut Mpi, b : *mut Mpi) : int {
+lang/libs/tls/src/raw.ch:11114:    public unsafe func mpi_mul_int(x : *mut Mpi, a : *mut Mpi, b : u32) : int {
+lang/libs/tls/src/raw.ch:11348:    public unsafe func mpi_div(q : *mut Mpi, r : *mut Mpi, a : *mut Mpi, b : *mut Mpi) : int {
+lang/libs/tls/src/raw.ch:11408:    public unsafe func mpi_mod(r : *mut Mpi, a : *mut Mpi, b : *mut Mpi) : int {
+lang/libs/tls/src/raw.ch:11439:    public unsafe func mpi_mod_small(a : *mut Mpi, d : u32) : u32 {
+lang/libs/tls/src/raw.ch:11623:    public unsafe func mpi_exp_mod(x : *mut Mpi, a : *mut Mpi, e : *mut Mpi, n : *mut Mpi) : int {
+lang/libs/tls/src/raw.ch:11867:    public unsafe func mpi_mod_inv(x : *mut Mpi, a : *mut Mpi, n : *mut Mpi) : int {
+lang/libs/tls/src/raw.ch:11879:    public unsafe func mpi_shift_l(m : *mut Mpi, count : size_t) : int {
+lang/libs/tls/src/raw.ch:11920:    public unsafe func mpi_shift_r(m : *mut Mpi, count : size_t) : int {
+lang/libs/tls/src/raw.ch:11950:    public unsafe func mpi_read_binary(m : *mut Mpi, buf : *u8, buflen : size_t) : int {
+lang/libs/tls/src/raw.ch:11970:    public unsafe func mpi_write_binary(m : *mut Mpi, buf : *mut u8, buflen : size_t) : int {
+lang/libs/tls/src/raw.ch:11988:    public unsafe func mpi_gcd(x : *mut Mpi, a : *mut Mpi, b : *mut Mpi) : int {
+lang/libs/tls/src/raw.ch:12018:    public unsafe func aes_init(ctx : *mut AESContext) {
+lang/libs/tls/src/raw.ch:12444:    public unsafe func aes_setkey_enc(ctx : *mut AESContext, key : *u8, key_len : size_t) : int {
+lang/libs/tls/src/raw.ch:12449:    public unsafe func aes_setkey_dec(ctx : *mut AESContext, key : *u8, key_len : size_t) : int {
+lang/libs/tls/src/raw.ch:12454:    public unsafe func aes_crypt_ecb(ctx : *mut AESContext, mode : u32, input : *u8, output : *mut u8) : int {
+lang/libs/tls/src/raw.ch:12467:    public unsafe func aes_crypt_cbc(ctx : *mut AESContext, mode : u32, length : size_t,
+lang/libs/tls/src/raw.ch:12543:    public unsafe func gcm_init(ctx : *mut GCMContext, key : *u8, key_len : size_t) : int {
+lang/libs/tls/src/raw.ch:12737:    public unsafe func gcm_crypt_and_tag(ctx : *mut GCMContext,
+lang/libs/tls/src/raw.ch:12810:    public unsafe func gcm_auth_decrypt(ctx : *mut GCMContext,
+lang/libs/tls/src/raw.ch:13300:    public unsafe func fe_zero(f : *mut u32) {
+lang/libs/tls/src/raw.ch:13320:    public unsafe func fe_set_small(f : *mut u32, val : u32) {
+lang/libs/tls/src/raw.ch:13330:    public unsafe func fe_decode(f : *mut u32, data : *u8) {
+lang/libs/tls/src/raw.ch:13349:    public unsafe func fe_encode(data : *mut u8, f : *u32) {
+lang/libs/tls/src/raw.ch:13484:    public unsafe func fe_add(c : *mut u32, a : *u32, b : *u32) {
+lang/libs/tls/src/raw.ch:13526:    public unsafe func fe_sub(c : *mut u32, a : *u32, b : *u32) {
+lang/libs/tls/src/raw.ch:13593:    public unsafe func fe_mul(c : *mut u32, a : *u32, b : *u32) {
+lang/libs/tls/src/raw.ch:13760:    public unsafe func x25519_clamp_scalar(scalar : *mut u8) {
+lang/libs/tls/src/raw.ch:13773:    public unsafe func x25519_ladder(out : *mut u8, scalar : *u8, u : *u8) {
+lang/libs/tls/src/raw.ch:13888:    public unsafe func x25519_generate_keypair(priv : *mut u8, pub : *mut u8) : int {
+lang/libs/tls/src/raw.ch:13900:    public unsafe func x25519_compute_shared(priv : *u8, peer_pub : *u8, shared : *mut u8) : int {
+lang/libs/tls/src/raw.ch:13944:    public unsafe func random_fill(buf : *mut u8, len : size_t) : int {
+lang/libs/tls/src/raw.ch:13953:    public unsafe func random_32(out : *mut [32]u8) : int {
+lang/libs/tls/src/raw.ch:13958:    public unsafe func random_48(out : *mut [48]u8) : int {
 ```
 
 ## Unsafe call/dereference sites (count)
 
-- unsafe blocks: 0
-- unsafe expressions: 0
-- raw-pointer dereferences/indexing: 0
+- unsafe blocks: 386
+- unsafe expressions: 829
+- raw-pointer dereferences/indexing: 2863
 
 Review rule: a safe wrapper must validate null/length/ownership before any raw call.

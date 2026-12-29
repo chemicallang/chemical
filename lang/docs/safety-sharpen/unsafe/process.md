@@ -6,12 +6,21 @@ boundary; safe callers use the facade documented in the library README/api snaps
 ## Unsafe declarations
 
 ```
+lang/libs/process/win/win.ch:45:public unsafe func CreatePipe(
+lang/libs/process/posix/posix.ch:435:@extern public unsafe func pipe(pipefd : *mut int) : int
+lang/libs/process/posix/posix.ch:438:@extern public unsafe func execvp(file : *char, argv : **char) : int
+lang/libs/process/posix/posix.ch:439:@extern public unsafe func execve(file : *char, argv : **char, envp : **char) : int
+lang/libs/process/posix/posix.ch:440:@extern public unsafe func waitpid(pid : int, status : *mut int, options : int) : int
+lang/libs/process/posix/posix.ch:443:@extern public unsafe func read(fd : int, buf : *mut void, count : size_t) : isize
+lang/libs/process/posix/posix.ch:444:@extern public unsafe func write(fd : int, buf : *void, count : size_t) : isize
+lang/libs/process/posix/posix.ch:447:@extern public unsafe func chdir(path : *char) : int
+lang/libs/process/posix/posix.ch:451:@extern public unsafe func access(path : *char, mode : int) : int
 ```
 
 ## Unsafe call/dereference sites (count)
 
-- unsafe blocks: 0
-- unsafe expressions: 0
-- raw-pointer dereferences/indexing: 0
+- unsafe blocks: 121
+- unsafe expressions: 81
+- raw-pointer dereferences/indexing: 178
 
 Review rule: a safe wrapper must validate null/length/ownership before any raw call.

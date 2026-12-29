@@ -1,0 +1,103 @@
+# Reviewed API / unsafe-map audit scope manifest (fail-closed).
+#
+# One row per package directory under lang/libs. Both the API audit and unsafe
+# map scripts require every lang/libs/* directory to appear here and every row
+# to name a real directory; an unlisted package or stale row is an error.
+#
+# Columns (tab-separated):
+#   library  tier       notes
+# Tier values: TierA (safe facade surface), TierB (CBI/compiler/tooling),
+#              UI (UI toolkit/host/adapters), Platform (raw platform bindings).
+archive	TierA	safe archive facade
+async	TierB	async runtime/tooling
+atomic	TierB	atomic/platform support
+audio	TierA	safe audio facade
+bcrypt	TierB	crypto helper
+browser	TierB	browser integration support
+cbor	TierA	safe CBOR facade
+compiler	TierB	compiler core API
+compiler_runtime	TierB	compiler runtime support
+components	TierA	safe UI components facade
+compression	TierA	safe compression facade
+core	TierA	core language support library
+crashsave	Platform	platform crash/save bindings
+crypto	TierA	safe crypto facade
+css	TierB	CSS parser/model
+css_cbi	TierB	CSS CBI bridge
+css_ide	TierB	CSS IDE support
+css_parser	TierB	CSS parser backend
+cstd	Platform	raw C stdlib/platform bindings
+datetime	TierA	safe datetime facade
+diagnostics	TierA	diagnostics/crash reporting
+docgen	TierB	documentation generator
+dom	TierB	DOM model
+encoding	TierA	safe encoding facade
+environment	TierA	safe environment facade
+font	TierA	safe font facade
+fs	TierA	safe filesystem facade
+html	TierB	HTML parser/model
+html_cbi	TierB	HTML CBI bridge
+html_comp	TierB	HTML compiler support
+html_ide	TierB	HTML IDE support
+html_parser	TierB	HTML parser backend
+http	TierA	safe HTTP facade
+ide	TierB	IDE support library
+image	TierA	safe image facade
+js	TierB	JS parser/model
+js_cbi	TierB	JS CBI bridge
+js_cbi_lexer	TierB	JS CBI lexer
+js_ide	TierB	JS IDE support
+js_parser	TierB	JS parser backend
+js_syntax	TierB	JS syntax model
+json	TierA	safe JSON facade
+json_cbi	TierB	JSON CBI bridge
+lab	TierB	build/lab tooling
+md	TierB	Markdown parser/model
+md_cbi	TierB	Markdown CBI bridge
+md_ide	TierB	Markdown IDE support
+md_parser	TierB	Markdown parser backend
+mime	TierA	safe MIME facade
+minlsp	TierB	LSP support
+net	TierA	safe networking facade
+osrand	TierA	OS randomness facade
+page	TierA	safe page/SSR facade
+path	TierA	safe path facade
+process	TierA	safe process facade
+refgen	TierB	reference generator tooling
+regex	TierA	safe regex facade
+router	TierA	safe router facade
+server	TierA	safe server facade
+std	TierA	standard library safe facade
+test	TierB	test harness support
+test_env	TierB	test environment support
+test_report	TierB	test reporting support
+tls	TierA	safe TLS facade
+transformer	TierB	migration/transformer tooling
+ui	UI	UI core
+ui_assets	UI	UI assets
+ui_charts	UI	UI charts
+ui_cli	UI	UI CLI
+ui_debug	UI	UI debug support
+ui_fonts	UI	UI fonts
+ui_gpu	UI	UI GPU backends
+ui_host	UI	UI host
+ui_icons	UI	UI icons
+ui_images	UI	UI images
+ui_kit	UI	UI toolkit
+ui_lint	UI	UI lint tooling
+ui_native	UI	UI native platform hosts (GTK/Win32/IME)
+ui_patterns	UI	UI patterns
+ui_test	UI	UI test support
+ui_web	UI	UI web integration
+universal	TierB	universal component runtime support
+universal_cbi	TierB	universal component CBI plugin
+universal_ide	TierB	universal IDE support
+universal_parser	TierB	universal parser backend
+universal_test	TierB	universal test support
+update_feed	TierB	update feed tooling
+update_feed_http	TierB	update feed HTTP tooling
+uuid	TierA	safe UUID facade
+web	TierA	web application framework
+webserve	TierA	static-site HTTP bridge
+webview	TierA	safe WebView facade
+window	TierA	safe window facade

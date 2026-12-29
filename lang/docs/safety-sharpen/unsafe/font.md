@@ -6,12 +6,22 @@ boundary; safe callers use the facade documented in the library README/api snaps
 ## Unsafe declarations
 
 ```
+lang/libs/font/src/ttf.ch:1076:public unsafe func font_load(path : *char) : std::Result<Font, FontError> {
+lang/libs/font/src/ttf.ch:1080:public unsafe func font_units_per_em(font : *mut Font) : u16 {
+lang/libs/font/src/ttf.ch:1084:public unsafe func font_ascent(font : *mut Font) : i16 {
+lang/libs/font/src/ttf.ch:1088:public unsafe func font_descent(font : *mut Font) : i16 {
+lang/libs/font/src/ttf.ch:1092:public unsafe func font_num_glyphs(font : *mut Font) : u16 {
+lang/libs/font/src/ttf.ch:1096:public unsafe func font_line_height(font : *mut Font) : i32 {
+lang/libs/font/src/ttf.ch:1100:public unsafe func font_get_glyph_metrics(font : *mut Font, glyph_id : u16) : std::Result<GlyphMetrics, FontError> {
+lang/libs/font/src/ttf.ch:1104:public unsafe func font_get_glyph_outline(font : *mut Font, glyph_id : u16) : std::Result<GlyphOutline, FontError> {
+lang/libs/font/src/ttf.ch:1108:public unsafe func font_get_glyph(font : *mut Font, codepoint : u32) : std::Result<u16, FontError> {
+lang/libs/font/src/ttf.ch:1112:public unsafe func font_measure_text(font : *mut Font, text : *char, text_len : size_t, font_size : float) : TextMetrics {
 ```
 
 ## Unsafe call/dereference sites (count)
 
-- unsafe blocks: 0
-- unsafe expressions: 0
-- raw-pointer dereferences/indexing: 0
+- unsafe blocks: 37
+- unsafe expressions: 11
+- raw-pointer dereferences/indexing: 84
 
 Review rule: a safe wrapper must validate null/length/ownership before any raw call.

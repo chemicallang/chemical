@@ -58,7 +58,7 @@ public func main() : int {
     if(!built) { return 1 }
 
     var shell = http::request(string_view("GET"), string_view("/"))
-    var res = app.handle(&raw mut shell)
+    var res = app.handle_request(&mut shell)
     var body = body_text(&res)
     unsafe { printf("shell status=%d bytes=%zu\n", res.status as int, body.to_view().size()) }
     check(string_view("the shell renders"), res.status == 200u && has_text(&body, string_view("Task board")))
@@ -71,12 +71,12 @@ public func main() : int {
     check(string_view("the client bundle is wired into the shell"),
         wired && has_text(&body, string_view("assets/client/boot.mjs")))
     var boot_req = http::request(string_view("GET"), string_view("/assets/client/boot.mjs"))
-    var boot_res = app.handle(&raw mut boot_req)
+    var boot_res = app.handle_request(&mut boot_req)
     var boot_body = body_text(&boot_res)
     check(string_view("the served boot module runs the entry point"),
         boot_res.status == 200u && has_text(&boot_body, string_view("$run()")))
     var index_req = http::request(string_view("GET"), string_view("/assets/client/index.mjs"))
-    var index_res = app.handle(&raw mut index_req)
+    var index_res = app.handle_request(&mut index_req)
     var index_body = body_text(&index_res)
     check(string_view("the served index module exports the entry"),
         index_res.status == 200u && has_text(&index_body, string_view("$entryName")))
@@ -84,7 +84,7 @@ public func main() : int {
     // `client.mjs` (named by `index.mjs`'s `$entryName`), not the job wrapper
     // `web-client.mjs`.
     var module_req = http::request(string_view("GET"), string_view("/assets/client/client.mjs"))
-    var module_res = app.handle(&raw mut module_req)
+    var module_res = app.handle_request(&mut module_req)
     var module_body = body_text(&module_res)
     check(string_view("the served program module carries the client code"),
         module_res.status == 200u && has_text(&module_body, string_view("client_main")))
@@ -92,7 +92,7 @@ public func main() : int {
     check(string_view("the client mounts into #tasks"), has_text(&body, string_view("id=\"tasks\"")))
 
     var api_req = http::request(string_view("GET"), string_view("/api/tasks"))
-    var api = app.handle(&raw mut api_req)
+    var api = app.handle_request(&mut api_req)
     var api_body = body_text(&api)
     unsafe { printf("api status=%d bytes=%zu\n", api.status as int, api_body.to_view().size()) }
     check(string_view("the JSON endpoint answers"), api.status == 200u && has_text(&api_body, string_view("\"open\":3")))

@@ -1752,7 +1752,7 @@ func quad_rect_command(r : Rect, color : Color, opacity : float,
 func quad_cpu_reference(rects : &[GpuRect], w : u32, h : u32, scale : float,
                         clear : Color, clip : Rect, has_clip : bool) : ui_internal::ColorBuffer {
     var buf = ui_internal::ColorBuffer.new(w, h)
-    ui_internal::raster_fill(&raw mut buf, clear)
+    unsafe(ui_internal::raster_fill(&raw mut buf, clear))
     var ds = ui_internal::DisplayState.new((rects.size() as u32) + 1u32)
     var tr = Transform2D.scale(scale, scale)
     var i : size_t = 0u
@@ -1762,7 +1762,7 @@ func quad_cpu_reference(rects : &[GpuRect], w : u32, h : u32, scale : float,
                                                 tr, clip, has_clip))
         i = i + 1u
     }
-    var raster = ui_internal::Rasterizer.new(&raw mut buf)
+    var raster = unsafe(ui_internal::Rasterizer.new(&raw mut buf))
     var _ = raster.render_tile(&ds.list,
         Rect.new(0.0f, 0.0f, w as float, h as float), false)
     return buf
@@ -1964,8 +1964,8 @@ func quad_scene_large() : vector<GpuRect> {
 func quad_display_list_scene() : ui_internal::DisplayState {
     var ds = ui_internal::DisplayState.new(16u32)
     var theme = Theme.light()
-    var p = ui_internal::new_painter(&raw mut ds.list, &raw mut theme,
-                                     Size.new(200.0f, 120.0f))
+    var p = unsafe(ui_internal::new_painter(&raw mut ds.list, &raw mut theme,
+                                     Size.new(200.0f, 120.0f)))
     p.rect(Rect.new(0.0f, 0.0f, 200.0f, 120.0f), Color.rgba(30u8, 36u8, 48u8, 255u8))
     p.rect(Rect.new(12.0f, 12.0f, 176.0f, 40.0f), Color.rgba(60u8, 120u8, 220u8, 255u8))
     p.rect(Rect.new(12.0f, 60.0f, 80.0f, 48.0f), Color.rgba(220u8, 80u8, 90u8, 255u8))
@@ -2010,7 +2010,7 @@ func quad_display_scene() : bool {
         return false
     }
     var cpu = ui_internal::ColorBuffer.new(200u32, 120u32)
-    var raster = ui_internal::Rasterizer.new(&raw mut cpu)
+    var raster = unsafe(ui_internal::Rasterizer.new(&raw mut cpu))
     var _stats = raster.render(&ds.list)
     var build_dir = path::PathBuf.from("lang/tests/ui/build")
     var _mk = fs::create_dir_all(&build_dir.as_path())
@@ -2458,7 +2458,7 @@ func glyph_cpu_from_cases(page : &[u8], pw : u32, ph : u32,
     var s = scale
     if(s == 0u32) { s = 1u32 }
     var buf = ui_internal::ColorBuffer.new(w, h)
-    ui_internal::raster_fill(&raw mut buf, clear)
+    unsafe(ui_internal::raster_fill(&raw mut buf, clear))
     var spw = pw * s
     var sph = ph * s
     var scaled = glyph_scale_page_nearest(page, pw, ph, s)
@@ -2487,9 +2487,9 @@ func glyph_cpu_from_cases(page : &[u8], pw : u32, ph : u32,
             var syoff = (iy0 - gy0) as u32
             var sw = (ix1 - ix0) as u32
             var sh = (iy1 - iy0) as u32
-            ui_internal::glyph_blit_page_region(scaled_page, spw, sph,
+            unsafe(ui_internal::glyph_blit_page_region(scaled_page, spw, sph,
                 sx0 + sxoff, sy0 + syoff, sw, sh,
-                ix0 as i32, iy0 as i32, &raw mut buf, c.color, c.opacity)
+                ix0 as i32, iy0 as i32, &raw mut buf, c.color, c.opacity))
         }
         i = i + 1u
     }
@@ -2708,8 +2708,8 @@ func glyph_scene_large() : vector<GlyphCase> {
 // commands are the shaped Text runs.
 func glyph_production_state() : ui_internal::DisplayState {
     var set = ui_internal::text_font_set_new()
-    var _f = ui_internal::text_font_set_add_path(&raw mut set, glyph_asset_font())
-    var ctx = ui_internal::text_context_from_set(&raw mut set)
+    var _f = unsafe(ui_internal::text_font_set_add_path(&raw mut set, glyph_asset_font()))
+    var ctx = unsafe(ui_internal::text_context_from_set(&raw mut set))
     var b = ui_internal::new_view_builder(64u32, 280.0f, 100.0f)
     var root = ui_internal::view_root(&b)
     b.style(root, Style.new().width(Dim.Fill()).height(Dim.Fill()))
@@ -2791,7 +2791,7 @@ func glyph_production_scene() : bool {
     var Some(page) = pv else return false
 
     var cpu = ui_internal::ColorBuffer.new(280u32, 100u32)
-    var raster = ui_internal::Rasterizer.new_with_atlas(&raw mut cpu, &raw mut ds.atlas)
+    var raster = unsafe(ui_internal::Rasterizer.new_with_atlas(&raw mut cpu, &raw mut ds.atlas))
     var stats = raster.render(&ds.list)
     if(stats.drawn == 0u32) {
         unsafe { printf("gpu glyph production-scene FAIL cpu drew=0\n") }
@@ -3119,8 +3119,8 @@ public func glyph_real() : bool {
             var gid_result = font_value.glyph(chars.at(ci as size_t))
             if(gid_result is Result.Ok) {
                 var Ok(gid) = gid_result else return false
-                var er = ui_internal::glyph_atlas_get(&raw mut atlas, &font_value,
-                                                     0x51u64, gid, 32.0f, 0u8)
+                var er = unsafe(ui_internal::glyph_atlas_get(&raw mut atlas, &font_value,
+                                                     0x51u64, gid, 32.0f, 0u8))
                 if(er is Result.Ok) {
                     var Ok(en) = er else return false
                     entries.push(en)
@@ -3335,7 +3335,7 @@ func image_cpu_reference(handle : ImageHandle, w : u32, h : u32, scale : float,
                          clear : Color, quads : &[GpuImageQuad], clip : Rect,
                          has_clip : bool) : ui_internal::ColorBuffer {
     var buf = ui_internal::ColorBuffer.new(w, h)
-    ui_internal::raster_fill(&raw mut buf, clear)
+    unsafe(ui_internal::raster_fill(&raw mut buf, clear))
     var ds = ui_internal::DisplayState.new((quads.size() as u32) + 1u32)
     var i : size_t = 0u
     while(i < quads.size()) {
@@ -3346,7 +3346,7 @@ func image_cpu_reference(handle : ImageHandle, w : u32, h : u32, scale : float,
                                             q.filter, q.opacity, clip, has_clip))
         i = i + 1u
     }
-    var raster = ui_internal::Rasterizer.new(&raw mut buf)
+    var raster = unsafe(ui_internal::Rasterizer.new(&raw mut buf))
     var _ = raster.render_tile(&ds.list,
         Rect.new(0.0f, 0.0f, w as float, h as float), false)
     return buf
@@ -3848,8 +3848,8 @@ func image_production_scene() : bool {
 
     var ds = ui_internal::DisplayState.new(16u32)
     var theme = Theme.light()
-    var p = ui_internal::new_painter(&raw mut ds.list, &raw mut theme,
-                                     Size.new(660.0f, 280.0f))
+    var p = unsafe(ui_internal::new_painter(&raw mut ds.list, &raw mut theme,
+                                     Size.new(660.0f, 280.0f)))
     p.rect(Rect.new(0.0f, 0.0f, 660.0f, 280.0f),
            Color.rgba(24u8, 28u8, 36u8, 255u8))
     p.image_ex(crop_handle, Rect.new(20.0f, 10.0f, 300.0f, 80.0f),
@@ -3887,7 +3887,7 @@ func image_production_scene() : bool {
     }
 
     var cpu = ui_internal::ColorBuffer.new(660u32, 280u32)
-    var raster = ui_internal::Rasterizer.new(&raw mut cpu)
+    var raster = unsafe(ui_internal::Rasterizer.new(&raw mut cpu))
     var stats = raster.render(&ds.list)
     if(stats.drawn == 0u32) {
         unsafe { printf("gpu image production FAIL cpu drew=0\n") }
@@ -4589,7 +4589,7 @@ func scene_cpu_reference(ops : &[GpuSceneOp], atlas : *mut ui_internal::GlyphAtl
                          pw : u32, ph : u32, w : u32, h : u32,
                          scale : float, clear : Color) : ui_internal::ColorBuffer {
     var buf = ui_internal::ColorBuffer.new(w, h)
-    ui_internal::raster_fill(&raw mut buf, clear)
+    unsafe(ui_internal::raster_fill(&raw mut buf, clear))
     var ds = ui_internal::DisplayState.new((ops.size() as u32) + 8u32)
     var tr = Transform2D.scale(scale, scale)
     var i : size_t = 0u
@@ -4627,7 +4627,7 @@ func scene_cpu_reference(ops : &[GpuSceneOp], atlas : *mut ui_internal::GlyphAtl
         }
         i = i + 1u
     }
-    var raster = ui_internal::Rasterizer.new_with_atlas(&raw mut buf, atlas)
+    var raster = unsafe(ui_internal::Rasterizer.new_with_atlas(&raw mut buf, atlas))
     var _stats = raster.render_tile(&ds.list,
         Rect.new(0.0f, 0.0f, w as float, h as float), false)
     return buf
@@ -4818,13 +4818,13 @@ func scene_synthetic_matrix() : bool {
     var gid_a = font_value.glyph(0x41u32)
     if(gid_a is Result.Err) { unsafe { printf("gpu scene synthetic FAIL glyph A\n") }; return false }
     var Ok(ga) = gid_a else return false
-    var ea_res = ui_internal::glyph_atlas_get(&raw mut atlas, &font_value, 0x51u64, ga, 32.0f, 0u8)
+    var ea_res = unsafe(ui_internal::glyph_atlas_get(&raw mut atlas, &font_value, 0x51u64, ga, 32.0f, 0u8))
     if(ea_res is Result.Err) { unsafe { printf("gpu scene synthetic FAIL atlas A\n") }; return false }
     var Ok(entry_a) = ea_res else return false
     var gid_g = font_value.glyph(0x67u32)
     if(gid_g is Result.Err) { unsafe { printf("gpu scene synthetic FAIL glyph g\n") }; return false }
     var Ok(gg) = gid_g else return false
-    var eg_res = ui_internal::glyph_atlas_get(&raw mut atlas, &font_value, 0x51u64, gg, 24.0f, 0u8)
+    var eg_res = unsafe(ui_internal::glyph_atlas_get(&raw mut atlas, &font_value, 0x51u64, gg, 24.0f, 0u8))
     if(eg_res is Result.Err) { unsafe { printf("gpu scene synthetic FAIL atlas g\n") }; return false }
     var Ok(entry_g) = eg_res else return false
     var page_size = atlas.page_pixel_size()
@@ -5042,8 +5042,8 @@ func scene_save_production_png(cpu : &ui_internal::ColorBuffer,
 
 func scene_production_state(crop_handle : ImageHandle) : ui_internal::DisplayState {
     var set = ui_internal::text_font_set_new()
-    var _f = ui_internal::text_font_set_add_path(&raw mut set, glyph_asset_font())
-    var ctx = ui_internal::text_context_from_set(&raw mut set)
+    var _f = unsafe(ui_internal::text_font_set_add_path(&raw mut set, glyph_asset_font()))
+    var ctx = unsafe(ui_internal::text_context_from_set(&raw mut set))
     var b = ui_internal::new_view_builder(96u32, 420.0f, 220.0f)
     var root = ui_internal::view_root(&b)
     b.style(root, Style.new().width(Dim.Fill()).height(Dim.Fill()).background(ColorToken.Surface))
@@ -5063,7 +5063,7 @@ func scene_production_state(crop_handle : ImageHandle) : ui_internal::DisplaySta
     var ds = ui_internal::DisplayState.new(96u32)
     var _n = ui_internal::display_build(&mut ds, &b, &ls, &Theme.light(), &lc.text, Size.new(420.0f, 220.0f))
     var theme = Theme.light()
-    var p = ui_internal::new_painter(&raw mut ds.list, &raw mut theme, Size.new(420.0f, 220.0f))
+    var p = unsafe(ui_internal::new_painter(&raw mut ds.list, &raw mut theme, Size.new(420.0f, 220.0f)))
     p.image_ex(crop_handle, Rect.new(24.0f, 132.0f, 300.0f, 80.0f),
                ImageFit.Fill, ImageFilter.Nearest, NineSlice.none())
     return ds
@@ -5121,7 +5121,7 @@ func scene_production_scene() : bool {
     var Some(page) = pv else return false
 
     var cpu = ui_internal::ColorBuffer.new(420u32, 220u32)
-    var raster = ui_internal::Rasterizer.new_with_atlas(&raw mut cpu, &raw mut ds.atlas)
+    var raster = unsafe(ui_internal::Rasterizer.new_with_atlas(&raw mut cpu, &raw mut ds.atlas))
     var stats = raster.render(&ds.list)
     if(stats.drawn == 0u32) {
         unsafe { printf("gpu scene production FAIL cpu drew=0\n") }

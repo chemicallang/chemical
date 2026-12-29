@@ -244,14 +244,14 @@ func draw_label(buf : *mut ColorBuffer, x : u32, y : u32, text : string_view, c 
             var ch = chv as u8
             if(ch >= 97u8 && ch <= 122u8) { ch = ch - 32u8 }
             var rows = glyph_rows(ch); var ry = 0u32
-            while(ry < 7u32) { var rx = 0u32; while(rx < 5u32) { if((rows[ry] & (1u8 << (4u32 - rx))) != 0u8) { raster_set_pixel(buf,cx+rx,y+ry,c) }; rx=rx+1u32 }; ry=ry+1u32 }
+            while(ry < 7u32) { var rx = 0u32; while(rx < 5u32) { if((rows[ry] & (1u8 << (4u32 - rx))) != 0u8) { unsafe(raster_set_pixel(buf,cx+rx,y+ry,c)) }; rx=rx+1u32 }; ry=ry+1u32 }
         }
         cx = cx + 6u32; i = i + 1u
     }
 }
 func overlay_check(update : bool) : bool {
     var t=build(320.0f,200.0f); var theme=Theme.light(); var ds=semantics_overlay_build(&t,&theme)
-    var buf=ColorBuffer.new(320u32,200u32); var r=Rasterizer.new(&raw mut buf); var rs=r.render(&ds.list)
+    var buf=ColorBuffer.new(320u32,200u32); var r=unsafe(Rasterizer.new(&raw mut buf)); var rs=r.render(&ds.list)
     var ink=Color.new(15u8,23u8,42u8)
     var ni=0u32
     while(ni<semantics_count(&t)) {

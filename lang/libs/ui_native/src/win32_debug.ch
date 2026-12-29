@@ -55,7 +55,7 @@ func win32_debug_record_ui(hp : *mut Win32Host, ev : &UiEvent) {
 // ---------------------------------------------------------------------------
 
 @retained
-public func win32_debug_start(host : *mut Win32Host, port : u16) {
+public unsafe func win32_debug_start(host : *mut Win32Host, port : u16) {
     unsafe {
         var hp = host
         if(hp == null || port == 0u16) { return }
@@ -95,7 +95,7 @@ func win32_debug_note_errors(hp : *mut Win32Host) {
 }
 
 @retained
-public func win32_debug_stop(host : *mut Win32Host) {
+public unsafe func win32_debug_stop(host : *mut Win32Host) {
     unsafe {
         var hp = host
         if(hp == null) { return }

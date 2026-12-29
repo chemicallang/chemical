@@ -220,8 +220,8 @@ func render_one(scene : u8, name : string, mode : ThemeMode, density : Density, 
 }
 func layout_contract() : bool {
     var fs=ui_internal::text_font_set_new()
-    if(!ui_internal::text_font_set_add_path(&raw mut fs,"lang/tests/ui/assets/fonts/LiberationSans-Regular.ttf")){return false}
-    var tc=ui_internal::text_context_from_set(&raw mut fs);var theme=Theme.light()
+    if(!unsafe(ui_internal::text_font_set_add_path(&raw mut fs,"lang/tests/ui/assets/fonts/LiberationSans-Regular.ttf"))){return false}
+    var tc=unsafe(ui_internal::text_context_from_set(&raw mut fs));var theme=Theme.light()
     var b=ui_internal::new_view_builder(32u32,400.0f,400.0f);var root=ui_internal::view_root(&b)
     var c=b.column(key("c"),Style.new().width(Dim.Px(300.0f)).gap(Space.XXS));b.child(root,c)
     var l=b.text(key("label"),"Display name",Style.new().height(Dim.Px(20.0f)).text(TextRole.Caption).foreground(ColorToken.OnSurfaceMuted));b.child(c,l)

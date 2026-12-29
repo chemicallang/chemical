@@ -13,10 +13,10 @@ func sopts(w:i32,h:i32) : Options { var o=Options.make();o.width=w;o.height=h;o.
 func run_app(app:&mut ui_settings::SettingsApp, w:i32, h:i32) : bool { return run_headless(app,sopts(w,h)) is Result.Ok }
 func app_make() : ui_settings::SettingsApp { var a=ui_settings::SettingsApp.make();a.start_focus=0u8;return a }
 func audit_ok(app:&mut ui_settings::SettingsApp, w:i32 = 1100, h:i32 = 760, check_overflow:bool = false) : bool {
-    var o=sopts(w,h);o.theme=app.theme_mode;var sc=app.text_scale;if(sc<=0.0f){sc=1.0f};o.font_size_scale=sc;var fs=ui_internal::text_font_set_new();if(!ui_internal::text_font_set_add_path(&raw mut fs,"lang/tests/ui/assets/fonts/LiberationSans-Regular.ttf")){return sfail("audit-font")}
+    var o=sopts(w,h);o.theme=app.theme_mode;var sc=app.text_scale;if(sc<=0.0f){sc=1.0f};o.font_size_scale=sc;var fs=ui_internal::text_font_set_new();if(!unsafe(ui_internal::text_font_set_add_path(&raw mut fs,"lang/tests/ui/assets/fonts/LiberationSans-Regular.ttf"))){return sfail("audit-font")}
     var b=ui_internal::new_view_builder(8192u32,w as float,h as float);var vp=Viewport{size:Size.new(w as float,h as float),safe_area:Insets.zero(),breakpoint:headless_breakpoint(w as float)};var fr=headless_make_frame(&o,vp,1.0f,0u64);b.frame_data=fr;b.viewport_data=vp
     var r=app.view(&fr,&mut b);if(r is Result.Err){return sfail("audit-view")}
-    var th=app.make_theme();var lc=ui_internal::new_layout_context(ui_internal::text_context_from_set(&raw mut fs),w as float,h as float);var ls=ui_internal::new_layout_state(8192u32);var _=ui_internal::layout_run(&mut ls,&b,&lc,&th)
+    var th=app.make_theme();var lc=ui_internal::new_layout_context(unsafe(ui_internal::text_context_from_set(&raw mut fs)),w as float,h as float);var ls=ui_internal::new_layout_state(8192u32);var _=ui_internal::layout_run(&mut ls,&b,&lc,&th)
     var tree=ui_internal::semantics_build(&b,&ls,&th,Size.new(w as float,h as float),Option.None<Key>());var audit=ui_internal::semantics_audit(&tree,AuditOptions.make());var snap=capture(&tree,&ls);fs.close()
     unsafe{printf("settings audit scale=%f findings=%u errors=%u warnings=%u\n",sc,ui_internal::audit_finding_count(&audit),ui_internal::audit_error_count(&audit),ui_internal::audit_warning_count(&audit))}
     if(ui_internal::audit_error_count(&audit)!=0u32){return sfail("audit-errors")};if(check_overflow && assert_no_overflow_snapshot(&snap) is Result.Err){unsafe{printf("settings overflow findings=%u\n",overflow_findings_snapshot(&snap).size() as int)};return sfail("audit-overflow")}
@@ -70,13 +70,13 @@ func shot(app:&mut ui_settings::SettingsApp,name:string_view,w:i32,h:i32,scale:f
 func page_check() : bool {
     var a=app_make()
     var o=sopts(1100,760)
-    var fs=ui_internal::text_font_set_new();if(!ui_internal::text_font_set_add_path(&raw mut fs,"lang/tests/ui/assets/fonts/LiberationSans-Regular.ttf")){return sfail("page-font")}
+    var fs=ui_internal::text_font_set_new();if(!unsafe(ui_internal::text_font_set_add_path(&raw mut fs,"lang/tests/ui/assets/fonts/LiberationSans-Regular.ttf"))){return sfail("page-font")}
     var b=ui_internal::new_view_builder(8192u32,1100.0f,760.0f)
     var vp=Viewport{size:Size.new(1100.0f,760.0f),safe_area:Insets.zero(),breakpoint:headless_breakpoint(1100.0f)}
     var fr=headless_make_frame(&o,vp,1.0f,0u64);b.frame_data=fr;b.viewport_data=vp
     var vr=a.view(&fr,&mut b);if(vr is Result.Err){fs.close();return sfail("page-view")}
     var th=a.make_theme()
-    var lc=ui_internal::new_layout_context(ui_internal::text_context_from_set(&raw mut fs),1100.0f,760.0f)
+    var lc=ui_internal::new_layout_context(unsafe(ui_internal::text_context_from_set(&raw mut fs)),1100.0f,760.0f)
     var ls=ui_internal::new_layout_state(8192u32)
     var _lr=ui_internal::layout_run(&mut ls,&b,&lc,&th)
     var tree=ui_internal::semantics_build(&b,&ls,&th,Size.new(1100.0f,760.0f),Option.None<Key>())
@@ -104,9 +104,9 @@ func geom_disjoint(a:Rect,b:Rect) : bool { return a.x+a.w<=b.x+0.5f || b.x+b.w<=
 func geom_view(app:&ui_settings::SettingsApp,w:i32,h:i32) : ui_internal::LayoutState {
     ui_internal::style_store_reset()
     var o=sopts(w,h);var sc=app.text_scale;if(sc<=0.0f){sc=1.0f};o.font_size_scale=sc
-    var fs=ui_internal::text_font_set_new();var _fa=ui_internal::text_font_set_add_path(&raw mut fs,"lang/tests/ui/assets/fonts/LiberationSans-Regular.ttf")
+    var fs=ui_internal::text_font_set_new();var _fa=unsafe(ui_internal::text_font_set_add_path(&raw mut fs,"lang/tests/ui/assets/fonts/LiberationSans-Regular.ttf"))
     var b=ui_internal::new_view_builder(8192u32,w as float,h as float);var vp=Viewport{size:Size.new(w as float,h as float),safe_area:Insets.zero(),breakpoint:headless_breakpoint(w as float)};var fr=headless_make_frame(&o,vp,1.0f,0u64);b.frame_data=fr;b.viewport_data=vp
-    var _vr=app.view(&fr,&mut b);var th=app.make_theme();var lc=ui_internal::new_layout_context(ui_internal::text_context_from_set(&raw mut fs),w as float,h as float);var ls=ui_internal::new_layout_state(8192u32);var _lr=ui_internal::layout_run(&mut ls,&b,&lc,&th);fs.close()
+    var _vr=app.view(&fr,&mut b);var th=app.make_theme();var lc=ui_internal::new_layout_context(unsafe(ui_internal::text_context_from_set(&raw mut fs)),w as float,h as float);var ls=ui_internal::new_layout_state(8192u32);var _lr=ui_internal::layout_run(&mut ls,&b,&lc,&th);fs.close()
     return ls
 }
 func geometry_checks() : bool {
@@ -183,8 +183,8 @@ public func tour() : bool {
 }
 func danger_contrast() : bool {
     var b=ui_internal::new_view_builder(64u32,320.0f,200.0f);var root=ui_internal::view_root(&b);var d=button(&mut b,key("danger_button"),ButtonProps.make("Delete",CommandId.make(1u32),ButtonVariant.Danger));b.child(root,d)
-    var fs=ui_internal::text_font_set_new();if(!ui_internal::text_font_set_add_path(&raw mut fs,"lang/tests/ui/assets/fonts/LiberationSans-Regular.ttf")){return sfail("danger-font")}
-    var th=Theme.light();var lc=ui_internal::new_layout_context(ui_internal::text_context_from_set(&raw mut fs),320.0f,200.0f);var ls=ui_internal::new_layout_state(64u32);var _=ui_internal::layout_run(&mut ls,&b,&lc,&th);var tr=ui_internal::semantics_build(&b,&ls,&th,Size.new(320.0f,200.0f),Option.None<Key>());var r=ui_internal::semantics_audit(&tr,AuditOptions.make());fs.close()
+    var fs=ui_internal::text_font_set_new();if(!unsafe(ui_internal::text_font_set_add_path(&raw mut fs,"lang/tests/ui/assets/fonts/LiberationSans-Regular.ttf"))){return sfail("danger-font")}
+    var th=Theme.light();var lc=ui_internal::new_layout_context(unsafe(ui_internal::text_context_from_set(&raw mut fs)),320.0f,200.0f);var ls=ui_internal::new_layout_state(64u32);var _=ui_internal::layout_run(&mut ls,&b,&lc,&th);var tr=ui_internal::semantics_build(&b,&ls,&th,Size.new(320.0f,200.0f),Option.None<Key>());var r=ui_internal::semantics_audit(&tr,AuditOptions.make());fs.close()
     var i:u32=0u32;while(i<ui_internal::audit_finding_count(&r)){var f=ui_internal::audit_finding(&r,i);var code=string_view("UI-A11Y-007");if(f.code.equals(&code)){return sfail("danger-contrast")};i=i+1u32};return true
 }
 func run() : bool { if(!semantics_check()){return false};if(!danger_contrast()){return false};if(!interaction_checks()){return false};if(!runtime_scale_check()){return false};if(!geometry_checks()){return false};if(!responsive_audit()){return false};return true }

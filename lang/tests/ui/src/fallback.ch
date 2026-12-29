@@ -45,8 +45,8 @@ func deterministic_order() : bool {
         i=i+1u
     }
     var st=ui_style()
-    var o1=ui_fonts::fallback_for(&raw mut p1,0x41u32,&st,Option.None<FontHandle>(),false)
-    var o2=ui_fonts::fallback_for(&raw mut p2,0x41u32,&st,Option.None<FontHandle>(),false)
+    var o1=unsafe(ui_fonts::fallback_for(&raw mut p1,0x41u32,&st,Option.None<FontHandle>(),false))
+    var o2=unsafe(ui_fonts::fallback_for(&raw mut p2,0x41u32,&st,Option.None<FontHandle>(),false))
     var k1=outcome_key(o1); var k2=outcome_key(o2)
     if(!k1.to_view().equals(&k2.to_view())){p1.close();p2.close();return fail("fallback-order")}
     unsafe{printf("fallback order stable keys=%s faces=%u\n",k1.data(),p1.face_count())}
@@ -56,17 +56,17 @@ func coverage() : bool {
     var op=open_provider(); if(op is Result.Err){unsafe{printf("fallback BLOCKED no system fonts\n")};return true}
     var Ok(p)=op else return false
     var st=ui_style()
-    var latin=ui_fonts::fallback_for(&raw mut p,0x41u32,&st,Option.None<FontHandle>(),false)
+    var latin=unsafe(ui_fonts::fallback_for(&raw mut p,0x41u32,&st,Option.None<FontHandle>(),false))
     switch(latin) { Covered(v)=>{if(v.sha256.size()!=64u||v.family.size()==0u){p.close();return fail("latin-record")}} Missing(v)=>{p.close();return fail("latin-missing")} Unsupported(v)=>{p.close();return fail("latin-unsupported")} ColorBitmap(v)=>{p.close();return fail("latin-bitmap")} Exhausted(v)=>{p.close();return fail("latin-exhausted")} }
-    var cjk=ui_fonts::fallback_for(&raw mut p,0x4E2Du32,&st,Option.None<FontHandle>(),false)
+    var cjk=unsafe(ui_fonts::fallback_for(&raw mut p,0x4E2Du32,&st,Option.None<FontHandle>(),false))
     var cjk_ok=false
     switch(cjk) { Covered(v)=>{cjk_ok=true;unsafe{printf("fallback cjk=%s sha=%s\n",v.family.data(),v.sha256.data())}} Unsupported(v)=>{cjk_ok=true;unsafe{printf("fallback cjk unsupported=%s\n",v.run.family.data())}} Missing(v)=>{ } ColorBitmap(v)=>{cjk_ok=true} Exhausted(v)=>{ } }
     if(!cjk_ok){p.close();return fail("cjk")}
-    var emoji=ui_fonts::fallback_for(&raw mut p,0x1F600u32,&st,Option.None<FontHandle>(),false)
+    var emoji=unsafe(ui_fonts::fallback_for(&raw mut p,0x1F600u32,&st,Option.None<FontHandle>(),false))
     var emoji_ok=false
     switch(emoji) { Covered(v)=>{emoji_ok=true} Unsupported(v)=>{emoji_ok=true} Missing(v)=>{ } ColorBitmap(v)=>{emoji_ok=true} Exhausted(v)=>{ } }
     if(!emoji_ok){p.close();return fail("emoji")}
-    var missing=ui_fonts::fallback_for(&raw mut p,0x10FFFFu32,&st,Option.None<FontHandle>(),false)
+    var missing=unsafe(ui_fonts::fallback_for(&raw mut p,0x10FFFFu32,&st,Option.None<FontHandle>(),false))
     var exhausted=false
     switch(missing) { Exhausted(v)=>{exhausted=v.attempted>0u32} Missing(v)=>{ } Covered(v)=>{p.close();return fail("missing-covered")} Unsupported(v)=>{ } ColorBitmap(v)=>{ } }
     if(!exhausted){p.close();return fail("exhausted")}
@@ -80,18 +80,18 @@ func pinned_policy() : bool {
     if(lh.is_none()){unsafe{printf("fallback BLOCKED no Liberation Sans\n")};p.close();return true}
     var Some(lpin)=lh else return false
     var pin=Option.Some<FontHandle>(lpin)
-    var strict_cjk=ui_fonts::fallback_for(&raw mut p,0x4E2Du32,&st,pin,true)
+    var strict_cjk=unsafe(ui_fonts::fallback_for(&raw mut p,0x4E2Du32,&st,pin,true))
     var strict_missing=false
     switch(strict_cjk) { Missing(v)=>{strict_missing=v.pinned && v.strict && v.notdef} Covered(v)=>{ } Unsupported(v)=>{ } ColorBitmap(v)=>{ } Exhausted(v)=>{ } }
     if(!strict_missing){p.close();return fail("strict-fallback")}
-    var loose_cjk=ui_fonts::fallback_for(&raw mut p,0x4E2Du32,&st,pin,false)
+    var loose_cjk=unsafe(ui_fonts::fallback_for(&raw mut p,0x4E2Du32,&st,pin,false))
     var loose_ok=false
     switch(loose_cjk) { Covered(v)=>{loose_ok=!v.from_pin} Unsupported(v)=>{loose_ok=!v.run.from_pin} Missing(v)=>{ } ColorBitmap(v)=>{loose_ok=!v.run.from_pin} Exhausted(v)=>{ } }
     if(!loose_ok){unsafe{printf("fallback loose CJK BLOCKED\n")}}
     var em=want(&raw mut p,string_view("Noto Color Emoji"))
     if(em.is_some()) {
         var Some(eh)=em else return false
-        var eo=ui_fonts::fallback_for(&raw mut p,0x1F600u32,&st,Option.Some<FontHandle>(eh),true)
+        var eo=unsafe(ui_fonts::fallback_for(&raw mut p,0x1F600u32,&st,Option.Some<FontHandle>(eh),true))
         var bitmap=false
         switch(eo) { ColorBitmap(v)=>{bitmap=true} Covered(v)=>{ } Unsupported(v)=>{ } Missing(v)=>{ } Exhausted(v)=>{ } }
         if(!bitmap){p.close();return fail("emoji-bitmap-policy")}
@@ -99,7 +99,7 @@ func pinned_policy() : bool {
     var cff=want(&raw mut p,string_view("Noto Sans CJK KR"))
     if(cff.is_some()) {
         var Some(ch)=cff else return false
-        var co=ui_fonts::fallback_for(&raw mut p,0x4E2Du32,&st,Option.Some<FontHandle>(ch),true)
+        var co=unsafe(ui_fonts::fallback_for(&raw mut p,0x4E2Du32,&st,Option.Some<FontHandle>(ch),true))
         var unsupported=false
         switch(co) { Unsupported(v)=>{unsupported=v.kind==1u8} Covered(v)=>{ } ColorBitmap(v)=>{ } Missing(v)=>{ } Exhausted(v)=>{ } }
         if(!unsupported){p.close();return fail("cff-outline-policy")}
@@ -110,11 +110,11 @@ func report_and_closed() : bool {
     var op=open_provider(); if(op is Result.Err){unsafe{printf("fallback BLOCKED no system fonts\n")};return true}
     var Ok(p)=op else return false
     var st=ui_style()
-    var report=ui_fonts::fallback_report(&raw mut p,string_view("A中😀"),&st,Option.None<FontHandle>(),false)
+    var report=unsafe(ui_fonts::fallback_report(&raw mut p,string_view("A中😀"),&st,Option.None<FontHandle>(),false))
     if(report.results.size()!=3u){p.close();return fail("report-count")}
     if(report.covered+report.unsupported+report.color_bitmap+report.missing+report.exhausted != 3u32){p.close();return fail("report-total")}
     p.close()
-    var stale=ui_fonts::fallback_for(&raw mut p,0x41u32,&st,Option.None<FontHandle>(),false)
+    var stale=unsafe(ui_fonts::fallback_for(&raw mut p,0x41u32,&st,Option.None<FontHandle>(),false))
     switch(stale) { Missing(v)=>{ } Covered(v)=>{return fail("closed-provider")} Unsupported(v)=>{return fail("closed-provider")} ColorBitmap(v)=>{return fail("closed-provider")} Exhausted(v)=>{return fail("closed-provider")} }
     return true
 }

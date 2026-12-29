@@ -55,13 +55,13 @@ public func <A> run_with(app : &mut A, options : Options) : Result<Unit, UiError
 // tests/CI; otherwise the native host is selected on Linux. `--ui-debug-port=N`
 // opts into the real debug server (the same one the debug app registers), so
 // automation and accessibility probes can drive a normal application.
-public func <A> run(app : &mut A, argc : int, argv : **char) : int where A : Application {
-    return run_titled(app, argc, argv, string_view("Chemical"))
+public unsafe func <A> run(app : &mut A, argc : int, argv : **char) : int where A : Application {
+    return unsafe(run_titled(app, argc, argv, string_view("Chemical")))
 }
 
 // Same argv entry with a meaningful accessible window title. Example apps use
 // this so AT-SPI/Orca announce "Settings"/"Chat" instead of a generic title.
-public func <A> run_titled(app : &mut A, argc : int, argv : **char,
+public unsafe func <A> run_titled(app : &mut A, argc : int, argv : **char,
                            window_title : string_view) : int where A : Application {
     var options = Options.make()
     options.title = window_title

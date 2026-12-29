@@ -6,12 +6,25 @@ boundary; safe callers use the facade documented in the library README/api snaps
 ## Unsafe declarations
 
 ```
+lang/libs/encoding/src/raw.ch:18:public unsafe func base64_encode(data : *u8, data_len : size_t, out : *mut char, out_len : size_t) : Result<size_t, EncodingError> {
+lang/libs/encoding/src/raw.ch:29:public unsafe func base64_decode(b64 : *char, b64_len : size_t, out : *mut u8, out_len : size_t) : Result<size_t, EncodingError> {
+lang/libs/encoding/src/raw.ch:40:public unsafe func base64_encode_to_string(data : *u8, data_len : size_t) : Result<string, EncodingError> {
+lang/libs/encoding/src/raw.ch:78:public unsafe func hex_encode(data : *u8, data_len : size_t, out : *mut char, out_len : size_t) : Result<size_t, EncodingError> {
+lang/libs/encoding/src/raw.ch:98:public unsafe func hex_encode_upper(data : *u8, data_len : size_t, out : *mut char, out_len : size_t) : Result<size_t, EncodingError> {
+lang/libs/encoding/src/raw.ch:118:public unsafe func hex_decode(hex : *char, out : *mut u8, out_len : size_t) : Result<size_t, EncodingError> {
+lang/libs/encoding/src/raw.ch:144:public unsafe func url_encode(data : *char, data_len : size_t, out : *mut char, out_len : size_t) : Result<size_t, EncodingError> {
+lang/libs/encoding/src/raw.ch:170:public unsafe func url_encode_query(data : *char, data_len : size_t, out : *mut char, out_len : size_t) : Result<size_t, EncodingError> {
+lang/libs/encoding/src/raw.ch:201:public unsafe func url_decode(data : *char, data_len : size_t, out : *mut char, out_len : size_t) : Result<size_t, EncodingError> {
+lang/libs/encoding/src/raw.ch:239:public unsafe func utf8_is_valid(data : *char, data_len : size_t) : bool {
+lang/libs/encoding/src/raw.ch:279:public unsafe func utf8_to_utf16(in_utf8 : *char, out_w : *mut u16, out_w_len : size_t) : Result<size_t, EncodingError> {
+lang/libs/encoding/src/raw.ch:335:public unsafe func utf16_to_utf8(in_w : *u16, out : *mut char, out_len : size_t) : Result<size_t, EncodingError> {
+lang/libs/encoding/src/raw.ch:382:public unsafe func utf8_decode(data : *char, data_len : size_t, out_codepoint : *mut int, out_bytes : *mut size_t) : bool {
 ```
 
 ## Unsafe call/dereference sites (count)
 
-- unsafe blocks: 0
-- unsafe expressions: 0
-- raw-pointer dereferences/indexing: 0
+- unsafe blocks: 21
+- unsafe expressions: 37
+- raw-pointer dereferences/indexing: 147
 
 Review rule: a safe wrapper must validate null/length/ownership before any raw call.

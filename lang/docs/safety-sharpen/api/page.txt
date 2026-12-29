@@ -347,39 +347,47 @@ lang/libs/page/src/ssr.ch:233:public func ssrTextEquals(val : &SsrAttributeValue
 lang/libs/page/src/ssr.ch:24:public variant SsrAttributeValue {
 lang/libs/page/src/ssr.ch:287:func appendSsrValueText(val : &SsrAttributeValue, out : &mut std::string) : bool {
 lang/libs/page/src/ssr.ch:334:public func ssrValuesEqual(left : &SsrAttributeValue, right : &SsrAttributeValue) : bool {
-lang/libs/page/src/ssr.ch:345:public func ssrValueIsNullish(val : &SsrAttributeValue) : bool {
-lang/libs/page/src/ssr.ch:358:public func ssrPickValue(cond : bool, ifTrue : SsrAttributeValue, ifFalse : SsrAttributeValue) : SsrAttributeValue {
-lang/libs/page/src/ssr.ch:365:public func ssrMakeTextValue(text : SsrText) : SsrAttributeValue {
-lang/libs/page/src/ssr.ch:369:public func ssrMakeBoolValue(value : bool) : SsrAttributeValue {
-lang/libs/page/src/ssr.ch:373:public func ssrMakeUIntegerValue(value : ubigint) : SsrAttributeValue {
-lang/libs/page/src/ssr.ch:377:public func ssrMakeIntegerValue(value : bigint) : SsrAttributeValue {
-lang/libs/page/src/ssr.ch:381:public func ssrMakeMultipleValue(value : MultipleAttributeValues) : SsrAttributeValue {
-lang/libs/page/src/ssr.ch:385:public func ssrNoneValue() : SsrAttributeValue {
-lang/libs/page/src/ssr.ch:389:public func appendHtmlEscaped(output : &mut std::string, text : &std::string_view) {
+lang/libs/page/src/ssr.ch:345:func ssrTextToNumber(text : &std::string_view, out : &mut double) : bool {
+lang/libs/page/src/ssr.ch:367:func ssrValueAsNumber(val : &SsrAttributeValue, out : &mut double) : bool {
+lang/libs/page/src/ssr.ch:387:func ssrValueIsText(val : &SsrAttributeValue) : bool {
 lang/libs/page/src/ssr.ch:38:public struct SsrAttribute {
-lang/libs/page/src/ssr.ch:406:public func appendJsHex2(output : &mut std::string, v : uint) {
-lang/libs/page/src/ssr.ch:412:func appendJsEscaped(output : &mut std::string, text : &std::string_view) {
-lang/libs/page/src/ssr.ch:455:func writeAttrValue(page : &mut HtmlPage, output : &mut std::string, attrVal : &SsrAttributeValue, target : AttrValueTarget) { unsafe {
+lang/libs/page/src/ssr.ch:398:func ssrValueOrderingCompare(left : &SsrAttributeValue, right : &SsrAttributeValue, out : &mut int) : bool {
+lang/libs/page/src/ssr.ch:429:public func ssrValuesLessThan(left : &SsrAttributeValue, right : &SsrAttributeValue) : bool {
+lang/libs/page/src/ssr.ch:435:public func ssrValuesLessThanOrEqual(left : &SsrAttributeValue, right : &SsrAttributeValue) : bool {
+lang/libs/page/src/ssr.ch:441:public func ssrValuesGreaterThan(left : &SsrAttributeValue, right : &SsrAttributeValue) : bool {
+lang/libs/page/src/ssr.ch:447:public func ssrValuesGreaterThanOrEqual(left : &SsrAttributeValue, right : &SsrAttributeValue) : bool {
+lang/libs/page/src/ssr.ch:456:public func ssrValueIsNullish(val : &SsrAttributeValue) : bool {
+lang/libs/page/src/ssr.ch:469:public func ssrPickValue(cond : bool, ifTrue : SsrAttributeValue, ifFalse : SsrAttributeValue) : SsrAttributeValue {
+lang/libs/page/src/ssr.ch:476:public func ssrMakeTextValue(text : SsrText) : SsrAttributeValue {
+lang/libs/page/src/ssr.ch:480:public func ssrMakeBoolValue(value : bool) : SsrAttributeValue {
+lang/libs/page/src/ssr.ch:484:public func ssrMakeUIntegerValue(value : ubigint) : SsrAttributeValue {
+lang/libs/page/src/ssr.ch:488:public func ssrMakeIntegerValue(value : bigint) : SsrAttributeValue {
+lang/libs/page/src/ssr.ch:492:public func ssrMakeMultipleValue(value : MultipleAttributeValues) : SsrAttributeValue {
+lang/libs/page/src/ssr.ch:496:public func ssrNoneValue() : SsrAttributeValue {
 lang/libs/page/src/ssr.ch:4:    func equals(&self, other : &std::string_view) : bool {
-lang/libs/page/src/ssr.ch:513:func writePrimitiveAttrValue(page : &mut HtmlPage, output : &mut std::string, attrVal : &SsrAttributeValue) {
-lang/libs/page/src/ssr.ch:517:func writeJsPrimitiveAttrValue(page : &mut HtmlPage, output : &mut std::string, attrVal : &SsrAttributeValue) {
-lang/libs/page/src/ssr.ch:523:struct SpecialAttrs {
-lang/libs/page/src/ssr.ch:530:func make_special_attrs() : SpecialAttrs {
-lang/libs/page/src/ssr.ch:539:func accumulateAttrs(list : &SsrAttributeList, special : &mut SpecialAttrs) {
+lang/libs/page/src/ssr.ch:500:public func appendHtmlEscaped(output : &mut std::string, text : &std::string_view) {
+lang/libs/page/src/ssr.ch:517:public func appendJsHex2(output : &mut std::string, v : uint) {
+lang/libs/page/src/ssr.ch:523:func appendJsEscaped(output : &mut std::string, text : &std::string_view) {
+lang/libs/page/src/ssr.ch:566:func writeAttrValue(page : &mut HtmlPage, output : &mut std::string, attrVal : &SsrAttributeValue, target : AttrValueTarget) { unsafe {
 lang/libs/page/src/ssr.ch:56:public func (t : &SsrText) getSsrAttributeValue(page : &mut HtmlPage) : SsrAttributeValue {
 lang/libs/page/src/ssr.ch:60:public struct SsrAttributeList {
-lang/libs/page/src/ssr.ch:629:func attr_part_into(page : &mut HtmlPage, part : &SsrAttributeValue, to_js : bool, into : &mut std::string) {
-lang/libs/page/src/ssr.ch:644:func join_attr_parts(page : &mut HtmlPage, parts : &std::vector<*SsrAttributeValue>, sep : char, to_js : bool, base_data : *char, base_size : size_t) : std::string {
-lang/libs/page/src/ssr.ch:664:public func renderHtmlAttrs(page : &mut HtmlPage, list : &SsrAttributeList) { unsafe {
+lang/libs/page/src/ssr.ch:624:func writePrimitiveAttrValue(page : &mut HtmlPage, output : &mut std::string, attrVal : &SsrAttributeValue) {
+lang/libs/page/src/ssr.ch:628:func writeJsPrimitiveAttrValue(page : &mut HtmlPage, output : &mut std::string, attrVal : &SsrAttributeValue) {
+lang/libs/page/src/ssr.ch:634:struct SpecialAttrs {
+lang/libs/page/src/ssr.ch:641:func make_special_attrs() : SpecialAttrs {
+lang/libs/page/src/ssr.ch:650:func accumulateAttrs(list : &SsrAttributeList, special : &mut SpecialAttrs) {
 lang/libs/page/src/ssr.ch:68:public func getMultipleAttributeValues(val : &SsrAttributeValue) : MultipleAttributeValues {
-lang/libs/page/src/ssr.ch:699:public func renderHtmlAttrsWithBase(page : &mut HtmlPage, list : &SsrAttributeList, baseClass : SsrText) { unsafe {
-lang/libs/page/src/ssr.ch:731:public func renderJsAttrs(page : &mut HtmlPage, list : &SsrAttributeList) { unsafe {
-lang/libs/page/src/ssr.ch:768:public func renderHtmlAttrValue(page : &mut HtmlPage, attrVal : &SsrAttributeValue) {
-lang/libs/page/src/ssr.ch:772:public func renderHtmlChildValue(page : &mut HtmlPage, attrVal : &SsrAttributeValue) {
-lang/libs/page/src/ssr.ch:780:public func renderJsAttrValue(page : &mut HtmlPage, attrVal : &SsrAttributeValue) {
-lang/libs/page/src/ssr.ch:784:public func renderCssAttrValue(page : &mut HtmlPage, attrVal : &SsrAttributeValue) {
+lang/libs/page/src/ssr.ch:740:func attr_part_into(page : &mut HtmlPage, part : &SsrAttributeValue, to_js : bool, into : &mut std::string) {
+lang/libs/page/src/ssr.ch:755:func join_attr_parts(page : &mut HtmlPage, parts : &std::vector<*SsrAttributeValue>, sep : char, to_js : bool, base_data : *char, base_size : size_t) : std::string {
+lang/libs/page/src/ssr.ch:775:public func renderHtmlAttrs(page : &mut HtmlPage, list : &SsrAttributeList) { unsafe {
 lang/libs/page/src/ssr.ch:7:    func equals_text(&self, other : &SsrText) : bool {
 lang/libs/page/src/ssr.ch:80:public func ssrMultipleGet(values : MultipleAttributeValues, index : ubigint) : SsrAttributeValue {
+lang/libs/page/src/ssr.ch:810:public func renderHtmlAttrsWithBase(page : &mut HtmlPage, list : &SsrAttributeList, baseClass : SsrText) { unsafe {
+lang/libs/page/src/ssr.ch:842:public func renderJsAttrs(page : &mut HtmlPage, list : &SsrAttributeList) { unsafe {
+lang/libs/page/src/ssr.ch:879:public func renderHtmlAttrValue(page : &mut HtmlPage, attrVal : &SsrAttributeValue) {
+lang/libs/page/src/ssr.ch:883:public func renderHtmlChildValue(page : &mut HtmlPage, attrVal : &SsrAttributeValue) {
+lang/libs/page/src/ssr.ch:891:public func renderJsAttrValue(page : &mut HtmlPage, attrVal : &SsrAttributeValue) {
+lang/libs/page/src/ssr.ch:895:public func renderCssAttrValue(page : &mut HtmlPage, attrVal : &SsrAttributeValue) {
 lang/libs/page/src/ssr.ch:90:public func getSsrAttributeValue(list : SsrAttributeList, name : SsrText) : SsrAttributeValue {
 lang/libs/page/src/static_site.ch:1000:    public func respond_negotiated(&self, request_path : std::string_view, if_none_match : std::string_view,
 lang/libs/page/src/static_site.ch:1057:    public func add_artifact(&mut self, path : std::string_view, bytes : std::string_view,

@@ -1,14 +1,53 @@
 #!/usr/bin/env bash
 # Generate per-library unsafe-boundary maps for the Phase 2 release review.
+# Scope comes from the explicit reviewed manifest (all 93 lang/libs packages).
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 OUT="$ROOT/lang/docs/safety-sharpen/unsafe"
+MANIFEST="$ROOT/lang/docs/safety-sharpen/API_SCOPE.tsv"
+[ -f "$MANIFEST" ] || { echo "error: missing API scope manifest: $MANIFEST" >&2; exit 2; }
 mkdir -p "$OUT"
-LIBS=(std core fs path process environment net http tls encoding crypto compression archive image audio font regex json mime datetime uuid osrand cbor window webview page components router server)
+LIBS=()
+declare -A seen_lib=()
+while IFS= read -r line || [ -n "$line" ]; do
+  case "$line" in ''|'#'*) continue ;; esac
+  IFS=$'\t' read -r lib tier notes <<< "$line"
+  if [ -z "$lib" ] || [ -z "$tier" ] || [ -z "$notes" ]; then
+    echo "error: malformed manifest row: $line" >&2
+    exit 2
+  fi
+  if [ -n "${seen_lib[$lib]:-}" ]; then
+    echo "error: duplicate manifest library: $lib" >&2
+    exit 2
+  fi
+  seen_lib[$lib]=1
+  LIBS+=("$lib")
+done < "$MANIFEST"
+if [ ${#LIBS[@]} -eq 0 ]; then
+  echo "error: API scope manifest is empty" >&2
+  exit 2
+fi
+for lib in "${LIBS[@]}"; do
+  if [ ! -d "$ROOT/lang/libs/$lib" ]; then
+    echo "error: manifest names missing library directory: $lib" >&2
+    exit 2
+  fi
+done
+for dir in "$ROOT"/lang/libs/*; do
+  [ -d "$dir" ] || continue
+  lib="${dir##*/}"
+  if [ -z "${seen_lib[$lib]:-}" ]; then
+    echo "error: library directory missing from API scope manifest: $lib" >&2
+    exit 2
+  fi
+done
 for lib in "${LIBS[@]}"; do
   dir="$ROOT/lang/libs/$lib"
-  [ -d "$dir" ] || continue
-  paths=("$dir/src"); [ -d "$dir/posix" ] && paths+=("$dir/posix"); [ -d "$dir/win" ] && paths+=("$dir/win")
+  files=()
+  while IFS= read -r -d '' f; do
+    files+=("$f")
+  done < <(find "$dir" -name '*.ch' -type f -print0 2>/dev/null)
+  [ ${#files[@]} -gt 0 ] || continue
   {
     echo "# Unsafe boundary map: $lib"
     echo
@@ -18,16 +57,16 @@ for lib in "${LIBS[@]}"; do
     echo "## Unsafe declarations"
     echo
     echo '```'
-    rg --no-heading --line-number 'unsafe (func|impl|interface)' "${paths[@]}" 2>/dev/null | sed "s#^$ROOT/##" || true
+    rg -H --no-heading --line-number 'unsafe (func|impl|interface)' "${files[@]}" 2>/dev/null | sed "s#^$ROOT/##" || true
     echo '```'
     echo
     echo "## Unsafe call/dereference sites (count)"
     echo
-    printf -- '- unsafe blocks: %s\n' "$({ rg --no-heading 'unsafe\s*\{' "${paths[@]}" 2>/dev/null || true; } | wc -l)"
-    printf -- '- unsafe expressions: %s\n' "$({ rg --no-heading 'unsafe\(' "${paths[@]}" 2>/dev/null || true; } | wc -l)"
-    printf -- '- raw-pointer dereferences/indexing: %s\n' "$({ rg --no-heading '\[[^]]*\]|\*\w+' "${paths[@]}" 2>/dev/null || true; } | wc -l)"
+    printf -- '- unsafe blocks: %s\n' "$({ rg --no-heading 'unsafe\s*\{' "${files[@]}" 2>/dev/null || true; } | wc -l)"
+    printf -- '- unsafe expressions: %s\n' "$({ rg --no-heading 'unsafe\(' "${files[@]}" 2>/dev/null || true; } | wc -l)"
+    printf -- '- raw-pointer dereferences/indexing: %s\n' "$({ rg --no-heading '\[[^]]*\]|\*\w+' "${files[@]}" 2>/dev/null || true; } | wc -l)"
     echo
     echo "Review rule: a safe wrapper must validate null/length/ownership before any raw call."
   } > "$OUT/$lib.md"
 done
-echo "Unsafe maps written to $OUT"
+echo "Unsafe maps written to $OUT (${#LIBS[@]} libraries from API_SCOPE.tsv)"

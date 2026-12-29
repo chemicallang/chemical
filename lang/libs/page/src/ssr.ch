@@ -339,6 +339,117 @@ public func ssrValuesEqual(left : &SsrAttributeValue, right : &SsrAttributeValue
     return a.equals(&b)
 }
 
+// Numeric coercion for ordering comparisons (JS ToNumber for the value kinds
+// the SSR evaluator produces). Whitespace-only text is 0; non-numeric text and
+// None/Multiple/Spread/Callable fail so ordering yields false (JS NaN).
+func ssrTextToNumber(text : &std::string_view, out : &mut double) : bool {
+    var start : size_t = 0
+    const n = text.size()
+    while(start < n) {
+        const c = text.at(start)
+        if(c == ' ' || c == '\t' || c == '\n' || c == '\r') { start = start + 1 } else { break }
+    }
+    var end = n
+    while(end > start) {
+        const c = text.at(end - 1)
+        if(c == ' ' || c == '\t' || c == '\n' || c == '\r') { end = end - 1 } else { break }
+    }
+    if(start == end) { *out = 0.0; return true }
+    const trimmed = text.subview(start, end)
+    var owned = std::string(trimmed)
+    const parsed = owned.to_double()
+    if(parsed is std::Result.Err) return false
+    var Ok(dv) = parsed else unsafe { unreachable }
+    *out = dv
+    return true
+}
+
+func ssrValueAsNumber(val : &SsrAttributeValue, out : &mut double) : bool {
+    switch(val) {
+        Boolean(v) => { *out = if(v) 1.0 else 0.0; return true }
+        Char(v) => { *out = (v as int) as double; return true }
+        UInteger(v) => { *out = (v as double); return true }
+        Integer(v) => { *out = (v as double); return true }
+        Double(v, _) => { *out = v; return true }
+        Text(v) => {
+            const text_view = unsafe(std::string_view(v.data, v.size))
+            return ssrTextToNumber(&text_view, out)
+        }
+        PtrChar(v) => {
+            if(v == null) { *out = 0.0; return true }
+            const ptr_view = unsafe(std::string_view(v, unsafe(strlen(v))))
+            return ssrTextToNumber(&ptr_view, out)
+        }
+        default => return false
+    }
+}
+
+func ssrValueIsText(val : &SsrAttributeValue) : bool {
+    switch(val) {
+        Text(_) => return true
+        PtrChar(_) => return true
+        default => return false
+    }
+}
+
+// Ordering comparison (JS `<`): two text-like values compare lexicographically,
+// otherwise both sides coerce to numbers. None/uncomparable operands and NaN
+// never compare, so every ordering predicate returns false for them.
+func ssrValueOrderingCompare(left : &SsrAttributeValue, right : &SsrAttributeValue, out : &mut int) : bool {
+    if(ssrValueIsText(left) && ssrValueIsText(right)) {
+        var a = std::string()
+        var b = std::string()
+        if(!appendSsrValueText(left, &mut a)) return false
+        if(!appendSsrValueText(right, &mut b)) return false
+        const common = if(a.size() < b.size()) a.size() else b.size()
+        var i : size_t = 0
+        while(i < common) {
+            const lc = a.at(i)
+            const rc = b.at(i)
+            if(lc < rc) { *out = -1; return true }
+            if(lc > rc) { *out = 1; return true }
+            i = i + 1
+        }
+        if(a.size() < b.size()) { *out = -1; return true }
+        if(a.size() > b.size()) { *out = 1; return true }
+        *out = 0
+        return true
+    }
+    var a : double = 0.0
+    var b : double = 0.0
+    if(!ssrValueAsNumber(left, &mut a)) return false
+    if(!ssrValueAsNumber(right, &mut b)) return false
+    if(a != a || b != b) return false
+    if(a < b) { *out = -1; return true }
+    if(a > b) { *out = 1; return true }
+    *out = 0
+    return true
+}
+
+public func ssrValuesLessThan(left : &SsrAttributeValue, right : &SsrAttributeValue) : bool {
+    var cmp : int = 0
+    if(!ssrValueOrderingCompare(left, right, &mut cmp)) return false
+    return cmp < 0
+}
+
+public func ssrValuesLessThanOrEqual(left : &SsrAttributeValue, right : &SsrAttributeValue) : bool {
+    var cmp : int = 0
+    if(!ssrValueOrderingCompare(left, right, &mut cmp)) return false
+    return cmp <= 0
+}
+
+public func ssrValuesGreaterThan(left : &SsrAttributeValue, right : &SsrAttributeValue) : bool {
+    var cmp : int = 0
+    if(!ssrValueOrderingCompare(left, right, &mut cmp)) return false
+    return cmp > 0
+}
+
+public func ssrValuesGreaterThanOrEqual(left : &SsrAttributeValue, right : &SsrAttributeValue) : bool {
+    var cmp : int = 0
+    if(!ssrValueOrderingCompare(left, right, &mut cmp)) return false
+    return cmp >= 0
+}
+
 // True only for the `None` value: the SSR form of `null`/`undefined` and of a
 // missing prop. `a ?? b` picks `b` exactly when this holds (0, "" and false
 // are values, not nullish).

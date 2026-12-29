@@ -6,12 +6,23 @@ boundary; safe callers use the facade documented in the library README/api snaps
 ## Unsafe declarations
 
 ```
+lang/libs/audio/src/wav.ch:490:public unsafe func load_wav(path : *char) : std::Result<Audio, AudioError> {
+lang/libs/audio/src/wav.ch:494:public unsafe func parse_wav(data : *u8, data_len : size_t) : std::Result<Audio, AudioError> {
+lang/libs/audio/src/wav.ch:498:public unsafe func encode_wav(audio : *mut Audio) : std::Result<vector<u8>, AudioError> {
+lang/libs/audio/src/wav.ch:502:public unsafe func save_wav(audio : *mut Audio, path : *char) : std::Result<std::Unit, AudioError> {
+lang/libs/audio/src/wav.ch:506:public unsafe func audio_duration_ms(audio : *mut Audio) : double {
+lang/libs/audio/src/wav.ch:510:public unsafe func audio_trim(audio : *mut Audio, start_ms : double, end_ms : double) : Audio {
+lang/libs/audio/src/wav.ch:514:public unsafe func audio_volume(audio : *mut Audio, factor : float) {
+lang/libs/audio/src/wav.ch:518:public unsafe func audio_mix(a : *mut Audio, b : *mut Audio) : std::Result<Audio, AudioError> {
+lang/libs/audio/src/wav.ch:522:public unsafe func audio_append(a : *mut Audio, b : *mut Audio) : std::Result<Audio, AudioError> {
+lang/libs/audio/src/wav.ch:526:public unsafe func audio_resample(audio : *mut Audio, target_rate : u32) : Audio {
+lang/libs/audio/src/wav.ch:530:public unsafe func audio_copy(audio : *mut Audio) : Audio {
 ```
 
 ## Unsafe call/dereference sites (count)
 
-- unsafe blocks: 0
-- unsafe expressions: 0
-- raw-pointer dereferences/indexing: 0
+- unsafe blocks: 19
+- unsafe expressions: 13
+- raw-pointer dereferences/indexing: 118
 
 Review rule: a safe wrapper must validate null/length/ownership before any raw call.

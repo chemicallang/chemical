@@ -701,3 +701,64 @@ public func a_additions_interchange_and_api_smoke(env : &mut TestEnv) {
         env.error("Result.is_err_and smoke")
     }
 }
+
+// B-18 regression (A19DropTracked): lambda moved aggregate parameter in the
+// Option.map / result_or_else paths must preserve the payload and drop once.
+@test
+public func a_additions_lambda_moved_payload_params(env : &mut TestEnv) {
+    a19_reset_drops()
+    {
+        var opt = Option.Some<A19DropTracked>(A19DropTracked { id : 7 })
+        var mapped = opt.map<A19DropTracked>(||(v : A19DropTracked) => {
+            return v
+        })
+        if(opt is Option.Some || mapped is Option.None) {
+            env.error("lambda Option.map Some receiver/result")
+            return
+        }
+        var Some(mv) = mapped else unsafe { unreachable }
+        if(mv.id != 7 || unsafe(a19_drops) != 0 || unsafe(a19_drop_sum) != 0) {
+            env.error("lambda Option.map moved payload mismatch")
+        }
+    }
+    if(unsafe(a19_drops) != 1 || unsafe(a19_drop_sum) != 7) {
+        env.error("lambda Option.map payload must drop once")
+    }
+
+    a19_reset_drops()
+    {
+        var bump = 0
+        var opt = Option.Some<A19DropTracked>(A19DropTracked { id : 8 })
+        var mapped = opt.map<A19DropTracked>(|bump|(v : A19DropTracked) => {
+            return A19DropTracked { id : v.id + bump }
+        })
+        var Some(mv) = mapped else unsafe { unreachable }
+        // New payload constructed by the callback: input payload is consumed
+        // and dropped once while the result remains live.
+        if(mv.id != 8 || unsafe(a19_drops) != 1 || unsafe(a19_drop_sum) != 8) {
+            env.error("capturing lambda Option.map moved payload mismatch")
+        }
+    }
+    if(unsafe(a19_drops) != 2 || unsafe(a19_drop_sum) != 16) {
+        env.error("capturing lambda Option.map payload/result must each drop once")
+    }
+
+    a19_reset_drops()
+    {
+        var err_res = Result.Err<int, A19DropTracked>(A19DropTracked { id : 11 })
+        var recovered = result_or_else<int, A19DropTracked, A19DropTracked>(err_res, ||(e : A19DropTracked) => {
+            return Result.Err<int, A19DropTracked>(e)
+        })
+        if(!(recovered is Result.Err)) {
+            env.error("lambda result_or_else moved error must stay Err")
+            return
+        }
+        var Err(ev) = recovered else unsafe { unreachable }
+        if(ev.id != 11 || unsafe(a19_drops) != 0) {
+            env.error("lambda result_or_else moved error mismatch")
+        }
+    }
+    if(unsafe(a19_drops) != 1 || unsafe(a19_drop_sum) != 11) {
+        env.error("lambda result_or_else error payload must drop once")
+    }
+}

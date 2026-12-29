@@ -327,8 +327,8 @@ func layout_center_checks() : bool {
     var rp=DateRangePickerProps.make("Date range",D(2026i32,11u8,1u8),D(2026i32,11u8,30u8),D(2026i32,11u8,18u8),D(2026i32,11u8,1u8),true,unset_date(),unset_date(),CommandId.make(8000u32),CommandId.make(9000u32),CommandId.make(9001u32),CommandId.make(9002u32),CommandId.make(9003u32),CommandId.make(9004u32),true,false,false,"")
     var r=date_range_picker(&mut b,rk,rp);b.child(root,r)
     var fs=ui_internal::text_font_set_new()
-    if(!ui_internal::text_font_set_add_path(&raw mut fs,"lang/tests/ui/assets/fonts/LiberationSans-Regular.ttf")){return pfail("layout-font")}
-    var lc=ui_internal::new_layout_context(ui_internal::text_context_from_set(&raw mut fs),420.0f,560.0f)
+    if(!unsafe(ui_internal::text_font_set_add_path(&raw mut fs,"lang/tests/ui/assets/fonts/LiberationSans-Regular.ttf"))){return pfail("layout-font")}
+    var lc=ui_internal::new_layout_context(unsafe(ui_internal::text_context_from_set(&raw mut fs)),420.0f,560.0f)
     var ls=ui_internal::new_layout_state(2048u32)
     var _lr=ui_internal::layout_run(&mut ls,&b,&lc,&Theme.light());fs.close()
     // Calendar month title and weekday captions are centered in their rows.
@@ -409,12 +409,12 @@ func bounds_one(text_scale:float,compact:bool) : bool {
     var o=Options.make();o.width=w as i32;o.height=h as i32;o.headless=true;o.fixed_time=true;o.max_frames=1u32;o.scale=1.0f;o.font_size_scale=text_scale
     var th=Theme.light();if(compact){th.set_density(Density.Compact)};if(text_scale>1.5f){th.set_text_scale(text_scale)}
     var fs=ui_internal::text_font_set_new()
-    if(!ui_internal::text_font_set_add_path(&raw mut fs,"lang/tests/ui/assets/fonts/LiberationSans-Regular.ttf")){return pfail("bounds-font")}
+    if(!unsafe(ui_internal::text_font_set_add_path(&raw mut fs,"lang/tests/ui/assets/fonts/LiberationSans-Regular.ttf"))){return pfail("bounds-font")}
     var b=ui_internal::new_view_builder(16384u32,w,h)
     var vp=Viewport{size:Size.new(w,h),safe_area:Insets.zero(),breakpoint:headless_breakpoint(w)}
     b.frame_data=headless_make_frame(&o,vp,1.0f,0u64);b.viewport_data=vp
     var app=PickersGalleryApp{compact:compact};var vr=app.view(&b.frame_data,&mut b);if(vr is Result.Err){return pfail("bounds-view")}
-    var ls=ui_internal::new_layout_state(16384u32);var tc=ui_internal::text_context_from_set(&raw mut fs);var lc=ui_internal::new_layout_context(tc,w,h);var _=ui_internal::layout_run(&mut ls,&b,&lc,&th)
+    var ls=ui_internal::new_layout_state(16384u32);var tc=unsafe(ui_internal::text_context_from_set(&raw mut fs));var lc=ui_internal::new_layout_context(tc,w,h);var _=ui_internal::layout_run(&mut ls,&b,&lc,&th)
     var rk=key("pickers_range");var drcal=key_of("dr_cal",rk.id());var gridk=key_of("cal_grid",drcal.id())
     if(!inside(&ls,rk,gridk,"range-grid-inside")){return false}
     var drak=key_of("dr_actions",rk.id())

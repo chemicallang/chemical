@@ -280,7 +280,6 @@ private:
     std::function<bool(BaseType*)> copy_resolver_;
     TypeId fat_pointer_id_ = MIR_INVALID_ID;
     std::map<std::vector<TypeId>, TypeId> tuple_types_;
-    uint32_t inline_counter_ = 0;
     /**
      * Guards `memo_`, `decl_ids_`, `decl_types_`, `fat_pointer_id_` and
      * `inline_counter_` (action E3d): several lowering workers share one builder,

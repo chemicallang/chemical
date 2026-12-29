@@ -329,9 +329,9 @@ func prepare(scale:float,compact:bool,w:float,h:float) : Options {
 func theme_for(scale:float,compact:bool) : Theme { var th=Theme.light();if(compact){th.set_density(Density.Compact)};if(scale>1.0f){th.set_text_scale(scale)};return th }
 
 func bounds_dashboard(scale:float,compact:bool) : bool {
-    var w=1200.0f;var h=2100.0f;var o=prepare(scale,compact,w,h);var th=theme_for(scale,compact);var fs=ui_internal::text_font_set_new();if(!ui_internal::text_font_set_add_path(&raw mut fs,"lang/tests/ui/assets/fonts/LiberationSans-Regular.ttf")){return pfail("bounds-font")}
+    var w=1200.0f;var h=2100.0f;var o=prepare(scale,compact,w,h);var th=theme_for(scale,compact);var fs=ui_internal::text_font_set_new();if(!unsafe(ui_internal::text_font_set_add_path(&raw mut fs,"lang/tests/ui/assets/fonts/LiberationSans-Regular.ttf"))){return pfail("bounds-font")}
     var b=ui_internal::new_view_builder(16384u32,w,h);var vp=Viewport{size:Size.new(w,h),safe_area:Insets.zero(),breakpoint:headless_breakpoint(w)};b.frame_data=headless_make_frame(&o,vp,1.0f,0u64);b.viewport_data=vp;var root=ui_internal::view_root(&b);b.style(root,Style.new().width(Dim.Fill()).height(Dim.Fill()).background(ColorToken.Surface));var page=build_dashboard(&mut b,k_dashboard());b.child(root,page.root)
-    var ls=ui_internal::new_layout_state(16384u32);var tc=ui_internal::text_context_from_set(&raw mut fs);var lc=ui_internal::new_layout_context(tc,w,h);var _=ui_internal::layout_run(&mut ls,&b,&lc,&th)
+    var ls=ui_internal::new_layout_state(16384u32);var tc=unsafe(ui_internal::text_context_from_set(&raw mut fs));var lc=ui_internal::new_layout_context(tc,w,h);var _=ui_internal::layout_run(&mut ls,&b,&lc,&th)
     if(!root_ok(&ls,page.root,w,h,"dash-root")){return false}
     if(!positive(&ls,page.header,"dash-header")){return false};if(!positive(&ls,page.nav,"dash-nav")){return false};if(!positive(&ls,page.content,"dash-content")){return false}
     if(!no_overlap(&ls,page.header,page.nav,"dash-header-nav")){return false};if(!no_overlap(&ls,page.nav,page.content,"dash-nav-content")){return false}
@@ -339,9 +339,9 @@ func bounds_dashboard(scale:float,compact:bool) : bool {
     fs.close();return true
 }
 func bounds_settings(scale:float,compact:bool) : bool {
-    var w=1200.0f;var h=2300.0f;var o=prepare(scale,compact,w,h);var th=theme_for(scale,compact);var fs=ui_internal::text_font_set_new();if(!ui_internal::text_font_set_add_path(&raw mut fs,"lang/tests/ui/assets/fonts/LiberationSans-Regular.ttf")){return pfail("bounds-font")}
+    var w=1200.0f;var h=2300.0f;var o=prepare(scale,compact,w,h);var th=theme_for(scale,compact);var fs=ui_internal::text_font_set_new();if(!unsafe(ui_internal::text_font_set_add_path(&raw mut fs,"lang/tests/ui/assets/fonts/LiberationSans-Regular.ttf"))){return pfail("bounds-font")}
     var b=ui_internal::new_view_builder(16384u32,w,h);var vp=Viewport{size:Size.new(w,h),safe_area:Insets.zero(),breakpoint:headless_breakpoint(w)};b.frame_data=headless_make_frame(&o,vp,1.0f,0u64);b.viewport_data=vp;var root=ui_internal::view_root(&b);b.style(root,Style.new().width(Dim.Fill()).height(Dim.Fill()).background(ColorToken.Surface));var page=build_settings(&mut b,k_settings());b.child(root,page.root)
-    var ls=ui_internal::new_layout_state(16384u32);var tc=ui_internal::text_context_from_set(&raw mut fs);var lc=ui_internal::new_layout_context(tc,w,h);var _=ui_internal::layout_run(&mut ls,&b,&lc,&th)
+    var ls=ui_internal::new_layout_state(16384u32);var tc=unsafe(ui_internal::text_context_from_set(&raw mut fs));var lc=ui_internal::new_layout_context(tc,w,h);var _=ui_internal::layout_run(&mut ls,&b,&lc,&th)
 if(!root_ok(&ls,page.root,w,h,"settings-root")){return false}
     if(!inside(&ls,page.root,page.form,"settings-form-inside")){return false}
     if(!inside(&ls,page.form,page.form_body,"settings-body-inside")){return false}
@@ -353,9 +353,9 @@ if(!root_ok(&ls,page.root,w,h,"settings-root")){return false}
     fs.close();return true
 }
 func bounds_auth(scale:float,compact:bool) : bool {
-    var w=1000.0f;var h=1500.0f;var o=prepare(scale,compact,w,h);var th=theme_for(scale,compact);var fs=ui_internal::text_font_set_new();if(!ui_internal::text_font_set_add_path(&raw mut fs,"lang/tests/ui/assets/fonts/LiberationSans-Regular.ttf")){return pfail("bounds-font")}
+    var w=1000.0f;var h=1500.0f;var o=prepare(scale,compact,w,h);var th=theme_for(scale,compact);var fs=ui_internal::text_font_set_new();if(!unsafe(ui_internal::text_font_set_add_path(&raw mut fs,"lang/tests/ui/assets/fonts/LiberationSans-Regular.ttf"))){return pfail("bounds-font")}
     var b=ui_internal::new_view_builder(8192u32,w,h);var vp=Viewport{size:Size.new(w,h),safe_area:Insets.zero(),breakpoint:headless_breakpoint(w)};b.frame_data=headless_make_frame(&o,vp,1.0f,0u64);b.viewport_data=vp;var root=ui_internal::view_root(&b);b.style(root,Style.new().width(Dim.Fill()).height(Dim.Fill()).background(ColorToken.Surface));var page=build_auth(&mut b,k_auth());b.child(root,page.root)
-    var ls=ui_internal::new_layout_state(8192u32);var tc=ui_internal::text_context_from_set(&raw mut fs);var lc=ui_internal::new_layout_context(tc,w,h);var _=ui_internal::layout_run(&mut ls,&b,&lc,&th)
+    var ls=ui_internal::new_layout_state(8192u32);var tc=unsafe(ui_internal::text_context_from_set(&raw mut fs));var lc=ui_internal::new_layout_context(tc,w,h);var _=ui_internal::layout_run(&mut ls,&b,&lc,&th)
     if(!root_ok(&ls,page.root,w,h,"auth-root")){return false};if(!inside(&ls,page.root,page.card,"auth-card-inside")){return false}
     if(!inside(&ls,page.card,page.title,"auth-title-inside")){return false};if(!inside(&ls,page.card,page.form,"auth-form-inside")){return false}
     if(!inside(&ls,page.form,page.body,"auth-body-inside")){return false};if(!inside(&ls,page.form,page.actions,"auth-actions-inside")){return false}
@@ -363,34 +363,34 @@ func bounds_auth(scale:float,compact:bool) : bool {
     fs.close();return true
 }
 func bounds_chat(scale:float,compact:bool) : bool {
-    var w=1200.0f;var h=2100.0f;var o=prepare(scale,compact,w,h);var th=theme_for(scale,compact);var fs=ui_internal::text_font_set_new();if(!ui_internal::text_font_set_add_path(&raw mut fs,"lang/tests/ui/assets/fonts/LiberationSans-Regular.ttf")){return pfail("bounds-font")}
+    var w=1200.0f;var h=2100.0f;var o=prepare(scale,compact,w,h);var th=theme_for(scale,compact);var fs=ui_internal::text_font_set_new();if(!unsafe(ui_internal::text_font_set_add_path(&raw mut fs,"lang/tests/ui/assets/fonts/LiberationSans-Regular.ttf"))){return pfail("bounds-font")}
     var b=ui_internal::new_view_builder(16384u32,w,h);var vp=Viewport{size:Size.new(w,h),safe_area:Insets.zero(),breakpoint:headless_breakpoint(w)};b.frame_data=headless_make_frame(&o,vp,1.0f,0u64);b.viewport_data=vp;var root=ui_internal::view_root(&b);b.style(root,Style.new().width(Dim.Fill()).height(Dim.Fill()).background(ColorToken.Surface));var page=build_chat(&mut b,k_chat());b.child(root,page.root)
-    var ls=ui_internal::new_layout_state(16384u32);var tc=ui_internal::text_context_from_set(&raw mut fs);var lc=ui_internal::new_layout_context(tc,w,h);var _=ui_internal::layout_run(&mut ls,&b,&lc,&th)
+    var ls=ui_internal::new_layout_state(16384u32);var tc=unsafe(ui_internal::text_context_from_set(&raw mut fs));var lc=ui_internal::new_layout_context(tc,w,h);var _=ui_internal::layout_run(&mut ls,&b,&lc,&th)
     if(!root_ok(&ls,page.root,w,h,"chat-root")){return false};if(!inside(&ls,page.content,page.messages,"chat-messages-inside")){return false};if(!inside(&ls,page.content,page.composer,"chat-composer-inside")){return false}
     if(!no_overlap(&ls,page.messages,page.composer,"chat-messages-composer-overlap")){return false};if(!inside(&ls,page.aside,page.aside_body,"chat-aside-inside")){return false}
     fs.close();return true
 }
 func bounds_master(scale:float,compact:bool) : bool {
-    var w=1200.0f;var h=1800.0f;var o=prepare(scale,compact,w,h);var th=theme_for(scale,compact);var fs=ui_internal::text_font_set_new();if(!ui_internal::text_font_set_add_path(&raw mut fs,"lang/tests/ui/assets/fonts/LiberationSans-Regular.ttf")){return pfail("bounds-font")}
+    var w=1200.0f;var h=1800.0f;var o=prepare(scale,compact,w,h);var th=theme_for(scale,compact);var fs=ui_internal::text_font_set_new();if(!unsafe(ui_internal::text_font_set_add_path(&raw mut fs,"lang/tests/ui/assets/fonts/LiberationSans-Regular.ttf"))){return pfail("bounds-font")}
     var b=ui_internal::new_view_builder(16384u32,w,h);var vp=Viewport{size:Size.new(w,h),safe_area:Insets.zero(),breakpoint:headless_breakpoint(w)};b.frame_data=headless_make_frame(&o,vp,1.0f,0u64);b.viewport_data=vp;var root=ui_internal::view_root(&b);b.style(root,Style.new().width(Dim.Fill()).height(Dim.Fill()).background(ColorToken.Surface));var page=build_master(&mut b,k_master());b.child(root,page.root)
-    var ls=ui_internal::new_layout_state(16384u32);var tc=ui_internal::text_context_from_set(&raw mut fs);var lc=ui_internal::new_layout_context(tc,w,h);var _=ui_internal::layout_run(&mut ls,&b,&lc,&th)
+    var ls=ui_internal::new_layout_state(16384u32);var tc=unsafe(ui_internal::text_context_from_set(&raw mut fs));var lc=ui_internal::new_layout_context(tc,w,h);var _=ui_internal::layout_run(&mut ls,&b,&lc,&th)
     if(!root_ok(&ls,page.root,w,h,"master-root")){return false};if(!inside(&ls,page.root,page.split,"master-split-inside")){return false}
     if(!inside(&ls,page.split,page.list,"master-list-inside")){return false};if(!inside(&ls,page.split,page.detail,"master-detail-inside")){return false}
     if(!no_overlap(&ls,page.list,page.detail,"master-list-detail-overlap")){return false};if(!inside(&ls,page.list,page.list_body,"master-list-body-inside")){return false};if(!inside(&ls,page.detail,page.detail_body,"master-detail-body-inside")){return false}
     fs.close();return true
 }
 func bounds_table(scale:float,compact:bool) : bool {
-    var w=1200.0f;var h=1800.0f;var o=prepare(scale,compact,w,h);var th=theme_for(scale,compact);var fs=ui_internal::text_font_set_new();if(!ui_internal::text_font_set_add_path(&raw mut fs,"lang/tests/ui/assets/fonts/LiberationSans-Regular.ttf")){return pfail("bounds-font")}
+    var w=1200.0f;var h=1800.0f;var o=prepare(scale,compact,w,h);var th=theme_for(scale,compact);var fs=ui_internal::text_font_set_new();if(!unsafe(ui_internal::text_font_set_add_path(&raw mut fs,"lang/tests/ui/assets/fonts/LiberationSans-Regular.ttf"))){return pfail("bounds-font")}
     var b=ui_internal::new_view_builder(16384u32,w,h);var vp=Viewport{size:Size.new(w,h),safe_area:Insets.zero(),breakpoint:headless_breakpoint(w)};b.frame_data=headless_make_frame(&o,vp,1.0f,0u64);b.viewport_data=vp;var root=ui_internal::view_root(&b);b.style(root,Style.new().width(Dim.Fill()).height(Dim.Fill()).background(ColorToken.Surface));var page=build_table(&mut b,k_table());b.child(root,page.root)
-    var ls=ui_internal::new_layout_state(16384u32);var tc=ui_internal::text_context_from_set(&raw mut fs);var lc=ui_internal::new_layout_context(tc,w,h);var _=ui_internal::layout_run(&mut ls,&b,&lc,&th)
+    var ls=ui_internal::new_layout_state(16384u32);var tc=unsafe(ui_internal::text_context_from_set(&raw mut fs));var lc=ui_internal::new_layout_context(tc,w,h);var _=ui_internal::layout_run(&mut ls,&b,&lc,&th)
     if(!root_ok(&ls,page.root,w,h,"table-root")){return false};if(!inside(&ls,page.root,page.content,"table-content-inside")){return false};if(!inside(&ls,page.content,page.table,"table-table-inside")){return false}
     if(!positive(&ls,page.toolbar,"table-toolbar")){return false};if(!inside(&ls,page.root,page.toolbar,"table-toolbar-inside")){return false};if(!no_overlap(&ls,page.toolbar,page.content,"table-toolbar-content-overlap")){return false}
     fs.close();return true
 }
 func bounds_states(scale:float,compact:bool) : bool {
-    var w=1000.0f;var h=3200.0f;var o=prepare(scale,compact,w,h);var th=theme_for(scale,compact);var fs=ui_internal::text_font_set_new();if(!ui_internal::text_font_set_add_path(&raw mut fs,"lang/tests/ui/assets/fonts/LiberationSans-Regular.ttf")){return pfail("bounds-font")}
+    var w=1000.0f;var h=3200.0f;var o=prepare(scale,compact,w,h);var th=theme_for(scale,compact);var fs=ui_internal::text_font_set_new();if(!unsafe(ui_internal::text_font_set_add_path(&raw mut fs,"lang/tests/ui/assets/fonts/LiberationSans-Regular.ttf"))){return pfail("bounds-font")}
     var b=ui_internal::new_view_builder(16384u32,w,h);var vp=Viewport{size:Size.new(w,h),safe_area:Insets.zero(),breakpoint:headless_breakpoint(w)};b.frame_data=headless_make_frame(&o,vp,1.0f,0u64);b.viewport_data=vp;var root=ui_internal::view_root(&b);b.style(root,Style.new().width(Dim.Fill()).height(Dim.Fill()).background(ColorToken.Surface));var page=build_states(&mut b,k_states());b.child(root,page.root)
-    var ls=ui_internal::new_layout_state(16384u32);var tc=ui_internal::text_context_from_set(&raw mut fs);var lc=ui_internal::new_layout_context(tc,w,h);var _=ui_internal::layout_run(&mut ls,&b,&lc,&th)
+    var ls=ui_internal::new_layout_state(16384u32);var tc=unsafe(ui_internal::text_context_from_set(&raw mut fs));var lc=ui_internal::new_layout_context(tc,w,h);var _=ui_internal::layout_run(&mut ls,&b,&lc,&th)
     if(!root_ok(&ls,page.root,w,h,"states-root")){return false};if(!inside_nk(&ls,page.content,key_of("states_panels",k_states().id()),"states-panels-inside")){return false}
     var panels=key_of("states_panels",k_states().id());var lk=key_of("state_loading",k_states().id());var ek=key_of("state_empty",k_states().id());var xk=key_of("state_error",k_states().id())
     var lr=ui_internal::layout_rect_for_key(&ls,lk);var er=ui_internal::layout_rect_for_key(&ls,ek);var xr=ui_internal::layout_rect_for_key(&ls,xk);if(lr is Option.None || er is Option.None || xr is Option.None){return pfail("states-panels")};var Some(lv)=lr else return false;var Some(ev)=er else return false;var Some(xv)=xr else return false
@@ -488,14 +488,14 @@ func pattern_gallery() : bool {
 
 func page_snapshot_check(kind:u8,w:float,h:float,spec:&PageSpec) : bool {
     var o=prepare(1.0f,false,w,h)
-    var fs=ui_internal::text_font_set_new();if(!ui_internal::text_font_set_add_path(&raw mut fs,"lang/tests/ui/assets/fonts/LiberationSans-Regular.ttf")){return pfail("page-font")}
+    var fs=ui_internal::text_font_set_new();if(!unsafe(ui_internal::text_font_set_add_path(&raw mut fs,"lang/tests/ui/assets/fonts/LiberationSans-Regular.ttf"))){return pfail("page-font")}
     var b=ui_internal::new_view_builder(16384u32,w,h)
     var vp=Viewport{size:Size.new(w,h),safe_area:Insets.zero(),breakpoint:headless_breakpoint(w)}
     var fr=headless_make_frame(&o,vp,1.0f,0u64);b.frame_data=fr;b.viewport_data=vp
     var app=PatternsGalleryApp{kind:kind,compact:false,dark:false,text_scale:1.0f}
     var vr=app.view(&fr,&mut b);if(vr is Result.Err){fs.close();return pfail("page-view")}
     var th=theme_for(1.0f,false)
-    var lc=ui_internal::new_layout_context(ui_internal::text_context_from_set(&raw mut fs),w,h)
+    var lc=ui_internal::new_layout_context(unsafe(ui_internal::text_context_from_set(&raw mut fs)),w,h)
     var ls=ui_internal::new_layout_state(16384u32)
     var _lr=ui_internal::layout_run(&mut ls,&b,&lc,&th)
     var tree=ui_internal::semantics_build(&b,&ls,&th,Size.new(w,h),Option.None<Key>())

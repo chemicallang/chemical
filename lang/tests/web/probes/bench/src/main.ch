@@ -175,13 +175,13 @@ func report_gzip(app : &mut web::App, path : string_view) {
     while(i < BENCH_REQUESTS) {
         var req = route_request(path)
         var started = std::chrono::Instant::now()
-        var res = app.handle(&raw mut req)
+        var res = app.handle_request(&mut req)
         plain.push_back(started.elapsed().as_micros())
         plain_bytes = res.body.size()
 
         var gz_req = gzip_request(path)
         var gz_started = std::chrono::Instant::now()
-        var gz_res = app.handle(&raw mut gz_req)
+        var gz_res = app.handle_request(&mut gz_req)
         packed.push_back(gz_started.elapsed().as_micros())
         packed_bytes = gz_res.body.size()
         i = i + 1
@@ -191,7 +191,7 @@ func report_gzip(app : &mut web::App, path : string_view) {
     var round_trips = true
     var encoded = true
     var probe = route_request(path)
-    var plain_res = app.handle(&raw mut probe)
+    var plain_res = app.handle_request(&mut probe)
     var plain_view = string_view("")
     var plain_text = plain_res.body.text()
     if(plain_text is Option.Some) {
@@ -199,7 +199,7 @@ func report_gzip(app : &mut web::App, path : string_view) {
         plain_view = t
     }
     var gz_probe = gzip_request(path)
-    var gz_res = app.handle(&raw mut gz_probe)
+    var gz_res = app.handle_request(&mut gz_probe)
     var encoding = gz_res.headers.get("Content-Encoding")
     if(encoding is Option.Some) {
         var Some(e) = encoding else unsafe { unreachable }
@@ -250,7 +250,7 @@ func bench_inproc(app : &mut web::App, path : string_view, requests : int) : vec
     while(i < requests) {
         var req = route_request(path)
         var started = std::chrono::Instant::now()
-        var res = app.handle(&raw mut req)
+        var res = app.handle_request(&mut req)
         var micros = started.elapsed().as_micros()
         // Keep the response alive long enough that its body is not optimised away.
         var size = res.body.size()

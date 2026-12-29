@@ -247,11 +247,11 @@ public struct GtkNativeMenu {
         }
     }
 
-    public func show_at(&mut self, host : *mut GtkHost, x : float, y : float) : Result<Unit,UiError> {
-        return self.show_at_rect(host, Rect.new(x, y, 1.0f, 1.0f))
+    public unsafe func show_at(&mut self, host : *mut GtkHost, x : float, y : float) : Result<Unit,UiError> {
+        return unsafe(self.show_at_rect(host, Rect.new(x, y, 1.0f, 1.0f)))
     }
 
-    public func show_at_rect(&mut self, host : *mut GtkHost, rect : Rect) : Result<Unit,UiError> {
+    public unsafe func show_at_rect(&mut self, host : *mut GtkHost, rect : Rect) : Result<Unit,UiError> {
         if(self.state == null) { return Result.Err<Unit,UiError>(UiError.make(ErrorCode.InvalidArgument, "native menu is not built")) }
         if(host == null) { return Result.Err<Unit,UiError>(UiError.make(ErrorCode.InvalidArgument, "native menu needs a live GTK host")) }
         unsafe {
@@ -386,7 +386,7 @@ public struct GtkFileDialog {
 
     // Non-blocking: creates and shows the dialog, then returns. The GTK main
     // loop delivers the "response" signal into this handle.
-    public func open(title : string_view, filters : &[NativeFileFilter], save : bool, parent : *mut GtkWidget, start_path : string_view = "") : Result<GtkFileDialog,UiError> {
+    public unsafe func open(title : string_view, filters : &[NativeFileFilter], save : bool, parent : *mut GtkWidget, start_path : string_view = "") : Result<GtkFileDialog,UiError> {
         if(title.size() == 0u) { return Result.Err<GtkFileDialog,UiError>(UiError.make(ErrorCode.InvalidArgument, "file dialog needs a title")) }
         if(filters.size() > NATIVE_FILE_MAX_FILTERS as size_t) { return Result.Err<GtkFileDialog,UiError>(UiError.make(ErrorCode.InvalidArgument, "file dialog has more than 8 filters")) }
         var i : size_t = 0u
@@ -646,7 +646,7 @@ public struct GtkMessageDialog {
     }
 
     // Non-blocking: creates and shows the dialog, then returns.
-    public func open(title : string_view, message : string_view, kind : NativeMessageKind, buttons : &[NativeMessageButton], parent : *mut GtkWidget) : Result<GtkMessageDialog,UiError> {
+    public unsafe func open(title : string_view, message : string_view, kind : NativeMessageKind, buttons : &[NativeMessageButton], parent : *mut GtkWidget) : Result<GtkMessageDialog,UiError> {
         if(title.size() == 0u || message.size() == 0u) { return Result.Err<GtkMessageDialog,UiError>(UiError.make(ErrorCode.InvalidArgument, "message dialog needs a title and body")) }
         if(buttons.size() > NATIVE_MESSAGE_MAX_BUTTONS as size_t) { return Result.Err<GtkMessageDialog,UiError>(UiError.make(ErrorCode.InvalidArgument, "message dialog has more than 3 buttons")) }
         var i : size_t = 0u

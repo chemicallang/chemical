@@ -322,7 +322,27 @@ void MIRTypeBuilder::ensure_inline_struct_name(TypeId id, BaseType* struct_type)
                 name += '_';
             }
         }
-        name += std::to_string(inline_counter_++);
+        // Content-derived suffix: parallel workers may map anonymous structs in
+        // any order, so a shared counter would change emitted C names per run.
+        uint64_t h = 1469598103934665603ull;
+        auto mix = [&h](const char* p, size_t n) {
+            for (size_t i = 0; i < n; ++i) {
+                h ^= static_cast<unsigned char>(p[i]);
+                h *= 1099511628211ull;
+            }
+            h ^= 0xFFu;
+            h *= 1099511628211ull;
+        };
+        for (auto* member : struct_type->as_struct_type_unsafe()->variables()) {
+            if (!member) continue;
+            const chem::string_view mn = member->name_view();
+            mix(mn.data(), mn.size());
+            if (member->known_type()) {
+                const std::string rep = member->known_type()->representation();
+                mix(rep.data(), rep.size());
+            }
+        }
+        name += std::to_string(h);
     }
     module_.types.set_name(id, name.data(), static_cast<uint32_t>(name.size()));
 }
@@ -617,7 +637,14 @@ void MIRTypeBuilder::fill_aggregate_fields(TypeId id, MIRTypeKind kind, ASTNode*
             // one reused buffer: a variant case name is the only concat here
             static thread_local std::string cname;
             cname.assign("__chx_case_");
-            cname += std::to_string(id);
+            // Use the deterministic variant name, never the schedule-dependent
+            // numeric TypeId, so parallel type interning cannot rename a case.
+            const std::string_view vname = module_.types.name_view(id);
+            if (!vname.empty()) {
+                cname.append(vname.data(), vname.size());
+            } else {
+                cname += std::to_string(id);
+            }
             cname += '_';
             cname.append(mn.data(), mn.size());
             module_.types.set_name(case_id, cname.data(), static_cast<uint32_t>(cname.size()));

@@ -1016,6 +1016,7 @@ bool ASTProcessor::import_chemical_files_direct(
     }
     futures.clear();
 
+    flush_file_results();
     return success;
 }
 
@@ -1507,15 +1508,38 @@ bool ASTProcessor::import_chemical_files_direct_with_tokens(
     }
     futures.clear();
 
+    flush_file_results();
     return success;
 }
 
 void ASTProcessor::print_file_results(ASTFileResult& result, const chem::string_view& abs_path, bool benchmark) {
+    // Parallel import tasks finish in scheduling order; buffer the prints and
+    // flush them sorted by path after the batch joins (see flush_file_results).
     std::lock_guard print_lock(print_mutex);
-    print_results(result, abs_path, benchmark);
-    // after printing we dispose the logs
-    auto moved1 = std::move(result.lex_diagnostics);
-    auto moved2 = std::move(result.parse_diagnostics);
+    deferred_file_prints.push_back(
+        DeferredFilePrint{&result, std::string(abs_path.data(), abs_path.size()), benchmark});
+}
+
+void ASTProcessor::flush_file_results() {
+    std::vector<DeferredFilePrint> items;
+    {
+        std::lock_guard print_lock(print_mutex);
+        items.swap(deferred_file_prints);
+    }
+    if (items.empty()) return;
+    std::stable_sort(items.begin(), items.end(),
+                     [](const DeferredFilePrint& a, const DeferredFilePrint& b) {
+                         return a.abs_path < b.abs_path;
+                     });
+    for (auto& item : items) {
+        if (!item.result) continue;
+        print_results(*item.result,
+                      chem::string_view(item.abs_path.data(), item.abs_path.size()),
+                      item.benchmark);
+        // after printing we dispose the logs
+        auto moved1 = std::move(item.result->lex_diagnostics);
+        auto moved2 = std::move(item.result->parse_diagnostics);
+    }
 }
 
 /**
@@ -2161,10 +2185,46 @@ static void rename_async_entry(ASTNode* node) {
     }
 }
 
+namespace {
+
+std::string mir_mangle_name(NameMangler& mangler, ASTNode* decl);
+
+/**
+ * Deterministic ordering key for a module-local generic instantiation.
+ * Parallel symres/generic-instantiation tasks register their instantiations in
+ * scheduling order, so declaration and body emission must sort them by content
+ * (mangled name, then kind/location) instead of trusting registration order.
+ */
+std::string mir_instantiation_order_key(NameMangler& mangler, ASTNode* node) {
+    if (!node) return std::string();
+    std::string key = mir_mangle_name(mangler, node);
+    key.push_back('\x1f');
+    key += std::to_string(static_cast<int>(node->kind()));
+    key.push_back('\x1f');
+    key += std::to_string(node->encoded_location().encoded);
+    return key;
+}
+
+void mir_sort_current_instantiations(InstantiationsContainer& container,
+                                     NameMangler& mangler) {
+    container.sort_current_module_instantiations(
+        [&](ASTNode* a, ASTNode* b) {
+            const std::string ka = mir_instantiation_order_key(mangler, a);
+            const std::string kb = mir_instantiation_order_key(mangler, b);
+            if (ka != kb) return ka < kb;
+            if (a == b) return false;
+            // Last-resort stable tie-break independent of pointer values.
+            return static_cast<int>(a->kind()) < static_cast<int>(b->kind());
+        });
+}
+
+} // namespace
+
 int ASTProcessor::declare_module(
     CTranslationContext& c_visitor,
     LabModule* module
 ) {
+    mir_sort_current_instantiations(container, c_visitor.mangler);
     // rename an application's `async func main` before its prototype is written
     for (auto& file_ptr : module->direct_files) {
         if (!file_ptr.result) continue;
@@ -3086,8 +3146,19 @@ bool mir_translate_after_declaration(
     // types used by the MIR-lowered bodies, and move them before the functions
     if (!module.inline_structs.empty()) {
         const size_t def_start = visitor.writer.getPosition();
+        // Inline structs are discovered by parallel lowering workers in worker
+        // scheduling order. Emit them in deterministic name order so emitted C
+        // does not depend on which function lowered first.
+        std::vector<std::pair<uint32_t, void*>> inline_structs_sorted = module.inline_structs;
+        std::sort(inline_structs_sorted.begin(), inline_structs_sorted.end(),
+                  [&](const auto& a, const auto& b) {
+                      const std::string_view na = module.types.name_view(a.first);
+                      const std::string_view nb = module.types.name_view(b.first);
+                      if (na != nb) return na < nb;
+                      return a.first < b.first;
+                  });
         std::unordered_set<std::string> emitted;
-        for (auto& entry : module.inline_structs) {
+        for (auto& entry : inline_structs_sorted) {
             auto* bt = static_cast<BaseType*>(entry.second);
             if (!bt || bt->kind() != BaseTypeKind::Struct) continue;
             // the C body of a synthesized inline struct comes from MIR (action A3)
@@ -3179,6 +3250,7 @@ int ASTProcessor::implement_module(
     CTranslationContext& c_visitor,
     LabModule* module
 ) {
+    mir_sort_current_instantiations(container, c_visitor.mangler);
 
     // comment
 #ifdef DEBUG

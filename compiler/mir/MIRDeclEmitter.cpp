@@ -96,6 +96,19 @@ void MIRDeclEmitter::fwd_declare(ASTNode* node) {
             module_.declarations.items.push_back(std::move(it));
             break;
         }
+        case ASTNodeKind::IfStmt: {
+            // A taken top-level comptime-if contributes its declarations to the
+            // module just like `declare` does; without descending here, structs
+            // declared inside (e.g. platform-guarded GTK test apps) lack the
+            // file-scope forward declaration needed by generic-instantiation
+            // prototypes emitted before their body definitions.
+            auto* stmt = node->as_if_stmt_unsafe();
+            if (stmt->computed_scope.has_value()) {
+                Scope* scope = stmt->computed_scope.value();
+                if (scope) for (ASTNode* child : scope->nodes) fwd_declare(child);
+            }
+            break;
+        }
         default:
             break;
     }
@@ -198,7 +211,13 @@ void MIRDeclEmitter::early_declare_type(BaseType* type, ASTNode* container,
             auto* gt = type->as_generic_type_unsafe();
             ASTNode* linked = gt->referenced ? gt->referenced->linked : nullptr;
             if (linked && linked != container) early_declare_node(linked);
-            for (BaseType* ty : gt->types) early_declare_type(ty, container);
+            // Do not recursively declare generic argument types here: the
+            // instantiated aggregate's own fields already declare each argument
+            // that is embedded by value. Descending into arguments over-declares
+            // pointer-only arguments (`Box<Node>` stores `*Node`) and, for a
+            // recursive field like `Option<Box<Node>>`, can emit the outer
+            // container while the in-progress generic body is skipped by the
+            // recursion guard, leaving an incomplete C field type.
             return;
         }
         default:

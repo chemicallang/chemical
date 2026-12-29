@@ -132,7 +132,7 @@ func clip_transform_layers() : bool {
 }
 func painter_records() : bool {
     var theme=Theme.light(); var ds=DisplayState.new(256u32)
-    var p=new_painter(&raw mut ds.list,&raw mut theme,Size.new(100.0f,50.0f))
+    var p=unsafe(new_painter(&raw mut ds.list,&raw mut theme,Size.new(100.0f,50.0f)))
     p.rect(Rect.new(0.0f,0.0f,10.0f,10.0f),Color.new(1u8,2u8,3u8))
     p.rounded_rect(Rect.new(1.0f,1.0f,10.0f,10.0f),2.0f,Color.new(1u8,1u8,1u8))
     p.border(Rect.new(0.0f,0.0f,10.0f,10.0f),2.0f,1.0f,Color.new(0u8,0u8,0u8))
@@ -214,7 +214,7 @@ func scene_build(id : u32) : DisplayState {
     var theme=Theme.light(); var ctx=new_layout_context(empty_text_context(),100.0f,100.0f); var ls=new_layout_state(64u32); var _=layout_run(&mut ls,&b,&ctx,&theme)
     var ds=DisplayState.new(256u32); var _n=display_build(&mut ds,&b,&ls,&theme,&empty_text_context(),Size.new(100.0f,100.0f))
     if(id % 7u == 0u) {
-        var th=Theme.light(); var p=new_painter(&raw mut ds.list,&raw mut th,Size.new(100.0f,100.0f))
+        var th=Theme.light(); var p=unsafe(new_painter(&raw mut ds.list,&raw mut th,Size.new(100.0f,100.0f)))
         var path=Path{commands:vector<PathCommand>(),fill_rule:0u8}; path.commands.push(PathCommand.MoveTo(Point{x:0.0f,y:0.0f})); path.commands.push(PathCommand.LineTo(Point{x:5.0f,y:5.0f})); p.path(&path,Color.new(1u8,2u8,3u8))
         var stops=vector<GradientStop>(); stops.push(GradientStop{offset:0.0f,color:Color.new(0u8,0u8,0u8)}); stops.push(GradientStop{offset:1.0f,color:Color.new(255u8,255u8,255u8)})
         p.gradient_rect(Rect.new(0.0f,0.0f,10.0f,10.0f),Gradient.Linear(Point{x:0.0f,y:0.0f},Point{x:10.0f,y:0.0f},stops))
@@ -343,7 +343,7 @@ func edit_overlay_transform() : bool {
     var er=edit_new("abc");if(er is Result.Err){return fail("overlay-model")};var Ok(em)=er else return false
     var ds=DisplayState.new(64u32)
     var before=display_build(&mut ds,&b,&ls,&theme,&empty_text_context(),Size.new(240.0f,80.0f))
-    display_edit_overlay(&raw mut ds,&b,&ls,&empty_text_context(),&theme,ek,&em,true)
+    unsafe(display_edit_overlay(&raw mut ds,&b,&ls,&empty_text_context(),&theme,ek,&em,true))
     var after=display_command_count(&ds)
     if(after<=before){return fail("overlay-no-caret")}
     var ci=after-1u32
@@ -403,7 +403,7 @@ func edit_overlay_clip() : bool {
     var text_before=display_rect(&ds,ti as u32)
     var er=edit_new(value); if(er is Result.Err){return fail("clip-model")}; var Ok(em)=er else return false
     em.caret=value.size() as u32; em.anchor=em.caret
-    display_edit_overlay(&raw mut ds,&b,&ls,&empty_text_context(),&theme,ek,&em,true)
+    unsafe(display_edit_overlay(&raw mut ds,&b,&ls,&empty_text_context(),&theme,ek,&em,true))
     var after=display_command_count(&ds)
     var i=before
     while(i<after) {
@@ -422,7 +422,7 @@ func edit_overlay_clip() : bool {
     if(!(text_after.x < text_before.x - 1.0f)){return fail("clip-scroll-left")}
     // Selection highlight is clipped too.
     em.anchor=0u32; em.caret=value.size() as u32
-    display_edit_overlay(&raw mut ds,&b,&ls,&empty_text_context(),&theme,ek,&em,true)
+    unsafe(display_edit_overlay(&raw mut ds,&b,&ls,&empty_text_context(),&theme,ek,&em,true))
     var j=after
     var sel_count=0u32
     while(j<display_command_count(&ds)) {
@@ -441,7 +441,7 @@ func edit_overlay_clip() : bool {
     var _b2=display_build(&mut ds2,&b,&ls,&theme,&empty_text_context(),Size.new(240.0f,80.0f))
     var er2=edit_new(value); if(er2 is Result.Err){return fail("clip-model2")}; var Ok(em2)=er2 else return false
     em2.caret=0u32; em2.anchor=0u32
-    display_edit_overlay(&raw mut ds2,&b,&ls,&empty_text_context(),&theme,ek,&em2,true)
+    unsafe(display_edit_overlay(&raw mut ds2,&b,&ls,&empty_text_context(),&theme,ek,&em2,true))
     var ti2=find_text_cmd(&ds2,value)
     if(ti2<0){return fail("clip-static2")}
     var text_zero=display_rect(&ds2,ti2 as u32)
@@ -470,8 +470,8 @@ func glyph_min_x(ds : &DisplayState) : float {
 // and nothing paints past the field's right edge.
 func edit_overlay_scroll_glyphs() : bool {
     var fset=ui_internal::text_font_set_new()
-    if(!ui_internal::text_font_set_add_path(&raw mut fset,"lang/tests/ui/assets/fonts/LiberationSans-Regular.ttf")){return fail("glyph-font")}
-    var tctx=ui_internal::text_context_from_set(&raw mut fset)
+    if(!unsafe(ui_internal::text_font_set_add_path(&raw mut fset,"lang/tests/ui/assets/fonts/LiberationSans-Regular.ttf"))){return fail("glyph-font")}
+    var tctx=unsafe(ui_internal::text_context_from_set(&raw mut fset))
     var b=new_view_builder(128u32,240.0f,80.0f); var root=view_root(&b)
     b.style(root,Style.new().width(Dim.Fill()).height(Dim.Fill()).background(ColorToken.Surface))
     var k=key_of("glyph_field",9u64)
@@ -489,15 +489,15 @@ func edit_overlay_scroll_glyphs() : bool {
     if(!(max_before > nr.x2())){return fail("glyph-overflow")}
     var er=edit_new(value); if(er is Result.Err){return fail("glyph-model")}; var Ok(em)=er else return false
     em.caret=value.size() as u32; em.anchor=em.caret
-    display_edit_overlay(&raw mut ds,&b,&ls,&tctx,&theme,ek,&em,true)
+    unsafe(display_edit_overlay(&raw mut ds,&b,&ls,&tctx,&theme,ek,&em,true))
     if(glyph_max_x(&ds) > nr.x2()+2.0f){return fail("glyph-clipped")}
     if(!(glyph_min_x(&ds) < nr.x)){return fail("glyph-scrolled")}
     return true
 }
 func shadow_extent() : bool {
-    var ds=DisplayState.new(8u32); var theme=Theme.light(); var p=new_painter(&raw mut ds.list,&raw mut theme,Size.new(160.0f,160.0f))
+    var ds=DisplayState.new(8u32); var theme=Theme.light(); var p=unsafe(new_painter(&raw mut ds.list,&raw mut theme,Size.new(160.0f,160.0f)))
     p.shadow(Rect.new(40.0f,40.0f,40.0f,40.0f),0.0f,Shadow{x:0.0f,y:12.0f,blur:24.0f,spread:0.0f,color:Color.rgba(0u8,0u8,0u8,255u8)})
-    var buf=ColorBuffer.new(160u32,160u32); var r=Rasterizer.new(&raw mut buf); var st=r.render(&ds.list)
+    var buf=ColorBuffer.new(160u32,160u32); var r=unsafe(Rasterizer.new(&raw mut buf)); var st=r.render(&ds.list)
     if(st.drawn==0u32){return fail("shadow-draw")}
     // CSS blur 24 is ~2 sigma: the falloff reaches ~36 px past the box, not
     // the 72 px of treating blur as sigma. With the 12 px y offset the shadow
@@ -516,7 +516,7 @@ func canvas_splice_clip() : bool {
     var ds=DisplayState.new(128u32)
     var _n=display_build(&mut ds,&b,&ls,&theme,&empty_text_context(),Size.new(100.0f,100.0f))
     var before=display_command_count(&ds)
-    var p=new_painter(&raw mut ds.list,&raw mut theme,Size.new(100.0f,100.0f))
+    var p=unsafe(new_painter(&raw mut ds.list,&raw mut theme,Size.new(100.0f,100.0f)))
     p.rect(Rect.new(0.0f,0.0f,100.0f,100.0f),Color.rgba(1u8,2u8,3u8,255u8))
     ds.canvas_ranges.push(before); ds.canvas_ranges.push(display_command_count(&ds))
     ds.canvas_paint_keys.push(unsafe(ds.canvas_marker_keys.get_ptr(0u)[0]))
@@ -554,7 +554,7 @@ func canvas_splice_two(same_key : bool) : bool {
     var _n=display_build(&mut ds,&b,&ls,&theme,&empty_text_context(),Size.new(200.0f,100.0f))
     if(ds.canvas_marker_keys.size()!=2u32) { return fail("canvas-two-markers") }
     var before=display_command_count(&ds)
-    var p=new_painter(&raw mut ds.list,&raw mut theme,Size.new(200.0f,100.0f))
+    var p=unsafe(new_painter(&raw mut ds.list,&raw mut theme,Size.new(200.0f,100.0f)))
     var i=0u32
     while(i<2u32) {
         var start=display_command_count(&ds)
@@ -591,7 +591,7 @@ func gradient_background_paints() : bool {
     var has_gradient=false; var i=0u32
     while(i<display_command_count(&ds)) { if(display_kind(&ds,i)==DisplayCommandKind.Gradient) { has_gradient=true }; i=i+1u32 }
     if(!has_gradient) { return fail("gradient-kind") }
-    var buf=ColorBuffer.new(200u32,100u32); var r=Rasterizer.new(&raw mut buf); var st=r.render(&ds.list)
+    var buf=ColorBuffer.new(200u32,100u32); var r=unsafe(Rasterizer.new(&raw mut buf)); var st=r.render(&ds.list)
     if(st.drawn==0u32) { return fail("gradient-draw") }
     var left=raster_pixel(&buf,10u32,25u32); var right=raster_pixel(&buf,90u32,25u32)
     if(left.a==0u8 || right.a==0u8) { return fail("gradient-pixels") }
@@ -602,10 +602,10 @@ func gradient_background_paints() : bool {
 // the centre stays empty.
 func painter_progress_arc() : bool {
     var theme=Theme.light(); var ds=DisplayState.new(64u32)
-    var p=new_painter(&raw mut ds.list,&raw mut theme,Size.new(100.0f,100.0f))
+    var p=unsafe(new_painter(&raw mut ds.list,&raw mut theme,Size.new(100.0f,100.0f)))
     p.progress_arc(Point.new(50.0f,50.0f),40.0f,8.0f,0.68f,Color.new(37u8,99u8,235u8))
     if(display_path_count(&ds) != 1u32) { return fail("progress-arc-path") }
-    var buf=ColorBuffer.new(100u32,100u32); var r=Rasterizer.new(&raw mut buf); var st=r.render(&ds.list)
+    var buf=ColorBuffer.new(100u32,100u32); var r=unsafe(Rasterizer.new(&raw mut buf)); var st=r.render(&ds.list)
     if(st.drawn==0u32) { return fail("progress-arc-draw") }
     if(raster_pixel(&buf,90u32,50u32).a==0u8) { return fail("progress-arc-ring") }
     if(raster_pixel(&buf,50u32,50u32).a!=0u8) { return fail("progress-arc-center") }

@@ -331,6 +331,30 @@ func sym_res_support(resolver : *mut SymbolResolver, support : &mut SymResSuppor
             return false;
         }
 
+        const ssrValuesLessThanFn = resolver.resolve("ssrValuesLessThan")
+        if(ssrValuesLessThanFn == null) {
+            diagnoser.error("couldn't find 'ssrValuesLessThan' node", loc);
+            return false;
+        }
+
+        const ssrValuesLessThanOrEqualFn = resolver.resolve("ssrValuesLessThanOrEqual")
+        if(ssrValuesLessThanOrEqualFn == null) {
+            diagnoser.error("couldn't find 'ssrValuesLessThanOrEqual' node", loc);
+            return false;
+        }
+
+        const ssrValuesGreaterThanFn = resolver.resolve("ssrValuesGreaterThan")
+        if(ssrValuesGreaterThanFn == null) {
+            diagnoser.error("couldn't find 'ssrValuesGreaterThan' node", loc);
+            return false;
+        }
+
+        const ssrValuesGreaterThanOrEqualFn = resolver.resolve("ssrValuesGreaterThanOrEqual")
+        if(ssrValuesGreaterThanOrEqualFn == null) {
+            diagnoser.error("couldn't find 'ssrValuesGreaterThanOrEqual' node", loc);
+            return false;
+        }
+
         const ssrPickValueFn = resolver.resolve("ssrPickValue")
         if(ssrPickValueFn == null) {
             diagnoser.error("couldn't find 'ssrPickValue' node", loc);
@@ -403,6 +427,10 @@ func sym_res_support(resolver : *mut SymbolResolver, support : &mut SymResSuppor
         support.ssrMultipleGetFn = ssrMultipleGetFn
         support.ssrTextEqualsFn = ssrTextEqualsFn
         support.ssrValuesEqualFn = ssrValuesEqualFn
+        support.ssrValuesLessThanFn = ssrValuesLessThanFn
+        support.ssrValuesLessThanOrEqualFn = ssrValuesLessThanOrEqualFn
+        support.ssrValuesGreaterThanFn = ssrValuesGreaterThanFn
+        support.ssrValuesGreaterThanOrEqualFn = ssrValuesGreaterThanOrEqualFn
         support.ssrPickValueFn = ssrPickValueFn
         support.ssrMakeTextValueFn = ssrMakeTextValueFn
         support.ssrMakeBoolValueFn = ssrMakeBoolValueFn

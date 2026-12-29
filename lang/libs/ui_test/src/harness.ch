@@ -53,7 +53,7 @@ protected func make_headless_state(options : &Options, viewport : Viewport, scal
     var display_cap = options.limits.max_display_commands
     if(display_cap == 0u32) { display_cap = 8192u32 }
     var font_set = ui_internal::text_font_set_new()
-    if(!headless_font_set_into(&raw mut font_set, options)) {
+    if(!unsafe(headless_font_set_into(&raw mut font_set, options))) {
         return Result.Err<HeadlessState, UiError>(UiError.make(ErrorCode.Font, "font set failed"))
     }
     var logical_w = options.width as float
@@ -61,7 +61,7 @@ protected func make_headless_state(options : &Options, viewport : Viewport, scal
     var state = HeadlessState {
         options : unsafe(*options), frame : headless_make_frame(options, viewport, scale, 0u64),
         viewport : viewport, theme : headless_theme(options),
-        layout_ctx : ui_internal::new_layout_context(ui_internal::text_context_from_set(&raw mut font_set), logical_w, logical_h),
+        layout_ctx : ui_internal::new_layout_context(unsafe(ui_internal::text_context_from_set(&raw mut font_set)), logical_w, logical_h),
         font_set : font_set,
         builder : ui_internal::new_view_builder(capacity, logical_w, logical_h),
         retained : ui_internal::new_retained_tree(capacity),
@@ -76,7 +76,7 @@ protected func make_headless_state(options : &Options, viewport : Viewport, scal
         dirty : true, frame_requested : false, frame_queued : false, quit : false, frame_no : 0u64,
         frames_run : 0u32, view_calls : 0u32, buffer_ready : false
     }
-    state.layout_ctx.text = ui_internal::text_context_from_set(&raw mut state.font_set)
+    state.layout_ctx.text = unsafe(ui_internal::text_context_from_set(&raw mut state.font_set))
     state.layout_ctx.text.set_shaper(options.shaper)
     return Result.Ok<HeadlessState, UiError>(state)
 }
@@ -283,7 +283,7 @@ public struct UiHarness<A : Application> {
         self.state.options.height = h as i32
         self.viewport = Viewport { size : Size.new(w, h), safe_area : Insets.zero(), breakpoint : headless_breakpoint(w) }
         self.state.viewport = self.viewport
-        self.state.layout_ctx = ui_internal::new_layout_context(ui_internal::text_context_from_set(&raw mut self.state.font_set), w, h)
+        self.state.layout_ctx = ui_internal::new_layout_context(unsafe(ui_internal::text_context_from_set(&raw mut self.state.font_set)), w, h)
         self.state.layout_ctx.text.set_shaper(self.options.shaper)
         self.physical_w = (w * self.scale) as u32
         self.physical_h = (h * self.scale) as u32
@@ -334,7 +334,7 @@ public struct UiHarness<A : Application> {
             var ar = self.state_hook.restore(st.app_json.to_view())
             if(ar is Result.Err) { return ar }
         }
-        var r = ui_state_apply(&raw mut self.state, &raw mut self.ctx, &raw mut self.options, st)
+        var r = unsafe(ui_state_apply(&raw mut self.state, &raw mut self.ctx, &raw mut self.options, st))
         if(r is Result.Err) { return r }
         self.state.dirty = true
         return Result.Ok<Unit, UiError>(Unit{})
@@ -358,7 +358,7 @@ public struct UiHarness<A : Application> {
         // frame. `HeadlessState`/`UiHarness` are returned by value, so a text
         // context captured during construction can point at a moved-from stack
         // copy; TCC keeps that stale pointer and crashes in text shaping.
-        self.state.layout_ctx.text = ui_internal::text_context_from_set(&raw mut self.state.font_set)
+        self.state.layout_ctx.text = unsafe(ui_internal::text_context_from_set(&raw mut self.state.font_set))
         self.state.layout_ctx.text.set_shaper(self.options.shaper)
 
         ui_internal::reset_view_builder(&mut self.state.builder)
@@ -430,7 +430,7 @@ public struct UiHarness<A : Application> {
         self.snapshot_value.frame = st.frame
         self.has_frame = true
 
-        var textctx = ui_internal::text_context_from_set(&raw mut self.state.font_set)
+        var textctx = unsafe(ui_internal::text_context_from_set(&raw mut self.state.font_set))
         ui_ctx_update(&mut self.ctx, self.state.frame, self.viewport, textctx, self.state.stats)
         ui_ctx_set_focus(&mut self.ctx, self.state.focus_key)
         ui_ctx_clear_dirty(&mut self.ctx)
@@ -934,7 +934,7 @@ public struct UiHarness<A : Application> {
     @retained
     protected func rasterize(&mut self) {
         if(!self.state.buffer_ready) {
-            var raster = ui_internal::Rasterizer.new_with_atlas_cache(&raw mut self.state.buffer, &raw mut self.state.display.atlas, &raw mut self.state.display.list.mask_cache)
+            var raster = unsafe(ui_internal::Rasterizer.new_with_atlas_cache(&raw mut self.state.buffer, &raw mut self.state.display.atlas, &raw mut self.state.display.list.mask_cache))
             var _stats = raster.render(&self.state.display.list)
             self.state.buffer_ready = true
         }
@@ -1075,7 +1075,7 @@ public func <A> make_harness(app : &mut A, options : Options) : Result<UiHarness
         }
         var Ok(hstate) = state_r else return Result.Err<UiHarness<A>, UiError>(UiError.make(ErrorCode.Internal, "state corrupt"))
         var ctx = ui_ctx_new(hstate.frame, hstate.viewport, hstate.theme,
-                                 ui_internal::text_context_from_set(&raw mut hstate.font_set),
+                                 unsafe(ui_internal::text_context_from_set(&raw mut hstate.font_set)),
                                  hstate.stats, hstate.focus_key, hstate.frame.text_scale)
         var start = app.on_start(&hstate.frame, &mut ctx)
         if(start is Result.Err) {

@@ -257,6 +257,11 @@ public struct FontProvider {
         return self.face_at(unsafe(e.record_index))
     }
 
+    // Safe additive method over the raw provider_handle_at pointer surface.
+    public func handle_at(&mut self, index : u32) : Result<FontHandle,FontError> {
+        return unsafe(provider_handle_at(unsafe(self as *mut FontProvider), index))
+    }
+
     public func add_record(&mut self, rec : FontRecord) : u32 {
         if(self.faces.size() as u32 >= self.max_faces) { return 0u32 }
         var i : size_t = 0u
@@ -403,7 +408,7 @@ func read_bounded(path_text : string_view, limit : u64) : Result<vector<u8>, UiE
     return Result.Ok<vector<u8>, UiError>(bytes)
 }
 
-public func provider_handle_at(provider : *mut FontProvider, index : u32) : Result<FontHandle,FontError> {
+public unsafe func provider_handle_at(provider : *mut FontProvider, index : u32) : Result<FontHandle,FontError> {
     unsafe {
         if(index as size_t >= provider.faces.size()) { return Result.Err<FontHandle,FontError>(FontError.NotFound("face")) }
         return provider.load_record(index)

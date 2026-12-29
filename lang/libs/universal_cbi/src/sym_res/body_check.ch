@@ -580,6 +580,12 @@ func bc_container_member(type : *mut BaseType, name : &std::string_view,
             *outType = null
             return true
         }
+        // JS array surface on a Chemical array/vector (the body is JS, so
+        // `props.tabs.indexOf(...)` / `.includes(...)` are valid JS calls).
+        if(bc_is_js_array_member(name)) {
+            *outType = null
+            return true
+        }
         return false
 
         }
@@ -593,6 +599,36 @@ func bc_struct_name(type : *mut BaseType) : std::string_view {
         if(container == null) return std::string_view()
         return container.getName()
 
+        }
+}
+
+// Browser DOM members the JS body may use on an `Element` that the Chemical
+// `dom` slice does not model as methods (live collections, layout/visibility,
+// mutation/query helpers). They are real DOM API, not arbitrary pass-through:
+// the name still has to be on this small list, so a typo remains WEB-BODY-002.
+func bc_is_js_dom_member(name : &std::string_view) : bool {
+        unsafe {
+        if(name.equals(std::string_view("children"))) return true
+        if(name.equals(std::string_view("removeChild"))) return true
+        if(name.equals(std::string_view("contains"))) return true
+        if(name.equals(std::string_view("scrollIntoView"))) return true
+        if(name.equals(std::string_view("disabled"))) return true
+        return false
+        }
+}
+
+// `Element.children` is a live collection the checker does not model; locals
+// assigned from it behave as runtime values (like `props.children`).
+func bc_is_js_dom_dynamic_member(name : &std::string_view) : bool {
+        unsafe {
+        return name.equals(std::string_view("children"))
+        }
+}
+
+func bc_is_element_type(type : *mut BaseType) : bool {
+        unsafe {
+        const name = bc_struct_name(type)
+        return name.equals(std::string_view("Element"))
         }
 }
 
@@ -756,7 +792,12 @@ func bc_member_type(base : *mut BaseType, name : &std::string_view,
         const container = bc_struct_of_type(t)
         if(container == null) return false
         *outContainer = container
-        return bc_find_member(container, name, outType)
+        if(bc_find_member(container, name, outType)) return true
+        if(bc_is_element_type(t) && bc_is_js_dom_member(name)) {
+            *outType = null
+            return true
+        }
+        return false
 
         }
     }
@@ -824,6 +865,73 @@ func bc_expr_type(ctx : &mut BcCtx, node : *mut JsNode) : *mut BaseType {
 
         }
     }
+
+// Whether a JS expression denotes a runtime-dynamic value (a framework/global
+// object, `props.children`, a context/memo factory result, or an unmodelled DOM
+// collection). Dynamic values resolve their members without counting an edge
+// and propagate through aliases, indexing, calls, parens and branch/logical
+// expressions (`const ctx = ref.current || baseCtx`).
+func bc_expr_is_dynamic(ctx : &mut BcCtx, node : *mut JsNode) : bool {
+        unsafe {
+        if(node == null) return false
+        switch(node.kind) {
+            JsNodeKind.Identifier => {
+                const id = node as *mut JsIdentifier
+                const local = bc_local_find(ctx, &id.value)
+                if(local != null && local.is_dynamic) return true
+                return false
+            }
+            JsNodeKind.MemberAccess => {
+                const m = node as *mut JsMemberAccess
+                if(m.object != null && m.object.kind == JsNodeKind.Identifier) {
+                    const obj = m.object as *mut JsIdentifier
+                    if(obj.value.equals(&ctx.propsName) && m.property.equals(std::string_view("children"))) {
+                        return true
+                    }
+                    if(obj.value.equals(std::string_view("window")) || obj.value.equals(std::string_view("globalThis"))) {
+                        if(bc_is_framework_member(&m.property)) return true
+                    }
+                }
+                if(bc_expr_is_dynamic(ctx, m.object)) return true
+                if(bc_is_js_dom_dynamic_member(&m.property)) {
+                    const base = bc_expr_type(ctx, m.object)
+                    if(base != null && bc_is_element_type(base)) return true
+                }
+                return false
+            }
+            JsNodeKind.FunctionCall => {
+                const c = node as *mut JsFunctionCall
+                if(c.callee != null && c.callee.kind == JsNodeKind.Identifier) {
+                    const calleeName = (c.callee as *mut JsIdentifier).value
+                    if(bc_is_dynamic_factory(&calleeName)) return true
+                }
+                return bc_expr_is_dynamic(ctx, c.callee)
+            }
+            JsNodeKind.IndexAccess => {
+                return bc_expr_is_dynamic(ctx, (node as *mut JsIndexAccess).object)
+            }
+            JsNodeKind.Paren => {
+                return bc_expr_is_dynamic(ctx, (node as *mut JsParen).expression)
+            }
+            JsNodeKind.BinaryOp => {
+                const s = node as *mut JsBinaryOp
+                return bc_expr_is_dynamic(ctx, s.left) || bc_expr_is_dynamic(ctx, s.right)
+            }
+            JsNodeKind.Ternary => {
+                const t = node as *mut JsTernary
+                return bc_expr_is_dynamic(ctx, t.condition) || bc_expr_is_dynamic(ctx, t.consequent) || bc_expr_is_dynamic(ctx, t.alternate)
+            }
+            JsNodeKind.UnaryOp => {
+                return bc_expr_is_dynamic(ctx, (node as *mut JsUnaryOp).operand)
+            }
+            JsNodeKind.Spread => {
+                return bc_expr_is_dynamic(ctx, (node as *mut JsSpread).argument)
+            }
+            default => { }
+        }
+        return false
+        }
+}
 
 // Whether an expression is rooted at an indexed ambient provider. WEB-BODY-002
 // is about the browser surface, so a deep chain is only an error when its root
@@ -1411,8 +1519,33 @@ func bc_seed_attribute(ctx : &mut BcCtx, node : *mut JsNode) {
         if(!attr.name.starts_with(std::string_view("on"))) return
         const eventType = bc_ambient_type(ctx, std::string_view("Event"))
         if(eventType == null) return
-        // The handler may be inline (`onKeyDown={(e) => ...}`) or a declared
-        // local passed by name (`onKeyDown={handleKeyDown}`).
+        bc_seed_event_handler(ctx, expr, eventType)
+
+        }
+}
+
+// The handler may be inline (`onKeyDown={(e) => ...}`), a declared local
+// passed by name (`onKeyDown={handleKeyDown}`), or selected by a conditional /
+// logical expression (`onKeyDown={props.onClick ? handleKeyDown : null}`).
+func bc_seed_event_handler(ctx : &mut BcCtx, expr : *mut JsNode, eventType : *mut BaseType) {
+        unsafe {
+        if(expr == null) return
+        if(expr.kind == JsNodeKind.Paren) {
+            bc_seed_event_handler(ctx, (expr as *mut JsParen).expression, eventType)
+            return
+        }
+        if(expr.kind == JsNodeKind.Ternary) {
+            const t = expr as *mut JsTernary
+            bc_seed_event_handler(ctx, t.consequent, eventType)
+            bc_seed_event_handler(ctx, t.alternate, eventType)
+            return
+        }
+        if(expr.kind == JsNodeKind.BinaryOp) {
+            const b = expr as *mut JsBinaryOp
+            bc_seed_event_handler(ctx, b.left, eventType)
+            bc_seed_event_handler(ctx, b.right, eventType)
+            return
+        }
         const handler = bc_callable_node(ctx, expr)
         if(handler == null) return
         if(handler.kind == JsNodeKind.ArrowFunction) {
@@ -1467,8 +1600,20 @@ func bc_seed_callback_params(ctx : &mut BcCtx, call : *mut JsFunctionCall) {
         const params = fn.get_params()
         if(params == null) return
         const count = params.size()
-        for(var i : uint = 0; i < count && i < call.args.size(); i++) {
-            const paramType = params.get(i).getType()
+        // Method declarations include the implicit receiver (`&self`) as their
+        // first parameter; call arguments do not pass it explicitly. Skip any
+        // leading receiver so `addEventListener("keydown", handler)` lines up
+        // `handler` with the declared callback parameter.
+        var offset : uint = 0
+        while(offset < count) {
+            const pn = params.get(offset).getName()
+            if(!pn.equals(std::string_view("self")) && !pn.equals(std::string_view("&self"))) break
+            offset = offset + 1
+        }
+        for(var i : uint = 0; i < call.args.size(); i++) {
+            const pi = i + offset
+            if(pi >= count) break
+            const paramType = params.get(pi).getType()
             if(paramType == null) continue
             const stripped = bc_strip_wrappers(paramType)
             if(stripped == null || stripped.getKind() != BaseTypeKind.Function) continue
@@ -1492,6 +1637,54 @@ func bc_seed_callback_params(ctx : &mut BcCtx, call : *mut JsFunctionCall) {
                 for(var j : uint = 0; j < decl.params.size() && j < callbackParams.size(); j++) {
                     bc_local_bind(ctx, &decl.params.at(j).name, callbackParams.get(j).getType(), false)
                 }
+            }
+        }
+
+        }
+}
+
+// Callback parameters of JS array methods (`.map((c, i) => ...)`, `.forEach`,
+// `.filter`, ...) are runtime values: the callback transforms opaquely-typed
+// JS entries. Bind them as dynamic so `c.p.props` style runtime accesses do not
+// count as untyped edges.
+func bc_is_js_callback_method(name : &std::string_view) : bool {
+        unsafe {
+        if(name.equals(std::string_view("map"))) return true
+        if(name.equals(std::string_view("forEach"))) return true
+        if(name.equals(std::string_view("filter"))) return true
+        if(name.equals(std::string_view("find"))) return true
+        if(name.equals(std::string_view("findIndex"))) return true
+        if(name.equals(std::string_view("some"))) return true
+        if(name.equals(std::string_view("every"))) return true
+        if(name.equals(std::string_view("flatMap"))) return true
+        if(name.equals(std::string_view("sort"))) return true
+        return false
+        }
+}
+
+func bc_seed_js_callback_params(ctx : &mut BcCtx, call : *mut JsFunctionCall) {
+        unsafe {
+        if(call.callee == null || call.callee.kind != JsNodeKind.MemberAccess) return
+        if(call.args.size() == 0) return
+        const name = (call.callee as *mut JsMemberAccess).property
+        if(!bc_is_js_callback_method(&name)) return
+        const arg = call.args.at(0)
+        var fnNode : *mut JsNode = arg
+        if(arg.kind == JsNodeKind.Identifier) {
+            const local = bc_local_find(ctx, &(arg as *mut JsIdentifier).value)
+            if(local == null) return
+            fnNode = local.fn_node
+        }
+        if(fnNode == null) return
+        if(fnNode.kind == JsNodeKind.ArrowFunction) {
+            const arrow = fnNode as *mut JsArrowFunction
+            for(var j : uint = 0; j < arrow.params.size(); j++) {
+                bc_local_push(ctx, &arrow.params.at(j).name, null, false, false, true, null)
+            }
+        } else if(fnNode.kind == JsNodeKind.FunctionDecl) {
+            const decl = fnNode as *mut JsFunctionDecl
+            for(var j : uint = 0; j < decl.params.size(); j++) {
+                bc_local_push(ctx, &decl.params.at(j).name, null, false, false, true, null)
             }
         }
 
@@ -1547,6 +1740,7 @@ func bc_seed(ctx : &mut BcCtx, node : *mut JsNode) {
                 var is_ref = false
                 var is_array = false
                 var is_dynamic = false
+                var priorRefType : *mut BaseType = null
                 if(v.value != null && v.value.kind == JsNodeKind.ArrayLiteral) {
                     is_array = true
                 }
@@ -1556,6 +1750,13 @@ func bc_seed(ctx : &mut BcCtx, node : *mut JsNode) {
                         const calleeName = (call.callee as *mut JsIdentifier).value
                         if(calleeName.equals(std::string_view("useRef"))) {
                             is_ref = true
+                            // The first seeding pass finds `ref={x}` on JSX
+                            // elements after the hook declaration; keep that
+                            // element type when the next pass re-seeds the hook.
+                            const existing = bc_local_find(ctx, &v.name)
+                            if(existing != null && existing.is_ref && existing.type != null) {
+                                priorRefType = existing.type
+                            }
                         } else if(bc_is_dynamic_factory(&calleeName)) {
                             is_dynamic = true
                         }
@@ -1563,7 +1764,14 @@ func bc_seed(ctx : &mut BcCtx, node : *mut JsNode) {
                         is_array = true
                     }
                 }
-                if(!is_ref && !is_dynamic) { bound = bc_expr_type(ctx, v.value) }
+                if(!is_ref && !is_dynamic && bc_expr_is_dynamic(ctx, v.value)) {
+                    is_dynamic = true
+                }
+                if(is_ref) {
+                    bound = priorRefType
+                } else if(!is_dynamic) {
+                    bound = bc_expr_type(ctx, v.value)
+                }
                 var fnNode : *mut JsNode = null
                 if(v.value != null) {
                     if(v.value.kind == JsNodeKind.ArrowFunction || v.value.kind == JsNodeKind.FunctionDecl) {
@@ -1653,6 +1861,7 @@ func bc_seed(ctx : &mut BcCtx, node : *mut JsNode) {
                     bc_seed(ctx, c.args.at(i))
                 }
                 bc_seed_callback_params(ctx, c)
+                bc_seed_js_callback_params(ctx, c)
             }
             JsNodeKind.JSXElement => {
                 const el = node as *mut JsJSXElement
@@ -1742,6 +1951,7 @@ func bc_is_unknown_call_target(ctx : &mut BcCtx, name : &std::string_view) : boo
         if(bc_is_host_name(name)) return false
         if(name.equals(&ctx.propsName)) return false
         if(bc_is_js_builtin_call(name)) return false
+        if(bc_is_dynamic_factory(name)) return false
         if(bc_ptr_list_has(ctx.locals, name)) return false
         return true
 
@@ -1977,7 +2187,7 @@ func bc_examine_member(ctx : &mut BcCtx, m : *mut JsMemberAccess) {
             }
             const base = bc_expr_type(ctx, m.object)
             if(base == null) {
-                if(bc_chain_dynamic(ctx, m.object)) { return }
+                if(bc_chain_dynamic(ctx, m.object) || bc_expr_is_dynamic(ctx, m.object)) { return }
                 bc_untyped(ctx, &std::string_view("chain-base"), &m.property)
                 return
             }
@@ -2169,7 +2379,7 @@ func body_check_with_resolver(body : *mut void, compName : &std::string_view, pr
 // resolver has no way to resolve Chemical callables, so this wrapper preserves
 // the pre-A behavior (no WEB-BODY-009, early return when there is no ambient
 // surface).
-public func body_check(body : *mut void, compName : &std::string_view, propsName : &std::string_view,
+public unsafe func body_check(body : *mut void, compName : &std::string_view, propsName : &std::string_view,
                        propsStruct : *mut StructDefinition, builder : *mut ASTBuilder,
                        diag : *mut ASTDiagnoser, loc : ubigint) {
     unsafe {
@@ -2186,8 +2396,8 @@ public func body_check(body : *mut void, compName : &std::string_view, propsName
 func body_check_pre_a_signature_compile_guard(body : *mut void, compName : &std::string_view, propsName : &std::string_view,
                                               propsStruct : *mut StructDefinition, builder : *mut ASTBuilder,
                                               diag : *mut ASTDiagnoser, loc : ubigint) {
-    const old_check : (body : *mut void, compName : &std::string_view, propsName : &std::string_view,
+    const old_check : unsafe (body : *mut void, compName : &std::string_view, propsName : &std::string_view,
                        propsStruct : *mut StructDefinition, builder : *mut ASTBuilder,
                        diag : *mut ASTDiagnoser, loc : ubigint) => void = body_check
-    old_check(body, compName, propsName, propsStruct, builder, diag, loc)
+    unsafe { old_check(body, compName, propsName, propsStruct, builder, diag, loc) }
 }

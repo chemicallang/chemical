@@ -136,12 +136,42 @@ public struct FontCache {
     public func misses_value(&self) : u32 { return self.misses }
     public func evictions_value(&self) : u32 { return self.evictions }
 
-
+    // Safe additive methods over the raw cache_* pointer surface.
+    public func record_at(&self, index : u32) : Option<FontCacheRecord> {
+        return unsafe(cache_record_at(unsafe(self as *mut FontCache), index))
+    }
+    public func find_entry(&mut self, family : string_view, style : string_view, variant_name : string_view) : Result<FontCacheRecord,FontError> {
+        return unsafe(cache_find_entry(unsafe(self as *mut FontCache), family, style, variant_name))
+    }
+    public func load_entry(&mut self, family : string_view, style : string_view, variant_name : string_view) : Result<FontHandle,FontError> {
+        return unsafe(cache_load_entry(unsafe(self as *mut FontCache), family, style, variant_name))
+    }
+    public func load_font(&self, handle : FontHandle) : Result<font::Font,font::FontError> {
+        return unsafe(cache_load_font(unsafe(self as *mut FontCache), handle))
+    }
+    public func pin_family(&mut self, family : string_view) : Result<u32,FontError> {
+        return unsafe(cache_pin_family(unsafe(self as *mut FontCache), family))
+    }
+    public func unpin_family(&mut self, family : string_view) : Result<u32,FontError> {
+        return unsafe(cache_unpin_family(unsafe(self as *mut FontCache), family))
+    }
+    public func store_file(&mut self, source_path : string_view, spec : &CachePut) : Result<FontHandle,FontError> {
+        return unsafe(cache_store_file(unsafe(self as *mut FontCache), source_path, spec))
+    }
+    public func store_bytes(&mut self, bytes : &[u8], spec : &CachePut) : Result<FontHandle,FontError> {
+        return unsafe(cache_store_bytes(unsafe(self as *mut FontCache), bytes, spec))
+    }
+    public func add_source(&mut self, source : &FontSource, spec : &CachePut) : Result<FontHandle,FontError> {
+        return unsafe(cache_add_source(unsafe(self as *mut FontCache), source, spec))
+    }
+    public func bytes_used(&self) : u64 {
+        return unsafe(cache_bytes_used(unsafe(self as *mut FontCache)))
+    }
 }
 
 // ── helpers ────────────────────────────────────────────────────────────────
 
-public func cache_record_at(cache : *FontCache, index : u32) : Option<FontCacheRecord> {
+public unsafe func cache_record_at(cache : *FontCache, index : u32) : Option<FontCacheRecord> {
     unsafe {
         if(index as size_t >= cache.records.size()) { return Option.None<FontCacheRecord>() }
         var e=cache.records.get_ptr(index as size_t)
@@ -155,7 +185,7 @@ public func cache_record_at(cache : *FontCache, index : u32) : Option<FontCacheR
     }
 }
 
-public func cache_find_entry(cache : *mut FontCache, family : string_view, style : string_view, variant_name : string_view) : Result<FontCacheRecord,FontError> {
+public unsafe func cache_find_entry(cache : *mut FontCache, family : string_view, style : string_view, variant_name : string_view) : Result<FontCacheRecord,FontError> {
     unsafe {
         if(cache.closed) { return Result.Err<FontCacheRecord,FontError>(FontError.CacheFailed()) }
         var i:size_t=0u
@@ -186,7 +216,7 @@ public func cache_find_entry(cache : *mut FontCache, family : string_view, style
     }
 }
 
-public func cache_load_entry(cache : *mut FontCache, family : string_view, style : string_view, variant_name : string_view) : Result<FontHandle,FontError> {
+public unsafe func cache_load_entry(cache : *mut FontCache, family : string_view, style : string_view, variant_name : string_view) : Result<FontHandle,FontError> {
     unsafe {
         var rec=cache_find_entry(cache, family, style, variant_name)
         if(rec is Result.Err) { return Result.Err<FontHandle,FontError>(FontError.NotFound(family)) }
@@ -195,11 +225,11 @@ public func cache_load_entry(cache : *mut FontCache, family : string_view, style
     }
 }
 
-public func cache_load_font(cache : *mut FontCache, handle : FontHandle) : Result<font::Font,font::FontError> {
+public unsafe func cache_load_font(cache : *mut FontCache, handle : FontHandle) : Result<font::Font,font::FontError> {
     unsafe { return cache.provider.load_font(handle) }
 }
 
-public func cache_pin_family(cache : *mut FontCache, family : string_view) : Result<u32,FontError> {
+public unsafe func cache_pin_family(cache : *mut FontCache, family : string_view) : Result<u32,FontError> {
     unsafe {
         var n:u32=0u; var i:size_t=0u
         while(i<cache.records.size()) {
@@ -213,7 +243,7 @@ public func cache_pin_family(cache : *mut FontCache, family : string_view) : Res
     }
 }
 
-public func cache_unpin_family(cache : *mut FontCache, family : string_view) : Result<u32,FontError> {
+public unsafe func cache_unpin_family(cache : *mut FontCache, family : string_view) : Result<u32,FontError> {
     unsafe {
         var n:u32=0u; var i:size_t=0u
         while(i<cache.records.size()) {
@@ -227,7 +257,7 @@ public func cache_unpin_family(cache : *mut FontCache, family : string_view) : R
     }
 }
 
-public func cache_store_file(cache : *mut FontCache, source_path : string_view, spec : &CachePut) : Result<FontHandle,FontError> {
+public unsafe func cache_store_file(cache : *mut FontCache, source_path : string_view, spec : &CachePut) : Result<FontHandle,FontError> {
     unsafe {
         if(!safe_cache_path(source_path)) { return Result.Err<FontHandle,FontError>(FontError.CacheFailed()) }
         var data = read_file_bounded(source_path, cache.max_bytes)
@@ -237,7 +267,7 @@ public func cache_store_file(cache : *mut FontCache, source_path : string_view, 
     }
 }
 
-public func cache_store_bytes(cache : *mut FontCache, bytes : &[u8], spec : &CachePut) : Result<FontHandle,FontError> {
+public unsafe func cache_store_bytes(cache : *mut FontCache, bytes : &[u8], spec : &CachePut) : Result<FontHandle,FontError> {
     unsafe {
         if(cache.closed) { return Result.Err<FontHandle,FontError>(FontError.CacheFailed()) }
         if(bytes.size() == 0u || bytes.size() as u64 > cache.max_bytes) { return Result.Err<FontHandle,FontError>(FontError.CacheFailed()) }
@@ -281,7 +311,7 @@ public func cache_store_bytes(cache : *mut FontCache, bytes : &[u8], spec : &Cac
     }
 }
 
-public func cache_add_source(cache : *mut FontCache, source : &FontSource, spec : &CachePut) : Result<FontHandle,FontError> {
+public unsafe func cache_add_source(cache : *mut FontCache, source : &FontSource, spec : &CachePut) : Result<FontHandle,FontError> {
     unsafe {
         if(source.path.size() > 0u) { return cache_store_file(cache, source.path, spec) }
         if(source.url.size() > 0u) {
@@ -315,7 +345,7 @@ func cache_load_key(cache : *mut FontCache, key_sha : string_view) : Result<Font
     }
 }
 
-public func cache_bytes_used(cache : *FontCache) : u64 {
+public unsafe func cache_bytes_used(cache : *FontCache) : u64 {
     unsafe {
         var n:u64=0u64; var i:size_t=0u
         while(i<cache.records.size()) { n=n+cache.records.get_ptr(i).bytes; i=i+1u }

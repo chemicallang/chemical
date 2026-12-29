@@ -32,6 +32,10 @@ public struct SymResSupport {
     var ssrMultipleGetFn : *mut ASTNode = null
     var ssrTextEqualsFn : *mut ASTNode = null
     var ssrValuesEqualFn : *mut ASTNode = null
+    var ssrValuesLessThanFn : *mut ASTNode = null
+    var ssrValuesLessThanOrEqualFn : *mut ASTNode = null
+    var ssrValuesGreaterThanFn : *mut ASTNode = null
+    var ssrValuesGreaterThanOrEqualFn : *mut ASTNode = null
     var ssrPickValueFn : *mut ASTNode = null
     var ssrMakeTextValueFn : *mut ASTNode = null
     var ssrMakeBoolValueFn : *mut ASTNode = null

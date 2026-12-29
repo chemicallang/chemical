@@ -203,7 +203,7 @@ func request_with(app : &mut web::App, method : string_view, path : string_view,
     var req = http::request(method, path)
     if(!cookie.empty()) { req.with_cookie(cookie) }
     if(!body.empty()) { req.with_form(body) }
-    return app.handle(&raw mut req)
+    return app.handle_request(&mut req)
 }
 
 func report(label : string_view, res : &http::Response) {

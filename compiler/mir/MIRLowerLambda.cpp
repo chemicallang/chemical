@@ -886,9 +886,8 @@ bool MIRLowerer::materialize_async_capturing_lambda(
         LambdaFunction* lamb, TypeId cap_type, BaseType* instance_type,
         SymbolId dtor_sym, SymbolId& ramp_sym, TypeId& ramp_type,
         std::string& error) {
-    static std::atomic<uint64_t> s_async_counter{0};
     const std::string name = "__chemda_async_cap_" + lambda_scope_tag_ + "_" +
-        std::to_string(s_async_counter.fetch_add(1, std::memory_order_relaxed));
+        std::to_string(async_lambda_name_seq_++);
 
     // A synthetic declaration gives the existing coroutine planner/lowering a
     // normal function-shaped body. The lambda body nodes are shared (linked in
@@ -1130,11 +1129,11 @@ bool MIRLowerer::materialize_capturing_lambda(LambdaFunction* lamb, std::string&
         return false;
     }
 
-    static std::atomic<uint64_t> s_counter{0};
-    // The enclosing function is part of the name: the counter alone is per-module,
-    // and a backend may emit every module into one translation unit.
+    // The enclosing function is part of the name, and the per-function counter
+    // follows source order so a backend emitting every module into one
+    // translation unit still gets deterministic, collision-free names.
     const std::string lname = "__chemda_cap_" + lambda_scope_tag_ + "_" +
-        std::to_string(s_counter.fetch_add(1, std::memory_order_relaxed));
+        std::to_string(capturing_lambda_name_seq_++);
     const std::string cap_name = lname + "_cap";
 
     // 1. the closure struct definition + type
@@ -1432,22 +1431,52 @@ bool MIRLowerer::materialize_capturing_lambda(LambdaFunction* lamb, std::string&
     lambda_closure_ptr_ = b.cast(this_v, cap_ptr_t);
     lambda_closure_type_ = cap_type;
 
+    // The hidden ABI argument for an aggregate parameter is a pointer to the
+    // by-value aggregate. Bind the parameter to a place of the declared value
+    // type (mirroring ordinary function parameter lowering in MIRLowerer.cpp),
+    // not to a `P*` place that the body later treats as a `P` value.
+    uint32_t param_c_index = 1 + (l_sret ? 1u : 0u); // hidden data pointer, sret
     for (size_t pi = 0; pi < lambda_param_count; ++pi) {
         FunctionParam* p = lamb->params[pi];
-        TypeId pt = p && p->type ? types_.map(p->type) : types_.opaque_type();
-        if (pt != MIR_INVALID_ID && module_.types.get(pt).kind == MIRTypeKind::Array) {
-            pt = types_.pointer_type(module_.types.get(pt).element, true);
-        } else if (abi::is_aggregate(module_, pt)) {
-            pt = types_.pointer_type(pt, true);
+        const uint32_t this_c_index = param_c_index++;
+        const TypeId declared = p && p->type ? types_.map(p->type) : types_.opaque_type();
+        const bool is_array = declared != MIR_INVALID_ID &&
+                              module_.types.get(declared).kind == MIRTypeKind::Array;
+        const bool is_aggregate = declared != MIR_INVALID_ID && !is_array &&
+                                  !(module_.types.get(declared).flags & TF_TYPEDEF) &&
+                                  abi::is_aggregate(module_, declared);
+        TypeId pt = declared;
+        if (is_array) {
+            pt = types_.pointer_type(module_.types.get(declared).element, true);
+        } else if (is_aggregate) {
+            pt = types_.pointer_type(declared, true);
         }
         ValueId pv = b.param(pt);
-        PlaceId place = b.alloc_place(pt, MIRStorageClass::Parameter);
+        PlaceId place;
+        if (is_aggregate) {
+            const bool alias_param =
+                construct_in_dest_enabled() && !async_ &&
+                !mir_type_is_copy(module_.types, declared) &&
+                p != nullptr && p->type && p->type->kind() != BaseTypeKind::Array;
+            if (alias_param) {
+                place = b.alloc_alias_place(declared, this_c_index, pv);
+            } else {
+                place = b.alloc_place(declared, MIRStorageClass::Parameter);
+                if (place != MIR_INVALID_ID) {
+                    ValueId val = b.load_indirect(pv, declared);
+                    b.store(place, val);
+                }
+            }
+            aggregate_param_ptrs_[p] = pv;
+        } else {
+            place = b.alloc_place(pt, MIRStorageClass::Parameter);
+            if (place != MIR_INVALID_ID) b.store(place, pv);
+        }
         if (place == MIR_INVALID_ID) {
             ok = false;
             error = "failed to allocate lambda parameter place";
             break;
         }
-        b.store(place, pv);
         bind(p, place);
         bind_name(p->name, place);
         if (p->type) {
@@ -1701,9 +1730,8 @@ MIRExprResult MIRLowerer::materialize_named_function_instance(
         sret ? void_t : ret, ptypes, false);
     const TypeId thunk_ptr_t = types_.pointer_type(thunk_ftype, true);
 
-    static std::atomic<uint64_t> s_named_fn_counter{0};
     const std::string tname = "__chx_namedfn_" + lambda_scope_tag_ + "_" +
-        std::to_string(s_named_fn_counter.fetch_add(1, std::memory_order_relaxed));
+        std::to_string(named_fn_name_seq_++);
     MIRSymbolRecord rec;
     rec.kind = MIRSymbolKind::Function;
     rec.linkage = MIRLinkage::Internal;
@@ -1878,11 +1906,11 @@ MIRExprResult MIRLowerer::materialize_noncapturing_lambda(LambdaFunction* lamb,
         }
         return MIRExprResult::value(builder_->function_addr(ramp_sym, lam_type), lam_type);
     }
-    static std::atomic<uint64_t> s_lambda_counter{0};
     // Scoped by the enclosing function so two modules' lambdas cannot collide when
-    // a backend puts them in one translation unit (see MIRLowerer::lambda_scope_tag_).
+    // a backend puts them in one translation unit (see MIRLowerer::lambda_scope_tag_),
+    // with a per-function source-order counter for deterministic names.
     const std::string lname = "__chemda_" + lambda_scope_tag_ + "_" +
-        std::to_string(s_lambda_counter.fetch_add(1, std::memory_order_relaxed));
+        std::to_string(lambda_name_seq_++);
 
     const TypeId ret = lamb->returnType ? types_.map(lamb->returnType) : types_.void_type();
     const bool l_sret = abi::needs_sret(module_, ret);
@@ -2012,22 +2040,51 @@ MIRExprResult MIRLowerer::materialize_noncapturing_lambda(LambdaFunction* lamb,
     }
 
     bool ok = true;
+    // Same aggregate parameter binding as the capturing lambda and ordinary
+    // functions: the ABI passes a pointer, the parameter place holds the
+    // declared aggregate value.
+    uint32_t param_c_index = (needs_this ? 1u : 0u) + (l_sret ? 1u : 0u);
     for (size_t pi = 0; pi < lambda_param_count; ++pi) {
         FunctionParam* p = lamb->params[pi];
-        TypeId pt = p && p->type ? types_.map(p->type) : types_.opaque_type();
-        if (pt != MIR_INVALID_ID && module_.types.get(pt).kind == MIRTypeKind::Array) {
-            pt = types_.pointer_type(module_.types.get(pt).element, true);
-        } else if (abi::is_aggregate(module_, pt)) {
-            pt = types_.pointer_type(pt, true);
+        const uint32_t this_c_index = param_c_index++;
+        const TypeId declared = p && p->type ? types_.map(p->type) : types_.opaque_type();
+        const bool is_array = declared != MIR_INVALID_ID &&
+                              module_.types.get(declared).kind == MIRTypeKind::Array;
+        const bool is_aggregate = declared != MIR_INVALID_ID && !is_array &&
+                                  !(module_.types.get(declared).flags & TF_TYPEDEF) &&
+                                  abi::is_aggregate(module_, declared);
+        TypeId pt = declared;
+        if (is_array) {
+            pt = types_.pointer_type(module_.types.get(declared).element, true);
+        } else if (is_aggregate) {
+            pt = types_.pointer_type(declared, true);
         }
         ValueId pv = b.param(pt);
-        PlaceId place = b.alloc_place(pt, MIRStorageClass::Parameter);
+        PlaceId place;
+        if (is_aggregate) {
+            const bool alias_param =
+                construct_in_dest_enabled() && !async_ &&
+                !mir_type_is_copy(module_.types, declared) &&
+                p != nullptr && p->type && p->type->kind() != BaseTypeKind::Array;
+            if (alias_param) {
+                place = b.alloc_alias_place(declared, this_c_index, pv);
+            } else {
+                place = b.alloc_place(declared, MIRStorageClass::Parameter);
+                if (place != MIR_INVALID_ID) {
+                    ValueId val = b.load_indirect(pv, declared);
+                    b.store(place, val);
+                }
+            }
+            aggregate_param_ptrs_[p] = pv;
+        } else {
+            place = b.alloc_place(pt, MIRStorageClass::Parameter);
+            if (place != MIR_INVALID_ID) b.store(place, pv);
+        }
         if (place == MIR_INVALID_ID) {
             ok = false;
             error = "failed to allocate lambda parameter place";
             break;
         }
-        b.store(place, pv);
         bind(p, place);
         bind_name(p->name, place);
         if (p->type) {

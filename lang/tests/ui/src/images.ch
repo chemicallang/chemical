@@ -113,37 +113,37 @@ func simd_checks(h:ImageHandle) : bool {
     var filters=vector<ImageFilter>();filters.push(ImageFilter.Nearest);filters.push(ImageFilter.Bilinear)
     var fi:size_t=0u
     while(fi<filters.size()){
-        var ds=DisplayState.new(8u32);ds.list.viewport=Size.new(96.0f,96.0f);var p=new_painter(&raw mut ds.list,&raw mut theme,Size.new(96.0f,96.0f));p.image_ex(h,Rect.new(7.0f,5.0f,80.0f,72.0f),ImageFit.Fill,unsafe(filters.get_ptr(fi)[0]),NineSlice.none())
-        var a=ColorBuffer.new(96u32,96u32);var ra=Rasterizer.new(&raw mut a);var _=ra.render(&ds.list)
-        var b=ColorBuffer.new(96u32,96u32);var rb=Rasterizer.new_scalar(&raw mut b);var _sb=rb.render(&ds.list)
+        var ds=DisplayState.new(8u32);ds.list.viewport=Size.new(96.0f,96.0f);var p=unsafe(new_painter(&raw mut ds.list,&raw mut theme,Size.new(96.0f,96.0f)));p.image_ex(h,Rect.new(7.0f,5.0f,80.0f,72.0f),ImageFit.Fill,unsafe(filters.get_ptr(fi)[0]),NineSlice.none())
+        var a=ColorBuffer.new(96u32,96u32);var ra=unsafe(Rasterizer.new(&raw mut a));var _=ra.render(&ds.list)
+        var b=ColorBuffer.new(96u32,96u32);var rb=unsafe(Rasterizer.new_scalar(&raw mut b));var _sb=rb.render(&ds.list)
         if(!same_buffer(&a,&b)){if(fi==0u){return fail("simd-nearest")}else{return fail("simd-bilinear")}}
         fi=fi+1u
     }
-    var ds2=DisplayState.new(8u32);ds2.list.viewport=Size.new(96.0f,96.0f);var p2=new_painter(&raw mut ds2.list,&raw mut theme,Size.new(96.0f,96.0f));p2.image_ex(h,Rect.new(3.0f,4.0f,80.0f,72.0f),ImageFit.Fill,ImageFilter.Nearest,ns)
-    var a2=ColorBuffer.new(96u32,96u32);var ra2=Rasterizer.new(&raw mut a2);var _3=ra2.render(&ds2.list)
-    var b2=ColorBuffer.new(96u32,96u32);var rb2=Rasterizer.new_scalar(&raw mut b2);var _4=rb2.render(&ds2.list)
+    var ds2=DisplayState.new(8u32);ds2.list.viewport=Size.new(96.0f,96.0f);var p2=unsafe(new_painter(&raw mut ds2.list,&raw mut theme,Size.new(96.0f,96.0f)));p2.image_ex(h,Rect.new(3.0f,4.0f,80.0f,72.0f),ImageFit.Fill,ImageFilter.Nearest,ns)
+    var a2=ColorBuffer.new(96u32,96u32);var ra2=unsafe(Rasterizer.new(&raw mut a2));var _3=ra2.render(&ds2.list)
+    var b2=ColorBuffer.new(96u32,96u32);var rb2=unsafe(Rasterizer.new_scalar(&raw mut b2));var _4=rb2.render(&ds2.list)
     if(!same_buffer(&a2,&b2)){return fail("simd-nine")}
     // Small offsets/clips exercise helper bounds and span edges.
     var i:u32=0u32
     while(i<32u32){
         var x=(i*7u32)%40u32;var y=(i*5u32)%40u32;var w=(i%13u32)+2u32;var hh=(i%11u32)+2u32
-        var d=DisplayState.new(4u32);d.list.viewport=Size.new(96.0f,96.0f);var pp=new_painter(&raw mut d.list,&raw mut theme,Size.new(96.0f,96.0f));var _g=pp.push_clip(Rect.new((i%4u32) as float,2.0f,70.0f,80.0f),0.0f);pp.image_ex(h,Rect.new(x as float,y as float,w as float,hh as float),ImageFit.Fill,ImageFilter.Nearest,NineSlice.none())
-        var q=ColorBuffer.new(96u32,96u32);var rq=Rasterizer.new(&raw mut q);var _5=rq.render(&d.list)
-        var q2=ColorBuffer.new(96u32,96u32);var rq2=Rasterizer.new_scalar(&raw mut q2);var _6=rq2.render(&d.list)
+        var d=DisplayState.new(4u32);d.list.viewport=Size.new(96.0f,96.0f);var pp=unsafe(new_painter(&raw mut d.list,&raw mut theme,Size.new(96.0f,96.0f)));var _g=pp.push_clip(Rect.new((i%4u32) as float,2.0f,70.0f,80.0f),0.0f);pp.image_ex(h,Rect.new(x as float,y as float,w as float,hh as float),ImageFit.Fill,ImageFilter.Nearest,NineSlice.none())
+        var q=ColorBuffer.new(96u32,96u32);var rq=unsafe(Rasterizer.new(&raw mut q));var _5=rq.render(&d.list)
+        var q2=ColorBuffer.new(96u32,96u32);var rq2=unsafe(Rasterizer.new_scalar(&raw mut q2));var _6=rq2.render(&d.list)
         if(!same_buffer(&q,&q2)){return fail("simd-fuzz")}
         i=i+1u32
     }
     return true
 }
 func render_checks(h:ImageHandle) : bool {
-    var theme=Theme.light();var ds=DisplayState.new(8u32);ds.list.viewport=Size.new(64.0f,64.0f);var p=new_painter(&raw mut ds.list,&raw mut theme,Size.new(64.0f,64.0f))
+    var theme=Theme.light();var ds=DisplayState.new(8u32);ds.list.viewport=Size.new(64.0f,64.0f);var p=unsafe(new_painter(&raw mut ds.list,&raw mut theme,Size.new(64.0f,64.0f)))
     p.image_ex(h,Rect.new(0.0f,0.0f,32.0f,32.0f),ImageFit.Fill,ImageFilter.Nearest,NineSlice.none())
-    var b=ColorBuffer.new(64u32,64u32);var r=Rasterizer.new(&raw mut b);var st=r.render(&ds.list);if(st.drawn==0u32){return fail("image-draw")}
+    var b=ColorBuffer.new(64u32,64u32);var r=unsafe(Rasterizer.new(&raw mut b));var st=r.render(&ds.list);if(st.drawn==0u32){return fail("image-draw")}
     var red=raster_pixel(&b,1u32,1u32);if(red.r<150u8||red.g>80u8){return fail("fit-fill")}
-    var ds2=DisplayState.new(4u32);var p2=new_painter(&raw mut ds2.list,&raw mut theme,Size.new(64.0f,64.0f));p2.image_ex(h,Rect.new(0.0f,0.0f,64.0f,32.0f),ImageFit.Contain,ImageFilter.Bilinear,NineSlice.none());var b2=ColorBuffer.new(64u32,64u32);var r2=Rasterizer.new(&raw mut b2);var _=r2.render(&ds2.list)
+    var ds2=DisplayState.new(4u32);var p2=unsafe(new_painter(&raw mut ds2.list,&raw mut theme,Size.new(64.0f,64.0f)));p2.image_ex(h,Rect.new(0.0f,0.0f,64.0f,32.0f),ImageFit.Contain,ImageFilter.Bilinear,NineSlice.none());var b2=ColorBuffer.new(64u32,64u32);var r2=unsafe(Rasterizer.new(&raw mut b2));var _=r2.render(&ds2.list)
     if(raster_pixel(&b2,1u32,1u32).a!=0u8){return fail("fit-contain-outside")}
     var ns=NineSlice.make(2.0f,2.0f,2.0f,2.0f,10.0f,10.0f,10.0f,10.0f,false)
-    var ds3=DisplayState.new(4u32);var p3=new_painter(&raw mut ds3.list,&raw mut theme,Size.new(64.0f,64.0f));p3.image_ex(h,Rect.new(0.0f,0.0f,32.0f,32.0f),ImageFit.Fill,ImageFilter.Nearest,ns);var b3=ColorBuffer.new(64u32,64u32);var r3=Rasterizer.new(&raw mut b3);var _3=r3.render(&ds3.list)
+    var ds3=DisplayState.new(4u32);var p3=unsafe(new_painter(&raw mut ds3.list,&raw mut theme,Size.new(64.0f,64.0f)));p3.image_ex(h,Rect.new(0.0f,0.0f,32.0f,32.0f),ImageFit.Fill,ImageFilter.Nearest,ns);var b3=ColorBuffer.new(64u32,64u32);var r3=unsafe(Rasterizer.new(&raw mut b3));var _3=r3.render(&ds3.list)
     var cr=raster_pixel(&b3,1u32,1u32);if(cr.r<150u8||cr.g>80u8){return fail("nine-corner")}
     var br=raster_pixel(&b3,30u32,30u32);if(br.r<150u8||br.g<150u8){return fail("nine-bottom-right")}
     return true
@@ -210,10 +210,10 @@ func wide_bilinear_checks() : bool {
     var ds = DisplayState.new(4u32)
     ds.list.viewport = Size.new(9000.0f, 1.0f)
     var theme = Theme.light()
-    var p = new_painter(&raw mut ds.list, &raw mut theme, Size.new(9000.0f, 1.0f))
+    var p = unsafe(new_painter(&raw mut ds.list, &raw mut theme, Size.new(9000.0f, 1.0f)))
     p.image_ex(h, Rect.new(0.0f, 0.0f, 9000.0f, 1.0f), ImageFit.Fill, ImageFilter.Bilinear, NineSlice.none())
     var b = ColorBuffer.new(9000u32, 1u32)
-    var r = Rasterizer.new(&raw mut b)
+    var r = unsafe(Rasterizer.new(&raw mut b))
     var rs = r.render(&ds.list)
     if(rs.pixels != 9000u64) { return fail("wide-count") }
     var probes = [0u32, 5000u32, 8999u32]
@@ -233,16 +233,16 @@ func wide_bilinear_checks() : bool {
 func perf_image() : bool {
     if(!make_large("/tmp/p28_1080.png")){return fail("large-source")}
     ui_internal::image_store_reset();var s=ui_images::image("/tmp/p28_1080.png");var r=ready(s);if(r is Option.None){return fail("large-decode")};var Some(h)=r else return false
-    var theme=Theme.light();var ds=DisplayState.new(4u32);ds.list.viewport=Size.new(1920.0f,1080.0f);var p=new_painter(&raw mut ds.list,&raw mut theme,Size.new(1920.0f,1080.0f));p.image_ex(h,Rect.new(0.0f,0.0f,1920.0f,1080.0f),ImageFit.Fill,ImageFilter.Nearest,NineSlice.none())
+    var theme=Theme.light();var ds=DisplayState.new(4u32);ds.list.viewport=Size.new(1920.0f,1080.0f);var p=unsafe(new_painter(&raw mut ds.list,&raw mut theme,Size.new(1920.0f,1080.0f)));p.image_ex(h,Rect.new(0.0f,0.0f,1920.0f,1080.0f),ImageFit.Fill,ImageFilter.Nearest,NineSlice.none())
     var b=ColorBuffer.new(1920u32,1080u32)
     var bt:[5]i64
     var k:u32=0u32
-    while(k<5u32){var rr=Rasterizer.new(&raw mut b);var t=std::chrono::Instant.now();var _=rr.render(&ds.list);bt[k]=t.elapsed().as_micros();k=k+1u32}
+    while(k<5u32){var rr=unsafe(Rasterizer.new(&raw mut b));var t=std::chrono::Instant.now();var _=rr.render(&ds.list);bt[k]=t.elapsed().as_micros();k=k+1u32}
     var a:u32=1u32;while(a<5u32){var v=bt[a];var bb=a;while(bb>0u32&&bt[bb-1u32]>v){bt[bb]=bt[bb-1u32];bb=bb-1u32};bt[bb]=v;a=a+1u32}
-    var ds2=DisplayState.new(4u32);ds2.list.viewport=Size.new(512.0f,512.0f);var p2=new_painter(&raw mut ds2.list,&raw mut theme,Size.new(512.0f,512.0f));p2.image_ex(h,Rect.new(0.0f,0.0f,512.0f,512.0f),ImageFit.Fill,ImageFilter.Bilinear,NineSlice.none());var b2=ColorBuffer.new(512u32,512u32)
+    var ds2=DisplayState.new(4u32);ds2.list.viewport=Size.new(512.0f,512.0f);var p2=unsafe(new_painter(&raw mut ds2.list,&raw mut theme,Size.new(512.0f,512.0f)));p2.image_ex(h,Rect.new(0.0f,0.0f,512.0f,512.0f),ImageFit.Fill,ImageFilter.Bilinear,NineSlice.none());var b2=ColorBuffer.new(512u32,512u32)
     var st:[5]i64
     k=0u32
-    while(k<5u32){var rr2=Rasterizer.new(&raw mut b2);var t2=std::chrono::Instant.now();var _2=rr2.render(&ds2.list);st[k]=t2.elapsed().as_micros();k=k+1u32}
+    while(k<5u32){var rr2=unsafe(Rasterizer.new(&raw mut b2));var t2=std::chrono::Instant.now();var _2=rr2.render(&ds2.list);st[k]=t2.elapsed().as_micros();k=k+1u32}
     a=1u32;while(a<5u32){var v=st[a];var bb=a;while(bb>0u32&&st[bb-1u32]>v){st[bb]=st[bb-1u32];bb=bb-1u32};st[bb]=v;a=a+1u32}
     unsafe{printf("images_1080p_blit_us p50=%ld p95=%ld images_512_bilinear_us p50=%ld p95=%ld\n",bt[2],bt[4],st[2],st[4])}
     comptime if(intrinsics::get_backend_name() == "LLVM") {

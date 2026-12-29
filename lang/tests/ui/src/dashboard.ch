@@ -16,10 +16,10 @@ func run_app(app:&mut ui_dashboard::DashboardApp,w:i32,h:i32) : bool { ui_intern
 func app_make() : ui_dashboard::DashboardApp { return ui_dashboard::DashboardApp.make() }
 func audit_ok(app:&mut ui_dashboard::DashboardApp,w:i32,h:i32) : bool {
     ui_internal::style_store_reset()
-    var o=dopts(w,h);o.theme=app.theme_mode;var sc=app.text_scale;if(sc<=0.0f){sc=1.0f};o.font_size_scale=sc;var fs=ui_internal::text_font_set_new();if(!ui_internal::text_font_set_add_path(&raw mut fs,"lang/tests/ui/assets/fonts/LiberationSans-Regular.ttf")){return dfail("audit-font")}
+    var o=dopts(w,h);o.theme=app.theme_mode;var sc=app.text_scale;if(sc<=0.0f){sc=1.0f};o.font_size_scale=sc;var fs=ui_internal::text_font_set_new();if(!unsafe(ui_internal::text_font_set_add_path(&raw mut fs,"lang/tests/ui/assets/fonts/LiberationSans-Regular.ttf"))){return dfail("audit-font")}
     var b=ui_internal::new_view_builder(16384u32,w as float,h as float);var vp=Viewport{size:Size.new(w as float,h as float),safe_area:Insets.zero(),breakpoint:headless_breakpoint(w as float)};var fr=headless_make_frame(&o,vp,1.0f,0u64);b.frame_data=fr;b.viewport_data=vp
     var r=app.view(&fr,&mut b);if(r is Result.Err){return dfail("audit-view")}
-    var th=app.make_theme();var lc=ui_internal::new_layout_context(ui_internal::text_context_from_set(&raw mut fs),w as float,h as float);var ls=ui_internal::new_layout_state(16384u32);var _=ui_internal::layout_run(&mut ls,&b,&lc,&th)
+    var th=app.make_theme();var lc=ui_internal::new_layout_context(unsafe(ui_internal::text_context_from_set(&raw mut fs)),w as float,h as float);var ls=ui_internal::new_layout_state(16384u32);var _=ui_internal::layout_run(&mut ls,&b,&lc,&th)
     var tree=ui_internal::semantics_build(&b,&ls,&th,Size.new(w as float,h as float),Option.None<Key>());var audit=ui_internal::semantics_audit(&tree,AuditOptions.make());var snap=capture(&tree,&ls);fs.close()
     unsafe{printf("dashboard audit %dx%d scale=%f findings=%u errors=%u warnings=%u\n",w,h,sc,ui_internal::audit_finding_count(&audit),ui_internal::audit_error_count(&audit),ui_internal::audit_warning_count(&audit))}
     if(ui_internal::audit_error_count(&audit)!=0u32){
@@ -84,16 +84,16 @@ func dash_table_key():Key{return key_of("table",key_of("dashboard_full_table",72
 func dash_row_key(i:u64):Key{return key_of("table_row",(dash_table_key().id()<<32u64)|i)}
 func dash_row_rect(row:u32):Rect{
     var app=app_make();app.page=1u8
-    var o=dopts(1440,900);var fs=ui_internal::text_font_set_new();var _f=ui_internal::text_font_set_add_path(&raw mut fs,"lang/tests/ui/assets/fonts/LiberationSans-Regular.ttf")
+    var o=dopts(1440,900);var fs=ui_internal::text_font_set_new();var _f=unsafe(ui_internal::text_font_set_add_path(&raw mut fs,"lang/tests/ui/assets/fonts/LiberationSans-Regular.ttf"))
     var b=ui_internal::new_view_builder(16384u32,1440.0f,900.0f);var vp=Viewport{size:Size.new(1440.0f,900.0f),safe_area:Insets.zero(),breakpoint:headless_breakpoint(1440.0f)};var fr=headless_make_frame(&o,vp,1.0f,0u64);b.frame_data=fr;b.viewport_data=vp
-    var _v=app.view(&fr,&mut b);var lc=ui_internal::new_layout_context(ui_internal::text_context_from_set(&raw mut fs),1440.0f,900.0f);var ls=ui_internal::new_layout_state(16384u32);var _l=ui_internal::layout_run(&mut ls,&b,&lc,&app.make_theme());var r=ui_internal::layout_rect_for_key(&ls,dash_row_key(row as u64));fs.close()
+    var _v=app.view(&fr,&mut b);var lc=ui_internal::new_layout_context(unsafe(ui_internal::text_context_from_set(&raw mut fs)),1440.0f,900.0f);var ls=ui_internal::new_layout_state(16384u32);var _l=ui_internal::layout_run(&mut ls,&b,&lc,&app.make_theme());var r=ui_internal::layout_rect_for_key(&ls,dash_row_key(row as u64));fs.close()
     switch(r){Some(rr)=>{return rr}None()=>{}};return Rect.new(0.0f,0.0f,0.0f,0.0f)
 }
 func dash_resize_probe(app:&ui_dashboard::DashboardApp) : [8]float {
     ui_internal::style_store_reset()
-    var o=dopts(1440,900);var fs=ui_internal::text_font_set_new();var _f=ui_internal::text_font_set_add_path(&raw mut fs,"lang/tests/ui/assets/fonts/LiberationSans-Regular.ttf")
+    var o=dopts(1440,900);var fs=ui_internal::text_font_set_new();var _f=unsafe(ui_internal::text_font_set_add_path(&raw mut fs,"lang/tests/ui/assets/fonts/LiberationSans-Regular.ttf"))
     var b=ui_internal::new_view_builder(16384u32,1440.0f,900.0f);var vp=Viewport{size:Size.new(1440.0f,900.0f),safe_area:Insets.zero(),breakpoint:headless_breakpoint(1440.0f)};var fr=headless_make_frame(&o,vp,1.0f,0u64);b.frame_data=fr;b.viewport_data=vp
-    var _v=app.view(&fr,&mut b);var diag=ui_internal::view_diagnostic_count(&b);var lc=ui_internal::new_layout_context(ui_internal::text_context_from_set(&raw mut fs),1440.0f,900.0f);var ls=ui_internal::new_layout_state(16384u32);var _l=ui_internal::layout_run(&mut ls,&b,&lc,&app.make_theme());var warn=ui_internal::layout_warning_count(&ls)
+    var _v=app.view(&fr,&mut b);var diag=ui_internal::view_diagnostic_count(&b);var lc=ui_internal::new_layout_context(unsafe(ui_internal::text_context_from_set(&raw mut fs)),1440.0f,900.0f);var ls=ui_internal::new_layout_state(16384u32);var _l=ui_internal::layout_run(&mut ls,&b,&lc,&app.make_theme());var warn=ui_internal::layout_warning_count(&ls)
     var hx=-1.0f;var hy=-1.0f;var hw=-1.0f;var hh=-1.0f;var px=-1.0f;var rr=1441.0f
     var hr=ui_internal::layout_rect_for_key(&ls,table_resize_handle_key(dash_table_key(),1u32));switch(hr){Some(r)=>{hx=r.x;hy=r.y;hw=r.w;hh=r.h}None()=>{}}
     var pr=ui_internal::layout_rect_for_key(&ls,key_of("table_col_label",(dash_table_key().id()<<16u64)|0u64));switch(pr){Some(r)=>{px=r.x}None()=>{}}
@@ -131,9 +131,9 @@ func dash_resize_check():bool{
 func dash_rect(app:&ui_dashboard::DashboardApp,k:Key,w:i32,h:i32,ts:f32) : Rect {
     ui_internal::style_store_reset()
     var o=dopts(w,h);o.font_size_scale=ts;o.theme=app.theme_mode
-    var fs=ui_internal::text_font_set_new();var _f=ui_internal::text_font_set_add_path(&raw mut fs,"lang/tests/ui/assets/fonts/LiberationSans-Regular.ttf")
+    var fs=ui_internal::text_font_set_new();var _f=unsafe(ui_internal::text_font_set_add_path(&raw mut fs,"lang/tests/ui/assets/fonts/LiberationSans-Regular.ttf"))
     var b=ui_internal::new_view_builder(16384u32,w as float,h as float);var vp=Viewport{size:Size.new(w as float,h as float),safe_area:Insets.zero(),breakpoint:headless_breakpoint(w as float)};var fr=headless_make_frame(&o,vp,1.0f,0u64);b.frame_data=fr;b.viewport_data=vp
-    var _v=app.view(&fr,&mut b);var lc=ui_internal::new_layout_context(ui_internal::text_context_from_set(&raw mut fs),w as float,h as float);var ls=ui_internal::new_layout_state(16384u32);var _l=ui_internal::layout_run(&mut ls,&b,&lc,&app.make_theme());var r=ui_internal::layout_rect_for_key(&ls,k);fs.close()
+    var _v=app.view(&fr,&mut b);var lc=ui_internal::new_layout_context(unsafe(ui_internal::text_context_from_set(&raw mut fs)),w as float,h as float);var ls=ui_internal::new_layout_state(16384u32);var _l=ui_internal::layout_run(&mut ls,&b,&lc,&app.make_theme());var r=ui_internal::layout_rect_for_key(&ls,k);fs.close()
     switch(r){Some(rr)=>{return rr}None()=>{}};return Rect.new(0.0f,0.0f,0.0f,0.0f)
 }
 func dash_click(app:&mut ui_dashboard::DashboardApp,k:Key,w:i32,h:i32,ts:f32) : bool {
@@ -165,9 +165,9 @@ func dr_cy(r:Rect):float{return r.y+r.h*0.5f}
 func dash_body_shift(app:&ui_dashboard::DashboardApp,w:i32,h:i32,ts:f32) : float {
     ui_internal::style_store_reset()
     var o=dopts(w,h);o.font_size_scale=ts;o.theme=app.theme_mode
-    var fs=ui_internal::text_font_set_new();var _f=ui_internal::text_font_set_add_path(&raw mut fs,"lang/tests/ui/assets/fonts/LiberationSans-Regular.ttf")
+    var fs=ui_internal::text_font_set_new();var _f=unsafe(ui_internal::text_font_set_add_path(&raw mut fs,"lang/tests/ui/assets/fonts/LiberationSans-Regular.ttf"))
     var b=ui_internal::new_view_builder(16384u32,w as float,h as float);var vp=Viewport{size:Size.new(w as float,h as float),safe_area:Insets.zero(),breakpoint:headless_breakpoint(w as float)};var fr=headless_make_frame(&o,vp,1.0f,0u64);b.frame_data=fr;b.viewport_data=vp
-    var _v=app.view(&fr,&mut b);var th=app.make_theme();var lc=ui_internal::new_layout_context(ui_internal::text_context_from_set(&raw mut fs),w as float,h as float);var ls=ui_internal::new_layout_state(16384u32);var _l=ui_internal::layout_run(&mut ls,&b,&lc,&th)
+    var _v=app.view(&fr,&mut b);var th=app.make_theme();var lc=ui_internal::new_layout_context(unsafe(ui_internal::text_context_from_set(&raw mut fs)),w as float,h as float);var ls=ui_internal::new_layout_state(16384u32);var _l=ui_internal::layout_run(&mut ls,&b,&lc,&th)
     var ds=DisplayState.new(16384u32);var _n=ui_internal::display_build(&mut ds,&b,&ls,&th,&lc.text,Size.new(w as float,h as float))
     var sh=0.0f;var i:size_t=0u
     unsafe { while(i<ds.list.commands.size()){var c=ds.list.commands.get_ptr(i)[0];if(c.kind==ui_internal::DisplayCommandKind.TransformPush && c.transform.m[5]<sh){sh=c.transform.m[5]};i=i+1u} }
@@ -422,7 +422,7 @@ func runtime_scale_check():bool{
     return audit_ok(&mut rel,1440,900)
 }
 func chart_perf() : bool {
-    var c=ui_dashboard::perf_chart(10000u32);var ds=DisplayState.new(100000u32);var th=Theme.light();var p=ui_internal::new_painter(&raw mut ds.list,&raw mut th,Size.new(640.0f,240.0f));var cp=CanvasPaint{node:zeroed<NodeId>(),key:key("perf"),id:CanvasId.zero(),bounds:Rect.new(0.0f,0.0f,640.0f,240.0f),scale:1.0f}
+    var c=ui_dashboard::perf_chart(10000u32);var ds=DisplayState.new(100000u32);var th=Theme.light();var p=unsafe(ui_internal::new_painter(&raw mut ds.list,&raw mut th,Size.new(640.0f,240.0f)));var cp=CanvasPaint{node:zeroed<NodeId>(),key:key("perf"),id:CanvasId.zero(),bounds:Rect.new(0.0f,0.0f,640.0f,240.0f),scale:1.0f}
     var times:[7]i64;var i:size_t=0u;while(i<7u){var t=std::chrono::Instant.now();chart_paint(&c,cp,&mut p);times[i]=t.elapsed().as_micros();i=i+1u};var j=0u;while(j<7u){var k=j+1u;while(k<7u){if(times[k]<times[j]){var z=times[j];times[j]=times[k];times[k]=z};k=k+1u};j=j+1u};unsafe{printf("dashboard_chart_10k_us p50=%ld p95=%ld p99=%ld\n",times[3],times[5],times[6])};if(times[6]>4000i64){return dfail("chart-budget")};return true
 }
 func shot(app:&mut ui_dashboard::DashboardApp,name:string_view,w:i32,h:i32,scale:float,update:bool) : bool {
@@ -440,13 +440,13 @@ func shot(app:&mut ui_dashboard::DashboardApp,name:string_view,w:i32,h:i32,scale
 func page_check() : bool {
     var a=app_make()
     var o=dopts(1440,900)
-    var fs=ui_internal::text_font_set_new();if(!ui_internal::text_font_set_add_path(&raw mut fs,"lang/tests/ui/assets/fonts/LiberationSans-Regular.ttf")){return dfail("page-font")}
+    var fs=ui_internal::text_font_set_new();if(!unsafe(ui_internal::text_font_set_add_path(&raw mut fs,"lang/tests/ui/assets/fonts/LiberationSans-Regular.ttf"))){return dfail("page-font")}
     var b=ui_internal::new_view_builder(16384u32,1440.0f,900.0f)
     var vp=Viewport{size:Size.new(1440.0f,900.0f),safe_area:Insets.zero(),breakpoint:headless_breakpoint(1440.0f)}
     var fr=headless_make_frame(&o,vp,1.0f,0u64);b.frame_data=fr;b.viewport_data=vp
     var vr=a.view(&fr,&mut b);if(vr is Result.Err){fs.close();return dfail("page-view")}
     var th=a.make_theme()
-    var lc=ui_internal::new_layout_context(ui_internal::text_context_from_set(&raw mut fs),1440.0f,900.0f)
+    var lc=ui_internal::new_layout_context(unsafe(ui_internal::text_context_from_set(&raw mut fs)),1440.0f,900.0f)
     var ls=ui_internal::new_layout_state(16384u32)
     var _lr=ui_internal::layout_run(&mut ls,&b,&lc,&th)
     var tree=ui_internal::semantics_build(&b,&ls,&th,Size.new(1440.0f,900.0f),Option.None<Key>())

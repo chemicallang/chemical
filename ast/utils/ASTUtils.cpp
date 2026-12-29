@@ -681,10 +681,45 @@ void write_type_identity(NameMangler& mangler, BufferedWriter& w, const BaseType
             write_type_identity(mangler, w, arr->elem_type);
             return;
         }
-        case BaseTypeKind::Linked:
+        case BaseTypeKind::Linked: {
+            ASTNode* linked = type->as_linked_type_unsafe()->linked;
+            ASTNode* target = linked;
+            BaseType* expanded = nullptr;
+            ASTNode* seen[64];
+            unsigned seen_count = 0;
+            for (unsigned hops = 0;
+                 target && target->kind() == ASTNodeKind::TypealiasStmt && hops < 256;
+                 ++hops) {
+                bool cycle = false;
+                for (unsigned i = 0; i < seen_count; ++i) {
+                    if (seen[i] == target) { cycle = true; break; }
+                }
+                if (cycle) break;
+                if (seen_count < 64) seen[seen_count++] = target;
+                BaseType* actual = target->as_typealias_unsafe()->actual_type;
+                if (!actual) break;
+                if (actual->kind() == BaseTypeKind::Linked) {
+                    ASTNode* next = actual->as_linked_type_unsafe()->linked;
+                    if (!next) break;
+                    target = next;
+                    continue;
+                }
+                expanded = actual;
+                break;
+            }
+            if (expanded != nullptr) {
+                // A type alias and its underlying type denote the same concrete
+                // type. Hash both by the underlying identity: parallel symres may
+                // register an instantiation through either spelling first, and
+                // the content-derived name must not depend on which won.
+                write_type_identity(mangler, w, expanded);
+                return;
+            }
+            if (!target || target->kind() == ASTNodeKind::TypealiasStmt) target = linked;
             w << 'L';
-            write_linked_identity(mangler, w, type->as_linked_type_unsafe()->linked);
+            write_linked_identity(mangler, w, target);
             return;
+        }
         case BaseTypeKind::Generic: {
             auto* gen = type->as_generic_type_unsafe();
             w << 'G';

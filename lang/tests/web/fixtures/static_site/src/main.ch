@@ -12,11 +12,11 @@
 
 // Nanoseconds to answer `iterations` requests through the `web.Router` bridge —
 // the path a real server takes, including the `http::Response` construction.
-func time_serve(site : *mut StaticSite, req : &mut http::Request, iterations : int) : i64 {
+func time_serve(site : &StaticSite, req : &mut http::Request, iterations : int) : i64 {
     var start = std::chrono::Instant.now()
     var i : int = 0
     while(i < iterations) {
-        var res = webserve.serve(site, req)
+        var res = webserve.serve_site(site, req)
         if(res.body.is_empty()) { return -1 }
         i = i + 1
     }
@@ -190,13 +190,12 @@ public func main() : int {
     // is a 304 with no body, so a browser revalidates without re-downloading.
     var asset_req = http::Request()
     asset_req.path.append_view(&bundle_req_view)
-    var site_ptr = &raw mut site
-    var asset_ns = time_serve(site_ptr, &mut asset_req, 300)
-    var small_ns = time_serve(site_ptr, &mut page_req, 300)
+    var asset_ns = time_serve(&site, &mut asset_req, 300)
+    var small_ns = time_serve(&site, &mut page_req, 300)
     var asset_res = site.respond(bundle_req_view)
     var page_res = site.respond("/")
-    var served_asset = webserve.serve(site_ptr, &mut asset_req)
-    var served_page = webserve.serve(site_ptr, &mut page_req)
+    var served_asset = webserve.serve_site(&site, &mut asset_req)
+    var served_page = webserve.serve_site(&site, &mut page_req)
     unsafe {
         printf("serve asset=%llu B %lld ns/req view=%d | page=%llu B %lld ns/req view=%d\n",
             asset_res.body.size(), asset_ns / 300, served_asset.body.is_view() as int,

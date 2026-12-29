@@ -6,12 +6,18 @@ boundary; safe callers use the facade documented in the library README/api snaps
 ## Unsafe declarations
 
 ```
+lang/libs/json/src/json.ch:446:public unsafe func parse(parser : &mut JsonParser, buffer : *char, length : size_t, h : &mut JsonSaxHandler) : ParseResult {
+lang/libs/json/src/json.ch:452:public unsafe func json_escape_into_raw(output : &mut std::string, str : *char, len : u64) {
+lang/libs/json/src/json.ch:462:public unsafe func parse_i64(s : *char) : i64 {
+lang/libs/json/src/json.ch:477:public unsafe func parse_u64(s : *char) : u64 {
+lang/libs/json/src/json.ch:489:public unsafe func parse_double(s : *char) : double {
+lang/libs/json/src/json.ch:560:public unsafe func container_begin_item(buffer : *mut std::string, counts : *mut std::vector<u64>) { unsafe {
 ```
 
 ## Unsafe call/dereference sites (count)
 
-- unsafe blocks: 0
-- unsafe expressions: 0
-- raw-pointer dereferences/indexing: 0
+- unsafe blocks: 99
+- unsafe expressions: 17
+- raw-pointer dereferences/indexing: 144
 
 Review rule: a safe wrapper must validate null/length/ownership before any raw call.

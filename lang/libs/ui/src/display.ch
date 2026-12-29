@@ -1153,10 +1153,10 @@ func display_build_text_run(state : &mut DisplayState, textctx : &TextContext, t
         }
         while(gi < ge && gi < shape.glyphs.size() as u32) {
             var sg = unsafe(shape.glyphs.get_ptr(gi as size_t)[0])
-            var font_ptr = text_font_set_face_font(textctx.font_set, sg.face)
+            var font_ptr = unsafe(text_font_set_face_font(textctx.font_set, sg.face))
             if(font_ptr == null && textctx.has_font) { font_ptr = unsafe(&raw mut textctx.font_value) }
             if(font_ptr != null) {
-                var e = glyph_atlas_get(&raw mut state.atlas, unsafe(&*font_ptr), sg.hash, sg.glyph_id, px_size, 0u8)
+                var e = unsafe(glyph_atlas_get(&raw mut state.atlas, unsafe(&*font_ptr), sg.hash, sg.glyph_id, px_size, 0u8))
                 if(e is Result.Ok) {
                     var Ok(en) = e else return 0u32
                     var u0 = (en.x as float) / (state.atlas.page_size as float)
@@ -2170,7 +2170,7 @@ public struct TransformGuard {
 }
 
 public namespace ui_internal {
-public func new_painter(list : *mut DisplayList, theme : *Theme, size : Size) : Painter {
+public unsafe func new_painter(list : *mut DisplayList, theme : *Theme, size : Size) : Painter {
     // No implicit clip: the rasterizer already clips to its buffer/tile, and a
     // logical surface clip would be wrong once a DPI-scale transform is pushed
     // (it would shrink to logical size in device space). Canvas bounds are
@@ -2230,7 +2230,7 @@ public func display_gradient_count(st : &DisplayState) : u32 { return st.list.gr
 
 // Test/diagnostic builder for cache and raster benchmarks. Not part of the
 // frozen app surface; it emits the same commands display_build would.
-public func display_push_test_icon(st : *mut ui_internal::DisplayState, icon : IconId, rect : Rect, color : Color) {
+public unsafe func display_push_test_icon(st : *mut ui_internal::DisplayState, icon : IconId, rect : Rect, color : Color) {
     unsafe {
         if(st == null || icon.index() == 0u32) { return }
         var ip = icon_path_for(icon)
@@ -2244,7 +2244,7 @@ public func display_push_test_icon(st : *mut ui_internal::DisplayState, icon : I
         ui_internal::display_emit(&raw mut st.list, c)
     }
 }
-public func display_push_test_path(st : *mut ui_internal::DisplayState, path : &Path, width : float, color : Color, tr : Transform2D) {
+public unsafe func display_push_test_path(st : *mut ui_internal::DisplayState, path : &Path, width : float, color : Color, tr : Transform2D) {
     unsafe {
         if(st == null) { return }
         var idx = st.list.paths.size() as u32

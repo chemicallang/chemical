@@ -60,8 +60,8 @@ func pinned_probe(offset:float) : [8]float {
     var tv=table_view(&mut b,key("ptable"),&src,p);b.child(root,tv)
     var diag=ui_internal::view_diagnostic_count(&b)
     var fs=ui_internal::text_font_set_new()
-    var _f=ui_internal::text_font_set_add_path(&raw mut fs,"lang/tests/ui/assets/fonts/LiberationSans-Regular.ttf")
-    var lc=ui_internal::new_layout_context(ui_internal::text_context_from_set(&raw mut fs),500.0f,300.0f)
+    var _f=unsafe(ui_internal::text_font_set_add_path(&raw mut fs,"lang/tests/ui/assets/fonts/LiberationSans-Regular.ttf"))
+    var lc=ui_internal::new_layout_context(unsafe(ui_internal::text_context_from_set(&raw mut fs)),500.0f,300.0f)
     var ls=ui_internal::new_layout_state(256u32)
     var _=ui_internal::layout_run(&mut ls,&b,&lc,&Theme.light())
     var ds=ui_internal::DisplayState.new(1024u32)
@@ -396,7 +396,7 @@ impl Application for ResizeApp {
 }
 func resize_probe(w0:float,w1:float,w2:float) : [6]float {
     var b=ui_internal::new_view_builder(512u32,500.0f,300.0f);var root=ui_internal::view_root(&b);var cols=vector<DataColumn>();cols.push(DataColumn.make("id","ID",Dim.Px(w0),TextAlign.Start,false,true));cols.push(DataColumn.make("name","Name",Dim.Px(w1),TextAlign.Start,false,false));cols.push(DataColumn.make("status","Status",Dim.Px(w2),TextAlign.Start,false,false));var p=TableProps.make(cols.as_span(),CommandId.make(9100u32),32.0f,32.0f,160.0f,0.0f,0.0f,0u32,0u32,SelectionMode.Single,"",false,"",false,false,"","rtable",TABLE_NO_ROW,10.0f,TABLE_NO_ROW);var src=PinnedTable{n:3u64};var t=table_view(&mut b,key("rtable"),&src,p);b.child(root,t)
-    var diag=ui_internal::view_diagnostic_count(&b);var fs=ui_internal::text_font_set_new();var _f=ui_internal::text_font_set_add_path(&raw mut fs,"lang/tests/ui/assets/fonts/LiberationSans-Regular.ttf");var lc=ui_internal::new_layout_context(ui_internal::text_context_from_set(&raw mut fs),500.0f,300.0f);var ls=ui_internal::new_layout_state(512u32);var _=ui_internal::layout_run(&mut ls,&b,&lc,&Theme.light());var warn=ui_internal::layout_warning_count(&ls);fs.close()
+    var diag=ui_internal::view_diagnostic_count(&b);var fs=ui_internal::text_font_set_new();var _f=unsafe(ui_internal::text_font_set_add_path(&raw mut fs,"lang/tests/ui/assets/fonts/LiberationSans-Regular.ttf"));var lc=ui_internal::new_layout_context(unsafe(ui_internal::text_context_from_set(&raw mut fs)),500.0f,300.0f);var ls=ui_internal::new_layout_state(512u32);var _=ui_internal::layout_run(&mut ls,&b,&lc,&Theme.light());var warn=ui_internal::layout_warning_count(&ls);fs.close()
     var hx=-1.0f;var hy=-1.0f;var hw=-1.0f;var hh=-1.0f;var px=-1.0f;var rw=-1.0f
     var hrec=ui_internal::layout_rect_for_key(&ls,table_resize_handle_key(key("rtable"),1u32));switch(hrec){Some(r)=>{hx=r.x;hy=r.y;hw=r.w;hh=r.h}None()=>{}}
     var prec=ui_internal::layout_rect_for_key(&ls,key_of("table_col_label",(key("rtable").id()<<16u64)|0u64));switch(prec){Some(r)=>{px=r.x}None()=>{}}

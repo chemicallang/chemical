@@ -1226,8 +1226,8 @@ public func components_radio_group_item_reactive(env : &mut TestEnv) {
     js.append_view(page.getJs())
     // checked reads the context value inside a reactive computed
     contains_string_assert(env, js.to_view(), std::string_view("\"checked\": $_ucs(() => ctx.value"))
-    // provider publishes its state signal (raw, for the runtime wiring)
-    contains_string_assert(env, js.to_view(), std::string_view("ctx.value = value;"))
+    // provider publishes the controlled-or-state computed selection
+    contains_string_assert(env, js.to_view(), std::string_view("ctx.value = current;"))
     // writes go through ctx.write
     contains_string_assert(env, js.to_view(), std::string_view("ctx.write(window.$__uni_value(props.value))"))
 }

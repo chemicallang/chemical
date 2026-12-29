@@ -226,8 +226,8 @@ func test_discovery_and_provider() : bool {
     if(!need("deterministic-order", order_ok)) { p2.close(); p.close(); return false }
 
     var fb_style = ui_fonts::FontStyleSpec { family : FontFamily.Ui, family_name : string_view(""), weight : 400u16, italic : false }
-    var fb_a = ui_fonts::fallback_for(&raw mut p, 0x41u32, &fb_style, Option.None<FontHandle>(), false)
-    var fb_b = ui_fonts::fallback_for(&raw mut p2, 0x41u32, &fb_style, Option.None<FontHandle>(), false)
+    var fb_a = unsafe(ui_fonts::fallback_for(&raw mut p, 0x41u32, &fb_style, Option.None<FontHandle>(), false))
+    var fb_b = unsafe(ui_fonts::fallback_for(&raw mut p2, 0x41u32, &fb_style, Option.None<FontHandle>(), false))
     var fb_same = false
     switch(fb_a) {
         Covered(v) => {
@@ -238,19 +238,19 @@ func test_discovery_and_provider() : bool {
         Missing(m) => { } Unsupported(u) => { } ColorBitmap(c) => { } Exhausted(e) => { }
     }
     if(!need("fallback-deterministic-A", fb_same)) { p2.close(); p.close(); return false }
-    var fb_ar = ui_fonts::fallback_for(&raw mut p, 0x0627u32, &fb_style, Option.None<FontHandle>(), false)
+    var fb_ar = unsafe(ui_fonts::fallback_for(&raw mut p, 0x0627u32, &fb_style, Option.None<FontHandle>(), false))
     var ar_ok = false
     switch(fb_ar) { Covered(v) => { ar_ok = v.glyph_id != 0u16; unsafe { printf("ui_windows_text fallback arabic family=%s gid=%u\n", v.family.data(), v.glyph_id as int) } } Missing(m) => { } Unsupported(u) => { } ColorBitmap(c) => { } Exhausted(e) => { } }
     if(!need("fallback-arabic", ar_ok)) { p2.close(); p.close(); return false }
-    var fb_deva = ui_fonts::fallback_for(&raw mut p, 0x0915u32, &fb_style, Option.None<FontHandle>(), false)
+    var fb_deva = unsafe(ui_fonts::fallback_for(&raw mut p, 0x0915u32, &fb_style, Option.None<FontHandle>(), false))
     var deva_ok = false
     switch(fb_deva) { Covered(v) => { deva_ok = v.glyph_id != 0u16; unsafe { printf("ui_windows_text fallback deva family=%s gid=%u\n", v.family.data(), v.glyph_id as int) } } Missing(m) => { } Unsupported(u) => { } ColorBitmap(c) => { } Exhausted(e) => { } }
     if(!need("fallback-deva", deva_ok)) { p2.close(); p.close(); return false }
-    var fb_cjk = ui_fonts::fallback_for(&raw mut p, 0x4E2Du32, &fb_style, Option.None<FontHandle>(), false)
+    var fb_cjk = unsafe(ui_fonts::fallback_for(&raw mut p, 0x4E2Du32, &fb_style, Option.None<FontHandle>(), false))
     var cjk_ok = false
     switch(fb_cjk) { Covered(v) => { cjk_ok = v.glyph_id != 0u16; unsafe { printf("ui_windows_text fallback cjk family=%s gid=%u\n", v.family.data(), v.glyph_id as int) } } Missing(m) => { } Unsupported(u) => { cjk_ok = true } ColorBitmap(c) => { cjk_ok = true } Exhausted(e) => { } }
     if(!need("fallback-cjk", cjk_ok)) { p2.close(); p.close(); return false }
-    var fb_missing = ui_fonts::fallback_for(&raw mut p, 0x10FFFFu32, &fb_style, Option.None<FontHandle>(), false)
+    var fb_missing = unsafe(ui_fonts::fallback_for(&raw mut p, 0x10FFFFu32, &fb_style, Option.None<FontHandle>(), false))
     var missing_ok = false
     switch(fb_missing) { Exhausted(e) => { missing_ok = e.attempted > 0u32 } Missing(m) => { missing_ok = true } Covered(v) => { } Unsupported(u) => { } ColorBitmap(c) => { } }
     if(!need("fallback-missing", missing_ok)) { p2.close(); p.close(); return false }
@@ -285,15 +285,15 @@ func test_font_cache_windows() : bool {
     var spec = ui_fonts::CachePut { family : string_view("Segoe UI"), style : string_view("Regular"),
         variant_name : string_view("normal"), expected_sha : string_view(""), license : string_view("system"),
         source_url : string_view("local"), version : string_view("1"), pinned : false }
-    var put = ui_fonts::cache_store_file(&raw mut cache, seg.to_view(), &spec)
+    var put = unsafe(ui_fonts::cache_store_file(&raw mut cache, seg.to_view(), &spec))
     if(!need("cache-store", put is Result.Ok)) { cache.close(); p.close(); return false }
     var Ok(handle) = put else return false
-    var lf = ui_fonts::cache_load_font(&raw mut cache, handle)
+    var lf = unsafe(ui_fonts::cache_load_font(&raw mut cache, handle))
     if(!need("cache-load-font", lf is Result.Ok)) { cache.close(); p.close(); return false }
     var Ok(cf) = lf else return false
     if(!need("cache-glyph", cf.glyph(0x41u32) is Result.Ok)) { cache.close(); p.close(); return false }
-    var e1 = ui_fonts::cache_find_entry(&raw mut cache, string_view("Segoe UI"), string_view("Regular"), string_view("normal"))
-    var e2 = ui_fonts::cache_find_entry(&raw mut cache, string_view("Segoe UI"), string_view("Regular"), string_view("normal"))
+    var e1 = unsafe(ui_fonts::cache_find_entry(&raw mut cache, string_view("Segoe UI"), string_view("Regular"), string_view("normal")))
+    var e2 = unsafe(ui_fonts::cache_find_entry(&raw mut cache, string_view("Segoe UI"), string_view("Regular"), string_view("normal")))
     if(!need("cache-hit", e1 is Result.Ok && e2 is Result.Ok && cache.hits_value() >= 2u32)) { cache.close(); p.close(); return false }
     var count1 = cache.count()
     cache.close()
@@ -301,9 +301,9 @@ func test_font_cache_windows() : bool {
     if(!need("cache-reopen", reopened is Result.Ok)) { p.close(); return false }
     var Ok(cache2) = reopened else return false
     var count2 = cache2.count()
-    var e3 = ui_fonts::cache_find_entry(&raw mut cache2, string_view("Segoe UI"), string_view("Regular"), string_view("normal"))
+    var e3 = unsafe(ui_fonts::cache_find_entry(&raw mut cache2, string_view("Segoe UI"), string_view("Regular"), string_view("normal")))
     if(!need("cache-manifest-reload", count1 == 1u32 && count2 == 1u32 && e3 is Result.Ok)) { cache2.close(); p.close(); return false }
-    var meta = ui_fonts::cache_record_at(&raw mut cache2, 0u32)
+    var meta = unsafe(ui_fonts::cache_record_at(&raw mut cache2, 0u32))
     if(meta is Option.Some) {
         var Some(mv) = meta else return false
         if(!need("cache-record", mv.bytes > 0u64 && mv.sha256.size() == 64u)) { cache2.close(); p.close(); return false }

@@ -1011,3 +1011,97 @@ public func result_and_then_or_else_and_nested(env : &mut TestEnv) {
         }
     }
 }
+
+// B-18 regression: a lambda parameter whose type is a moved destructor-bearing
+// aggregate must be materialized like an ordinary by-value aggregate parameter
+// (the hidden ABI argument is a pointer, the bound place holds the value).
+@test
+public func option_result_lambda_moved_payload_params(env : &mut TestEnv) {
+    or_reset()
+    {
+        var o = Option.Some<OrPayload>(OrPayload { id : 7 })
+        var m = o.map<OrPayload>(||(x : OrPayload) => {
+            return x
+        })
+        if(o is Option.Some || m is Option.None) {
+            env.error("Option.map lambda identity receiver/result mismatch")
+            return
+        }
+        var Some(v) = m else unsafe { unreachable }
+        if(v.id != 7 || unsafe(or_drops) != 0 || unsafe(or_sum) != 0) {
+            env.error("Option.map lambda identity payload/drop mismatch")
+        }
+    }
+    if(unsafe(or_drops) != 1 || unsafe(or_sum) != 7) {
+        env.error("Option.map lambda identity payload must drop once")
+    }
+
+    // Named identity control alongside the lambda shape.
+    or_reset()
+    {
+        var o = Option.Some<OrPayload>(OrPayload { id : 5 })
+        var m = o.map<OrPayload>(or_identity_payload)
+        var Some(v) = m else unsafe { unreachable }
+        if(v.id != 5 || o is Option.Some) {
+            env.error("Option.map named identity control mismatch")
+        }
+    }
+    if(unsafe(or_drops) != 1 || unsafe(or_sum) != 5) {
+        env.error("Option.map named identity payload must drop once")
+    }
+
+    // Capturing lambda materializer with the same moved aggregate parameter.
+    or_reset()
+    {
+        var bump = 0
+        var o = Option.Some<OrPayload>(OrPayload { id : 9 })
+        var m = o.map<OrPayload>(|bump|(x : OrPayload) => {
+            return OrPayload { id : x.id + bump }
+        })
+        if(m is Option.None) {
+            env.error("Option.map capturing lambda aggregate param failed")
+            return
+        }
+        var Some(v) = m else unsafe { unreachable }
+        // The capturing callback constructs a new payload, so the moved input
+        // is consumed/dropped once during the call while the result stays live.
+        if(v.id != 9 || unsafe(or_drops) != 1 || unsafe(or_sum) != 9) {
+            env.error("Option.map capturing lambda payload mismatch")
+        }
+    }
+    if(unsafe(or_drops) != 2 || unsafe(or_sum) != 18) {
+        env.error("Option.map capturing lambda payload/result must each drop once")
+    }
+
+    or_reset()
+    {
+        var err_res = Result.Err<int, OrPayload>(OrPayload { id : 11 })
+        var out = result_or_else<int, OrPayload, OrPayload>(err_res, ||(e : OrPayload) => {
+            return Result.Err<int, OrPayload>(e)
+        })
+        if(!(out is Result.Err)) {
+            env.error("result_or_else lambda identity must stay Err")
+            return
+        }
+        var Err(e2) = out else unsafe { unreachable }
+        if(e2.id != 11 || unsafe(or_drops) != 0) {
+            env.error("result_or_else lambda identity payload mismatch")
+        }
+    }
+    if(unsafe(or_drops) != 1 || unsafe(or_sum) != 11) {
+        env.error("result_or_else lambda identity payload must drop once")
+    }
+
+    // Ok receiver: callback must not run, value preserved.
+    or_reset()
+    {
+        var ok_res = Result.Ok<int, OrPayload>(42)
+        var out = result_or_else<int, OrPayload, OrPayload>(ok_res, ||(e : OrPayload) => {
+            return Result.Err<int, OrPayload>(e)
+        })
+        var Ok(v) = out else unsafe { unreachable }
+        if(v != 42 || unsafe(or_drops) != 0) {
+            env.error("result_or_else lambda Ok receiver mismatch")
+        }
+    }
+}

@@ -404,12 +404,12 @@ func check_gallery_bounds(dark:bool,compact:bool,scale:float) : bool {
     var o=Options.make();o.width=480;o.height=3200;o.headless=true;o.fixed_time=true;o.max_frames=1u32;o.scale=scale;if(dark){o.theme=ThemeMode.Dark}
     var th=Theme.light();if(dark){th=Theme.dark()};if(compact){th.set_density(Density.Compact)}
     var fs=ui_internal::text_font_set_new()
-    if(!ui_internal::text_font_set_add_path(&raw mut fs,"lang/tests/ui/assets/fonts/LiberationSans-Regular.ttf")){return fail("bounds-font")}
+    if(!unsafe(ui_internal::text_font_set_add_path(&raw mut fs,"lang/tests/ui/assets/fonts/LiberationSans-Regular.ttf"))){return fail("bounds-font")}
     var b=ui_internal::new_view_builder(4096u32,480.0f,3200.0f)
     var vp=Viewport{size:Size.new(480.0f,3200.0f),safe_area:Insets.zero(),breakpoint:headless_breakpoint(480.0f)}
     var fr=headless_make_frame(&o,vp,scale,0u64);b.frame_data=fr;b.viewport_data=vp
     var vr=build_gallery(&mut b);if(vr is Result.Err){return fail("bounds-view")}
-    var ls=ui_internal::new_layout_state(4096u32);var tc=ui_internal::text_context_from_set(&raw mut fs);var lc=ui_internal::new_layout_context(tc,480.0f,3200.0f);var _=ui_internal::layout_run(&mut ls,&b,&lc,&th)
+    var ls=ui_internal::new_layout_state(4096u32);var tc=unsafe(ui_internal::text_context_from_set(&raw mut fs));var lc=ui_internal::new_layout_context(tc,480.0f,3200.0f);var _=ui_internal::layout_run(&mut ls,&b,&lc,&th)
     if(!bounds_tree(&ls)){return false}
     var head=key("head");var title=key("title");var hb=key("head_badge")
     var hk=vector<Key>();hk.push(title);hk.push(hb)
@@ -472,14 +472,14 @@ func gallery() : bool {
 }
 func gallery_page_check() : bool {
     var o=Options.make();o.width=480;o.height=3200;o.headless=true;o.fixed_time=true;o.max_frames=1u32;o.scale=1.0f;o.font_file="lang/tests/ui/assets/fonts/LiberationSans-Regular.ttf"
-    var fs=ui_internal::text_font_set_new();if(!ui_internal::text_font_set_add_path(&raw mut fs,"lang/tests/ui/assets/fonts/LiberationSans-Regular.ttf")){return fail("page-font")}
+    var fs=ui_internal::text_font_set_new();if(!unsafe(ui_internal::text_font_set_add_path(&raw mut fs,"lang/tests/ui/assets/fonts/LiberationSans-Regular.ttf"))){return fail("page-font")}
     var b=ui_internal::new_view_builder(8192u32,480.0f,3200.0f)
     var vp=Viewport{size:Size.new(480.0f,3200.0f),safe_area:Insets.zero(),breakpoint:headless_breakpoint(480.0f)}
     var fr=headless_make_frame(&o,vp,1.0f,0u64);b.frame_data=fr;b.viewport_data=vp
     var app=KitApp{dark:false}
     var vr=app.view(&fr,&mut b);if(vr is Result.Err){fs.close();return fail("page-view")}
     var th=Theme.light()
-    var lc=ui_internal::new_layout_context(ui_internal::text_context_from_set(&raw mut fs),480.0f,3200.0f)
+    var lc=ui_internal::new_layout_context(unsafe(ui_internal::text_context_from_set(&raw mut fs)),480.0f,3200.0f)
     var ls=ui_internal::new_layout_state(8192u32)
     var _lr=ui_internal::layout_run(&mut ls,&b,&lc,&th)
     var tree=ui_internal::semantics_build(&b,&ls,&th,Size.new(480.0f,3200.0f),Option.Some<Key>(key_of("g_input_filled",12u64)))
@@ -603,8 +603,8 @@ func wrapped_text_checks() : bool {
     var card_n=card(&mut b,key("reg_card"),CardProps.make("",Space.LG));b.style(card_n,Style.new().width(Dim.Px(200.0f)));b.child(col,card_n)
     var body=b.text(key("reg_body"),"Sign in to sync maps across devices and to share them. Until then everything you make stays in the local store, with drafts and trash.",Style.new().text(TextRole.Body).wrap(WrapMode.Wrap));b.child(card_n,body)
     var fs=ui_internal::text_font_set_new()
-    if(!ui_internal::text_font_set_add_path(&raw mut fs,"lang/tests/ui/assets/fonts/LiberationSans-Regular.ttf")){return fail("reg-font")}
-    var ls=ui_internal::new_layout_state(256u32);var tc=ui_internal::text_context_from_set(&raw mut fs);var lc=ui_internal::new_layout_context(tc,320.0f,480.0f)
+    if(!unsafe(ui_internal::text_font_set_add_path(&raw mut fs,"lang/tests/ui/assets/fonts/LiberationSans-Regular.ttf"))){return fail("reg-font")}
+    var ls=ui_internal::new_layout_state(256u32);var tc=unsafe(ui_internal::text_context_from_set(&raw mut fs));var lc=ui_internal::new_layout_context(tc,320.0f,480.0f)
     var _=ui_internal::layout_run(&mut ls,&b,&lc,&Theme.light())
     var cr=ui_internal::layout_rect(&ls,card_n);var br=ui_internal::layout_rect(&ls,body)
     if(cr is Option.None || br is Option.None){fs.close();return fail("reg-card-rect")}

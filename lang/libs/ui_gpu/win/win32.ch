@@ -56,7 +56,7 @@ public func win32_headless_create(width : u32, height : u32) : *mut void {
     }
 }
 
-public func win32_headless_destroy(hwnd : *mut void) {
+public unsafe func win32_headless_destroy(hwnd : *mut void) {
     if(hwnd == null) { return }
     unsafe { var _ = window::DestroyWindow(hwnd as window::HWND) }
 }

@@ -72,7 +72,7 @@ public func main() : int {
 
     // A page at the root.
     var root_req = request_for("/")
-    var root = webserve.serve(site_ptr, &root_req)
+    var root = webserve.serve_site(&site, &root_req)
     report(std::string_view("serve /"), &root)
 
     // The route handler form reads the installed site.
@@ -86,7 +86,7 @@ public func main() : int {
     bundle_path.append_view(&bundle)
     var bundle_path_view = bundle_path.to_view()
     var bundle_req = request_for(bundle_path_view)
-    var bundle_res = webserve.serve(site_ptr, &bundle_req)
+    var bundle_res = webserve.serve_site(&site, &bundle_req)
     report(std::string_view("serve bundle"), &bundle_res)
 
     // The exact wiring an app writes: a catch-all GET route dispatching into the
@@ -118,26 +118,26 @@ public func main() : int {
     var inm_name = std::string_view("If-None-Match")
     var root_etag = header_or_empty(&root, std::string_view("ETag"))
     cached_req.headers.insert_view(&inm_name, &root_etag)
-    var cached = webserve.serve(site_ptr, &cached_req)
+    var cached = webserve.serve_site(&site, &cached_req)
     report(std::string_view("serve / if-none-match"), &cached)
 
     // A stale validator gets the body again.
     var stale_req = request_for("/")
     var stale_etag = std::string_view("\"stale\"")
     stale_req.headers.insert_view(&inm_name, &stale_etag)
-    var stale = webserve.serve(site_ptr, &stale_req)
+    var stale = webserve.serve_site(&site, &stale_req)
     report(std::string_view("serve / stale-etag"), &stale)
 
     // Missing paths and traversal attempts.
     var missing_req = request_for("/nope")
-    var missing = webserve.serve(site_ptr, &missing_req)
+    var missing = webserve.serve_site(&site, &missing_req)
     report(std::string_view("serve /nope"), &missing)
     var traversal_req = request_for("/../secret")
-    var traversal = webserve.serve(site_ptr, &traversal_req)
+    var traversal = webserve.serve_site(&site, &traversal_req)
     report(std::string_view("serve /../secret"), &traversal)
 
     // No installed site is a 503, never a crash.
-    var uninstalled = webserve.serve(null, &root_req)
+    var uninstalled = unsafe { webserve.serve(null, &root_req) }
     report(std::string_view("serve null"), &uninstalled)
 
     return 0

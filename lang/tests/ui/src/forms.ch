@@ -160,7 +160,7 @@ func bounds_one(text_scale:float,compact:bool) : bool {
     var o=Options.make();o.width=w as i32;o.height=h as i32;o.headless=true;o.fixed_time=true;o.max_frames=1u32;o.scale=1.0f;o.font_size_scale=text_scale
     var th=Theme.light();if(compact){th.set_density(Density.Compact)}
     var fs=ui_internal::text_font_set_new()
-    if(!ui_internal::text_font_set_add_path(&raw mut fs,"lang/tests/ui/assets/fonts/LiberationSans-Regular.ttf")){return ffail("bounds-font")}
+    if(!unsafe(ui_internal::text_font_set_add_path(&raw mut fs,"lang/tests/ui/assets/fonts/LiberationSans-Regular.ttf"))){return ffail("bounds-font")}
     var b=ui_internal::new_view_builder(1024u32,w,h)
     var vp=Viewport{size:Size.new(w,h),safe_area:Insets.zero(),breakpoint:headless_breakpoint(w)}
     b.frame_data=headless_make_frame(&o,vp,1.0f,0u64);b.viewport_data=vp
@@ -175,7 +175,7 @@ func bounds_one(text_scale:float,compact:bool) : bool {
     var errs=vector<FormError>();errs.push(FormError.make("Email","Enter a valid email",CommandId.make(9201u32)))
     var summary_key=key_of("bounds_summary",3u64);var sum=form_error_summary(&mut b,summary_key,FormErrorSummaryProps.make(errs.as_span(),CommandId.make(0u32)));if(sum.is_valid()){b.child(f.body,sum)}
     var actions_key=key_of("bounds_actions",4u64);var acts=form_actions(&mut b,actions_key,FormActionsProps.make("Save",CommandId.make(9202u32),CommandId.make(9203u32),"Cancel",false,false,ButtonVariant.Primary,Justify.End,"bounds_actions"));b.child(f.body,acts)
-    var ls=ui_internal::new_layout_state(1024u32);var tc=ui_internal::text_context_from_set(&raw mut fs);var lc=ui_internal::new_layout_context(tc,w,h);var _=ui_internal::layout_run(&mut ls,&b,&lc,&th)
+    var ls=ui_internal::new_layout_state(1024u32);var tc=unsafe(ui_internal::text_context_from_set(&raw mut fs));var lc=ui_internal::new_layout_context(tc,w,h);var _=ui_internal::layout_run(&mut ls,&b,&lc,&th)
     if(!inside(&ls,fk,key_of("title",fk.id()),"form-title-inside")){return false}
     if(!inside(&ls,fk,key_of("desc",fk.id()),"form-desc-inside")){return false}
     if(!inside(&ls,fk,key_of("body",fk.id()),"form-body-inside")){return false}

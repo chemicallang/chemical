@@ -708,7 +708,16 @@ public struct App {
     ///
     /// `req.route_params` is filled for a matched pattern, so a handler reads
     /// `/invoices/{id}` through `req.param("id")`.
-    public func handle(&mut self, req : *mut http::Request) : http::Response {
+    ///
+    /// This is the safe entry point: the reference guarantees a live request for
+    /// the duration of the call. Raw-pointer variants use `handle` (unsafe).
+    public func handle_request(&mut self, req : &mut http::Request) : http::Response {
+        return unsafe { self.handle(req as *mut http::Request) }
+    }
+
+    /// Raw-pointer form of `handle_request`: `req` must point to a live, aligned
+    /// `http::Request` that outlives the call. Prefer `handle_request`.
+    public unsafe func handle(&mut self, req : *mut http::Request) : http::Response {
         if(!built) {
             var not_built = string_view("app not built")
             return error_response(503u, &not_built)
@@ -1726,7 +1735,7 @@ public func serve_request(req : http.Request) : http::Response {
         return error_response(503u, &not_ready)
     }
     var app_mut = unsafe(&mut *app)
-    return app_mut.handle(&raw mut request)
+    return app_mut.handle_request(&mut request)
 }
 
 } // namespace web

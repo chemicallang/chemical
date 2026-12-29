@@ -553,7 +553,7 @@ func fuzz_atlas_eviction() : bool {
         while(j < requested) {
             var gid = unsafe(glyphs.get_ptr((rng.below(glyphs.size() as u64)) as size_t)[0])
             var px = 6.0f + (rng.below(58u64) as float)
-            var r = ui_internal::glyph_atlas_get(&raw mut atlas, &f, rng.below(4u64) + 1u64, gid, px, (rng.below(4u64)) as u8)
+            var r = unsafe(ui_internal::glyph_atlas_get(&raw mut atlas, &f, rng.below(4u64) + 1u64, gid, px, (rng.below(4u64)) as u8))
             if(r is Result.Ok) {
                 var Ok(e) = r else return false
                 var st = atlas.stats()

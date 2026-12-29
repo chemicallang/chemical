@@ -2,6 +2,7 @@
 
 #pragma once
 
+#include <algorithm>
 #include <span>
 #include <unordered_map>
 #include <vector>
@@ -225,6 +226,18 @@ public:
      */
     const std::vector<ASTNode*>& get_current_module_instantiations() {
         return current_module_instantiations;
+    }
+
+    /**
+     * Order current-module instantiations deterministically. Registration runs
+     * under the generic registration mutex in parallel symres tasks, so its
+     * push order depends on thread scheduling; emitted C must not.
+     */
+    template <typename Less>
+    void sort_current_module_instantiations(Less&& less) {
+        std::stable_sort(current_module_instantiations.begin(),
+                         current_module_instantiations.end(),
+                         std::forward<Less>(less));
     }
 
     /**

@@ -133,8 +133,8 @@ public func presenter_checks() : bool {
     var buf = ui_internal::ColorBuffer.new(8u32, 4u32)
     fill_buffer(&raw mut buf, 0u32)
     var null_hwnd : window::HWND = null
-    var p = ui_native::Win32Presenter.new(&raw mut buf, null_hwnd, 1.0f, 1u32)
-    var ref = ui_native::Win32Presenter.new(&raw mut buf, null_hwnd, 1.0f, 1u32)
+    var p = unsafe(ui_native::Win32Presenter.new(&raw mut buf, null_hwnd, 1.0f, 1u32))
+    var ref = unsafe(ui_native::Win32Presenter.new(&raw mut buf, null_hwnd, 1.0f, 1u32))
     if(!p.is_ready() || !ref.is_ready()) { return fail("presenter-dib") }
     var hi = p.info()
     if(!hi.backend.equals_with_len("win32", 5u)) { return fail("presenter-backend") }
@@ -164,9 +164,9 @@ public func presenter_checks() : bool {
     if(!presenter_dib_matches(&p, &ref, 8u32, 4u32)) { return fail("presenter-first-full-match") }
 
     // Modify pixels inside a 3x2 subset and present only that damage rect.
-    ui_internal::raster_set_pixel(&raw mut buf, 2u32, 1u32, Color { r : 250u8, g : 10u8, b : 20u8, a : 255u8 })
-    ui_internal::raster_set_pixel(&raw mut buf, 3u32, 1u32, Color { r : 10u8, g : 250u8, b : 30u8, a : 255u8 })
-    ui_internal::raster_set_pixel(&raw mut buf, 4u32, 2u32, Color { r : 20u8, g : 30u8, b : 250u8, a : 255u8 })
+    unsafe(ui_internal::raster_set_pixel(&raw mut buf, 2u32, 1u32, Color { r : 250u8, g : 10u8, b : 20u8, a : 255u8 }))
+    unsafe(ui_internal::raster_set_pixel(&raw mut buf, 3u32, 1u32, Color { r : 10u8, g : 250u8, b : 30u8, a : 255u8 }))
+    unsafe(ui_internal::raster_set_pixel(&raw mut buf, 4u32, 2u32, Color { r : 20u8, g : 30u8, b : 250u8, a : 255u8 }))
     var part = vector<Rect>()
     part.push(Rect.new(2.0f, 1.0f, 3.0f, 2.0f))
     var pr2 = p.present(part.as_span())
@@ -181,8 +181,8 @@ public func presenter_checks() : bool {
 
     // Overlapping damage rects merge to one bounding rect; conversion and
     // painted counters cover the merged region exactly once.
-    ui_internal::raster_set_pixel(&raw mut buf, 0u32, 0u32, Color { r : 1u8, g : 2u8, b : 3u8, a : 255u8 })
-    ui_internal::raster_set_pixel(&raw mut buf, 2u32, 1u32, Color { r : 200u8, g : 100u8, b : 50u8, a : 255u8 })
+    unsafe(ui_internal::raster_set_pixel(&raw mut buf, 0u32, 0u32, Color { r : 1u8, g : 2u8, b : 3u8, a : 255u8 }))
+    unsafe(ui_internal::raster_set_pixel(&raw mut buf, 2u32, 1u32, Color { r : 200u8, g : 100u8, b : 50u8, a : 255u8 }))
     var overlap = vector<Rect>()
     overlap.push(Rect.new(0.0f, 0.0f, 3.0f, 2.0f))
     overlap.push(Rect.new(2.0f, 1.0f, 3.0f, 2.0f))
@@ -194,7 +194,7 @@ public func presenter_checks() : bool {
     if(!presenter_dib_matches(&p, &ref, 8u32, 4u32)) { return fail("presenter-overlap-match") }
 
     // Clipped damage at the right/bottom edge: only visible pixels converted.
-    ui_internal::raster_set_pixel(&raw mut buf, 7u32, 3u32, Color { r : 77u8, g : 88u8, b : 99u8, a : 255u8 })
+    unsafe(ui_internal::raster_set_pixel(&raw mut buf, 7u32, 3u32, Color { r : 77u8, g : 88u8, b : 99u8, a : 255u8 }))
     var edge = vector<Rect>()
     edge.push(Rect.new(6.0f, 2.0f, 10.0f, 10.0f))
     if(p.present(edge.as_span()) is Result.Err) { return fail("presenter-edge-present") }

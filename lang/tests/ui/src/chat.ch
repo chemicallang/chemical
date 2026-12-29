@@ -12,19 +12,19 @@ func copts(w:i32,h:i32) : Options { var o=Options.make();o.width=w;o.height=h;o.
 func run_app(app:&mut ui_chat::ChatApp,w:i32,h:i32) : bool { return run_headless(app,copts(w,h)) is Result.Ok }
 func app_make() : ui_chat::ChatApp { return ui_chat::ChatApp.make() }
 func audit_ok(app:&mut ui_chat::ChatApp,w:i32,h:i32,check_overflow:bool=false) : bool {
-    var o=copts(w,h);var sc=app.text_scale;if(sc<=0.0f){sc=1.0f};o.font_size_scale=sc;var fs=ui_internal::text_font_set_new();if(!ui_internal::text_font_set_add_path(&raw mut fs,"lang/tests/ui/assets/fonts/LiberationSans-Regular.ttf")){return cfail("audit-font")}
+    var o=copts(w,h);var sc=app.text_scale;if(sc<=0.0f){sc=1.0f};o.font_size_scale=sc;var fs=ui_internal::text_font_set_new();if(!unsafe(ui_internal::text_font_set_add_path(&raw mut fs,"lang/tests/ui/assets/fonts/LiberationSans-Regular.ttf"))){return cfail("audit-font")}
     var b=ui_internal::new_view_builder(16384u32,w as float,h as float);var vp=Viewport{size:Size.new(w as float,h as float),safe_area:Insets.zero(),breakpoint:headless_breakpoint(w as float)};var fr=headless_make_frame(&o,vp,1.0f,0u64);b.frame_data=fr;b.viewport_data=vp
     var r=app.view(&fr,&mut b);if(r is Result.Err){return cfail("audit-view")}
-    var th=app.make_theme();var lc=ui_internal::new_layout_context(ui_internal::text_context_from_set(&raw mut fs),w as float,h as float);var ls=ui_internal::new_layout_state(16384u32);var _=ui_internal::layout_run(&mut ls,&b,&lc,&th)
+    var th=app.make_theme();var lc=ui_internal::new_layout_context(unsafe(ui_internal::text_context_from_set(&raw mut fs)),w as float,h as float);var ls=ui_internal::new_layout_state(16384u32);var _=ui_internal::layout_run(&mut ls,&b,&lc,&th)
     var tree=ui_internal::semantics_build(&b,&ls,&th,Size.new(w as float,h as float),Option.None<Key>());var audit=ui_internal::semantics_audit(&tree,AuditOptions.make());var snap=capture(&tree,&ls);fs.close()
     unsafe{printf("chat audit %dx%d scale=%f findings=%u errors=%u warnings=%u\n",w,h,sc,ui_internal::audit_finding_count(&audit),ui_internal::audit_error_count(&audit),ui_internal::audit_warning_count(&audit))}
     if(ui_internal::audit_error_count(&audit)!=0u32){var ai:u32=0u32;var an=ui_internal::audit_finding_count(&audit);while(ai<an){var af=ui_internal::audit_finding(&audit,ai);if(af.severity==AuditSeverity.Error){unsafe{printf("chat audit-error code=%s msg=%s\n",af.code.data(),af.message.data())}};ai=ai+1u32};return cfail("audit-errors")};if(check_overflow && assert_no_overflow_snapshot(&snap) is Result.Err){var of=overflow_findings_snapshot(&snap);unsafe{printf("chat overflow findings=%u\n",of.size() as int)};var oi:size_t=0u;while(oi<of.size()){var ofp=unsafe(of.get_ptr(oi)[0]);var ot=overflow_text(&ofp);unsafe{printf("%s\n",ot.data())};oi=oi+1u};return cfail("audit-overflow")};return true
 }
 func scale_nodes_check(app:&mut ui_chat::ChatApp,w:i32,h:i32) : bool {
-    var o=copts(w,h);var sc=app.text_scale;if(sc<=0.0f){sc=1.0f};o.font_size_scale=sc;var fs=ui_internal::text_font_set_new();if(!ui_internal::text_font_set_add_path(&raw mut fs,"lang/tests/ui/assets/fonts/LiberationSans-Regular.ttf")){return cfail("nodes-font")}
+    var o=copts(w,h);var sc=app.text_scale;if(sc<=0.0f){sc=1.0f};o.font_size_scale=sc;var fs=ui_internal::text_font_set_new();if(!unsafe(ui_internal::text_font_set_add_path(&raw mut fs,"lang/tests/ui/assets/fonts/LiberationSans-Regular.ttf"))){return cfail("nodes-font")}
     var b=ui_internal::new_view_builder(16384u32,w as float,h as float);var vp=Viewport{size:Size.new(w as float,h as float),safe_area:Insets.zero(),breakpoint:headless_breakpoint(w as float)};var fr=headless_make_frame(&o,vp,1.0f,0u64);b.frame_data=fr;b.viewport_data=vp
     if(!(app.view(&fr,&mut b) is Result.Ok)){fs.close();return cfail("nodes-view")}
-    var th=app.make_theme();var lc=ui_internal::new_layout_context(ui_internal::text_context_from_set(&raw mut fs),w as float,h as float);var ls=ui_internal::new_layout_state(16384u32);var _=ui_internal::layout_run(&mut ls,&b,&lc,&th)
+    var th=app.make_theme();var lc=ui_internal::new_layout_context(unsafe(ui_internal::text_context_from_set(&raw mut fs)),w as float,h as float);var ls=ui_internal::new_layout_state(16384u32);var _=ui_internal::layout_run(&mut ls,&b,&lc,&th)
     var keys=vector<Key>();keys.push(key("chat_title"));keys.push(key_of("chat_composer",6u64));keys.push(key_of("chat_search",5u64));keys.push(key_of("chat_sidebar",8u64));keys.push(key_of("chat_thread_button",11u64));if(app.thread_open){keys.push(key_of("thread_body",2u64))}
     var i:size_t=0u
     while(i<keys.size()){var k=unsafe(keys.get_ptr(i)[0]);var rr=ui_internal::layout_rect_for_key(&ls,k);switch(rr){Some(rc)=>{if(rc.w<=0.0f||rc.h<=0.0f){fs.close();return cfail("nodes-zero")}}None()=>{fs.close();return cfail("nodes-missing")}};i=i+1u}
@@ -94,13 +94,13 @@ func shot(app:&mut ui_chat::ChatApp,name:string_view,w:i32,h:i32,scale:float,upd
 func page_check() : bool {
     var a=app_make()
     var o=copts(1440,900)
-    var fs=ui_internal::text_font_set_new();if(!ui_internal::text_font_set_add_path(&raw mut fs,"lang/tests/ui/assets/fonts/LiberationSans-Regular.ttf")){return cfail("page-font")}
+    var fs=ui_internal::text_font_set_new();if(!unsafe(ui_internal::text_font_set_add_path(&raw mut fs,"lang/tests/ui/assets/fonts/LiberationSans-Regular.ttf"))){return cfail("page-font")}
     var b=ui_internal::new_view_builder(16384u32,1440.0f,900.0f)
     var vp=Viewport{size:Size.new(1440.0f,900.0f),safe_area:Insets.zero(),breakpoint:headless_breakpoint(1440.0f)}
     var fr=headless_make_frame(&o,vp,1.0f,0u64);b.frame_data=fr;b.viewport_data=vp
     var vr=a.view(&fr,&mut b);if(vr is Result.Err){fs.close();return cfail("page-view")}
     var th=a.make_theme()
-    var lc=ui_internal::new_layout_context(ui_internal::text_context_from_set(&raw mut fs),1440.0f,900.0f)
+    var lc=ui_internal::new_layout_context(unsafe(ui_internal::text_context_from_set(&raw mut fs)),1440.0f,900.0f)
     var ls=ui_internal::new_layout_state(16384u32)
     var _lr=ui_internal::layout_run(&mut ls,&b,&lc,&th)
     var tree=ui_internal::semantics_build(&b,&ls,&th,Size.new(1440.0f,900.0f),Option.None<Key>())

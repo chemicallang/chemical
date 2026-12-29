@@ -6,12 +6,111 @@ boundary; safe callers use the facade documented in the library README/api snaps
 ## Unsafe declarations
 
 ```
+lang/libs/webview/win/win.ch:230:@extern @stdcall @dllimport public unsafe func RegisterClassExW(lpWndClass : *mut WNDCLASSEXW) : ATOM
+lang/libs/webview/win/win.ch:255:@extern @stdcall @dllimport public unsafe func GetMessageW(lpMsg : *mut MSG, hWnd : HWND, wMsgFilterMin : UINT, wMsgFilterMax : UINT) : BOOL
+lang/libs/webview/win/win.ch:256:@extern @stdcall @dllimport public unsafe func TranslateMessage(lpMsg : *mut MSG) : BOOL
+lang/libs/webview/win/win.ch:257:@extern @stdcall @dllimport public unsafe func DispatchMessageW(lpMsg : *mut MSG) : LRESULT
+lang/libs/webview/win/win.ch:1650:public unsafe func webview_create(wv : *mut NativeWebView) : std::Result<std::Unit, WebViewError> {
+lang/libs/webview/win/win.ch:1695:public unsafe func webview_attach(
+lang/libs/webview/win/win.ch:1732:public unsafe func webview_set_bounds(wv : *mut NativeWebView, x : int, y : int, width : int, height : int) {
+lang/libs/webview/win/win.ch:1859:public unsafe func webview_rebind(wv : *mut NativeWebView) {
+lang/libs/webview/win/win.ch:1877:public unsafe func webview_run(wv : *mut NativeWebView) {
+lang/libs/webview/win/win.ch:1886:public unsafe func webview_run_async(wv : *mut NativeWebView) {
+lang/libs/webview/win/win.ch:1893:public unsafe func webview_stop(wv : *mut NativeWebView) {
+lang/libs/webview/win/win.ch:1899:public unsafe func webview_title(wv : *mut NativeWebView) : string {
+lang/libs/webview/win/win.ch:1905:public unsafe func webview_set_title(wv : *mut NativeWebView, title : *char) {
+lang/libs/webview/win/win.ch:1939:public unsafe func webview_set_size(wv : *mut NativeWebView, width : int, height : int) {
+lang/libs/webview/win/win.ch:1948:public unsafe func webview_show(wv : *mut NativeWebView) {
+lang/libs/webview/win/win.ch:1967:public unsafe func webview_hide(wv : *mut NativeWebView) {
+lang/libs/webview/win/win.ch:1980:public unsafe func webview_load_url(wv : *mut NativeWebView, url : *char) {
+lang/libs/webview/win/win.ch:1994:public unsafe func webview_evaluate_js(wv : *mut NativeWebView, js : *char) {
+lang/libs/webview/win/win.ch:2015:public unsafe func webview_evaluate_js_result(
+lang/libs/webview/win/win.ch:2055:public unsafe func webview_load_html(wv : *mut NativeWebView, html : *char) {
+lang/libs/webview/win/win.ch:2071:public unsafe func webview_destroy(wv : *mut NativeWebView) {
+lang/libs/webview/win/win.ch:2126:public unsafe func webview_window(wv : *mut NativeWebView) : *mut window::NativeWindow {
+lang/libs/webview/win/win.ch:2141:public unsafe func webview_bind(wv : *mut NativeWebView, handler : JsBindHandler) : std::Result<std::Unit, WebViewError> {
+lang/libs/webview/win/win.ch:2184:public unsafe func webview_dispatch(wv : *mut NativeWebView, fn : DispatchCallback, arg : *mut void) {
+lang/libs/webview/win/win.ch:2196:public unsafe func webview_set_size_hints(wv : *mut NativeWebView, width : int, height : int, hint : int) {
+lang/libs/webview/win/win.ch:2207:public unsafe func webview_init(wv : *mut NativeWebView, js : *char) {
+lang/libs/webview/win/win.ch:2221:public unsafe func webview_unbind(wv : *mut NativeWebView, name : *char) {
+lang/libs/webview/win/win.ch:2238:public unsafe func webview_return(wv : *mut NativeWebView, id : *char, status : int, result : *char) {
+lang/libs/webview/win/win.ch:2267:public unsafe func webview_get_native_handle(wv : *mut NativeWebView, kind : int) : *mut void {
+lang/libs/webview/win/win.ch:2294:@extern @stdcall @dllimport public unsafe func CoCreateInstance(rclsid : REFIID, pUnkOuter : *mut void, dwClsContext : DWORD, riid : REFIID, ppv : *mut *mut void) : HRESULT
+lang/libs/webview/win/win.ch:2374:public unsafe func webview_browse_folder(title : *char) : string {
+lang/libs/webview/src/safe.ch:242:    public unsafe func dispatch(&self, fn : webview::DispatchCallback, arg : *mut void) {
+lang/libs/webview/src/safe.ch:252:    public unsafe func native_handle(&self, kind : int) : *mut void {
+lang/libs/webview/src/main.ch:11:public unsafe func create_native(title : *char, width : int, height : int) : std::Result<NativeWebView, WebViewError> {
+lang/libs/webview/src/main.ch:28:public unsafe func open_url_native(url : *char, title : *char, width : int, height : int) : std::Result<std::Unit, WebViewError> {
+lang/libs/webview/src/main.ch:42:public unsafe func open_html_native(html : *char, title : *char, width : int, height : int) : std::Result<std::Unit, WebViewError> {
+lang/libs/webview/posix/linux.ch:70:@extern public unsafe func gtk_init(argc : *mut int, argv : *mut *mut *char) : int
+lang/libs/webview/posix/linux.ch:75:@extern public unsafe func gtk_widget_show_all(widget : *mut GtkWidget)
+lang/libs/webview/posix/linux.ch:76:@extern public unsafe func gtk_widget_destroy(widget : *mut GtkWidget)
+lang/libs/webview/posix/linux.ch:77:@extern public unsafe func gtk_widget_set_size_request(widget : *mut GtkWidget, width : int, height : int)
+lang/libs/webview/posix/linux.ch:80:@extern public unsafe func gtk_window_set_title(window : *mut GtkWindow, title : *char)
+lang/libs/webview/posix/linux.ch:81:@extern public unsafe func gtk_window_set_default_size(window : *mut GtkWindow, width : int, height : int)
+lang/libs/webview/posix/linux.ch:82:@extern public unsafe func gtk_window_set_position(window : *mut GtkWindow, position : int)
+lang/libs/webview/posix/linux.ch:83:@extern public unsafe func gtk_window_set_resizable(window : *mut GtkWindow, resizable : int)
+lang/libs/webview/posix/linux.ch:84:@extern public unsafe func g_idle_add(function : *mut void, data : *mut void) : u32
+lang/libs/webview/posix/linux.ch:88:@extern public unsafe func gtk_box_pack_start(box : *mut GtkBox, child : *mut GtkWidget, expand : int, fill : int, padding : u32)
+lang/libs/webview/posix/linux.ch:93:@extern public unsafe func gtk_fixed_put(fixed : *mut GtkFixed, widget : *mut GtkWidget, x : int, y : int)
+lang/libs/webview/posix/linux.ch:94:@extern public unsafe func gtk_fixed_move(fixed : *mut GtkFixed, widget : *mut GtkWidget, x : int, y : int)
+lang/libs/webview/posix/linux.ch:95:@extern public unsafe func gtk_widget_show(widget : *mut GtkWidget)
+lang/libs/webview/posix/linux.ch:96:@extern public unsafe func gtk_widget_hide(widget : *mut GtkWidget)
+lang/libs/webview/posix/linux.ch:97:@extern public unsafe func gtk_bin_get_child(bin : *mut GtkBin) : *mut GtkWidget
+lang/libs/webview/posix/linux.ch:102:@extern public unsafe func webkit_web_view_load_uri(web_view : *mut WebKitWebView, uri : *char)
+lang/libs/webview/posix/linux.ch:103:@extern public unsafe func webkit_web_view_load_html(web_view : *mut WebKitWebView, content : *char, base_uri : *char)
+lang/libs/webview/posix/linux.ch:104:@extern public unsafe func webkit_web_view_run_javascript(web_view : *mut WebKitWebView, script : *char, cancellable : *mut void, callback : *mut void, user_data : *mut void)
+lang/libs/webview/posix/linux.ch:105:@extern public unsafe func webkit_web_view_get_title(web_view : *mut WebKitWebView) : *char
+lang/libs/webview/posix/linux.ch:106:@extern public unsafe func webkit_web_view_get_settings(web_view : *mut WebKitWebView) : *mut WebKitSettings
+lang/libs/webview/posix/linux.ch:108:@extern public unsafe func webkit_settings_set_allow_file_access_from_file_urls(settings : *mut WebKitSettings, allowed : int)
+lang/libs/webview/posix/linux.ch:110:@extern public unsafe func webkit_web_view_evaluate_javascript(web_view : *mut WebKitWebView, script : *char, length : isize, source_uri : *char, cancellable : *mut void, callback : *mut void, user_data : *mut void)
+lang/libs/webview/posix/linux.ch:116:@extern public unsafe func g_signal_connect_data(instance : *mut void, signal : *char, handler : *mut void, data : *mut void, destroy_data : *mut void, connect_flags : int) : u64
+lang/libs/webview/posix/linux.ch:120:@extern public unsafe func g_main_loop_new(context : *mut void, is_running : int) : *mut GMainLoop
+lang/libs/webview/posix/linux.ch:121:@extern public unsafe func g_main_loop_quit(loop : *mut GMainLoop)
+lang/libs/webview/posix/linux.ch:127:@extern public unsafe func jsc_value_to_string(value : *mut JSCValue) : *char
+lang/libs/webview/posix/linux.ch:128:@extern public unsafe func jsc_value_is_string(value : *mut JSCValue) : int
+lang/libs/webview/posix/linux.ch:132:@extern public unsafe func webkit_web_view_run_javascript_finish(web_view : *mut WebKitWebView, res : *mut void, error : *mut *mut void) : *mut WebKitJavascriptResult
+lang/libs/webview/posix/linux.ch:133:@extern public unsafe func webkit_javascript_result_get_js_value(result : *mut WebKitJavascriptResult) : *mut JSCValue
+lang/libs/webview/posix/linux.ch:134:@extern public unsafe func webkit_javascript_result_unref(result : *mut WebKitJavascriptResult) : *mut WebKitJavascriptResult
+lang/libs/webview/posix/linux.ch:137:@extern public unsafe func webkit_web_view_get_user_content_manager(web_view : *mut WebKitWebView) : *mut WebKitUserContentManager
+lang/libs/webview/posix/linux.ch:139:@extern public unsafe func webkit_user_content_manager_add_script(manager : *mut WebKitUserContentManager, script : *mut WebKitUserScript)
+lang/libs/webview/posix/linux.ch:140:@extern public unsafe func webkit_user_content_manager_register_script_message_handler(manager : *mut WebKitUserContentManager, name : *char) : int
+lang/libs/webview/posix/linux.ch:141:@extern public unsafe func webkit_user_script_new(source : *char, injected_frames : int, injection_time : int, allow_list : *mut *mut void, block_list : *mut *mut void) : *mut WebKitUserScript
+lang/libs/webview/posix/linux.ch:225:public unsafe func webview_create(wv : *mut NativeWebView) : std::Result<std::Unit, WebViewError> {
+lang/libs/webview/posix/linux.ch:695:public unsafe func webview_bind(wv : *mut NativeWebView, handler : JsBindHandler) : std::Result<std::Unit, WebViewError> {
+lang/libs/webview/posix/linux.ch:750:public unsafe func webview_attach(
+lang/libs/webview/posix/linux.ch:822:public unsafe func webview_set_bounds(wv : *mut NativeWebView, x : int, y : int, width : int, height : int) {
+lang/libs/webview/posix/linux.ch:840:public unsafe func webview_destroy(wv : *mut NativeWebView) {
+lang/libs/webview/posix/linux.ch:898:public unsafe func webview_load_url(wv : *mut NativeWebView, url : *char) {
+lang/libs/webview/posix/linux.ch:908:public unsafe func webview_load_html(wv : *mut NativeWebView, html : *char) {
+lang/libs/webview/posix/linux.ch:918:public unsafe func webview_evaluate_js(wv : *mut NativeWebView, script : *char) {
+lang/libs/webview/posix/linux.ch:978:public unsafe func webview_evaluate_js_result(
+lang/libs/webview/posix/linux.ch:1006:public unsafe func webview_title(wv : *mut NativeWebView) : string {
+lang/libs/webview/posix/linux.ch:1028:public unsafe func webview_set_title(wv : *mut NativeWebView, title : *char) {
+lang/libs/webview/posix/linux.ch:1040:public unsafe func webview_set_size(wv : *mut NativeWebView, width : int, height : int) {
+lang/libs/webview/posix/linux.ch:1052:public unsafe func webview_show(wv : *mut NativeWebView) {
+lang/libs/webview/posix/linux.ch:1070:public unsafe func webview_hide(wv : *mut NativeWebView) {
+lang/libs/webview/posix/linux.ch:1085:public unsafe func webview_run(wv : *mut NativeWebView) {
+lang/libs/webview/posix/linux.ch:1103:public unsafe func webview_stop(wv : *mut NativeWebView) {
+lang/libs/webview/posix/linux.ch:1111:public unsafe func webview_run_async(wv : *mut NativeWebView) {
+lang/libs/webview/posix/linux.ch:1136:public unsafe func webview_window(wv : *mut NativeWebView) : *mut window::NativeWindow {
+lang/libs/webview/posix/linux.ch:1174:public unsafe func webview_dispatch(wv : *mut NativeWebView, fn : DispatchCallback, arg : *mut void) {
+lang/libs/webview/posix/linux.ch:1192:public unsafe func webview_set_size_hints(wv : *mut NativeWebView, width : int, height : int, hint : int) {
+lang/libs/webview/posix/linux.ch:1219:public unsafe func webview_init(wv : *mut NativeWebView, js : *char) {
+lang/libs/webview/posix/linux.ch:1243:public unsafe func webview_unbind(wv : *mut NativeWebView, name : *char) {
+lang/libs/webview/posix/linux.ch:1268:public unsafe func webview_return(wv : *mut NativeWebView, id : *char, status : int, result : *char) {
+lang/libs/webview/posix/linux.ch:1317:public unsafe func webview_get_native_handle(wv : *mut NativeWebView, kind : int) : *mut void {
+lang/libs/webview/posix/linux.ch:1346:@extern public unsafe func gtk_file_chooser_native_new(title : *char, parent : *mut GtkWindow, action : int, accept_label : *char, cancel_label : *char) : *mut GtkFileChooserNative
+lang/libs/webview/posix/linux.ch:1347:@extern public unsafe func gtk_native_dialog_run(dialog : *mut GtkFileChooserNative) : int
+lang/libs/webview/posix/linux.ch:1348:@extern public unsafe func gtk_file_chooser_get_filename(chooser : *mut void) : *char
+lang/libs/webview/posix/linux.ch:1350:@extern public unsafe func g_object_unref(object : *mut void)
+lang/libs/webview/posix/linux.ch:1356:public unsafe func webview_browse_folder(title : *char) : string {
 ```
 
 ## Unsafe call/dereference sites (count)
 
-- unsafe blocks: 0
-- unsafe expressions: 0
-- raw-pointer dereferences/indexing: 0
+- unsafe blocks: 185
+- unsafe expressions: 36
+- raw-pointer dereferences/indexing: 600
 
 Review rule: a safe wrapper must validate null/length/ownership before any raw call.

@@ -6,12 +6,53 @@ boundary; safe callers use the facade documented in the library README/api snaps
 ## Unsafe declarations
 
 ```
+lang/libs/archive/src/raw.ch:28:public unsafe func open(path : *char) : std::Result<Archive, ArchiveError> {
+lang/libs/archive/src/raw.ch:52:public unsafe func entries(archive : *mut Archive) : *mut vector<ArchiveEntry> {
+lang/libs/archive/src/raw.ch:63:public unsafe func entry_count(archive : *mut Archive) : size_t {
+lang/libs/archive/src/raw.ch:74:public unsafe func contains(archive : *mut Archive, name : *char) : bool {
+lang/libs/archive/src/raw.ch:85:public unsafe func read(archive : *mut Archive, name : *char) : std::Result<vector<u8>, ArchiveError> {
+lang/libs/archive/src/raw.ch:96:public unsafe func extract(archive : *mut Archive, dest : *char) : std::Result<std::Unit, ArchiveError> {
+lang/libs/archive/src/raw.ch:107:public unsafe func extract_entry(archive : *mut Archive, name : *char, dest_dir : *char) : std::Result<std::Unit, ArchiveError> {
+lang/libs/archive/src/raw.ch:143:public unsafe func open_zip(path : *char, output : *mut ZipArchive) : std::Result<std::Unit, ArchiveError> {
+lang/libs/archive/src/raw.ch:165:public unsafe func open_zip_bytes(data : *u8, data_len : size_t, output : *mut ZipArchive) : std::Result<std::Unit, ArchiveError> {
+lang/libs/archive/src/raw.ch:272:public unsafe func zip_entries(archive : *mut ZipArchive) : *mut vector<ArchiveEntry> {
+lang/libs/archive/src/raw.ch:279:public unsafe func zip_entry_count(archive : *mut ZipArchive) : size_t {
+lang/libs/archive/src/raw.ch:300:public unsafe func zip_find_entry(archive : *mut ZipArchive, name : *char, output : *mut ArchiveEntry) : std::Result<std::Unit, ArchiveError> {
+lang/libs/archive/src/raw.ch:322:public unsafe func zip_read_entry(archive : *mut ZipArchive, entry : *mut ArchiveEntry, output : *mut vector<u8>) : std::Result<std::Unit, ArchiveError> {
+lang/libs/archive/src/raw.ch:381:public unsafe func zip_read_file(archive : *mut ZipArchive, name : *char) : std::Result<vector<u8>, ArchiveError> {
+lang/libs/archive/src/raw.ch:395:public unsafe func zip_contains(archive : *mut ZipArchive, name : *char) : bool {
+lang/libs/archive/src/raw.ch:409:public unsafe func zip_extract_entry(archive : *mut ZipArchive, entry : *mut ArchiveEntry, dest_dir : *char) : std::Result<std::Unit, ArchiveError> {
+lang/libs/archive/src/raw.ch:446:public unsafe func zip_extract_all(archive : *mut ZipArchive, dest_dir : *char) : std::Result<std::Unit, ArchiveError> {
+lang/libs/archive/src/raw.ch:472:public unsafe func open_tar(path : *char, output : *mut TarArchive) : std::Result<std::Unit, ArchiveError> {
+lang/libs/archive/src/raw.ch:592:public unsafe func tar_entries(archive : *mut TarArchive) : *mut vector<ArchiveEntry> {
+lang/libs/archive/src/raw.ch:599:public unsafe func tar_entry_count(archive : *mut TarArchive) : size_t {
+lang/libs/archive/src/raw.ch:606:public unsafe func tar_find_entry(archive : *mut TarArchive, name : *char, output : *mut ArchiveEntry) : std::Result<std::Unit, ArchiveError> {
+lang/libs/archive/src/raw.ch:628:public unsafe func tar_read_entry(archive : *mut TarArchive, entry : *mut ArchiveEntry, output : *mut vector<u8>) : std::Result<std::Unit, ArchiveError> {
+lang/libs/archive/src/raw.ch:654:public unsafe func tar_read_file(archive : *mut TarArchive, name : *char) : std::Result<vector<u8>, ArchiveError> {
+lang/libs/archive/src/raw.ch:668:public unsafe func tar_contains(archive : *mut TarArchive, name : *char) : bool {
+lang/libs/archive/src/raw.ch:682:public unsafe func tar_extract_entry(archive : *mut TarArchive, entry : *mut ArchiveEntry, dest_dir : *char) : std::Result<std::Unit, ArchiveError> {
+lang/libs/archive/src/raw.ch:713:public unsafe func tar_extract_all(archive : *mut TarArchive, dest_dir : *char) : std::Result<std::Unit, ArchiveError> {
+lang/libs/archive/src/raw.ch:748:public unsafe func zip_writer_add_file(writer : *mut ZipWriter, name : *char, file_data : *u8, file_len : size_t) {
+lang/libs/archive/src/raw.ch:775:public unsafe func zip_writer_add_bytes(writer : *mut ZipWriter, name : *char, data : *u8, data_len : size_t) {
+lang/libs/archive/src/raw.ch:779:public unsafe func zip_writer_add_store(writer : *mut ZipWriter, name : *char, data : *u8, data_len : size_t) {
+lang/libs/archive/src/raw.ch:824:public unsafe func zip_writer_close(writer : *mut ZipWriter) {
+lang/libs/archive/src/raw.ch:893:public unsafe func zip_writer_to_bytes(writer : *mut ZipWriter) : *mut vector<u8> {
+lang/libs/archive/src/raw.ch:901:public unsafe func zip_writer_save(writer : *mut ZipWriter, path : *char) : std::Result<std::Unit, ArchiveError> {
+lang/libs/archive/src/raw.ch:932:public unsafe func crc32_compute(data : *u8, data_len : size_t) : u32 {
+lang/libs/archive/src/raw.ch:947:public unsafe func crc32_update(crc : u32, data : *u8, data_len : size_t) : u32 {
+lang/libs/archive/src/raw.ch:1133:public unsafe func deflate_decompress(input : *u8, input_len : size_t, output : *mut u8, output_capacity : size_t) : std::Result<size_t, ArchiveError> {
+lang/libs/archive/src/raw.ch:1331:public unsafe func read_u16_le(data : *u8, offset : size_t) : u16 {
+lang/libs/archive/src/raw.ch:1338:public unsafe func read_u32_le(data : *u8, offset : size_t) : u32 {
+lang/libs/archive/src/raw.ch:1346:public unsafe func read_u64_le(data : *u8, offset : size_t) : u64 {
+lang/libs/archive/src/raw.ch:1356:public unsafe func write_u16_le(out : *mut u8, offset : size_t, val : u16) {
+lang/libs/archive/src/raw.ch:1364:public unsafe func write_u32_le(out : *mut u8, offset : size_t, val : u32) {
+lang/libs/archive/src/raw.ch:1374:public unsafe func write_u64_le(out : *mut u8, offset : size_t, val : u64) {
 ```
 
 ## Unsafe call/dereference sites (count)
 
-- unsafe blocks: 0
-- unsafe expressions: 0
-- raw-pointer dereferences/indexing: 0
+- unsafe blocks: 66
+- unsafe expressions: 30
+- raw-pointer dereferences/indexing: 201
 
 Review rule: a safe wrapper must validate null/length/ownership before any raw call.

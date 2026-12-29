@@ -1647,7 +1647,7 @@ func parse_state_object(raw : string_view, out : &mut UiState, err : &mut StateP
     return true
 }
 
-public func state_apply_raw(raw : string_view, state : *mut HeadlessState, ctx : *mut UiCtx,
+public unsafe func state_apply_raw(raw : string_view, state : *mut HeadlessState, ctx : *mut UiCtx,
                             options : *mut Options, code : *mut string, message : *mut string) : u32 {
     unsafe {
         var st = UiState {
@@ -9290,7 +9290,7 @@ func server_entry(arg : *void) : *void {
     return null
 }
 
-public func start(port : u16, host : HostInfo, out : &mut *mut DebugServer) : Result<std::Unit, UiError> {
+public unsafe func start(port : u16, host : HostInfo, out : &mut *mut DebugServer) : Result<std::Unit, UiError> {
     if(port == 0u) {
         return Result.Err<std::Unit,UiError>(UiError.make(ErrorCode.InvalidArgument, "debug port is zero"))
     }

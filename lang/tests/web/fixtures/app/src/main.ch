@@ -317,7 +317,7 @@ func request_role(app : &mut web::App, path : string_view, role : string_view) :
     var v = string()
     v.append_view(&role)
     req.headers.insert(k, v)
-    return app.handle(&raw mut req)
+    return app.handle_request(&mut req)
 }
 
 func request(app : &mut web::App, path : string_view, inm : string_view) : http::Response {
@@ -330,7 +330,7 @@ func request(app : &mut web::App, path : string_view, inm : string_view) : http:
         v.append_view(&inm)
         req.headers.insert(k, v)
     }
-    return app.handle(&raw mut req)
+    return app.handle_request(&mut req)
 }
 
 func bodies_equal(a : &http::Response, b : &http::Response) : bool {

@@ -6,12 +6,14 @@ boundary; safe callers use the facade documented in the library README/api snaps
 ## Unsafe declarations
 
 ```
+lang/libs/compression/src/compression.ch:80:public unsafe func compress(data : *u8, data_len : size_t, out : *mut u8, out_len : *mut size_t, out_capacity : size_t) : Result<size_t, CompressionError> {
+lang/libs/compression/src/compression.ch:85:public unsafe func decompress(data : *u8, data_len : size_t, out : *mut u8, out_len : *mut size_t, out_capacity : size_t) : Result<size_t, CompressionError> {
 ```
 
 ## Unsafe call/dereference sites (count)
 
-- unsafe blocks: 0
-- unsafe expressions: 0
-- raw-pointer dereferences/indexing: 0
+- unsafe blocks: 4
+- unsafe expressions: 23
+- raw-pointer dereferences/indexing: 60
 
 Review rule: a safe wrapper must validate null/length/ownership before any raw call.

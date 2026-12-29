@@ -115,7 +115,7 @@ func shell_bounds() : bool {
         f.push(ui_native::NativeFileFilter.filter("Text", "*.txt"))
         j = j + 1u32
     }
-    var r5 = ui_native::Win32FileDialog.open("Open", f.as_span(), false, null)
+    var r5 = unsafe(ui_native::Win32FileDialog.open("Open", f.as_span(), false, null))
     if(r5 is Result.Ok) { return shell_mark(15u32) }
 
     var b = vector<ui_native::NativeMessageButton>()
@@ -137,7 +137,7 @@ func shell_file_state() : bool {
     var filters = vector<ui_native::NativeFileFilter>()
     filters.push(ui_native::NativeFileFilter.filter("Text", "*.txt"))
     filters.push(ui_native::NativeFileFilter.filter("All", "*"))
-    var r = ui_native::Win32FileDialog.open("Native file", filters.as_span(), false, null, "")
+    var r = unsafe(ui_native::Win32FileDialog.open("Native file", filters.as_span(), false, null, ""))
     if(r is Result.Err) { return shell_mark(20u32) }
     var Ok(d) = r else return false
     if(!d.is_valid() || !d.is_pending()) { return shell_mark(21u32) }

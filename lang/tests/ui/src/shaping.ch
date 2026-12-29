@@ -26,14 +26,14 @@ func c_wrap(w : float, lines : u16, over : TextOverflow) : TextConstraints {
 }
 func load_set() : Result<TextFontSet,UiError> {
     var s=ui_internal::text_font_set_new()
-    if(!ui_internal::text_font_set_add_path(&raw mut s,asset_font())) { return Result.Err<TextFontSet,UiError>(UiError.make(ErrorCode.Font,"asset")) }
+    if(!unsafe(ui_internal::text_font_set_add_path(&raw mut s,asset_font()))) { return Result.Err<TextFontSet,UiError>(UiError.make(ErrorCode.Font,"asset")) }
     return Result.Ok<TextFontSet,UiError>(s)
 }
 func mono_font() : string_view { return "lang/tests/ui/assets/fonts/LiberationMono-Regular.ttf" }
 func load_styled_set() : Result<TextFontSet,UiError> {
     var s=ui_internal::text_font_set_new()
-    if(!ui_internal::text_font_set_add_bundle(&raw mut s,asset_font())) { return Result.Err<TextFontSet,UiError>(UiError.make(ErrorCode.Font,"asset-bundle")) }
-    if(!ui_internal::text_font_set_add_path(&raw mut s,mono_font())) { return Result.Err<TextFontSet,UiError>(UiError.make(ErrorCode.Font,"asset-mono")) }
+    if(!unsafe(ui_internal::text_font_set_add_bundle(&raw mut s,asset_font()))) { return Result.Err<TextFontSet,UiError>(UiError.make(ErrorCode.Font,"asset-bundle")) }
+    if(!unsafe(ui_internal::text_font_set_add_path(&raw mut s,mono_font()))) { return Result.Err<TextFontSet,UiError>(UiError.make(ErrorCode.Font,"asset-mono")) }
     return Result.Ok<TextFontSet,UiError>(s)
 }
 func make_rich_style(weight : FontWeight, italic : bool, family : FontFamily, size : float) : RichStyle {
@@ -74,9 +74,9 @@ func check_cluster(ctx : &TextContext) : bool {
 func check_fallback(ctx : &TextContext) : bool {
     if(!fs::is_file(&path::PathBuf.from(droid_font()).as_path())) { unsafe{printf("shaping FALLBACK BLOCKED missing=%s\n",droid_font().data())}; return true }
     var set=ui_internal::text_font_set_new()
-    if(!ui_internal::text_font_set_add_path(&raw mut set,asset_font())){return fail("fallback-asset")}
-    if(!ui_internal::text_font_set_add_path(&raw mut set,droid_font())){return fail("fallback-add")}
-    var cx=ui_internal::text_context_from_set(&raw mut set)
+    if(!unsafe(ui_internal::text_font_set_add_path(&raw mut set,asset_font()))){return fail("fallback-asset")}
+    if(!unsafe(ui_internal::text_font_set_add_path(&raw mut set,droid_font()))){return fail("fallback-add")}
+    var cx=unsafe(ui_internal::text_context_from_set(&raw mut set))
     var r=ui_internal::text_shape_run(&cx,"A中",style(),c_none())
     if(r.glyphs.size()<2u){return fail("fallback-glyphs")}
     var f0=unsafe(r.glyphs.get_ptr(0)[0]); var f1=unsafe(r.glyphs.get_ptr(1)[0])
@@ -226,7 +226,7 @@ func check_rich() : bool {
     var loaded=load_styled_set()
     if(loaded is Result.Err){return fail("rich-set")}
     var Ok(set)=loaded else return false
-    var ctx=ui_internal::text_context_from_set(&raw mut set)
+    var ctx=unsafe(ui_internal::text_context_from_set(&raw mut set))
     var spans=rich_spans(); var c=c_wrap(260.0f,4u16,TextOverflow.Ellipsis)
     var m=ctx.measure_rich(spans.as_span(),style(),c)
     if(m.width<=0.0f || m.lines==0u32){return fail("rich-measure")}
@@ -247,7 +247,7 @@ func check_rich_display() : bool {
     var loaded=load_styled_set()
     if(loaded is Result.Err){return fail("rich-display-set")}
     var Ok(set)=loaded else return false
-    var ctx=ui_internal::text_context_from_set(&raw mut set)
+    var ctx=unsafe(ui_internal::text_context_from_set(&raw mut set))
     var b=ui_internal::new_view_builder(64u32,260.0f,140.0f)
     var root=ui_internal::view_root(&b)
     b.style(root,Style.new().width(Dim.Fill()).height(Dim.Fill()).background(ColorToken.Surface))
@@ -270,7 +270,7 @@ func check_mixed_faces() : bool {
     var loaded=load_styled_set()
     if(loaded is Result.Err){return fail("mixed-set")}
     var Ok(set)=loaded else return false
-    var ctx=ui_internal::text_context_from_set(&raw mut set)
+    var ctx=unsafe(ui_internal::text_context_from_set(&raw mut set))
     var spans=vector<RichSpan>()
     var a=string("A"); var b=string("A"); var c=string("A"); var d=string("A"); var e=string("A")
     var tr=TextFeatures{ligatures:false,tabular_numbers:false,slashed_zero:false,stylistic_set:0u8,raw_tags:zeroed<[0]u32>()}
@@ -303,7 +303,7 @@ func check_rich_inheritance() : bool {
     var loaded=load_styled_set()
     if(loaded is Result.Err){return fail("inherit-set")}
     var Ok(set)=loaded else return false
-    var ctx=ui_internal::text_context_from_set(&raw mut set)
+    var ctx=unsafe(ui_internal::text_context_from_set(&raw mut set))
     // An inherited span keeps the paragraph role's mono face instead of
     // resetting it to the default UI family.
     var code_style=Theme.light().text(TextRole.Code)
@@ -344,7 +344,7 @@ func check_rich_cache() : bool {
     var loaded=load_styled_set()
     if(loaded is Result.Err){return fail("rich-cache-set")}
     var Ok(set)=loaded else return false
-    var ctx=ui_internal::text_context_from_set(&raw mut set)
+    var ctx=unsafe(ui_internal::text_context_from_set(&raw mut set))
     var t1=repeated("A ",125u32); var t2=repeated("A ",125u32)
     var t3=repeated("A ",125u32); var t4=repeated("A ",125u32)
     var spans=vector<RichSpan>()
@@ -359,7 +359,7 @@ func check_rich_cache() : bool {
     while(i<10u32){var s2=ui_internal::text_shape_rich_styled(&ctx,spans.as_span(),style(),c_none());s2.close();i=i+1u32}
     var us=st.elapsed().as_micros() as double/10.0
     if(set.cache_hits<=hits0 || set.cache_misses!=miss0){return fail("rich-cache-hit")}
-    if(ui_internal::text_shape_cache_entries(&raw mut set)>64u32){return fail("rich-cache-bound")}
+    if(unsafe(ui_internal::text_shape_cache_entries(&raw mut set))>64u32){return fail("rich-cache-bound")}
     var t5=repeated("A ",250u32); var t6=repeated("A ",250u32)
     var t7=repeated("A ",250u32); var t8=repeated("A ",250u32)
     var spans2=vector<RichSpan>()
@@ -387,7 +387,7 @@ func check_rich_decor() : bool {
     var loaded=load_styled_set()
     if(loaded is Result.Err){return fail("decor-set")}
     var Ok(set)=loaded else return false
-    var ctx=ui_internal::text_context_from_set(&raw mut set)
+    var ctx=unsafe(ui_internal::text_context_from_set(&raw mut set))
     var b=ui_internal::new_view_builder(64u32,320.0f,140.0f)
     var root=ui_internal::view_root(&b)
     b.style(root,Style.new().width(Dim.Fill()).height(Dim.Fill()).background(ColorToken.Surface))
@@ -423,7 +423,7 @@ func check_rich_decor() : bool {
     }
     if(bg_rects==0u32 || dec_rects<2u32){unsafe{printf("decor rects bg=%u dec=%u\n",bg_rects,dec_rects)};return fail("decor-rects")}
     var buf=ui_internal::ColorBuffer.new(320u32,140u32)
-    var rr=ui_internal::Rasterizer.new_with_atlas(&raw mut buf,&raw mut ds.atlas)
+    var rr=unsafe(ui_internal::Rasterizer.new_with_atlas(&raw mut buf,&raw mut ds.atlas))
     var _st=rr.render(&ds.list)
     var bx=(first.pen_x+2.0f) as u32; var by=(first.line_top+1.0f) as u32
     var bgp=ui_internal::raster_pixel(&buf,bx,by)
@@ -439,8 +439,8 @@ func check_rich_decor() : bool {
 
 func check_cache() : bool {
     var set=ui_internal::text_font_set_new()
-    if(!ui_internal::text_font_set_add_path(&raw mut set,asset_font())){return fail("cache-set")}
-    var ctx=ui_internal::text_context_from_set(&raw mut set)
+    if(!unsafe(ui_internal::text_font_set_add_path(&raw mut set,asset_font()))){return fail("cache-set")}
+    var ctx=unsafe(ui_internal::text_context_from_set(&raw mut set))
     var t=string(); var i:u32=0u32; while(i<1000u32){t.append_view("A");i=i+1u32}
     var c=TextConstraints{max_width:0.0f,max_lines:0u16,wrap:WrapMode.NoWrap,overflow:TextOverflow.Clip,tab_size:4u8,direction:Direction.Ltr}
     var first=ui_internal::text_shape_run(&ctx,t.to_view(),style(),c); var cold=first.metrics
@@ -585,8 +585,8 @@ func pngs() : bool {
 }
 public func run_shaping_tests() : bool {
     var set=ui_internal::text_font_set_new()
-    if(!ui_internal::text_font_set_add_path(&raw mut set,asset_font())){return fail("set")}
-    var ctx=ui_internal::text_context_from_set(&raw mut set)
+    if(!unsafe(ui_internal::text_font_set_add_path(&raw mut set,asset_font()))){return fail("set")}
+    var ctx=unsafe(ui_internal::text_context_from_set(&raw mut set))
     if(!check_kerning(&ctx)){return false}
     if(!check_cluster(&ctx)){return false}
     if(!check_fallback(&ctx)){return false}

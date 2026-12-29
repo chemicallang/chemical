@@ -120,6 +120,26 @@ public struct TextFontSet {
         self.primary = 0u32
         self.cache_bytes = 0u64
     }
+
+    // Safe additive methods over the raw TextFontSet pointer surface.
+    public func add_path(&mut self, path_text : string_view) : bool {
+        return unsafe(ui_internal::text_font_set_add_path(unsafe(self as *mut TextFontSet), path_text))
+    }
+    public func add_bundle(&mut self, path_text : string_view) : bool {
+        return unsafe(ui_internal::text_font_set_add_bundle(unsafe(self as *mut TextFontSet), path_text))
+    }
+    public func add_pending(&mut self, path_text : string_view) {
+        unsafe(ui_internal::text_font_set_add_pending(unsafe(self as *mut TextFontSet), path_text))
+    }
+    public func face_hash(&self, face : u32) : u64 {
+        return unsafe(ui_internal::text_font_set_face_hash(unsafe(self as *mut TextFontSet), face))
+    }
+    public func pick(&mut self, cp : u32) : TextPick {
+        return unsafe(ui_internal::text_font_set_pick(unsafe(self as *mut TextFontSet), cp))
+    }
+    public func cache_entries(&self) : u32 {
+        return unsafe(ui_internal::text_shape_cache_entries(unsafe(self as *mut TextFontSet)))
+    }
 }
 
 @direct_init
@@ -225,7 +245,7 @@ public func text_context_from_font(f : font::Font) : TextContext {
     return TextContext { font_value : f, has_font : true, fallback_advance_em : 0.5f, font_set : null, shaper_kind : ShaperKind.Builtin }
 }
 
-public func text_context_from_set(set : *mut TextFontSet) : TextContext {
+public unsafe func text_context_from_set(set : *mut TextFontSet) : TextContext {
     return TextContext { font_value : font::Font.make(), has_font : false, fallback_advance_em : 0.5f, font_set : set, shaper_kind : ShaperKind.Builtin }
 }
 
@@ -281,7 +301,7 @@ func text_face_add(set : *mut TextFontSet, fv : font::Font, path_text : string_v
     }
 }
 
-public func text_font_set_add_path(set : *mut TextFontSet, path_text : string_view) : bool {
+public unsafe func text_font_set_add_path(set : *mut TextFontSet, path_text : string_view) : bool {
     if(set == null || path_text.size() == 0u) { return false }
     var p = path::PathBuf.from(path_text)
     var f = font::Font.from_path(&p.as_path())
@@ -295,8 +315,8 @@ public func text_font_set_add_path(set : *mut TextFontSet, path_text : string_vi
 // Bold/Italic/BoldItalic variants. Pinned test assets use this so a single
 // `Options.font_file` still exposes the real weights/italics for rich runs.
 // Missing siblings are ignored; the base face is still added.
-public func text_font_set_add_bundle(set : *mut TextFontSet, path_text : string_view) : bool {
-    if(!text_font_set_add_path(set, path_text)) { return false }
+public unsafe func text_font_set_add_bundle(set : *mut TextFontSet, path_text : string_view) : bool {
+    if(!unsafe(text_font_set_add_path(set, path_text))) { return false }
     var s = string(path_text)
     var stem = s.to_view()
     var suffix = string_view("-Regular.ttf")
@@ -310,7 +330,7 @@ public func text_font_set_add_bundle(set : *mut TextFontSet, path_text : string_
                 var alt = string(base)
                 var nv = names[i]
                 alt.append_view(&nv)
-                var _ = text_font_set_add_path(set, alt.to_view())
+                var _ = unsafe(text_font_set_add_path(set, alt.to_view()))
                 i = i + 1u
             }
         }
@@ -318,26 +338,26 @@ public func text_font_set_add_bundle(set : *mut TextFontSet, path_text : string_
     return true
 }
 
-public func text_font_set_add_pending(set : *mut TextFontSet, path_text : string_view) {
+public unsafe func text_font_set_add_pending(set : *mut TextFontSet, path_text : string_view) {
     if(set == null || path_text.size() == 0u) { return }
     unsafe { set.pending.push(string(path_text)) }
 }
 
-public func text_font_set_face_font(set : *mut TextFontSet, face : u32) : *mut font::Font {
+public unsafe func text_font_set_face_font(set : *mut TextFontSet, face : u32) : *mut font::Font {
     unsafe {
         if(set == null || face >= set.faces.size()) { return null }
         return &raw mut set.faces.get_ptr(face as size_t).font
     }
 }
 
-public func text_font_set_face_hash(set : *mut TextFontSet, face : u32) : u64 {
+public unsafe func text_font_set_face_hash(set : *mut TextFontSet, face : u32) : u64 {
     unsafe {
         if(set == null || face >= set.faces.size()) { return 0u64 }
         return set.faces.get_ptr(face as size_t).hash
     }
 }
 
-public func text_font_set_primary(set : *mut TextFontSet) : *mut font::Font {
+public unsafe func text_font_set_primary(set : *mut TextFontSet) : *mut font::Font {
     unsafe {
         if(set == null || !set.has_primary || set.primary >= set.faces.size()) { return null }
         return &raw mut set.faces.get_ptr(set.primary as size_t).font
@@ -426,7 +446,7 @@ func text_font_set_pick_styled(set : *mut TextFontSet, cp : u32, weight : FontWe
     }
 }
 
-public func text_font_set_pick(set : *mut TextFontSet, cp : u32) : TextPick {
+public unsafe func text_font_set_pick(set : *mut TextFontSet, cp : u32) : TextPick {
     return text_font_set_pick_styled(set, cp, FontWeight.Regular, false, FontFamily.Ui, "")
 }
 }
@@ -472,7 +492,7 @@ func text_clamp_finite(v : float, fallback : float) : float {
 
 func text_advance(ctx : &TextContext, cp : u32, font_size : float, scale : float, fallback : float) : float {
     if(ctx.font_set != null) {
-        var pick = ui_internal::text_font_set_pick(ctx.font_set, cp)
+        var pick = unsafe(ui_internal::text_font_set_pick(ctx.font_set, cp))
         if(pick.found && pick.kind == 1u8 && pick.upem > 0u16) {
             return (pick.advance_units as float) * (font_size / (pick.upem as float))
         }

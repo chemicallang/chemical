@@ -15,12 +15,12 @@ public func fail(name : *char) : bool {
 
 func set_text(t : string_view) : bool {
     var host : *mut ui_native::Win32Host = null
-    return ui_native::win32_host_clipboard_set(host, t)
+    return unsafe(ui_native::win32_host_clipboard_set(host, t))
 }
 
 func get_text() : Option<string> {
     var host : *mut ui_native::Win32Host = null
-    return ui_native::win32_host_clipboard_get(host)
+    return unsafe(ui_native::win32_host_clipboard_get(host))
 }
 
 func text_is(expected : string_view) : bool {

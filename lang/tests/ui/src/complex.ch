@@ -56,10 +56,10 @@ impl Application for BidiEditApp {
 func hit_mapping() : bool {
     if(unavailable()){return true}
     var s=ui_internal::text_font_set_new()
-    var _=ui_internal::text_font_set_add_path(&raw mut s,"lang/tests/ui/assets/fonts/LiberationSans-Regular.ttf")
-    var _ar=ui_internal::text_font_set_add_path(&raw mut s,"/usr/share/fonts/truetype/noto/NotoSansArabic-Regular.ttf")
-    var _he=ui_internal::text_font_set_add_path(&raw mut s,"/usr/share/fonts/truetype/noto/NotoSansHebrew-Regular.ttf")
-    var ctx=ui_internal::text_context_from_set(&raw mut s); ctx.set_shaper(ShaperKind.HarfBuzz)
+    var _=unsafe(ui_internal::text_font_set_add_path(&raw mut s,"lang/tests/ui/assets/fonts/LiberationSans-Regular.ttf"))
+    var _ar=unsafe(ui_internal::text_font_set_add_path(&raw mut s,"/usr/share/fonts/truetype/noto/NotoSansArabic-Regular.ttf"))
+    var _he=unsafe(ui_internal::text_font_set_add_path(&raw mut s,"/usr/share/fonts/truetype/noto/NotoSansHebrew-Regular.ttf"))
+    var ctx=unsafe(ui_internal::text_context_from_set(&raw mut s)); ctx.set_shaper(ShaperKind.HarfBuzz)
     var st=Theme.light().text(TextRole.H3); var c=TextConstraints{max_width:0.0f,max_lines:0u16,wrap:WrapMode.NoWrap,overflow:TextOverflow.Clip,tab_size:4u8,direction:Direction.Ltr}
     var text:string_view="Hello مرحبا / שלום"
     var sr=shaper_shape(&ctx,text,st,c,0u32); if(sr is Result.Err){return fail("hit-shape")}; var Ok(sh)=sr else return false

@@ -1058,8 +1058,8 @@ func effect_base_cmd(kind : ui_internal::DisplayCommandKind) : ui_internal::Disp
 
 func effect_cpu(list : &ui_internal::DisplayList, w : u32, h : u32, clear : Color) : vector<u8> {
     var buf = ui_internal::ColorBuffer.new(w, h)
-    ui_internal::raster_fill(&raw mut buf, clear)
-    var raster = ui_internal::Rasterizer.new(&raw mut buf)
+    unsafe(ui_internal::raster_fill(&raw mut buf, clear))
+    var raster = unsafe(ui_internal::Rasterizer.new(&raw mut buf))
     var _ = raster.render_tile(list, Rect.new(0.0f, 0.0f, w as float, h as float), false)
     var out = vector<u8>()
     out.resize(buf.pixels.size())
@@ -1076,8 +1076,8 @@ func effect_cpu(list : &ui_internal::DisplayList, w : u32, h : u32, clear : Colo
 func effect_cpu_atlas(list : &ui_internal::DisplayList, w : u32, h : u32,
                       clear : Color, atlas : *mut ui_internal::GlyphAtlas) : vector<u8> {
     var buf = ui_internal::ColorBuffer.new(w, h)
-    ui_internal::raster_fill(&raw mut buf, clear)
-    var raster = ui_internal::Rasterizer.new_with_atlas(&raw mut buf, atlas)
+    unsafe(ui_internal::raster_fill(&raw mut buf, clear))
+    var raster = unsafe(ui_internal::Rasterizer.new_with_atlas(&raw mut buf, atlas))
     var _ = raster.render_tile(list, Rect.new(0.0f, 0.0f, w as float, h as float), false)
     var out = vector<u8>()
     out.resize(buf.pixels.size())
@@ -1373,8 +1373,8 @@ public func display_scene_tests() : bool {
     {
         var ds = ui_internal::DisplayState.new(32u32)
         var theme = Theme.light()
-        var p = ui_internal::new_painter(&raw mut ds.list, &raw mut theme,
-                                         Size.new(96.0f, 64.0f))
+        var p = unsafe(ui_internal::new_painter(&raw mut ds.list, &raw mut theme,
+                                         Size.new(96.0f, 64.0f)))
         p.rounded_rect(Rect.new(5.0f, 5.0f, 36.0f, 22.0f), 7.0f,
                        Color.rgba(70u8, 130u8, 230u8, 255u8))
         p.border(Rect.new(46.0f, 5.0f, 42.0f, 22.0f), 6.0f, 2.0f,
@@ -1401,7 +1401,7 @@ public func display_scene_tests() : bool {
         p.line(Point.new(-10.0f, 28.0f), Point.new(106.0f, 28.0f), 2.0f,
                Color.rgba(230u8, 190u8, 60u8, 255u8))
 
-        var conv = ui_gpu::display_scene_convert(&ds.list, &raw mut ds.atlas, 1.0f)
+        var conv = unsafe(ui_gpu::display_scene_convert(&ds.list, &raw mut ds.atlas, 1.0f))
         display_convert_report("painter", &conv)
         ok = chk("display-painter-counts",
                  conv.stats.commands_converted == 6u32 &&
@@ -1409,8 +1409,8 @@ public func display_scene_tests() : bool {
                  conv.stats.image_sources >= 1u32) && ok
         var cpu = effect_cpu(&ds.list, 96u32, 64u32, clear)
         var desc = effect_desc(96u32, 64u32, clear)
-        var img = ui_gpu::scene_draw_display_list(&desc, &ds.list,
-                                                  &raw mut ds.atlas, 1.0f)
+        var img = unsafe(ui_gpu::scene_draw_display_list(&desc, &ds.list,
+                                                  &raw mut ds.atlas, 1.0f))
         if(img.status != GpuSceneStatus.NoDevice) {
             ok = chk("display-painter-ok", img.ok()) && ok
             ok = chk("display-painter-ops", img.rect_ops + img.rounded_ops +
@@ -1488,7 +1488,7 @@ public func display_scene_tests() : bool {
         c3.color = Color.rgba(180u8, 180u8, 255u8, 255u8)
         ds.list.commands.push(c3)
 
-        var conv = ui_gpu::display_scene_convert(&ds.list, &raw mut ds.atlas, 1.0f)
+        var conv = unsafe(ui_gpu::display_scene_convert(&ds.list, &raw mut ds.atlas, 1.0f))
         display_convert_report("clip-layer", &conv)
         ok = chk("display-clip-layer-counts",
                  conv.stats.commands_total == 8u32 &&
@@ -1498,8 +1498,8 @@ public func display_scene_tests() : bool {
                  conv.ops.size() == 14u) && ok
         var cpu = effect_cpu(&ds.list, 80u32, 56u32, clear)
         var desc = effect_desc(80u32, 56u32, clear)
-        var img = ui_gpu::scene_draw_display_list(&desc, &ds.list,
-                                                  &raw mut ds.atlas, 1.0f)
+        var img = unsafe(ui_gpu::scene_draw_display_list(&desc, &ds.list,
+                                                  &raw mut ds.atlas, 1.0f))
         if(img.status != GpuSceneStatus.NoDevice) {
             ok = chk("display-clip-layer-ok", img.ok()) && ok
             ok = effect_parity("display-clip-layer", &img, &cpu, 2u32) && ok
@@ -1519,7 +1519,7 @@ public func display_scene_tests() : bool {
         rc.rect = Rect.new(1.0f, 1.0f, 10.0f, 10.0f)
         rc.transform = Transform2D.rotate(0.5f)
         ds.list.commands.push(rc)
-        var conv = ui_gpu::display_scene_convert(&ds.list, &raw mut ds.atlas, 1.0f)
+        var conv = unsafe(ui_gpu::display_scene_convert(&ds.list, &raw mut ds.atlas, 1.0f))
         display_convert_report("unsupported", &conv)
         ok = chk("display-unsupported-stats",
                  conv.stats.commands_skipped == 3u32 &&
@@ -1537,21 +1537,21 @@ public func display_scene_tests() : bool {
         bg.color = Color.rgba(24u8, 28u8, 36u8, 255u8)
         ds.list.commands.push(bg)
         var set = ui_internal::text_font_set_new()
-        var added = ui_internal::text_font_set_add_path(&raw mut set,
-            "C:\\Windows\\Fonts\\segoeui.ttf")
+        var added = unsafe(ui_internal::text_font_set_add_path(&raw mut set,
+            "C:\\Windows\\Fonts\\segoeui.ttf"))
         if(!added) {
-            added = ui_internal::text_font_set_add_path(&raw mut set,
-                "C:\\Windows\\Fonts\\arial.ttf")
+            added = unsafe(ui_internal::text_font_set_add_path(&raw mut set,
+                "C:\\Windows\\Fonts\\arial.ttf"))
         }
         if(!added) {
             unsafe { printf("win_gpu display-convert text skipped (no system font)\n") }
         } else {
-            var font_ptr = ui_internal::text_font_set_primary(&raw mut set)
+            var font_ptr = unsafe(ui_internal::text_font_set_primary(&raw mut set))
             if(font_ptr == null) {
                 unsafe { printf("win_gpu display-convert text skipped (no primary font)\n") }
             } else {
-                var er = ui_internal::glyph_atlas_get(&raw mut ds.atlas,
-                    unsafe(&*font_ptr), 0x51u64, 0u16, 22.0f, 0u8)
+                var er = unsafe(ui_internal::glyph_atlas_get(&raw mut ds.atlas,
+                    unsafe(&*font_ptr), 0x51u64, 0u16, 22.0f, 0u8))
                 if(er is Result.Ok) {
                     var Ok(en) = er else return false
                     var ps = ds.atlas.page_pixel_size() as float
@@ -1575,8 +1575,8 @@ public func display_scene_tests() : bool {
                     tc.clip = Rect.new(4.0f, 4.0f, 56.0f, 32.0f)
                     tc.has_clip = true
                     ds.list.commands.push(tc)
-                    var conv = ui_gpu::display_scene_convert(&ds.list,
-                        &raw mut ds.atlas, 1.0f)
+                    var conv = unsafe(ui_gpu::display_scene_convert(&ds.list,
+                        &raw mut ds.atlas, 1.0f))
                     display_convert_report("text-glyph", &conv)
                     ok = chk("display-text-convert",
                              conv.stats.commands_converted == 2u32 &&
@@ -1586,8 +1586,8 @@ public func display_scene_tests() : bool {
                     var cpu = effect_cpu_atlas(&ds.list, 64u32, 40u32, clear,
                                                &raw mut ds.atlas)
                     var desc = effect_desc(64u32, 40u32, clear)
-                    var img = ui_gpu::scene_draw_display_list(&desc, &ds.list,
-                                                              &raw mut ds.atlas, 1.0f)
+                    var img = unsafe(ui_gpu::scene_draw_display_list(&desc, &ds.list,
+                                                              &raw mut ds.atlas, 1.0f))
                     if(img.status != GpuSceneStatus.NoDevice) {
                         ok = chk("display-text-ok", img.ok() &&
                                  img.glyph_submitted == 1u32) && ok
@@ -1640,8 +1640,8 @@ public func recovery_tests() : bool {
 
         var d1 = effect_desc(64u32, 48u32, clear)
         d1.inject_device_lost_submit_count = 1u8
-        var r1 = ui_gpu::scene_draw_display_list_recovering(&d1, &ds.list,
-                                                            &raw mut ds.atlas, 1.0f)
+        var r1 = unsafe(ui_gpu::scene_draw_display_list_recovering(&d1, &ds.list,
+                                                            &raw mut ds.atlas, 1.0f))
         unsafe {
             printf("win_gpu recovery scene-lost status=%d attempts=%u fallback=%d last=%d\n",
                    r1.status as int, r1.gpu_attempts as int, r1.cpu_fallback as int,
@@ -1654,8 +1654,8 @@ public func recovery_tests() : bool {
 
         var d2 = effect_desc(64u32, 48u32, clear)
         d2.inject_out_of_memory_fence_count = 1u8
-        var r2 = ui_gpu::scene_draw_display_list_recovering(&d2, &ds.list,
-                                                            &raw mut ds.atlas, 1.0f)
+        var r2 = unsafe(ui_gpu::scene_draw_display_list_recovering(&d2, &ds.list,
+                                                            &raw mut ds.atlas, 1.0f))
         ok = chk("recovery-scene-oom-ok", r2.ok() && !r2.cpu_fallback &&
                  r2.gpu_attempts == 2u32 &&
                  r2.gpu_last_status == GpuSceneStatus.Ok) && ok
@@ -1665,16 +1665,16 @@ public func recovery_tests() : bool {
         var d3 = effect_desc(64u32, 48u32, clear)
         d3.inject_device_lost_submit_count = 1u8
         d3.inject_out_of_memory_fence_count = 1u8
-        var r3 = ui_gpu::scene_draw_display_list_recovering(&d3, &ds.list,
-                                                            &raw mut ds.atlas, 1.0f)
+        var r3 = unsafe(ui_gpu::scene_draw_display_list_recovering(&d3, &ds.list,
+                                                            &raw mut ds.atlas, 1.0f))
         ok = chk("recovery-scene-mixed-ok", r3.ok() && !r3.cpu_fallback &&
                  r3.gpu_attempts == 3u32) && ok
 
         // Persistent failure > bound -> real CPU Rasterizer fallback.
         var d4 = effect_desc(64u32, 48u32, clear)
         d4.inject_device_lost_submit_count = 10u8
-        var r4 = ui_gpu::scene_draw_display_list_recovering(&d4, &ds.list,
-                                                            &raw mut ds.atlas, 1.0f)
+        var r4 = unsafe(ui_gpu::scene_draw_display_list_recovering(&d4, &ds.list,
+                                                            &raw mut ds.atlas, 1.0f))
         unsafe {
             printf("win_gpu recovery scene-fallback status=%d attempts=%u fallback=%d last=%d\n",
                    r4.status as int, r4.gpu_attempts as int, r4.cpu_fallback as int,

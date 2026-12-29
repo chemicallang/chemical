@@ -194,7 +194,11 @@ public unsafe func universal_replacementNode(builder : *mut ASTBuilder, diagnose
                 var recordUnitArgs = recordUnitCall.get_args()
                 recordUnitArgs.push(builder.make_ubigint_value(selfHash as ubigint, location) as *mut Value)
                 recordUnitArgs.push(builder.make_string_value(&unitNameView, location) as *mut Value)
-                recordUnitArgs.push(builder.make_identifier(&prevHoistName, prevHoistVar, false, location) as *mut Value)
+                // The unit starts at the CURRENT hoist position: nested child
+                // components emitted above may already have advanced it and
+                // shifted this definition right by their hoisted bytes. The old
+                // pre-emit position (`prev_hoist`) would overlap the child range.
+                recordUnitArgs.push(builder.make_access_chain(&std::span<*mut Value>([ pageId, jsHoistPosId ]), location) as *mut Value)
                 const unitLenVal = builder.make_expression_value(builder.make_identifier(&fromEndName, fromEndVar, false, location), builder.make_identifier(&updatedIndexName, updatedIndexVar, false, location), Operation.Subtraction, builder.get_u64_type(), location);
                 recordUnitArgs.push(unitLenVal as *mut Value)
                 converter.vec.push(recordUnitCall)

@@ -189,8 +189,8 @@ func check_wrap_and_rich() : bool {
     // run is shaped independently, so trimming it at the end of the run glues
     // adjacent runs together. Exercise the production font-set path.
     var set = ui_internal::text_font_set_new()
-    if(!ui_internal::text_font_set_add_path(&raw mut set, "lang/tests/ui/assets/fonts/LiberationSans-Regular.ttf")) { return fail("space-font-set") }
-    var sctx = ui_internal::text_context_from_set(&raw mut set)
+    if(!unsafe(ui_internal::text_font_set_add_path(&raw mut set, "lang/tests/ui/assets/fonts/LiberationSans-Regular.ttf"))) { return fail("space-font-set") }
+    var sctx = unsafe(ui_internal::text_context_from_set(&raw mut set))
     var a_only = sctx.measure("A", st, constraints(0.0f, 0u16, WrapMode.NoWrap))
     var a_space = sctx.measure("A ", st, constraints(0.0f, 0u16, WrapMode.NoWrap))
     if(!(a_space.width > a_only.width + 1.0f)) { return fail("trailing-space-advance") }
@@ -231,9 +231,9 @@ func styled_width(ctx : &TextContext, t : string_view, st : TextStyle) : float {
 }
 func check_styled_faces() : bool {
     var set = ui_internal::text_font_set_new()
-    if(!ui_internal::text_font_set_add_bundle(&raw mut set, "lang/tests/ui/assets/fonts/LiberationSans-Regular.ttf")) { return fail("styled-bundle") }
-    if(!ui_internal::text_font_set_add_path(&raw mut set, "lang/tests/ui/assets/fonts/LiberationMono-Regular.ttf")) { return fail("styled-mono") }
-    var ctx = ui_internal::text_context_from_set(&raw mut set)
+    if(!unsafe(ui_internal::text_font_set_add_bundle(&raw mut set, "lang/tests/ui/assets/fonts/LiberationSans-Regular.ttf"))) { return fail("styled-bundle") }
+    if(!unsafe(ui_internal::text_font_set_add_path(&raw mut set, "lang/tests/ui/assets/fonts/LiberationMono-Regular.ttf"))) { return fail("styled-mono") }
+    var ctx = unsafe(ui_internal::text_context_from_set(&raw mut set))
     var h4 = Theme.light().text(TextRole.H4)
     var regular = h4; regular.weight = FontWeight.Regular
     var bold = h4; bold.weight = FontWeight.Bold
@@ -245,8 +245,8 @@ func check_styled_faces() : bool {
     if(!close(w_semibold, w_bold)) { return fail("semibold-deterministic") }
     // With only the regular face the resolver keeps regular: no synthetic weight.
     var only = ui_internal::text_font_set_new()
-    if(!ui_internal::text_font_set_add_path(&raw mut only, "lang/tests/ui/assets/fonts/LiberationSans-Regular.ttf")) { return fail("styled-only") }
-    var octx = ui_internal::text_context_from_set(&raw mut only)
+    if(!unsafe(ui_internal::text_font_set_add_path(&raw mut only, "lang/tests/ui/assets/fonts/LiberationSans-Regular.ttf"))) { return fail("styled-only") }
+    var octx = unsafe(ui_internal::text_context_from_set(&raw mut only))
     if(!close(styled_width(&octx, "Stops", h4), styled_width(&octx, "Stops", regular))) { return fail("no-synthetic-weight") }
     // Code is fixed-advance: narrow and wide glyphs measure the same.
     var code = Theme.light().text(TextRole.Code)

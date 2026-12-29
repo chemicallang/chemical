@@ -120,7 +120,7 @@ public func semantics_role_color(r : Role) : Color {
 }
 public func semantics_overlay_build(tree : &SemanticsTree, theme : &Theme) : DisplayState {
     var ds = DisplayState.new((tree.nodes.size() * 2u) + 4u)
-    var p = new_painter(&raw mut ds.list, &raw mut theme, tree.viewport)
+    var p = unsafe(new_painter(&raw mut ds.list, &raw mut theme, tree.viewport))
     p.rect(Rect.new(0.0f,0.0f,tree.viewport.width,tree.viewport.height), theme.color(ColorToken.Surface))
     var i : size_t = 0u
     while(i < tree.nodes.size()) {

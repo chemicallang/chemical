@@ -411,7 +411,7 @@ func png_dim(data : &[u8], at : size_t) : u32 {
 }
 func contract_smoke() : bool {
     var buf=ui_internal::ColorBuffer.new(8u32,4u32)
-    var p=GtkPresenter.new(&raw mut buf,2.0f)
+    var p=unsafe(GtkPresenter.new(&raw mut buf,2.0f))
     var hi=p.info()
     if(hi.backend.equals_with_len("gtk3",4u)!=true){return fail("contract-backend")}
     if(hi.caps.partial_present){return fail("contract-partial-claim")}
@@ -432,7 +432,7 @@ func ime_bridge_smoke() : bool {
     var b=GtkImeBridge.empty()
     if(b.is_available()){return fail("ime-empty-available")}
     b.focus_in();b.set_cursor(Rect.new(4.0f,5.0f,6.0f,7.0f));b.reset();b.focus_out()
-    b.on_commit("x\0" as *char)
+    unsafe(b.on_commit("x\0" as *char))
     if(!b.has_commit()){return fail("ime-commit")}
     var c=b.take_commit()
     if(!c.to_view().equals_with_len("x",1u)){return fail("ime-commit-value")}

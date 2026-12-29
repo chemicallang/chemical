@@ -6,12 +6,29 @@ boundary; safe callers use the facade documented in the library README/api snaps
 ## Unsafe declarations
 
 ```
+lang/libs/net/win/iocp.ch:112:        public unsafe func async_recv(s: Socket, ctx: *mut AsyncContext) : int {
+lang/libs/net/win/iocp.ch:120:        public unsafe func async_send(s: Socket, ctx: *mut AsyncContext) : int {
+lang/libs/net/win/iocp.ch:182:        public unsafe func iocp_op_poll(frame : *mut void, cx : *mut core::async::Context) : core::async::Poll<int> {
+lang/libs/net/win/iocp.ch:203:        public unsafe func iocp_op_drop(frame : *mut void) {
+lang/libs/net/win/iocp.ch:388:        public unsafe func async_iocp_recv(s : Socket, buf : *mut u8, cap : usize) : core::async::FutureHandle<int> {
+lang/libs/net/win/iocp.ch:420:        public unsafe func async_iocp_send(s : Socket, data : *char, len : int) : core::async::FutureHandle<int> {
+lang/libs/net/src/raw.ch:70:    public unsafe func try_listen_addr(addr_str:*char, port: uint) : Socket {
+lang/libs/net/src/raw.ch:162:    public unsafe func listen_addr(addr_str : *char, port : uint) : Socket {
+lang/libs/net/src/raw.ch:180:    public unsafe func recv_all(s: Socket, buf: *mut u8, cap: usize) : int {
+lang/libs/net/src/raw.ch:190:    public unsafe func send_all(s: Socket, p:*char, len:int) : int {
+lang/libs/net/src/raw.ch:207:    public unsafe func dial(addr_str:*char, port: uint) : Socket {
+lang/libs/net/src/raw.ch:309:    public unsafe func read(&self, buf : *mut u8, cap : usize) : core::async::FutureHandle<'static, int> {
+lang/libs/net/src/raw.ch:314:    public unsafe func write(&self, data : *char, len : int) : core::async::FutureHandle<'static, int> {
+lang/libs/net/src/raw.ch:330:public unsafe func async_listener(addr_str : *char, port : uint) : AsyncSocket {
+lang/libs/net/src/raw.ch:337:public unsafe func dial_async(addr_str : *char, port : uint) : core::async::FutureHandle<'static, int> {
+lang/libs/net/src/raw.ch:420:public unsafe func release_tcp(stream : &mut net::TcpStream) : Socket {
+lang/libs/net/src/buffer.ch:47:    public unsafe func append_bytes(&mut self, src:*u8, n: usize) {
 ```
 
 ## Unsafe call/dereference sites (count)
 
-- unsafe blocks: 0
-- unsafe expressions: 0
-- raw-pointer dereferences/indexing: 0
+- unsafe blocks: 59
+- unsafe expressions: 49
+- raw-pointer dereferences/indexing: 155
 
 Review rule: a safe wrapper must validate null/length/ownership before any raw call.

@@ -100,7 +100,7 @@ func glyph_png(update_mode : bool) : bool {
     var lr=load_asset(); if(lr is Result.Err){return fail("png-font")}; var Ok(f)=lr else return false
     var atlas=ui_internal::GlyphAtlas.new(2u32,1024u32)
     var buf=ui_internal::ColorBuffer.new(640u32,240u32)
-    ui_internal::raster_fill(&raw mut buf,Color{r:255u8,g:255u8,b:255u8,a:255u8})
+    buf.fill(Color{r:255u8,g:255u8,b:255u8,a:255u8})
     var ink=Color{r:20u8,g:30u8,b:50u8,a:255u8}
     var cp:u32=32u32; var col=0u32; var row=0u32
     while(cp<127u32) {
@@ -108,8 +108,8 @@ func glyph_png(update_mode : bool) : bool {
         var gid:u16=0u16
         var gr=f.glyph(oc)
         if(gr is Result.Ok){switch(gr){Ok(g)=>{gid=g}Err(e)=>{gid=0u16}}}
-        var e=ui_internal::glyph_atlas_get(&raw mut atlas,&f,0x51u64,gid,24.0f,0u8)
-        if(e is Result.Ok){var Ok(en)=e else return false;ui_internal::glyph_atlas_blit(&raw mut atlas,&en,&raw mut buf,8.0f+col as float*32.0f,42.0f+row as float*44.0f,ink,1.0f);col=col+1u32;if(col==20u32){col=0u32;row=row+1u32}}
+        var e=unsafe(ui_internal::glyph_atlas_get(&raw mut atlas,&f,0x51u64,gid,24.0f,0u8))
+        if(e is Result.Ok){var Ok(en)=e else return false;unsafe(ui_internal::glyph_atlas_blit(&raw mut atlas,&en,&raw mut buf,8.0f+col as float*32.0f,42.0f+row as float*44.0f,ink,1.0f));col=col+1u32;if(col==20u32){col=0u32;row=row+1u32}}
         cp=cp+1u32
     }
     var p=path::PathBuf.from("lang/tests/ui/fixtures/glyphs/glyph_sheet_1x.png")
@@ -126,8 +126,8 @@ func text_png(update_mode : bool) : bool {
     var lr=load_asset(); if(lr is Result.Err){return fail("text-font")}; var Ok(f)=lr else return false
     var atlas=ui_internal::GlyphAtlas.new(2u32,1024u32)
     var buf=ui_internal::ColorBuffer.new(640u32,80u32)
-    ui_internal::raster_fill(&raw mut buf,Color{r:255u8,g:255u8,b:255u8,a:255u8})
-    var _=ui_internal::draw_text_line(&f,&raw mut atlas,0x51u64,"Hello, Chemical UI",32.0f,8.0f,50.0f,Color{r:20u8,g:30u8,b:50u8,a:255u8},1.0f,&raw mut buf)
+    buf.fill(Color{r:255u8,g:255u8,b:255u8,a:255u8})
+    var _=unsafe(ui_internal::draw_text_line(&f,&raw mut atlas,0x51u64,"Hello, Chemical UI",32.0f,8.0f,50.0f,Color{r:20u8,g:30u8,b:50u8,a:255u8},1.0f,&raw mut buf))
     var p=path::PathBuf.from("lang/tests/ui/fixtures/glyphs/text_1x.png")
     var w=path::PathBuf.from("/tmp/glyph_text_1x.png")
     var out=w; if(update_mode){out=p}
@@ -141,8 +141,8 @@ func text2x_png(update_mode : bool) : bool {
     var lr=load_asset(); if(lr is Result.Err){return fail("text2-font")}; var Ok(f)=lr else return false
     var atlas=ui_internal::GlyphAtlas.new(4u32,1024u32)
     var buf=ui_internal::ColorBuffer.new(1280u32,160u32)
-    ui_internal::raster_fill(&raw mut buf,Color{r:255u8,g:255u8,b:255u8,a:255u8})
-    var _=ui_internal::draw_text_line(&f,&raw mut atlas,0x51u64,"Hello, Chemical UI",64.0f,16.0f,100.0f,Color{r:20u8,g:30u8,b:50u8,a:255u8},1.0f,&raw mut buf)
+    buf.fill(Color{r:255u8,g:255u8,b:255u8,a:255u8})
+    var _=unsafe(ui_internal::draw_text_line(&f,&raw mut atlas,0x51u64,"Hello, Chemical UI",64.0f,16.0f,100.0f,Color{r:20u8,g:30u8,b:50u8,a:255u8},1.0f,&raw mut buf))
     var p=path::PathBuf.from("lang/tests/ui/fixtures/glyphs/text_2x.png")
     var w=path::PathBuf.from("/tmp/glyph_text_2x.png")
     var out=w; if(update_mode){out=p}

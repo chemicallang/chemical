@@ -493,6 +493,50 @@ public func universal_ssr_comparison_ternary_and_attr_arith(env : &mut TestEnv) 
     if(!html.contains("title=\"1\"")) { env.error("modulo attribute must SSR-render title=1") }
 }
 
+// Runtime relational operators (`< <= > >=`) over props-driven locals must
+// evaluate at SSR time, not only when both sides are compile-time constants.
+#universal SsrOrderingProbe(props) {
+    var raw = props.value != null ? props.value : 0
+    var band = raw < 10 ? "low" : (raw > 20 ? "high" : "mid")
+    var small = raw < 15
+    var le = raw <= 10 ? "yes" : "no"
+    var gt = raw > 10 ? "yes" : "no"
+    var ge = raw >= 10 ? "yes" : "no"
+    var textCmp = props.label < "m" ? "before" : "after"
+    var mixed = props.value < "10" ? "below" : "not-below"
+    var missingCmp = props.missing < 5 ? "less" : "none"
+    return <div data-band={band} data-small={small ? "yes" : "no"} data-le={le} data-gt={gt} data-ge={ge} data-text={textCmp} data-mixed={mixed} data-missing={missingCmp}></div>
+}
+
+@test
+public func universal_ssr_relational_ordering_low(env : &mut TestEnv) {
+    var page = HtmlPage()
+    #html { <SsrOrderingProbe value={5} label="b" /> }
+    var html = page.getHtml()
+    if(!html.contains("data-band=\"low\"")) { env.error("5 < 10 must pick the low band") }
+    if(!html.contains("data-small=\"yes\"")) { env.error("5 < 15 must be true") }
+    if(!html.contains("data-le=\"yes\"")) { env.error("5 <= 10 must be true") }
+    if(!html.contains("data-gt=\"no\"")) { env.error("5 > 10 must be false") }
+    if(!html.contains("data-ge=\"no\"")) { env.error("5 >= 10 must be false") }
+    if(!html.contains("data-text=\"before\"")) { env.error("text ordering b < m must be lexicographic") }
+    if(!html.contains("data-mixed=\"below\"")) { env.error("numeric 5 < string \"10\" must coerce numerically") }
+    if(!html.contains("data-missing=\"none\"")) { env.error("missing/None must not order less than a number") }
+}
+
+@test
+public func universal_ssr_relational_ordering_high(env : &mut TestEnv) {
+    var page = HtmlPage()
+    #html { <SsrOrderingProbe value={25} label="z" /> }
+    var html = page.getHtml()
+    if(!html.contains("data-band=\"high\"")) { env.error("25 > 20 must pick the high band") }
+    if(!html.contains("data-small=\"no\"")) { env.error("25 < 15 must be false") }
+    if(!html.contains("data-le=\"no\"")) { env.error("25 <= 10 must be false") }
+    if(!html.contains("data-gt=\"yes\"")) { env.error("25 > 10 must be true") }
+    if(!html.contains("data-ge=\"yes\"")) { env.error("25 >= 10 must be true") }
+    if(!html.contains("data-text=\"after\"")) { env.error("text ordering z < m must be false") }
+    if(!html.contains("data-mixed=\"not-below\"")) { env.error("numeric 25 < string \"10\" must be false") }
+}
+
 #universal SsrLengthNullishProbe(props) {
     state word = "hi"
     return <div>

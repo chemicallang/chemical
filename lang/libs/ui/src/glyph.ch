@@ -147,7 +147,7 @@ public struct GlyphAtlas {
     }
 }
 
-public func glyph_atlas_get(atlas : *mut GlyphAtlas, font_ref : &font::Font, font_hash : u64, glyph_id : u16, pixel_size : float, subpixel_q : u8) : Result<GlyphAtlasEntry,UiError> {
+public unsafe func glyph_atlas_get(atlas : *mut GlyphAtlas, font_ref : &font::Font, font_hash : u64, glyph_id : u16, pixel_size : float, subpixel_q : u8) : Result<GlyphAtlasEntry,UiError> {
     unsafe {
         var size_q = (pixel_size * 64.0f) as u32
         var key_hash = glyph_key(font_hash,glyph_id,size_q,subpixel_q)
@@ -190,7 +190,7 @@ public func glyph_atlas_get(atlas : *mut GlyphAtlas, font_ref : &font::Font, fon
         return Result.Ok<GlyphAtlasEntry,UiError>(slot_entry(st))
     }
 }
-public func glyph_atlas_blit_region(atlas : *mut GlyphAtlas, entry : &GlyphAtlasEntry, sx : u32, sy : u32, sw : u32, sh : u32, dest_x : i32, dest_y : i32, dest : *mut ColorBuffer, color : Color, opacity : float) {
+public unsafe func glyph_atlas_blit_region(atlas : *mut GlyphAtlas, entry : &GlyphAtlasEntry, sx : u32, sy : u32, sw : u32, sh : u32, dest_x : i32, dest_y : i32, dest : *mut ColorBuffer, color : Color, opacity : float) {
     unsafe {
         if(dest == null || entry.page >= atlas.pages.size()) { return }
         if(sx >= entry.width || sy >= entry.height || sw == 0u32 || sh == 0u32) { return }
@@ -207,7 +207,7 @@ public func glyph_atlas_blit_region(atlas : *mut GlyphAtlas, entry : &GlyphAtlas
 // a Vulkan glyph batch upload). It performs the same source-over alpha-mask
 // blend as glyph_atlas_blit_region, on the caller-provided page bytes. It never
 // allocates a GPU resource and never fabricates coverage.
-public func glyph_blit_page_region(page : &[u8], page_w : u32, page_h : u32,
+public unsafe func glyph_blit_page_region(page : &[u8], page_w : u32, page_h : u32,
                                    sx : u32, sy : u32, sw : u32, sh : u32,
                                    dest_x : i32, dest_y : i32, dest : *mut ColorBuffer,
                                    color : Color, opacity : float) {
@@ -223,10 +223,10 @@ public func glyph_blit_page_region(page : &[u8], page_w : u32, page_h : u32,
     }
 }
 
-public func glyph_atlas_blit(atlas : *mut GlyphAtlas, entry : &GlyphAtlasEntry, dest : *mut ColorBuffer, pen_x : float, baseline_y : float, color : Color, opacity : float) {
-    glyph_atlas_blit_region(atlas, entry, 0u32, 0u32, entry.width, entry.height,
+public unsafe func glyph_atlas_blit(atlas : *mut GlyphAtlas, entry : &GlyphAtlasEntry, dest : *mut ColorBuffer, pen_x : float, baseline_y : float, color : Color, opacity : float) {
+    unsafe(glyph_atlas_blit_region(atlas, entry, 0u32, 0u32, entry.width, entry.height,
         (pen_x + entry.bearing_x) as i32, (baseline_y + entry.bearing_y) as i32,
-        dest, color, opacity)
+        dest, color, opacity))
 }
 public func glyph_key(font_hash : u64, glyph_id : u16, size_q : u32, subpixel_q : u8) : u64 {
     var h=font_hash
@@ -474,7 +474,7 @@ func point_in_path(path : &GlyphPath, px:float, py:float) : bool {
     }
 }
 
-public func draw_text_line(font : &font::Font, atlas : *mut GlyphAtlas, font_hash : u64, text : string_view, pixel_size : float, pen_x : float, baseline_y : float, color : Color, opacity : float, dest : *mut ColorBuffer) : float {
+public unsafe func draw_text_line(font : &font::Font, atlas : *mut GlyphAtlas, font_hash : u64, text : string_view, pixel_size : float, pen_x : float, baseline_y : float, color : Color, opacity : float, dest : *mut ColorBuffer) : float {
     var x=pen_x
     var pos:size_t=0u
     while(pos<text.size()) {
@@ -483,10 +483,10 @@ public func draw_text_line(font : &font::Font, atlas : *mut GlyphAtlas, font_has
         var gid:u16=0u16
         var gr=font.glyph(cp)
         if(gr is Result.Ok){switch(gr){Ok(g)=>{gid=g}Err(e)=>{gid=0u16}}}
-        var e=glyph_atlas_get(atlas,font,font_hash,gid,pixel_size,0u8)
+        var e=unsafe(glyph_atlas_get(atlas,font,font_hash,gid,pixel_size,0u8))
         if(e is Result.Ok) {
             var Ok(en)=e else return x
-            glyph_atlas_blit(atlas,&en,dest,x,baseline_y,color,opacity)
+            unsafe(glyph_atlas_blit(atlas,&en,dest,x,baseline_y,color,opacity))
             x=x+en.advance
         } else {
             x=x+pixel_size*0.5f

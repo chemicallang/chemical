@@ -6,12 +6,95 @@ boundary; safe callers use the facade documented in the library README/api snaps
 ## Unsafe declarations
 
 ```
+lang/libs/fs/win/raw.ch:30:public unsafe func create_dir_all(path : *char) : Result<UnitTy, FsError> {
+lang/libs/fs/win/raw.ch:221:public unsafe func temp_dir(out : *mut char, out_len : size_t) : Result<size_t, FsError> {
+lang/libs/fs/win/raw.ch:239:public unsafe func read_dir(path : *char, callback : std::function<(name : *char, name_len : size_t, is_dir : bool) => bool>) : Result<UnitTy, FsError> {
+lang/libs/fs/win/raw.ch:288:public unsafe func create_dir(path : *char) : Result<UnitTy, FsError> {
+lang/libs/fs/win/raw.ch:300:public unsafe func remove_dir(path : *char) : Result<UnitTy, FsError> {
+lang/libs/fs/win/raw.ch:312:public unsafe func remove_dir_all_recursive(path : *char) : Result<UnitTy, FsError> {
+lang/libs/fs/win/raw.ch:321:public unsafe func mkdir(pathname : *char) : int {
+lang/libs/fs/win/raw.ch:370:public unsafe func file_close(f : *mut File) : Result<UnitTy, FsError> {
+lang/libs/fs/win/raw.ch:381:public unsafe func file_read(f : *mut File, buf : *mut u8, buf_len : size_t) : Result<size_t, FsError> {
+lang/libs/fs/win/raw.ch:392:public unsafe func file_write(f : *mut File, buf : *u8, buf_len : size_t) : Result<size_t, FsError> {
+lang/libs/fs/win/raw.ch:403:public unsafe func file_flush(f : *mut File) : Result<UnitTy, FsError> {
+lang/libs/fs/win/raw.ch:461:public unsafe func remove_file(path : *char) : Result<UnitTy, FsError> {
+lang/libs/fs/win/raw.ch:471:public unsafe func copy_file(src : *char, dst : *char) : Result<UnitTy, FsError> {
+lang/libs/fs/win/raw.ch:516:public unsafe func file_open(path : *char, opts : OpenOptions) : Result<File, FsError> {
+lang/libs/fs/win/raw.ch:530:public unsafe func set_times(path : *char, atime : i64, mtime : i64) : Result<UnitTy, FsError> {
+lang/libs/fs/win/raw.ch:545:public unsafe func file_seek(f : *mut File, offset : i64, whence : int) : Result<u64, FsError> {
+lang/libs/fs/win/raw.ch:561:public unsafe func file_metadata(f : *mut File) : Result<Metadata, FsError> {
+lang/libs/fs/win/raw.ch:602:public unsafe func metadata(path : *char) : Result<Metadata, FsError> {
+lang/libs/fs/win/raw.ch:651:public unsafe func set_permissions(path : *char, perms : u32) : Result<UnitTy, FsError> {
+lang/libs/fs/win/raw.ch:816:public unsafe func basename(path : *char, out : *mut char, out_len : size_t) : Result<size_t, FsError> {
+lang/libs/fs/win/raw.ch:843:public unsafe func dirname(path : *char, out : *mut char, out_len : size_t) : Result<size_t, FsError> {
+lang/libs/fs/win/raw.ch:871:public unsafe func extension(path : *char, out : *mut char, out_len : size_t) : Result<size_t, FsError> {
+lang/libs/fs/win/raw.ch:895:public unsafe func join_path(a : *char, b : *char, out : *mut char, out_len : size_t) : Result<size_t, FsError> {
+lang/libs/fs/win/raw.ch:925:public unsafe func normalize_path(path_in : *char, out_buf : *mut char, out_len : size_t) : Result<size_t, FsError> {
+lang/libs/fs/win/raw.ch:1093:public unsafe func atomic_write(path : *char, data : *u8, data_len : size_t) : Result<UnitTy, FsError> {
+lang/libs/fs/win/raw.ch:1142:public unsafe func read_entire_file(path : *char) : Result<std::vector<u8>, FsError> {
+lang/libs/fs/win/raw.ch:1216:public unsafe func read_to_buffer(path : *char, buf : *mut u8, buf_len : size_t) : Result<size_t, FsError> {
+lang/libs/fs/win/raw.ch:1244:public unsafe func write_text_file(path : *char, data : *u8, data_len : size_t) : Result<UnitTy, FsError> {
+lang/libs/fs/win/raw.ch:1264:public unsafe func move_path(src : *char, dst : *char) : Result<UnitTy, FsError> {
+lang/libs/fs/win/raw.ch:1306:public unsafe func copy_directory(src : *char, dst : *char, preserve_metadata : bool) : Result<UnitTy, FsError> {
+lang/libs/fs/win/raw.ch:1380:public unsafe func exists(path : *char) : bool {
+lang/libs/fs/win/raw.ch:1385:public unsafe func is_file(path : *char) : Result<bool, FsError> {
+lang/libs/fs/win/raw.ch:1392:public unsafe func is_dir(path : *char) : Result<bool, FsError> {
+lang/libs/fs/posix/api.ch:23:    @extern public unsafe func realpath(path : *char, resolved : *mut char) : *char;
+lang/libs/fs/posix/api.ch:24:    @extern public unsafe func chmod(path : *char, mode : u32) : int;
+lang/libs/fs/posix/api.ch:28:    @extern public unsafe func utimensat(dirfd : int, pathname : *char, times : *timespec, flags : int) : int;
+lang/libs/fs/posix/api.ch:32:    @extern public unsafe func link(oldpath : *char, newpath : *char) : int;
+lang/libs/fs/posix/api.ch:33:    @extern public unsafe func symlink(target : *char, linkpath : *char) : int;
+lang/libs/fs/posix/api.ch:36:    @extern public unsafe func mkstemp(template : *mut char) : int;
+lang/libs/fs/posix/api.ch:58:    @extern public unsafe func statvfs(path : *char, out : *mut Statvfs) : int;
+lang/libs/fs/posix/api.ch:71:    @extern public unsafe func readlink(path : *char, buf : *mut char, bufsiz : size_t) : ssize_t;
+lang/libs/fs/posix/api.ch:73:    @extern public unsafe func unlink(path : *char) : int;
+lang/libs/fs/posix/api.ch:74:    @extern public unsafe func rmdir(path : *char) : int;
+lang/libs/fs/posix/api.ch:77:    @extern public unsafe func openat(dirfd : int, path : *char, flags : int, mode : u32) : int;
+lang/libs/fs/posix/api.ch:81:    @extern public unsafe func fstatat(dirfd : int, pathname : *char, out : *mut Stat, flags : int) : int;
+lang/libs/fs/posix/api.ch:83:    @extern public unsafe func unlinkat(dirfd : int, pathname : *char, flags : int) : int;
+lang/libs/fs/win/api.ch:74:public unsafe func GetFullPathNameW(
+lang/libs/fs/win/api.ch:142:public unsafe func SetFileTime(
+lang/libs/fs/win/api.ch:314:@extern @dllimport @stdcall public unsafe func FindFirstFileW(pattern : LPCWSTR, out : *mut WIN32_FIND_DATAW) : HANDLE;
+lang/libs/fs/win/api.ch:315:@extern @dllimport @stdcall public unsafe func FindNextFileW(h : HANDLE, out : *mut WIN32_FIND_DATAW) : BOOL;
+lang/libs/fs/posix/raw.ch:55:public unsafe func file_close(f : *mut File) : Result<UnitTy, FsError> {
+lang/libs/fs/posix/raw.ch:67:public unsafe func file_read(f : *mut File, buf : *mut u8, buf_len : size_t) : Result<size_t, FsError> {
+lang/libs/fs/posix/raw.ch:78:public unsafe func file_write(f : *mut File, buf : *u8, buf_len : size_t) : Result<size_t, FsError> {
+lang/libs/fs/posix/raw.ch:89:public unsafe func file_flush(f : *mut File) : Result<UnitTy, FsError> {
+lang/libs/fs/posix/raw.ch:100:public unsafe func file_seek(f : *mut File, offset : i64, whence : int) : Result<u64, FsError> {
+lang/libs/fs/posix/raw.ch:111:public unsafe func file_metadata(f : *mut File) : Result<Metadata, FsError> {
+lang/libs/fs/posix/raw.ch:236:public unsafe func remove_file(path : *char) : Result<UnitTy, FsError> {
+lang/libs/fs/posix/raw.ch:244:public unsafe func copy_file(src : *char, dst : *char) : Result<UnitTy, FsError> {
+lang/libs/fs/posix/raw.ch:259:public unsafe func file_open(path : *char, opts : OpenOptions) : Result<File, FsError> {
+lang/libs/fs/posix/raw.ch:267:public unsafe func set_times(path : *char, atime : i64, mtime : i64) : Result<UnitTy, FsError> {
+lang/libs/fs/posix/raw.ch:287:public unsafe func create_dir_all(path : *char) : Result<UnitTy, FsError> {
+lang/libs/fs/posix/raw.ch:508:public unsafe func temp_dir(out : *mut char, out_len : size_t) : Result<size_t, FsError> {
+lang/libs/fs/posix/raw.ch:522:public unsafe func read_dir(path : *char, callback : std::function<(name : *char, name_len : size_t, is_dir : bool) => bool>) : Result<UnitTy, FsError> {
+lang/libs/fs/posix/raw.ch:571:public unsafe func create_dir(path : *char) : Result<UnitTy, FsError> {
+lang/libs/fs/posix/raw.ch:578:public unsafe func remove_dir(path : *char) : Result<UnitTy, FsError> {
+lang/libs/fs/posix/raw.ch:585:public unsafe func remove_dir_all_recursive(path : *char) : Result<UnitTy, FsError> {
+lang/libs/fs/posix/raw.ch:592:public unsafe func mkdir(pathname : *char) : int {
+lang/libs/fs/posix/raw.ch:695:public unsafe func set_permissions(path : *char, mode : u32) : Result<UnitTy, FsError> {
+lang/libs/fs/posix/raw.ch:729:public unsafe func metadata(path : *char) : Result<Metadata, FsError> {
+lang/libs/fs/posix/raw.ch:753:public unsafe func basename(path : *char, out : *mut char, out_len : size_t) : Result<size_t, FsError> {
+lang/libs/fs/posix/raw.ch:780:public unsafe func dirname(path : *char, out : *mut char, out_len : size_t) : Result<size_t, FsError> {
+lang/libs/fs/posix/raw.ch:808:public unsafe func extension(path : *char, out : *mut char, out_len : size_t) : Result<size_t, FsError> {
+lang/libs/fs/posix/raw.ch:832:public unsafe func join_path(a : *char, b : *char, out : *mut char, out_len : size_t) : Result<size_t, FsError> {
+lang/libs/fs/posix/raw.ch:862:public unsafe func normalize_path(path_in : *char, out_buf : *mut char, out_len : size_t) : Result<size_t, FsError> {
+lang/libs/fs/posix/raw.ch:1030:public unsafe func atomic_write(path : *char, data : *u8, data_len : size_t) : Result<UnitTy, FsError> {
+lang/libs/fs/posix/raw.ch:1079:public unsafe func read_entire_file(path : *char) : Result<std::vector<u8>, FsError> {
+lang/libs/fs/posix/raw.ch:1153:public unsafe func read_to_buffer(path : *char, buf : *mut u8, buf_len : size_t) : Result<size_t, FsError> {
+lang/libs/fs/posix/raw.ch:1181:public unsafe func write_text_file(path : *char, data : *u8, data_len : size_t) : Result<UnitTy, FsError> {
+lang/libs/fs/posix/raw.ch:1201:public unsafe func move_path(src : *char, dst : *char) : Result<UnitTy, FsError> {
+lang/libs/fs/posix/raw.ch:1243:public unsafe func copy_directory(src : *char, dst : *char, preserve_metadata : bool) : Result<UnitTy, FsError> {
+lang/libs/fs/posix/raw.ch:1317:public unsafe func exists(path : *char) : bool {
+lang/libs/fs/posix/raw.ch:1322:public unsafe func is_file(path : *char) : Result<bool, FsError> {
+lang/libs/fs/posix/raw.ch:1329:public unsafe func is_dir(path : *char) : Result<bool, FsError> {
 ```
 
 ## Unsafe call/dereference sites (count)
 
-- unsafe blocks: 0
-- unsafe expressions: 0
-- raw-pointer dereferences/indexing: 0
+- unsafe blocks: 314
+- unsafe expressions: 82
+- raw-pointer dereferences/indexing: 541
 
 Review rule: a safe wrapper must validate null/length/ownership before any raw call.

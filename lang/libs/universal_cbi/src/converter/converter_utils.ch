@@ -3519,6 +3519,27 @@ func (converter : &mut JsConverter) convert_ssr_attr_bool_expr(node : *mut JsNod
                     if(isNe) return builder.make_not_value(eqCall as *mut Value, location) as *mut Value;
                     return eqCall as *mut Value;
                 }
+                // Runtime ordering comparisons (< <= > >=): both operands are
+                // SsrAttributeValue expressions and the helper applies JS
+                // relational coercion (numeric or lexicographic text).
+                const isLt = bin.op.equals(view("<"));
+                const isLe = bin.op.equals(view("<="));
+                const isGt = bin.op.equals(view(">"));
+                const isGe = bin.op.equals(view(">="));
+                if(isLt || isLe || isGt || isGe) {
+                    const leftVal = converter.convert_ssr_attr_value_expr(bin.left, attrValConv);
+                    if(leftVal == null) return null;
+                    const rightVal = converter.convert_ssr_attr_value_expr(bin.right, attrValConv);
+                    if(rightVal == null) return null;
+                    var cmpCall : *mut FunctionCall = null;
+                    if(isLt) cmpCall = builder.make_function_call_value(builder.make_identifier("ssrValuesLessThan", support.ssrValuesLessThanFn, false, location), location);
+                    else if(isLe) cmpCall = builder.make_function_call_value(builder.make_identifier("ssrValuesLessThanOrEqual", support.ssrValuesLessThanOrEqualFn, false, location), location);
+                    else if(isGt) cmpCall = builder.make_function_call_value(builder.make_identifier("ssrValuesGreaterThan", support.ssrValuesGreaterThanFn, false, location), location);
+                    else cmpCall = builder.make_function_call_value(builder.make_identifier("ssrValuesGreaterThanOrEqual", support.ssrValuesGreaterThanOrEqualFn, false, location), location);
+                    cmpCall.get_args().push(leftVal);
+                    cmpCall.get_args().push(rightVal);
+                    return cmpCall as *mut Value;
+                }
                 // Logical && / ||: combine the operand bool values.
                 if(bin.op.equals(view("&&"))) {
                     const leftBool = converter.convert_ssr_attr_bool_expr(bin.left, attrValConv);
@@ -4232,6 +4253,26 @@ func (converter : &mut JsConverter) convert_ssr_attr_value_expr(node : *mut JsNo
                         return attrValConv.wrapArgAttrValueVariantCall(builder, std::string_view("Boolean"), notVal);
                     }
                     return boolVal;
+                }
+                // Ordering comparisons as a Boolean SsrAttributeValue, mirroring
+                // the condition path (`var ok = props.value <= props.max`).
+                const isLt = bin.op.equals(view("<"));
+                const isLe = bin.op.equals(view("<="));
+                const isGt = bin.op.equals(view(">"));
+                const isGe = bin.op.equals(view(">="));
+                if(isLt || isLe || isGt || isGe) {
+                    const leftVal = converter.convert_ssr_attr_value_expr(bin.left, attrValConv);
+                    if(leftVal == null) return null;
+                    const rightVal = converter.convert_ssr_attr_value_expr(bin.right, attrValConv);
+                    if(rightVal == null) return null;
+                    var cmpCall : *mut FunctionCall = null;
+                    if(isLt) cmpCall = builder.make_function_call_value(builder.make_identifier("ssrValuesLessThan", support.ssrValuesLessThanFn, false, location), location);
+                    else if(isLe) cmpCall = builder.make_function_call_value(builder.make_identifier("ssrValuesLessThanOrEqual", support.ssrValuesLessThanOrEqualFn, false, location), location);
+                    else if(isGt) cmpCall = builder.make_function_call_value(builder.make_identifier("ssrValuesGreaterThan", support.ssrValuesGreaterThanFn, false, location), location);
+                    else cmpCall = builder.make_function_call_value(builder.make_identifier("ssrValuesGreaterThanOrEqual", support.ssrValuesGreaterThanOrEqualFn, false, location), location);
+                    cmpCall.get_args().push(leftVal);
+                    cmpCall.get_args().push(rightVal);
+                    return attrValConv.wrapArgAttrValueVariantCall(builder, std::string_view("Boolean"), cmpCall as *mut Value);
                 }
                 return null;
             }

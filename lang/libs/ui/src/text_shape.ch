@@ -107,7 +107,7 @@ func text_shape_cache_evict(set : *mut TextFontSet) {
     }
 }
 
-public func text_shape_cache_entries(set : *mut TextFontSet) : u32 {
+public unsafe func text_shape_cache_entries(set : *mut TextFontSet) : u32 {
     if(set == null) { return 0u32 }
     unsafe { return set.cache_keys.size() as u32 }
 }

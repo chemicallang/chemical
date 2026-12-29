@@ -340,10 +340,10 @@ func run_scene(screen : int, id : string_view) : bool {
     if(be is Option.Some) { return fail_scene(id, "builder-error") }
 
     var fs = ui_internal::text_font_set_new()
-    if(!ui_internal::text_font_set_add_path(&raw mut fs, o.font_file)) {
+    if(!unsafe(ui_internal::text_font_set_add_path(&raw mut fs, o.font_file))) {
         return fail_scene(id, "font")
     }
-    var lc = ui_internal::new_layout_context(ui_internal::text_context_from_set(&raw mut fs), o.width as float, o.height as float)
+    var lc = ui_internal::new_layout_context(unsafe(ui_internal::text_context_from_set(&raw mut fs)), o.width as float, o.height as float)
     var ls = ui_internal::new_layout_state(4096u32)
     var theme = Theme.light()
     var lr = ui_internal::layout_run(&mut ls, &b, &lc, &theme)
@@ -373,7 +373,7 @@ func run_scene(screen : int, id : string_view) : bool {
     var display = ui_internal::DisplayState.new(8192u32)
     var _cmds = ui_internal::display_build(&mut display, &b, &ls, &theme, &lc.text, Size.new(o.width as float, o.height as float))
     var buffer = ui_internal::ColorBuffer.new(o.width as u32, o.height as u32)
-    var raster = ui_internal::Rasterizer.new_with_atlas_cache(&raw mut buffer, &raw mut display.atlas, &raw mut display.list.mask_cache)
+    var raster = unsafe(ui_internal::Rasterizer.new_with_atlas_cache(&raw mut buffer, &raw mut display.atlas, &raw mut display.list.mask_cache))
     var _r = raster.render(&display.list)
     var out = string("lang/tests/ui_eval/results/")
     out.append_view(&id)

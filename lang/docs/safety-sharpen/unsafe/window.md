@@ -6,12 +6,152 @@ boundary; safe callers use the facade documented in the library README/api snaps
 ## Unsafe declarations
 
 ```
+lang/libs/window/win/win.ch:107:unsafe impl Zeroable for WNDCLASSEXW { }
+lang/libs/window/win/win.ch:212:@extern @stdcall @dllimport public unsafe func SetProcessDpiAwarenessContext(value : *mut void) : BOOL
+lang/libs/window/win/win.ch:269:@extern @stdcall @dllimport public unsafe func RegisterClassExW(lpWndClass : *mut WNDCLASSEXW) : ATOM
+lang/libs/window/win/win.ch:293:@extern @stdcall @dllimport public unsafe func GetMessageW(lpMsg : *mut MSG, hWnd : HWND, wMsgFilterMin : UINT, wMsgFilterMax : UINT) : BOOL
+lang/libs/window/win/win.ch:294:@extern @stdcall @dllimport public unsafe func TranslateMessage(lpMsg : *mut MSG) : BOOL
+lang/libs/window/win/win.ch:295:@extern @stdcall @dllimport public unsafe func DispatchMessageW(lpMsg : *mut MSG) : LRESULT
+lang/libs/window/win/win.ch:306:@extern @stdcall @dllimport public unsafe func GetMonitorInfoW(hmonitor : HMONITOR, lpmi : *mut MONITORINFO) : BOOL
+lang/libs/window/win/win.ch:329:@extern @stdcall @dllimport public unsafe func lstrlenA(lpString : *char) : int
+lang/libs/window/win/win.ch:332:@extern @stdcall @dllimport public unsafe func SetTimer(hWnd : HWND, nIDEvent : UINT, uElapse : UINT, lpTimerFunc : *mut void) : UINT
+lang/libs/window/win/win.ch:690:public unsafe func window_create(w : *mut NativeWindow) : std::Result<std::Unit, WindowError> {
+lang/libs/window/win/win.ch:762:public unsafe func window_destroy(w : *mut NativeWindow) {
+lang/libs/window/win/win.ch:773:public unsafe func window_is_created(w : *mut NativeWindow) : bool {
+lang/libs/window/win/win.ch:781:public unsafe func window_title(w : *mut NativeWindow) : string {
+lang/libs/window/win/win.ch:787:public unsafe func window_set_title(w : *mut NativeWindow, title : *char) {
+lang/libs/window/win/win.ch:801:public unsafe func window_size(w : *mut NativeWindow) : Size {
+lang/libs/window/win/win.ch:808:public unsafe func window_client_size(w : *mut NativeWindow) : Size {
+lang/libs/window/win/win.ch:820:public unsafe func window_set_size(w : *mut NativeWindow, width : int, height : int) {
+lang/libs/window/win/win.ch:849:public unsafe func window_position(w : *mut NativeWindow) : Position {
+lang/libs/window/win/win.ch:861:public unsafe func window_set_position(w : *mut NativeWindow, x : int, y : int) {
+lang/libs/window/win/win.ch:873:public unsafe func window_min_size(w : *mut NativeWindow) : Size {
+lang/libs/window/win/win.ch:879:public unsafe func window_max_size(w : *mut NativeWindow) : Size {
+lang/libs/window/win/win.ch:885:public unsafe func window_set_min_size(w : *mut NativeWindow, width : int, height : int) {
+lang/libs/window/win/win.ch:893:public unsafe func window_set_max_size(w : *mut NativeWindow, width : int, height : int) {
+lang/libs/window/win/win.ch:903:public unsafe func window_set_fullscreen(w : *mut NativeWindow, fullscreen : bool) {
+lang/libs/window/win/win.ch:941:public unsafe func window_is_fullscreen(w : *mut NativeWindow) : bool {
+lang/libs/window/win/win.ch:947:public unsafe func window_maximize(w : *mut NativeWindow) {
+lang/libs/window/win/win.ch:955:public unsafe func window_minimize(w : *mut NativeWindow) {
+lang/libs/window/win/win.ch:963:public unsafe func window_restore(w : *mut NativeWindow) {
+lang/libs/window/win/win.ch:971:public unsafe func window_show(w : *mut NativeWindow) {
+lang/libs/window/win/win.ch:981:public unsafe func window_hide(w : *mut NativeWindow) {
+lang/libs/window/win/win.ch:990:public unsafe func window_focus(w : *mut NativeWindow) {
+lang/libs/window/win/win.ch:999:public unsafe func window_close(w : *mut NativeWindow) {
+lang/libs/window/win/win.ch:1009:public unsafe func window_set_cursor(w : *mut NativeWindow, cursor : int) {
+lang/libs/window/win/win.ch:1016:public unsafe func window_set_icon(w : *mut NativeWindow, path : *char) {
+lang/libs/window/win/win.ch:1038:public unsafe func window_set_opacity(w : *mut NativeWindow, opacity : double) {
+lang/libs/window/win/win.ch:1056:public unsafe func window_set_always_on_top(w : *mut NativeWindow, on_top : bool) {
+lang/libs/window/win/win.ch:1069:public unsafe func window_set_decorated(w : *mut NativeWindow, decorated : bool) {
+lang/libs/window/win/win.ch:1091:public unsafe func window_dpi(w : *mut NativeWindow) : int {
+lang/libs/window/win/win.ch:1103:public unsafe func window_scale_factor(w : *mut NativeWindow) : double {
+lang/libs/window/win/win.ch:1156:public unsafe func window_set_user_data(w : *mut NativeWindow, data : *mut void) {
+lang/libs/window/win/win.ch:1162:public unsafe func window_set_resize_callback(w : *mut NativeWindow, cb : ResizeCallback) {
+lang/libs/window/win/win.ch:1168:public unsafe func window_set_close_callback(w : *mut NativeWindow, cb : CloseCallback) {
+lang/libs/window/win/win.ch:1174:public unsafe func window_set_focus_callback(w : *mut NativeWindow, cb : FocusCallback) {
+lang/libs/window/win/win.ch:1180:public unsafe func window_set_event_callback(w : *mut NativeWindow, cb : EventCallback) {
+lang/libs/window/win/win.ch:1186:public unsafe func window_set_raw_key_callback(w : *mut NativeWindow, cb : RawKeyCallback) {
+lang/libs/window/win/win.ch:1192:public unsafe func window_set_drop_callback(w : *mut NativeWindow, cb : DropCallback) {
+lang/libs/window/win/win.ch:1198:public unsafe func window_set_command_callback(w : *mut NativeWindow, cb : CommandCallback) {
+lang/libs/window/win/win.ch:1209:public unsafe func window_native_handle(w : *mut NativeWindow) : *mut void {
+lang/libs/window/win/win.ch:1489:public unsafe func window_set_timer(interval_ms : int, cb : TimerCallback, data : *mut void) : int {
+lang/libs/window/win/win.ch:1538:@extern @stdcall @dllimport public unsafe func PeekMessageW(lpMsg : *mut MSG, hWnd : HWND, wMsgFilterMin : UINT, wMsgFilterMax : UINT, wRemoveMsg : UINT) : BOOL
+lang/libs/window/src/safe.ch:395:    public unsafe func native_handle(&self) : *mut void {
+lang/libs/window/posix/linux.ch:180:@extern public unsafe func gtk_init(argc : *mut int, argv : *mut *mut *char) : int
+lang/libs/window/posix/linux.ch:181:@extern public unsafe func gtk_init_check(argc : *mut int, argv : *mut *mut *char) : int
+lang/libs/window/posix/linux.ch:186:@extern public unsafe func gtk_window_set_title(window : *mut GtkWindow, title : *char)
+lang/libs/window/posix/linux.ch:187:@extern public unsafe func gtk_window_set_default_size(window : *mut GtkWindow, width : int, height : int)
+lang/libs/window/posix/linux.ch:188:@extern public unsafe func gtk_window_set_position(window : *mut GtkWindow, position : int)
+lang/libs/window/posix/linux.ch:189:@extern public unsafe func gtk_window_move(window : *mut GtkWindow, x : int, y : int)
+lang/libs/window/posix/linux.ch:190:@extern public unsafe func gtk_window_get_position(window : *mut GtkWindow, x : *mut int, y : *mut int)
+lang/libs/window/posix/linux.ch:191:@extern public unsafe func gtk_window_get_size(window : *mut GtkWindow, width : *mut int, height : *mut int)
+lang/libs/window/posix/linux.ch:192:@extern public unsafe func gtk_window_maximize(window : *mut GtkWindow)
+lang/libs/window/posix/linux.ch:193:@extern public unsafe func gtk_window_unmaximize(window : *mut GtkWindow)
+lang/libs/window/posix/linux.ch:194:@extern public unsafe func gtk_window_iconify(window : *mut GtkWindow)
+lang/libs/window/posix/linux.ch:195:@extern public unsafe func gtk_window_deiconify(window : *mut GtkWindow)
+lang/libs/window/posix/linux.ch:196:@extern public unsafe func gtk_window_fullscreen(window : *mut GtkWindow)
+lang/libs/window/posix/linux.ch:197:@extern public unsafe func gtk_window_unfullscreen(window : *mut GtkWindow)
+lang/libs/window/posix/linux.ch:198:@extern public unsafe func gtk_window_set_decorated(window : *mut GtkWindow, setting : int)
+lang/libs/window/posix/linux.ch:199:@extern public unsafe func gtk_window_set_opacity(window : *mut GtkWindow, opacity : double)
+lang/libs/window/posix/linux.ch:200:@extern public unsafe func gtk_window_set_skip_taskbar_hint(window : *mut GtkWindow, setting : int)
+lang/libs/window/posix/linux.ch:201:@extern public unsafe func gtk_window_set_skip_pager_hint(window : *mut GtkWindow, setting : int)
+lang/libs/window/posix/linux.ch:202:@extern public unsafe func gtk_window_set_keep_above(window : *mut GtkWindow, setting : int)
+lang/libs/window/posix/linux.ch:203:@extern public unsafe func gtk_window_set_icon_from_file(window : *mut GtkWindow, filename : *char, error : *mut *mut GError) : int
+lang/libs/window/posix/linux.ch:204:@extern public unsafe func gtk_window_set_geometry_hints(window : *mut GtkWindow, geometry_widget : *mut GtkWidget, geometry : *mut GdkGeometry, flags : int)
+lang/libs/window/posix/linux.ch:205:@extern public unsafe func gtk_window_present(window : *mut GtkWindow)
+lang/libs/window/posix/linux.ch:207:@extern public unsafe func gtk_widget_show(widget : *mut GtkWidget)
+lang/libs/window/posix/linux.ch:208:@extern public unsafe func gtk_widget_show_all(widget : *mut GtkWidget)
+lang/libs/window/posix/linux.ch:209:@extern public unsafe func gtk_widget_hide(widget : *mut GtkWidget)
+lang/libs/window/posix/linux.ch:210:@extern public unsafe func gtk_widget_destroy(widget : *mut GtkWidget)
+lang/libs/window/posix/linux.ch:211:@extern public unsafe func gtk_widget_get_window(widget : *mut GtkWidget) : *mut GdkWindow
+lang/libs/window/posix/linux.ch:212:@extern public unsafe func gtk_widget_add_events(widget : *mut GtkWidget, events : int)
+lang/libs/window/posix/linux.ch:214:@extern public unsafe func g_signal_connect_data(instance : *mut void, signal : *char, handler : *mut void, data : *mut void, destroy_data : *mut void, connect_flags : int) : u64
+lang/libs/window/posix/linux.ch:215:@extern public unsafe func g_idle_add(function : *mut void, data : *mut void) : u32
+lang/libs/window/posix/linux.ch:219:@extern public unsafe func g_object_set_data_full(object : *mut void, key : *char, data : *mut void, destroy : *mut void)
+lang/libs/window/posix/linux.ch:220:@extern public unsafe func g_object_get_data(object : *mut void, key : *char) : *mut void
+lang/libs/window/posix/linux.ch:224:@extern public unsafe func gdk_display_get_n_monitors(display : *mut GdkDisplay) : int
+lang/libs/window/posix/linux.ch:225:@extern public unsafe func gdk_display_get_monitor(display : *mut GdkDisplay, num : int) : *mut GdkMonitor
+lang/libs/window/posix/linux.ch:226:@extern public unsafe func gdk_display_get_monitor_at_window(display : *mut GdkDisplay, win : *mut GdkWindow) : *mut GdkMonitor
+lang/libs/window/posix/linux.ch:227:@extern public unsafe func gdk_monitor_get_geometry(monitor : *mut GdkMonitor, rect : *mut GdkRectangle)
+lang/libs/window/posix/linux.ch:228:@extern public unsafe func gdk_monitor_get_scale_factor(monitor : *mut GdkMonitor) : int
+lang/libs/window/posix/linux.ch:229:@extern public unsafe func gdk_window_set_cursor(window : *mut GdkWindow, cursor : *mut GdkCursor)
+lang/libs/window/posix/linux.ch:230:@extern public unsafe func gdk_cursor_new_from_name(display : *mut GdkDisplay, name : *char) : *mut GdkCursor
+lang/libs/window/posix/linux.ch:233:@extern public unsafe func gtk_drag_dest_set(widget : *mut GtkWidget, flags : int, targets : *mut void, n_targets : int, actions : int)
+lang/libs/window/posix/linux.ch:234:@extern public unsafe func gtk_selection_data_get_uris(data : *mut GtkSelectionData) : *mut *mut char
+lang/libs/window/posix/linux.ch:235:@extern public unsafe func g_filename_from_uri(uri : *char, hostname : *mut *mut char, error : *mut *mut GError) : *char
+lang/libs/window/posix/linux.ch:236:@extern public unsafe func g_free(mem : *mut void)
+lang/libs/window/posix/linux.ch:730:public unsafe func window_create(w : *mut NativeWindow) : std::Result<std::Unit, WindowError> {
+lang/libs/window/posix/linux.ch:845:public unsafe func window_destroy(w : *mut NativeWindow) {
+lang/libs/window/posix/linux.ch:866:public unsafe func window_is_created(w : *mut NativeWindow) : bool {
+lang/libs/window/posix/linux.ch:873:public unsafe func window_title(w : *mut NativeWindow) : string {
+lang/libs/window/posix/linux.ch:882:public unsafe func window_set_title(w : *mut NativeWindow, title : *char) {
+lang/libs/window/posix/linux.ch:893:public unsafe func window_size(w : *mut NativeWindow) : Size {
+lang/libs/window/posix/linux.ch:900:public unsafe func window_client_size(w : *mut NativeWindow) : Size {
+lang/libs/window/posix/linux.ch:913:public unsafe func window_set_size(w : *mut NativeWindow, width : int, height : int) {
+lang/libs/window/posix/linux.ch:929:public unsafe func window_position(w : *mut NativeWindow) : Position {
+lang/libs/window/posix/linux.ch:942:public unsafe func window_set_position(w : *mut NativeWindow, x : int, y : int) {
+lang/libs/window/posix/linux.ch:953:public unsafe func window_min_size(w : *mut NativeWindow) : Size {
+lang/libs/window/posix/linux.ch:960:public unsafe func window_max_size(w : *mut NativeWindow) : Size {
+lang/libs/window/posix/linux.ch:967:public unsafe func window_set_min_size(w : *mut NativeWindow, width : int, height : int) {
+lang/libs/window/posix/linux.ch:983:public unsafe func window_set_max_size(w : *mut NativeWindow, width : int, height : int) {
+lang/libs/window/posix/linux.ch:999:public unsafe func window_set_fullscreen(w : *mut NativeWindow, fullscreen : bool) {
+lang/libs/window/posix/linux.ch:1014:public unsafe func window_is_fullscreen(w : *mut NativeWindow) : bool {
+lang/libs/window/posix/linux.ch:1021:public unsafe func window_maximize(w : *mut NativeWindow) {
+lang/libs/window/posix/linux.ch:1030:public unsafe func window_minimize(w : *mut NativeWindow) {
+lang/libs/window/posix/linux.ch:1039:public unsafe func window_restore(w : *mut NativeWindow) {
+lang/libs/window/posix/linux.ch:1049:public unsafe func window_show(w : *mut NativeWindow) {
+lang/libs/window/posix/linux.ch:1059:public unsafe func window_hide(w : *mut NativeWindow) {
+lang/libs/window/posix/linux.ch:1069:public unsafe func window_focus(w : *mut NativeWindow) {
+lang/libs/window/posix/linux.ch:1078:public unsafe func window_close(w : *mut NativeWindow) {
+lang/libs/window/posix/linux.ch:1087:public unsafe func window_set_cursor(w : *mut NativeWindow, cursor : int) {
+lang/libs/window/posix/linux.ch:1095:public unsafe func window_set_icon(w : *mut NativeWindow, path : *char) {
+lang/libs/window/posix/linux.ch:1106:public unsafe func window_set_opacity(w : *mut NativeWindow, opacity : double) {
+lang/libs/window/posix/linux.ch:1116:public unsafe func window_set_always_on_top(w : *mut NativeWindow, on_top : bool) {
+lang/libs/window/posix/linux.ch:1130:public unsafe func window_set_decorated(w : *mut NativeWindow, decorated : bool) {
+lang/libs/window/posix/linux.ch:1144:public unsafe func window_dpi(w : *mut NativeWindow) : int {
+lang/libs/window/posix/linux.ch:1151:public unsafe func window_scale_factor(w : *mut NativeWindow) : double {
+lang/libs/window/posix/linux.ch:1185:public unsafe func window_set_user_data(w : *mut NativeWindow, data : *mut void) {
+lang/libs/window/posix/linux.ch:1193:public unsafe func window_set_resize_callback(w : *mut NativeWindow, cb : ResizeCallback) {
+lang/libs/window/posix/linux.ch:1201:public unsafe func window_set_close_callback(w : *mut NativeWindow, cb : CloseCallback) {
+lang/libs/window/posix/linux.ch:1209:public unsafe func window_set_focus_callback(w : *mut NativeWindow, cb : FocusCallback) {
+lang/libs/window/posix/linux.ch:1217:public unsafe func window_set_event_callback(w : *mut NativeWindow, cb : EventCallback) {
+lang/libs/window/posix/linux.ch:1227:public unsafe func window_set_raw_key_callback(w : *mut NativeWindow, cb : RawKeyCallback) {
+lang/libs/window/posix/linux.ch:1235:public unsafe func window_set_drop_callback(w : *mut NativeWindow, cb : DropCallback) {
+lang/libs/window/posix/linux.ch:1245:public unsafe func window_set_command_callback(w : *mut NativeWindow, cb : CommandCallback) {
+lang/libs/window/posix/linux.ch:1253:public unsafe func window_native_handle(w : *mut NativeWindow) : *mut void {
+lang/libs/window/posix/linux.ch:1312:@extern public unsafe func gtk_clipboard_get(selection : *mut void) : *mut void
+lang/libs/window/posix/linux.ch:1313:@extern public unsafe func gtk_clipboard_set_text(clipboard : *mut void, text : *char, len : int) : void
+lang/libs/window/posix/linux.ch:1314:@extern public unsafe func gtk_clipboard_wait_for_text(clipboard : *mut void) : *char
+lang/libs/window/posix/linux.ch:1315:@extern public unsafe func gtk_selection_data_get_text(data : *mut void) : *char
+lang/libs/window/posix/linux.ch:1359:@extern public unsafe func gdk_atom_intern(atom_name : *char, only_if_exists : int) : *mut void
+lang/libs/window/posix/linux.ch:1365:@extern public unsafe func g_timeout_add(interval_ms : u32, function : *mut void, data : *mut void) : u32
+lang/libs/window/posix/linux.ch:1387:public unsafe func window_set_timer(interval_ms : int, cb : TimerCallback, data : *mut void) : int {
 ```
 
 ## Unsafe call/dereference sites (count)
 
-- unsafe blocks: 0
-- unsafe expressions: 0
-- raw-pointer dereferences/indexing: 0
+- unsafe blocks: 252
+- unsafe expressions: 24
+- raw-pointer dereferences/indexing: 392
 
 Review rule: a safe wrapper must validate null/length/ownership before any raw call.

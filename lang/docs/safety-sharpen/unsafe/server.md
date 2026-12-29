@@ -6,12 +6,13 @@ boundary; safe callers use the facade documented in the library README/api snaps
 ## Unsafe declarations
 
 ```
+lang/libs/server/src/main.ch:3:public unsafe func main(argc : int, argv : **char) : int { unsafe {
 ```
 
 ## Unsafe call/dereference sites (count)
 
-- unsafe blocks: 0
-- unsafe expressions: 0
-- raw-pointer dereferences/indexing: 0
+- unsafe blocks: 6
+- unsafe expressions: 1
+- raw-pointer dereferences/indexing: 13
 
 Review rule: a safe wrapper must validate null/length/ownership before any raw call.

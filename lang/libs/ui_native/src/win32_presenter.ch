@@ -70,12 +70,12 @@ public comptime const WIN32_SWP_NOZORDER : UINT = 0x0004 as UINT
 @extern @stdcall @dllimport public func PostMessageW(hwnd : window::HWND, msg : UINT, wp : WPARAM, lp : LPARAM) : BOOL
 @extern @stdcall @dllimport public func GetWindowLongPtrW(hwnd : window::HWND, nIndex : int) : LONG_PTR
 @extern @stdcall @dllimport public func SetWindowLongPtrW(hwnd : window::HWND, nIndex : int, dwNewLong : LONG_PTR) : LONG_PTR
-@extern @stdcall @dllimport public func GetClientRect(hwnd : window::HWND, lpRect : *mut window::RECT) : BOOL
+@extern @stdcall @dllimport public unsafe func GetClientRect(hwnd : window::HWND, lpRect : *mut window::RECT) : BOOL
 @extern @stdcall @dllimport public unsafe func ScreenToClient(hwnd : window::HWND, lpPoint : *mut window::POINT) : BOOL
 @extern @stdcall @dllimport public func SetWindowPos(hwnd : window::HWND, after : window::HWND, x : int, y : int, cx : int, cy : int, flags : UINT) : BOOL
 @extern @stdcall @dllimport public unsafe func BeginPaint(hwnd : window::HWND, ps : *mut PAINTSTRUCT) : window::HDC
 @extern @stdcall @dllimport public unsafe func EndPaint(hwnd : window::HWND, ps : *mut PAINTSTRUCT) : BOOL
-@extern @stdcall @dllimport public func InvalidateRect(hwnd : window::HWND, rect : *mut window::RECT, erase : BOOL) : BOOL
+@extern @stdcall @dllimport public unsafe func InvalidateRect(hwnd : window::HWND, rect : *mut window::RECT, erase : BOOL) : BOOL
 @extern @stdcall @dllimport public unsafe func SetTimer(hWnd : window::HWND, nIDEvent : UINT, uElapse : UINT, lpTimerFunc : *mut void) : UINT
 @extern @stdcall @dllimport public func KillTimer(hWnd : window::HWND, nIDEvent : UINT) : BOOL
 
@@ -252,7 +252,7 @@ public struct Win32Presenter {
         }
     }
 
-    public func new(buffer : *mut ui_internal::ColorBuffer, hwnd : window::HWND, scale : float, monitors : u32) : Win32Presenter {
+    public unsafe func new(buffer : *mut ui_internal::ColorBuffer, hwnd : window::HWND, scale : float, monitors : u32) : Win32Presenter {
         var s = scale
         if(s <= 0.0f || s != s) { s = 1.0f }
         var p = Win32Presenter.empty()

@@ -232,13 +232,23 @@ func hydration_scan(node : *mut JsNode, compName : &std::string_view, diag : *mu
         }
 }
 
-// Entry point: analyse one component body. Reports the first occurrence of each
-// distinct offending construct, at the component's location.
-public func hydration_check_body(body : *mut void, compName : &std::string_view, diag : *mut ASTDiagnoser, loc : ubigint) {
+// Internal implementation shared by the compiler's symbol-resolution path and the
+// legacy public entry point below.
+func hydration_check_body_impl(body : *mut void, compName : &std::string_view, diag : *mut ASTDiagnoser, loc : ubigint) {
         unsafe {
         if(body == null || diag == null) return
         var reported = std::vector<std::string_view>()
         hydration_scan(body as *mut JsNode, compName, diag, loc, &mut reported, false)
 
+        }
+}
+
+// Legacy public entry point: analyse one component body. Reports the first
+// occurrence of each distinct offending construct, at the component's location.
+// Raw pointers require the caller to guarantee validity; compiler code calls
+// hydration_check_body_impl directly.
+public unsafe func hydration_check_body(body : *mut void, compName : &std::string_view, diag : *mut ASTDiagnoser, loc : ubigint) {
+        unsafe {
+        hydration_check_body_impl(body, compName, diag, loc)
         }
 }

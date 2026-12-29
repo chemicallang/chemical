@@ -1,0 +1,6 @@
+# Reviewed SAFE_NAMED predicate allowlist (exact names only; fail-closed).
+# Columns: path<TAB>function<TAB>rationale
+# These are semantic predicates whose names contain "_safe"; they are not
+# parallel safe/raw API spellings and have no raw-pointer or unsafe twin.
+lang/libs/http/src/client.ch	is_wire_safe	Semantic predicate: checks CR/LF wire safety of a request builder's fields.
+lang/libs/page/src/shared_assets.ch	ranges_are_safe	Semantic predicate: checks recorded ranges are ordered, disjoint and in bounds.

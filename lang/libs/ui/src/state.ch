@@ -213,7 +213,7 @@ public func ui_state_capture(ctx : &UiCtx, tree : &ui_internal::SemanticsTree, f
 // (so a rejecting app leaves host state untouched); every host assignment
 // below is infallible, so there is no partial host apply after that point.
 @retained
-public func ui_state_apply(state : *mut HeadlessState, ctx : *mut UiCtx,
+public unsafe func ui_state_apply(state : *mut HeadlessState, ctx : *mut UiCtx,
                            options : *mut Options, st : &UiState) : Result<Unit,UiError> {
     // Version is validated by the protocol/parser and the harness before this
     // infallible host apply. Keeping this layer version-agnostic avoids a second

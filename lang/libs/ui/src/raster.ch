@@ -36,6 +36,12 @@ public struct ColorBuffer {
         if(!self.valid()) { return }
         unsafe { ui_raster_clear(self.pixels.mutable_data(), self.pixels.size()) }
     }
+    // Safe additive surface: fill the whole buffer with one color after
+    // validating its geometry, without requiring a raw ColorBuffer pointer.
+    public func fill(&mut self, c : Color) {
+        if(!self.valid()) { return }
+        unsafe { ui_raster_fill(self.pixels.mutable_data(), self.width, self.height, self.stride, c.r, c.g, c.b, c.a) }
+    }
     func clear_cpu(&mut self) {
         var i : size_t = 0u
         while(i < self.pixels.size()) { unsafe { self.pixels.get_ptr(i)[0] = 0u8 }; i = i + 1u }
@@ -60,8 +66,16 @@ public struct ColorBuffer {
         if(x0 >= x1 || y0 >= y1) { return }
         unsafe { ui_raster_blit_offset(self.pixels.mutable_data(), self.width, self.height, self.stride, x0, y0, x1, y1, dx, dy) }
     }
+    // Checked view form of present_convert: verifies the destination slice
+    // covers the stride/height and then converts into it.
+    public func present_convert_into(&self, dst : &mut [u8], dst_stride : u32, rects : &[Rect]) : u64 {
+        if(!self.valid() || dst.size() == 0u || dst_stride < self.width * 4u32) { return 0u64 }
+        var need = (self.height as size_t - 1u) * (dst_stride as size_t) + (self.width as size_t) * 4u
+        if(dst.size() < need) { return 0u64 }
+        return unsafe(self.present_convert(dst.data(), dst_stride, rects))
+    }
     // P3.9: convert only the requested rects from RGBA8 to BGRA8 (Cairo).
-    public func present_convert(&self, dst : *mut u8, dst_stride : u32, rects : &[Rect]) : u64 {
+    public unsafe func present_convert(&self, dst : *mut u8, dst_stride : u32, rects : &[Rect]) : u64 {
         if(!self.valid() || dst == null) { return 0u64 }
         var count : u64 = 0u64
         unsafe {
@@ -269,27 +283,27 @@ public struct Rasterizer {
     var layer_saved_opacity : [8]float
     var layer_count : u8
 
-    public func new(buffer_ : *mut ColorBuffer) : Rasterizer {
+    public unsafe func new(buffer_ : *mut ColorBuffer) : Rasterizer {
         return Rasterizer.make(buffer_, true)
     }
-    public func new_with_atlas(buffer_ : *mut ColorBuffer, atlas_ : *mut GlyphAtlas) : Rasterizer {
+    public unsafe func new_with_atlas(buffer_ : *mut ColorBuffer, atlas_ : *mut GlyphAtlas) : Rasterizer {
         var r = Rasterizer.make(buffer_, true)
         r.atlas = atlas_
         return r
     }
-    public func new_with_cache(buffer_ : *mut ColorBuffer, cache_ : *mut MaskCache) : Rasterizer {
+    public unsafe func new_with_cache(buffer_ : *mut ColorBuffer, cache_ : *mut MaskCache) : Rasterizer {
         var r = Rasterizer.make(buffer_, true)
         r.mask_cache = cache_
         return r
     }
-    public func new_with_atlas_cache(buffer_ : *mut ColorBuffer, atlas_ : *mut GlyphAtlas, cache_ : *mut MaskCache) : Rasterizer {
+    public unsafe func new_with_atlas_cache(buffer_ : *mut ColorBuffer, atlas_ : *mut GlyphAtlas, cache_ : *mut MaskCache) : Rasterizer {
         var r = Rasterizer.make(buffer_, true)
         r.atlas = atlas_
         r.mask_cache = cache_
         return r
     }
     // Test/non-x86 escape hatch: same command path, scalar Chemical pixels.
-    public func new_scalar(buffer_ : *mut ColorBuffer) : Rasterizer {
+    public unsafe func new_scalar(buffer_ : *mut ColorBuffer) : Rasterizer {
         return Rasterizer.make(buffer_, false)
     }
     func make(buffer_ : *mut ColorBuffer, simd : bool) : Rasterizer {
@@ -1228,20 +1242,32 @@ func raster_stroke_flat(flat : &PathFlatten, width : float, cap : u8, join : u8)
     return out
     }
 }
-public func raster_render(list : &DisplayList, buffer : *mut ColorBuffer) : RasterStats {
-    var r = Rasterizer.new(buffer)
+public unsafe func raster_render(list : &DisplayList, buffer : *mut ColorBuffer) : RasterStats {
+    var r = unsafe(Rasterizer.new(buffer))
     return r.render(list)
 }
-public func raster_render_damage(list : &DisplayList, buffer : *mut ColorBuffer, damage : &[Rect], tile_size : u32) : RasterStats {
-    var r = Rasterizer.new(buffer)
+public unsafe func raster_render_damage(list : &DisplayList, buffer : *mut ColorBuffer, damage : &[Rect], tile_size : u32) : RasterStats {
+    var r = unsafe(Rasterizer.new(buffer))
     return r.render_damage(list, damage, tile_size)
 }
-public func raster_scroll_blit(buffer : *mut ColorBuffer, region : Rect, dx : i32, dy : i32) {
+public unsafe func raster_scroll_blit(buffer : *mut ColorBuffer, region : Rect, dx : i32, dy : i32) {
     if(buffer == null) { return }
     unsafe { buffer.blit_offset(region, dx, dy) }
 }
-public func raster_present_convert(buffer : &ColorBuffer, dst : *mut u8, dst_stride : u32, rects : &[Rect]) : u64 {
-    return buffer.present_convert(dst, dst_stride, rects)
+public unsafe func raster_present_convert(buffer : &ColorBuffer, dst : *mut u8, dst_stride : u32, rects : &[Rect]) : u64 {
+    return unsafe(buffer.present_convert(dst, dst_stride, rects))
+}
+// Safe additive wrappers over the raw raster/present surface.
+public func raster_present_convert_into(buffer : &ColorBuffer, dst : &mut [u8], dst_stride : u32, rects : &[Rect]) : u64 {
+    return buffer.present_convert_into(dst, dst_stride, rects)
+}
+public func raster_render_into(list : &DisplayList, buffer : &mut ColorBuffer) : RasterStats {
+    var r = unsafe(Rasterizer.new(unsafe(buffer as *mut ColorBuffer)))
+    return r.render(list)
+}
+public func raster_render_damage_into(list : &DisplayList, buffer : &mut ColorBuffer, damage : &[Rect], tile_size : u32) : RasterStats {
+    var r = unsafe(Rasterizer.new(unsafe(buffer as *mut ColorBuffer)))
+    return r.render_damage(list, damage, tile_size)
 }
 
 public func raster_save_png(buf : &ColorBuffer, path : &path::Path) : Result<Unit, UiError> {
@@ -1260,30 +1286,30 @@ public func raster_save_png(buf : &ColorBuffer, path : &path::Path) : Result<Uni
 
 public func raster_buffer_bytes(buf : &ColorBuffer) : &[u8] { return buf.pixels.as_span() }
 public func raster_pixel(buf : &ColorBuffer, x : u32, y : u32) : Color { return buf.pixel(x,y) }
-public func raster_set_pixel(buf : *mut ColorBuffer, x : u32, y : u32, c : Color) {
+public unsafe func raster_set_pixel(buf : *mut ColorBuffer, x : u32, y : u32, c : Color) {
     if(buf == null) { return }
     unsafe { buf.put(x,y,c.r,c.g,c.b,c.a) }
 }
-public func raster_clear(buf : *mut ColorBuffer) {
+public unsafe func raster_clear(buf : *mut ColorBuffer) {
     if(buf == null) { return }
     unsafe { if(!buf.valid()) { return }; ui_raster_clear(buf.pixels.mutable_data(), buf.pixels.size()) }
 }
-public func raster_clear_cpu(buf : *mut ColorBuffer) {
+public unsafe func raster_clear_cpu(buf : *mut ColorBuffer) {
     if(buf == null) { return }
     unsafe { if(!buf.valid()) { return }; buf.clear_cpu() }
 }
-public func raster_fill(buf : *mut ColorBuffer, c : Color) {
+public unsafe func raster_fill(buf : *mut ColorBuffer, c : Color) {
     if(buf == null) { return }
     unsafe {
         if(!buf.valid()) { return }
         ui_raster_fill(buf.pixels.mutable_data(), buf.width, buf.height, buf.stride, c.r, c.g, c.b, c.a)
     }
 }
-public func raster_fill_cpu(buf : *mut ColorBuffer, c : Color) {
+public unsafe func raster_fill_cpu(buf : *mut ColorBuffer, c : Color) {
     if(buf == null) { return }
     unsafe { var y=0u32; while(y<buf.height){var x=0u32; while(x<buf.width){buf.put(x,y,c.r,c.g,c.b,c.a); x=x+1u32}; y=y+1u32} }
 }
-public func raster_copy(dst : *mut ColorBuffer, src : &ColorBuffer, x : u32, y : u32, w : u32, h : u32, dx : u32, dy : u32) {
+public unsafe func raster_copy(dst : *mut ColorBuffer, src : &ColorBuffer, x : u32, y : u32, w : u32, h : u32, dx : u32, dy : u32) {
     if(dst == null) { return }
     unsafe {
         if(!dst.valid() || !src.valid()) { return }
@@ -1292,7 +1318,7 @@ public func raster_copy(dst : *mut ColorBuffer, src : &ColorBuffer, x : u32, y :
             src.pixels.data(), src.width, src.height, src.stride, x, y, w, h, dx, dy)
     }
 }
-public func raster_copy_cpu(dst : *mut ColorBuffer, src : &ColorBuffer, x : u32, y : u32, w : u32, h : u32, dx : u32, dy : u32) {
+public unsafe func raster_copy_cpu(dst : *mut ColorBuffer, src : &ColorBuffer, x : u32, y : u32, w : u32, h : u32, dx : u32, dy : u32) {
     if(dst == null) { return }
     unsafe { dst.copy_rect(src,x,y,w,h,dx,dy) }
 }

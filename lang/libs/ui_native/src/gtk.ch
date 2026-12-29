@@ -599,7 +599,7 @@ func gtk_a11y_destroy_widgets(a : &mut GtkA11y) {
 }
 
 @retained
-public func gtk_a11y_clicked_cb(widget : *mut GtkWidget, data : *mut void) {
+public unsafe func gtk_a11y_clicked_cb(widget : *mut GtkWidget, data : *mut void) {
     unsafe {
         var hp = data as *mut GtkHost
         if(hp == null) { return }
@@ -618,7 +618,7 @@ public func gtk_a11y_clicked_cb(widget : *mut GtkWidget, data : *mut void) {
 // time this child handler runs, so consuming it here only stops GTK's default
 // focus traversal/activation from double-handling Tab/Space/Enter.
 @retained
-public func gtk_a11y_key_cb(widget : *mut GtkWidget, event : *mut void, data : *mut void) : int {
+public unsafe func gtk_a11y_key_cb(widget : *mut GtkWidget, event : *mut void, data : *mut void) : int {
     // The pressed key still reaches the toplevel window handler through GTK's
     // event chain; consume it here so the zero-opacity mirror GtkEntry/Button
     // cannot mutate its own shadow text or trigger its default action.
@@ -630,7 +630,7 @@ public func gtk_a11y_key_cb(widget : *mut GtkWidget, event : *mut void, data : *
 // route it back into the app's focus model through the same headless event
 // path a Tab/click uses.
 @retained
-public func gtk_a11y_focus_cb(widget : *mut GtkWidget, event : *mut void, data : *mut void) : int {
+public unsafe func gtk_a11y_focus_cb(widget : *mut GtkWidget, event : *mut void, data : *mut void) : int {
     unsafe {
         var hp = data as *mut GtkHost
         if(hp == null || hp.a11y_focus_sync) { return 0 }
@@ -1025,7 +1025,7 @@ func host_activate_extra_semantic(hp : *mut GtkHost, ew : *mut GtkExtraWindow, n
 }
 
 @retained
-public func gtk_extra_a11y_clicked_cb(widget : *mut GtkWidget, data : *mut void) {
+public unsafe func gtk_extra_a11y_clicked_cb(widget : *mut GtkWidget, data : *mut void) {
     unsafe {
         var ew = data as *mut GtkExtraWindow
         if(ew == null || ew.host == null) { return }
@@ -1040,12 +1040,12 @@ public func gtk_extra_a11y_clicked_cb(widget : *mut GtkWidget, data : *mut void)
 }
 
 @retained
-public func gtk_extra_a11y_key_cb(widget : *mut GtkWidget, event : *mut void, data : *mut void) : int {
+public unsafe func gtk_extra_a11y_key_cb(widget : *mut GtkWidget, event : *mut void, data : *mut void) : int {
     return 1
 }
 
 @retained
-public func gtk_extra_a11y_focus_cb(widget : *mut GtkWidget, event : *mut void, data : *mut void) : int {
+public unsafe func gtk_extra_a11y_focus_cb(widget : *mut GtkWidget, event : *mut void, data : *mut void) : int {
     unsafe {
         var ew = data as *mut GtkExtraWindow
         if(ew == null || ew.host == null || ew.a11y_focus_sync) { return 0 }
@@ -1239,7 +1239,7 @@ func gtk_debug_record_ui(hp : *mut GtkHost, ev : &UiEvent) {
 // P5.1: the UI thread owns the only snapshot publication point. The debug
 // server thread reads the published copy; it never touches the live tree.
 @retained
-public func gtk_debug_start(host : *mut GtkHost, port : u16) {
+public unsafe func gtk_debug_start(host : *mut GtkHost, port : u16) {
     unsafe {
         var hp = host
         if(hp == null || port == 0u) { return }
@@ -1258,7 +1258,7 @@ public func gtk_debug_start(host : *mut GtkHost, port : u16) {
 }
 
 @retained
-public func gtk_debug_publish(host : *mut GtkHost) {
+public unsafe func gtk_debug_publish(host : *mut GtkHost) {
     unsafe {
         var hp = host
         if(hp == null) { return }
@@ -1425,7 +1425,7 @@ func gtk_debug_note_errors(hp : *mut GtkHost) {
 }
 
 @retained
-public func gtk_debug_stop(host : *mut GtkHost) {
+public unsafe func gtk_debug_stop(host : *mut GtkHost) {
     unsafe {
         var hp = host
         if(hp == null) { return }
@@ -2140,7 +2140,7 @@ func gtk_debug_tick(data : *mut void) : int {
 }
 
 @retained
-public func gtk_a11y_clear(host : *mut GtkHost) {
+public unsafe func gtk_a11y_clear(host : *mut GtkHost) {
     unsafe {
         var hp = host
         if(hp == null) { return }
@@ -2472,7 +2472,7 @@ func host_reset(host : *mut GtkHost, w : u32, h : u32) {
 // A draw we asked for ourselves is different from an OS expose: if it produces
 // no damage the framebuffer is already correct and no paint is needed.
 @retained
-public func host_queue_draw(hp : *mut GtkHost) {
+public unsafe func host_queue_draw(hp : *mut GtkHost) {
     unsafe {
         var h = hp
         if(h == null) { return }
@@ -2631,7 +2631,7 @@ func host_extra_destroy(hp : *mut GtkHost, ew : *mut GtkExtraWindow, remove : bo
 }
 
 @retained
-public func gtk_host_destroy_extras(hp : *mut GtkHost) {
+public unsafe func gtk_host_destroy_extras(hp : *mut GtkHost) {
     unsafe {
         if(hp == null) { return }
         while(hp.extras.size() > 0u) {
@@ -3249,7 +3249,7 @@ func host_extra_map_point(hp : *mut GtkHost, ew : *mut GtkExtraWindow, ex : doub
 // allocation. Extras now own a real buffer, so this path is gone.
 
 @retained
-public func gtk_extra_draw_cb(widget : *mut GtkWidget, cr : *mut cairo_t, data : *mut void) : int {
+public unsafe func gtk_extra_draw_cb(widget : *mut GtkWidget, cr : *mut cairo_t, data : *mut void) : int {
     unsafe {
         var ew = data as *mut GtkExtraWindow
         if(ew == null || ew.host == null) { return 1 }
@@ -3293,12 +3293,12 @@ func gtk_extra_button_cb(widget : *mut GtkWidget, event : *mut window::GdkEventB
     }
 }
 @retained
-public func gtk_extra_press_cb(widget : *mut GtkWidget, event : *mut window::GdkEventButton, data : *mut void) : int { return gtk_extra_button_cb(widget, event, data, window::EVENT_MOUSE_DOWN) }
+public unsafe func gtk_extra_press_cb(widget : *mut GtkWidget, event : *mut window::GdkEventButton, data : *mut void) : int { return gtk_extra_button_cb(widget, event, data, window::EVENT_MOUSE_DOWN) }
 @retained
-public func gtk_extra_release_cb(widget : *mut GtkWidget, event : *mut window::GdkEventButton, data : *mut void) : int { return gtk_extra_button_cb(widget, event, data, window::EVENT_MOUSE_UP) }
+public unsafe func gtk_extra_release_cb(widget : *mut GtkWidget, event : *mut window::GdkEventButton, data : *mut void) : int { return gtk_extra_button_cb(widget, event, data, window::EVENT_MOUSE_UP) }
 
 @retained
-public func gtk_extra_motion_cb(widget : *mut GtkWidget, event : *mut window::GdkEventMotion, data : *mut void) : int {
+public unsafe func gtk_extra_motion_cb(widget : *mut GtkWidget, event : *mut window::GdkEventMotion, data : *mut void) : int {
     unsafe {
         var ew = data as *mut GtkExtraWindow
         if(ew == null || event == null || ew.host == null) { return 0 }
@@ -3314,7 +3314,7 @@ public func gtk_extra_motion_cb(widget : *mut GtkWidget, event : *mut window::Gd
     }
 }
 @retained
-public func gtk_extra_leave_cb(widget : *mut GtkWidget, event : *mut void, data : *mut void) : int {
+public unsafe func gtk_extra_leave_cb(widget : *mut GtkWidget, event : *mut void, data : *mut void) : int {
     unsafe {
         var ew = data as *mut GtkExtraWindow
         if(ew == null || ew.host == null) { return 0 }
@@ -3324,7 +3324,7 @@ public func gtk_extra_leave_cb(widget : *mut GtkWidget, event : *mut void, data 
 }
 
 @retained
-public func gtk_extra_scroll_cb(widget : *mut GtkWidget, event : *mut window::GdkEventScroll, data : *mut void) : int {
+public unsafe func gtk_extra_scroll_cb(widget : *mut GtkWidget, event : *mut window::GdkEventScroll, data : *mut void) : int {
     unsafe {
         var ew = data as *mut GtkExtraWindow
         if(ew == null || event == null || ew.host == null) { return 0 }
@@ -3385,12 +3385,12 @@ func gtk_extra_key_cb(widget : *mut GtkWidget, event : *mut window::GdkEventKey,
     }
 }
 @retained
-public func gtk_extra_key_press_cb(widget : *mut GtkWidget, event : *mut window::GdkEventKey, data : *mut void) : int { return gtk_extra_key_cb(widget, event, data, window::EVENT_KEY_DOWN) }
+public unsafe func gtk_extra_key_press_cb(widget : *mut GtkWidget, event : *mut window::GdkEventKey, data : *mut void) : int { return gtk_extra_key_cb(widget, event, data, window::EVENT_KEY_DOWN) }
 @retained
-public func gtk_extra_key_release_cb(widget : *mut GtkWidget, event : *mut window::GdkEventKey, data : *mut void) : int { return gtk_extra_key_cb(widget, event, data, window::EVENT_KEY_UP) }
+public unsafe func gtk_extra_key_release_cb(widget : *mut GtkWidget, event : *mut window::GdkEventKey, data : *mut void) : int { return gtk_extra_key_cb(widget, event, data, window::EVENT_KEY_UP) }
 
 @retained
-public func gtk_extra_delete_cb(widget : *mut GtkWidget, event : *mut void, data : *mut void) : int {
+public unsafe func gtk_extra_delete_cb(widget : *mut GtkWidget, event : *mut void, data : *mut void) : int {
     unsafe {
         var ew = data as *mut GtkExtraWindow
         if(ew == null || ew.host == null) { return 1 }
@@ -3403,7 +3403,7 @@ public func gtk_extra_delete_cb(widget : *mut GtkWidget, event : *mut void, data
 }
 
 @retained
-public func gtk_extra_focus_in_cb(widget : *mut GtkWidget, event : *mut void, data : *mut void) : int {
+public unsafe func gtk_extra_focus_in_cb(widget : *mut GtkWidget, event : *mut void, data : *mut void) : int {
     unsafe {
         var ew = data as *mut GtkExtraWindow
         if(ew == null || ew.host == null) { return 0 }
@@ -3435,7 +3435,7 @@ public func gtk_extra_focus_in_cb(widget : *mut GtkWidget, event : *mut void, da
 }
 
 @retained
-public func gtk_extra_focus_out_cb(widget : *mut GtkWidget, event : *mut void, data : *mut void) : int {
+public unsafe func gtk_extra_focus_out_cb(widget : *mut GtkWidget, event : *mut void, data : *mut void) : int {
     unsafe {
         var ew = data as *mut GtkExtraWindow
         if(ew == null || ew.host == null) { return 0 }
@@ -3508,7 +3508,7 @@ func gtk_extra_drain_ime(hp : *mut GtkHost, ew : *mut GtkExtraWindow) {
 // Deterministic host path for the extra's real GtkIMContext. This is the same
 // real GDK event construction the primary host uses in gtk_host_ime_inject.
 @retained
-public func gtk_host_extra_ime_inject(host : *mut GtkHost, index : u32, keyval : int, state : u32) : bool {
+public unsafe func gtk_host_extra_ime_inject(host : *mut GtkHost, index : u32, keyval : int, state : u32) : bool {
     unsafe {
         var hp = host
         var ew = host_extra_at(hp, index)
@@ -3556,16 +3556,16 @@ public func gtk_host_extra_ime_inject(host : *mut GtkHost, index : u32, keyval :
     }
 }
 
-public func gtk_host_extra_ime_committed(host : *mut GtkHost, index : u32) : u32 {
+public unsafe func gtk_host_extra_ime_committed(host : *mut GtkHost, index : u32) : u32 {
     unsafe { var ew = host_extra_at(host, index); if(ew == null) { return 0u32 }; return ew.ime_committed }
 }
-public func gtk_host_extra_ime_preedits(host : *mut GtkHost, index : u32) : u32 {
+public unsafe func gtk_host_extra_ime_preedits(host : *mut GtkHost, index : u32) : u32 {
     unsafe { var ew = host_extra_at(host, index); if(ew == null) { return 0u32 }; return ew.ime_preedits }
 }
-public func gtk_host_extra_ime_filtered(host : *mut GtkHost, index : u32) : u32 {
+public unsafe func gtk_host_extra_ime_filtered(host : *mut GtkHost, index : u32) : u32 {
     unsafe { var ew = host_extra_at(host, index); if(ew == null) { return 0u32 }; return ew.ime_filtered }
 }
-public func gtk_host_extra_ime_cursor(host : *mut GtkHost, index : u32) : Rect {
+public unsafe func gtk_host_extra_ime_cursor(host : *mut GtkHost, index : u32) : Rect {
     unsafe { var ew = host_extra_at(host, index); if(ew == null) { return Rect.zero() }; return ew.ime_bridge.cursor_rect() }
 }
 
@@ -3573,7 +3573,7 @@ public func gtk_host_extra_ime_cursor(host : *mut GtkHost, index : u32) : Rect {
 // GdkWindow; fall back to the same host event path the signal handlers use.
 // Coordinates are in the extra drawing area's device pixels.
 @retained
-public func gtk_host_extra_click(host : *mut GtkHost, index : u32, x : int, y : int) : bool {
+public unsafe func gtk_host_extra_click(host : *mut GtkHost, index : u32, x : int, y : int) : bool {
     unsafe {
         var hp = host
         var ew = host_extra_at(hp, index)
@@ -3603,7 +3603,7 @@ public func gtk_host_extra_click(host : *mut GtkHost, index : u32, x : int, y : 
 }
 
 @retained
-public func gtk_host_extra_key(host : *mut GtkHost, index : u32, keyval : int, shift : bool) : bool {
+public unsafe func gtk_host_extra_key(host : *mut GtkHost, index : u32, keyval : int, shift : bool) : bool {
     unsafe {
         var hp = host
         var ew = host_extra_at(hp, index)
@@ -3633,13 +3633,13 @@ public func gtk_host_extra_key(host : *mut GtkHost, index : u32, keyval : int, s
     }
 }
 
-public func gtk_host_extra_count(host : *mut GtkHost) : u32 {
+public unsafe func gtk_host_extra_count(host : *mut GtkHost) : u32 {
     unsafe { if(host==null){return 0u32}; return host.extras.size() as u32 } // host boundary
 }
-public func gtk_host_extra_id(host : *mut GtkHost, index : u32) : WindowId {
+public unsafe func gtk_host_extra_id(host : *mut GtkHost, index : u32) : WindowId {
     unsafe { var ew=host_extra_at(host,index); if(ew==null){return zeroed<WindowId>()}; return ew.id } // host boundary
 }
-public func gtk_host_extra_title(host : *mut GtkHost, index : u32) : string_view {
+public unsafe func gtk_host_extra_title(host : *mut GtkHost, index : u32) : string_view {
     unsafe { // host boundary
         var ew=host_extra_at(host,index)
         if(ew==null){return ""}
@@ -3648,41 +3648,41 @@ public func gtk_host_extra_title(host : *mut GtkHost, index : u32) : string_view
         return unsafe(string_view.make_no_len(n))
     }
 }
-public func gtk_host_extra_mapped(host : *mut GtkHost, index : u32) : bool {
+public unsafe func gtk_host_extra_mapped(host : *mut GtkHost, index : u32) : bool {
     unsafe { var ew=host_extra_at(host,index); if(ew==null||ew.area==null){return false}; return gtk_widget_get_mapped(ew.area) != 0 } // host boundary
 }
-public func gtk_host_extra_presents(host : *mut GtkHost) : u32 {
+public unsafe func gtk_host_extra_presents(host : *mut GtkHost) : u32 {
     unsafe { if(host==null){return 0u32}; return host.extra_presents } // host boundary
 }
-public func gtk_host_extra_destroyed(host : *mut GtkHost) : u32 {
+public unsafe func gtk_host_extra_destroyed(host : *mut GtkHost) : u32 {
     unsafe { if(host==null){return 0u32}; return host.extra_destroyed } // host boundary
 }
 // P3.6c per-window observability used by the real two-window tests. These read
 // the extra's own caches/buffer, never the primary's.
-public func gtk_host_extra_renders(host : *mut GtkHost, index : u32) : u32 {
+public unsafe func gtk_host_extra_renders(host : *mut GtkHost, index : u32) : u32 {
     unsafe { var ew=host_extra_at(host,index); if(ew==null){return 0u32}; return ew.renders }
 }
-public func gtk_host_extra_presents_at(host : *mut GtkHost, index : u32) : u32 {
+public unsafe func gtk_host_extra_presents_at(host : *mut GtkHost, index : u32) : u32 {
     unsafe { var ew=host_extra_at(host,index); if(ew==null){return 0u32}; return ew.presents }
 }
-public func gtk_host_extra_partial_presents(host : *mut GtkHost, index : u32) : u32 {
+public unsafe func gtk_host_extra_partial_presents(host : *mut GtkHost, index : u32) : u32 {
     unsafe { var ew=host_extra_at(host,index); if(ew==null){return 0u32}; return ew.partial_presents }
 }
-public func gtk_host_extra_full_presents(host : *mut GtkHost, index : u32) : u32 {
+public unsafe func gtk_host_extra_full_presents(host : *mut GtkHost, index : u32) : u32 {
     unsafe { var ew=host_extra_at(host,index); if(ew==null){return 0u32}; return ew.full_presents }
 }
-public func gtk_host_extra_damage_count(host : *mut GtkHost, index : u32) : u32 {
+public unsafe func gtk_host_extra_damage_count(host : *mut GtkHost, index : u32) : u32 {
     unsafe { var ew=host_extra_at(host,index); if(ew==null){return 0u32}; return ew.last_damage_count }
 }
-public func gtk_host_extra_damage_bounds(host : *mut GtkHost, index : u32) : Rect {
+public unsafe func gtk_host_extra_damage_bounds(host : *mut GtkHost, index : u32) : Rect {
     unsafe { var ew=host_extra_at(host,index); if(ew==null){return Rect.zero()}; return ew.last_damage_bounds }
 }
-public func gtk_host_extra_a11y_mirrored(host : *mut GtkHost, index : u32) : u32 {
+public unsafe func gtk_host_extra_a11y_mirrored(host : *mut GtkHost, index : u32) : u32 {
     unsafe { var ew=host_extra_at(host,index); if(ew==null){return 0u32}; return ew.a11y.mirrored }
 }
 // Count real ATK objects whose accessible name matches. This reads the mirrored
 // widget's ATK name, not the app semantics tree.
-public func gtk_host_extra_a11y_named(host : *mut GtkHost, index : u32, name : string_view) : u32 {
+public unsafe func gtk_host_extra_a11y_named(host : *mut GtkHost, index : u32, name : string_view) : u32 {
     unsafe {
         var ew = host_extra_at(host, index)
         if(ew == null) { return 0u32 }
@@ -3705,7 +3705,7 @@ public func gtk_host_extra_a11y_named(host : *mut GtkHost, index : u32, name : s
         return n
     }
 }
-public func gtk_host_primary_a11y_named(host : *mut GtkHost, name : string_view) : u32 {
+public unsafe func gtk_host_primary_a11y_named(host : *mut GtkHost, name : string_view) : u32 {
     unsafe {
         if(host == null) { return 0u32 }
         var n : u32 = 0u32
@@ -3727,7 +3727,7 @@ public func gtk_host_primary_a11y_named(host : *mut GtkHost, name : string_view)
         return n
     }
 }
-public func gtk_host_extra_pump(host : *mut GtkHost, index : u32) {
+public unsafe func gtk_host_extra_pump(host : *mut GtkHost, index : u32) {
     unsafe {
         var hp = host
         if(hp == null) { return }
@@ -3740,7 +3740,7 @@ public func gtk_host_extra_pump(host : *mut GtkHost, index : u32) {
 // host_extra_present path to an offscreen cairo target. Tests use this to
 // observe the partial-present counters without depending on a compositor
 // expose of a zero-opacity hidden window.
-public func gtk_host_extra_present_offscreen(host : *mut GtkHost, index : u32) : bool {
+public unsafe func gtk_host_extra_present_offscreen(host : *mut GtkHost, index : u32) : bool {
     unsafe {
         var hp = host
         var ew = host_extra_at(hp, index)
@@ -3758,7 +3758,7 @@ public func gtk_host_extra_present_offscreen(host : *mut GtkHost, index : u32) :
         return r == 1
     }
 }
-public func gtk_host_extra_a11y_focus_key(host : *mut GtkHost, index : u32) : Key {
+public unsafe func gtk_host_extra_a11y_focus_key(host : *mut GtkHost, index : u32) : Key {
     unsafe {
         var ew = host_extra_at(host, index)
         if(ew == null) { return zeroed<Key>() }
@@ -3766,13 +3766,13 @@ public func gtk_host_extra_a11y_focus_key(host : *mut GtkHost, index : u32) : Ke
     }
 }
 // Visible per-window damage truth for tests/debug: sum of presented area.
-public func gtk_host_extra_last_full_present(host : *mut GtkHost, index : u32) : bool {
+public unsafe func gtk_host_extra_last_full_present(host : *mut GtkHost, index : u32) : bool {
     unsafe { var ew=host_extra_at(host,index); if(ew==null){return true}; return ew.present_full }
 }
 // Activate an extra-window semantic node by its stable test id. This is the
 // same AT-SPI/mirror action path: it finds the real semantics node, then sends
 // press/release through that window's state.
-public func gtk_host_extra_activate_test_id(host : *mut GtkHost, index : u32, test_id : string_view) : bool {
+public unsafe func gtk_host_extra_activate_test_id(host : *mut GtkHost, index : u32, test_id : string_view) : bool {
     unsafe {
         var hp = host
         var ew = host_extra_at(hp, index)
@@ -3793,7 +3793,7 @@ public func gtk_host_extra_activate_test_id(host : *mut GtkHost, index : u32, te
 }
 // Real scroll routed into the extra window's own tree/layout (for the
 // per-window damage/partial-present test).
-public func gtk_host_extra_scroll_test_id(host : *mut GtkHost, index : u32, test_id : string_view, dy : float) : bool {
+public unsafe func gtk_host_extra_scroll_test_id(host : *mut GtkHost, index : u32, test_id : string_view, dy : float) : bool {
     unsafe {
         var hp = host
         var ew = host_extra_at(hp, index)
@@ -3821,7 +3821,7 @@ public func gtk_host_extra_scroll_test_id(host : *mut GtkHost, index : u32, test
         return false
     }
 }
-public func gtk_host_extra_a11y_has_test_id(host : *mut GtkHost, index : u32, test_id : string_view) : bool {
+public unsafe func gtk_host_extra_a11y_has_test_id(host : *mut GtkHost, index : u32, test_id : string_view) : bool {
     unsafe {
         var ew = host_extra_at(host, index)
         if(ew == null || !ew.state_ready) { return false }
@@ -3860,7 +3860,7 @@ public func gtk_host_mapped_toplevel_count() : u32 {
         return count
     }
 }
-public func gtk_host_extra_size(host : *mut GtkHost, index : u32) : Size {
+public unsafe func gtk_host_extra_size(host : *mut GtkHost, index : u32) : Size {
     unsafe { // host boundary
         var ew=host_extra_at(host,index)
         if(ew==null || ew.area==null){return Size.new(0.0f,0.0f)}
@@ -3868,10 +3868,10 @@ public func gtk_host_extra_size(host : *mut GtkHost, index : u32) : Size {
     }
 }
 // P3.6c: compare the real per-window buffers without any screenshot protocol.
-public func gtk_host_primary_pixel_hash(host : *mut GtkHost) : u64 {
+public unsafe func gtk_host_primary_pixel_hash(host : *mut GtkHost) : u64 {
     unsafe { if(host == null) { return 0u64 }; return headless_shot_hash(&host.state.buffer) }
 }
-public func gtk_host_extra_pixel_hash(host : *mut GtkHost, index : u32) : u64 {
+public unsafe func gtk_host_extra_pixel_hash(host : *mut GtkHost, index : u32) : u64 {
     unsafe {
         var ew = host_extra_at(host, index)
         if(ew == null || !ew.state_ready) { return 0u64 }
@@ -3879,7 +3879,7 @@ public func gtk_host_extra_pixel_hash(host : *mut GtkHost, index : u32) : u64 {
     }
 }
 // App-owned resize path (same registry field the app would set).
-public func gtk_host_set_window_size(host : *mut GtkHost, id : WindowId, w : float, h : float) : bool {
+public unsafe func gtk_host_set_window_size(host : *mut GtkHost, id : WindowId, w : float, h : float) : bool {
     unsafe {
         var hp = host
         if(hp == null) { return false }
@@ -3893,7 +3893,7 @@ public func gtk_host_set_window_size(host : *mut GtkHost, id : WindowId, w : flo
 }
 // App path for a title change. Mutates the public registry entry; the native
 // title is applied by the next host_sync_windows pass.
-public func gtk_host_set_window_title(host : *mut GtkHost, id : WindowId, title : string_view) : bool {
+public unsafe func gtk_host_set_window_title(host : *mut GtkHost, id : WindowId, title : string_view) : bool {
     unsafe {
         var hp = host
         if(hp == null) { return false }
@@ -3907,7 +3907,7 @@ public func gtk_host_set_window_title(host : *mut GtkHost, id : WindowId, title 
 }
 // App path for a probe/automation close: exactly what the native delete-event
 // handler does, without synthesizing a GTK event.
-public func gtk_host_request_close_window(host : *mut GtkHost, id : WindowId) : bool {
+public unsafe func gtk_host_request_close_window(host : *mut GtkHost, id : WindowId) : bool {
     unsafe {
         var hp = host
         if(hp == null) { return false }
@@ -3920,7 +3920,7 @@ public func gtk_host_request_close_window(host : *mut GtkHost, id : WindowId) : 
 // P5.4c: real focus/raise for a live window. The registry focus flag changes
 // through the same UiCtx path the native focus-in signal uses; extras are also
 // presented (raised) through GTK.
-public func gtk_host_focus_window(host : *mut GtkHost, id : WindowId) : bool {
+public unsafe func gtk_host_focus_window(host : *mut GtkHost, id : WindowId) : bool {
     unsafe {
         var hp = host
         if(hp == null) { return false }
@@ -4059,12 +4059,12 @@ public func gtk_host_current() : *mut GtkHost {
     unsafe { return g_gtk_host as *mut GtkHost } // host boundary
 }
 
-public func gtk_host_area(host : *mut GtkHost) : *mut GtkWidget {
+public unsafe func gtk_host_area(host : *mut GtkHost) : *mut GtkWidget {
     unsafe { if(host==null){return null}; return host.area } // host boundary
 }
 
 // Top-level GtkWindow widget, for dialogs that expect a transient parent.
-public func gtk_host_window(host : *mut GtkHost) : *mut GtkWidget {
+public unsafe func gtk_host_window(host : *mut GtkHost) : *mut GtkWidget {
     unsafe { if(host==null){return null}; return host.handle } // host boundary
 }
 
@@ -4072,7 +4072,7 @@ public func gtk_host_window(host : *mut GtkHost) : *mut GtkWidget {
 // native menu activation is a real command source; it is not a second widget
 // routing path. The event is drained by host_dispatch_pending on the next draw.
 @retained
-public func gtk_host_enqueue_command(host : *mut GtkHost, command : CommandId) {
+public unsafe func gtk_host_enqueue_command(host : *mut GtkHost, command : CommandId) {
     unsafe {
         var hp = host
         if(hp == null || !command.is_valid()) { return }
@@ -4091,7 +4091,7 @@ public func gtk_host_enqueue_command(host : *mut GtkHost, command : CommandId) {
 // press/release hit-test, focus and command dispatch run. No app callback is
 // called directly and no command is fabricated.
 @retained
-public func gtk_host_activate_semantic(host : *mut GtkHost, node_id : NodeId) {
+public unsafe func gtk_host_activate_semantic(host : *mut GtkHost, node_id : NodeId) {
     unsafe {
         var hp = host
         if(hp == null) { return }
@@ -4523,7 +4523,7 @@ func host_present(host : *mut GtkHost, cr : *mut cairo_t) : int {
 }
 
 @retained
-public func gtk_draw_cb(widget : *mut GtkWidget, cr : *mut cairo_t, data : *mut void) : int where A : Application {
+public unsafe func gtk_draw_cb(widget : *mut GtkWidget, cr : *mut cairo_t, data : *mut void) : int where A : Application {
     unsafe {
         var host = data as *mut GtkHost
         if(host == null || cr == null) { return 1 }
@@ -4605,7 +4605,7 @@ func host_enqueue_text(host : *mut GtkHost, text : string_view, mods : Modifiers
 // generation check: GTK emits preedit-changed/preedit-end before commit, and
 // cancelling first would lose the composition's replace range.
 @retained
-public func gtk_host_drain_ime(host : *mut GtkHost) {
+public unsafe func gtk_host_drain_ime(host : *mut GtkHost) {
     unsafe {
         var hp = host
         if(hp == null || !hp.ime_bridge.is_available()) { return }
@@ -4670,7 +4670,7 @@ public func gtk_host_drain_ime(host : *mut GtkHost) {
 // Raw key entry used by the window callback and by deterministic host tests.
 // The raw pointer is only valid for the duration of this function.
 @retained
-public func gtk_host_raw_key(host : *mut GtkHost, kind : int, raw : *mut void) : bool {
+public unsafe func gtk_host_raw_key(host : *mut GtkHost, kind : int, raw : *mut void) : bool {
     unsafe {
         var hp = host
         if(hp == null || raw == null) { return false }
@@ -4700,7 +4700,7 @@ public func gtk_host_raw_key(host : *mut GtkHost, kind : int, raw : *mut void) :
 // The event is allocated by GDK (not on the stack) so a real system engine
 // sees a real GdkEventPrivate + keyboard device.
 @retained
-public func gtk_host_ime_inject(host : *mut GtkHost, keyval : int, state : u32, text : string_view) : bool {
+public unsafe func gtk_host_ime_inject(host : *mut GtkHost, keyval : int, state : u32, text : string_view) : bool {
     unsafe {
         var hp = host
         if(hp == null) { return false }
@@ -4750,16 +4750,16 @@ public func gtk_host_ime_inject(host : *mut GtkHost, keyval : int, state : u32, 
     }
 }
 
-public func gtk_host_ime_filtered(host : *mut GtkHost) : u32 { unsafe { return host.ime_filtered } }
-public func gtk_host_ime_committed(host : *mut GtkHost) : u32 { unsafe { return host.ime_committed } }
-public func gtk_host_ime_preedits(host : *mut GtkHost) : u32 { unsafe { return host.ime_preedits } }
-public func gtk_host_ime_cursor(host : *mut GtkHost) : Rect { unsafe { return host.ime_bridge.cursor_rect() } }
-public func gtk_host_ime_engine(host : *mut GtkHost) : string_view { unsafe { return host.ime_bridge.engine_name() } }
-public func gtk_host_ime_preedit(host : *mut GtkHost) : string_view { unsafe { return host.ime_bridge.preedit() } }
+public unsafe func gtk_host_ime_filtered(host : *mut GtkHost) : u32 { unsafe { return host.ime_filtered } }
+public unsafe func gtk_host_ime_committed(host : *mut GtkHost) : u32 { unsafe { return host.ime_committed } }
+public unsafe func gtk_host_ime_preedits(host : *mut GtkHost) : u32 { unsafe { return host.ime_preedits } }
+public unsafe func gtk_host_ime_cursor(host : *mut GtkHost) : Rect { unsafe { return host.ime_bridge.cursor_rect() } }
+public unsafe func gtk_host_ime_engine(host : *mut GtkHost) : string_view { unsafe { return host.ime_bridge.engine_name() } }
+public unsafe func gtk_host_ime_preedit(host : *mut GtkHost) : string_view { unsafe { return host.ime_bridge.preedit() } }
 // Focus the IM context exactly as the production window focus path does. Used
 // by the system-IME test because a zero-opacity test window may never receive
 // compositor focus; it is still the real GTK context, not a mock.
-public func gtk_host_ime_focus(host : *mut GtkHost, focused : bool) {
+public unsafe func gtk_host_ime_focus(host : *mut GtkHost, focused : bool) {
     unsafe {
         var hp = host
         if(hp == null || !hp.ime_bridge.is_available()) { return }
@@ -4767,7 +4767,7 @@ public func gtk_host_ime_focus(host : *mut GtkHost, focused : bool) {
         gtk_host_drain_ime(hp)
     }
 }
-public func gtk_host_ime_set_candidate(host : *mut GtkHost, r : Rect) {
+public unsafe func gtk_host_ime_set_candidate(host : *mut GtkHost, r : Rect) {
     unsafe { var hp = host; if(hp != null) { hp.ctx.ime_set_candidate(r) } }
 }
 
@@ -4840,7 +4840,7 @@ func gtk_host_event_window(host : *mut GtkHost, ev : &window::Event, window_id :
 }
 
 @retained
-public func gtk_host_event(host : *mut GtkHost, ev : &window::Event) {
+public unsafe func gtk_host_event(host : *mut GtkHost, ev : &window::Event) {
     unsafe {
         var hp = host
         if(hp == null) { return }
@@ -4849,7 +4849,7 @@ public func gtk_host_event(host : *mut GtkHost, ev : &window::Event) {
 }
 
 @retained
-public func gtk_host_resize(host : *mut GtkHost, w : int, h : int) {
+public unsafe func gtk_host_resize(host : *mut GtkHost, w : int, h : int) {
     unsafe {
         var hp = host
         if(w > 0 && h > 0) { hp.state.dirty = true; host_queue_draw(hp) }
@@ -4868,7 +4868,7 @@ func gtk_host_inject_click(host : *mut GtkHost, x : int, y : int) {
 }
 
 @retained
-public func gtk_area_button(widget : *mut GtkWidget, event : *mut window::GdkEventButton, data : *mut void, kind : int) : int {
+public unsafe func gtk_area_button(widget : *mut GtkWidget, event : *mut window::GdkEventButton, data : *mut void, kind : int) : int {
     unsafe {
         var host = data as *mut GtkHost
         if(host == null || event == null) { return 0 }
@@ -4886,11 +4886,11 @@ public func gtk_area_button(widget : *mut GtkWidget, event : *mut window::GdkEve
     }
 }
 @retained
-public func gtk_area_press(widget : *mut GtkWidget, event : *mut window::GdkEventButton, data : *mut void) : int { return gtk_area_button(widget, event, data, window::EVENT_MOUSE_DOWN) }
+public unsafe func gtk_area_press(widget : *mut GtkWidget, event : *mut window::GdkEventButton, data : *mut void) : int { return unsafe(gtk_area_button(widget, event, data, window::EVENT_MOUSE_DOWN)) }
 @retained
-public func gtk_area_release(widget : *mut GtkWidget, event : *mut window::GdkEventButton, data : *mut void) : int { return gtk_area_button(widget, event, data, window::EVENT_MOUSE_UP) }
+public unsafe func gtk_area_release(widget : *mut GtkWidget, event : *mut window::GdkEventButton, data : *mut void) : int { return unsafe(gtk_area_button(widget, event, data, window::EVENT_MOUSE_UP)) }
 @retained
-public func gtk_area_motion(widget : *mut GtkWidget, event : *mut window::GdkEventMotion, data : *mut void) : int {
+public unsafe func gtk_area_motion(widget : *mut GtkWidget, event : *mut window::GdkEventMotion, data : *mut void) : int {
     unsafe {
         var host = data as *mut GtkHost
         if(host == null || event == null) { return 0 }
@@ -4899,7 +4899,7 @@ public func gtk_area_motion(widget : *mut GtkWidget, event : *mut window::GdkEve
     }
 }
 @retained
-public func gtk_area_leave(widget : *mut GtkWidget, event : *mut void, data : *mut void) : int {
+public unsafe func gtk_area_leave(widget : *mut GtkWidget, event : *mut void, data : *mut void) : int {
     unsafe {
         var host = data as *mut GtkHost
         if(host == null) { return 0 }
@@ -4908,7 +4908,7 @@ public func gtk_area_leave(widget : *mut GtkWidget, event : *mut void, data : *m
     }
 }
 @retained
-public func gtk_area_scroll(widget : *mut GtkWidget, event : *mut window::GdkEventScroll, data : *mut void) : int {
+public unsafe func gtk_area_scroll(widget : *mut GtkWidget, event : *mut window::GdkEventScroll, data : *mut void) : int {
     unsafe {
         var host = data as *mut GtkHost
         if(host == null || event == null) { return 0 }
@@ -4919,7 +4919,7 @@ public func gtk_area_scroll(widget : *mut GtkWidget, event : *mut window::GdkEve
 }
 
 @retained
-public func gtk_anim_timer(data : *mut void) : int {
+public unsafe func gtk_anim_timer(data : *mut void) : int {
     unsafe {
         var host = data as *mut GtkHost
         if(host == null) { return 0 }
@@ -4932,7 +4932,7 @@ public func gtk_anim_timer(data : *mut void) : int {
 }
 
 @retained
-public func gtk_extra_anim_timer(data : *mut void) : int {
+public unsafe func gtk_extra_anim_timer(data : *mut void) : int {
     unsafe {
         var ew = data as *mut GtkExtraWindow
         if(ew == null || ew.host == null) { return 0 }
@@ -4949,7 +4949,7 @@ public func gtk_extra_anim_timer(data : *mut void) : int {
 }
 
 @retained
-public func gtk_click_timer(data : *mut void) : int {
+public unsafe func gtk_click_timer(data : *mut void) : int {
     unsafe {
         if(g_gtk_host == null) { return 0 }
         var host = data as *mut GtkHost
@@ -5041,7 +5041,7 @@ func gtk_host_inject_key(host : *mut GtkHost, keyval : int, shift : bool) {
 // rebuild/paint the frame synchronously so a scripted follow-up event hits the
 // updated view (e.g. a clear button that appeared after typing).
 @retained
-public func gtk_host_test_flush(host : *mut GtkHost) : void {
+public unsafe func gtk_host_test_flush(host : *mut GtkHost) : void {
     unsafe {
         if(host == null){return}
         host_dispatch_pending(host)
@@ -5049,7 +5049,7 @@ public func gtk_host_test_flush(host : *mut GtkHost) : void {
     }
 }
 @retained
-public func gtk_host_test_click(host : *mut GtkHost, x : float, y : float) : bool {
+public unsafe func gtk_host_test_click(host : *mut GtkHost, x : float, y : float) : bool {
     unsafe {
         var hp = host
         if(hp == null || hp.area == null) { return false }
@@ -5071,7 +5071,7 @@ public func gtk_host_test_click(host : *mut GtkHost, x : float, y : float) : boo
     }
 }
 @retained
-public func gtk_host_test_key(host : *mut GtkHost, keyval : int, shift : bool, ctrl : bool, alt : bool) : bool {
+public unsafe func gtk_host_test_key(host : *mut GtkHost, keyval : int, shift : bool, ctrl : bool, alt : bool) : bool {
     unsafe {
         if(host == null || host.area == null) { return false }
         gtk_host_inject_key_mods(host, keyval, shift, ctrl, alt)
@@ -5079,7 +5079,7 @@ public func gtk_host_test_key(host : *mut GtkHost, keyval : int, shift : bool, c
     }
 }
 @retained
-public func gtk_host_test_scroll(host : *mut GtkHost, x : float, y : float, dy : float) : bool {
+public unsafe func gtk_host_test_scroll(host : *mut GtkHost, x : float, y : float, dy : float) : bool {
     unsafe {
         var hp = host
         if(hp == null || hp.area == null) { return false }
@@ -5136,7 +5136,7 @@ func host_test_device_rect_for_key(hp : *mut GtkHost, k : Key) : Rect {
         return Rect.new(lr.x * s, lr.y * s, lr.w * s, lr.h * s)
     }
 }
-public func gtk_host_test_click_key(host : *mut GtkHost, k : Key) : bool {
+public unsafe func gtk_host_test_click_key(host : *mut GtkHost, k : Key) : bool {
     unsafe {
         var hp = host
         if(hp == null || hp.area == null) { return false }
@@ -5145,7 +5145,7 @@ public func gtk_host_test_click_key(host : *mut GtkHost, k : Key) : bool {
         return gtk_host_test_click(hp, rr.x + rr.w * 0.5f, rr.y + rr.h * 0.5f)
     }
 }
-public func gtk_host_test_hover_key(host : *mut GtkHost, k : Key) : bool {
+public unsafe func gtk_host_test_hover_key(host : *mut GtkHost, k : Key) : bool {
     unsafe {
         var hp = host
         if(hp == null || hp.area == null) { return false }
@@ -5154,14 +5154,14 @@ public func gtk_host_test_hover_key(host : *mut GtkHost, k : Key) : bool {
         return gtk_host_put_motion(hp, rr.x + rr.w * 0.5f, rr.y + rr.h * 0.5f)
     }
 }
-public func gtk_host_test_scroll_center(host : *mut GtkHost, dx : float, dy : float) : bool {
+public unsafe func gtk_host_test_scroll_center(host : *mut GtkHost, dx : float, dy : float) : bool {
     unsafe {
         if(host == null || host.area == null) { return false }
         var hp = host
         return gtk_host_test_scroll(hp, (hp.width as float) * 0.5f, (hp.height as float) * 0.5f, dy)
     }
 }
-public func gtk_host_test_center_pixel(host : *mut GtkHost) : Color {
+public unsafe func gtk_host_test_center_pixel(host : *mut GtkHost) : Color {
     unsafe {
         if(host == null) { return Color.rgba(0u8,0u8,0u8,0u8) }
         var hp = host
@@ -5171,7 +5171,7 @@ public func gtk_host_test_center_pixel(host : *mut GtkHost) : Color {
 }
 
 @retained
-public func gtk_key_timer(data : *mut void) : int {
+public unsafe func gtk_key_timer(data : *mut void) : int {
     unsafe {
         if(g_gtk_host == null) { return 0 }
         var host = data as *mut GtkHost
@@ -5182,7 +5182,7 @@ public func gtk_key_timer(data : *mut void) : int {
 }
 
 @retained
-public func gtk_key2_timer(data : *mut void) : int {
+public unsafe func gtk_key2_timer(data : *mut void) : int {
     unsafe {
         if(g_gtk_host == null) { return 0 }
         var host = data as *mut GtkHost
@@ -5193,7 +5193,7 @@ public func gtk_key2_timer(data : *mut void) : int {
 }
 
 @retained
-public func gtk_resize_timer(data : *mut void) : int {
+public unsafe func gtk_resize_timer(data : *mut void) : int {
     unsafe {
         if(g_gtk_host == null) { return 0 }
         var host = data as *mut GtkHost
@@ -5206,7 +5206,7 @@ public func gtk_resize_timer(data : *mut void) : int {
 }
 
 @retained
-public func gtk_quit_timer(data : *mut void) : int {
+public unsafe func gtk_quit_timer(data : *mut void) : int {
     unsafe { window::raw::window_quit() }
     return 0
 }
@@ -5241,7 +5241,7 @@ public func pss_kb() : u64 {
     }
 }
 
-public func gtk_host_info(host : *mut GtkHost) : HostInfo {
+public unsafe func gtk_host_info(host : *mut GtkHost) : HostInfo {
     unsafe {
         var hp=host
         var caps=HostCaps{partial_present:false,vsync:true,multi_window:hp.multi_window,ime:hp.ime_bridge.is_available(),
@@ -5249,7 +5249,7 @@ public func gtk_host_info(host : *mut GtkHost) : HostInfo {
         return HostInfo{backend:hp.backend.copy(),scale:hp.native_scale,monitors:hp.monitors,caps:caps}
     }
 }
-public func gtk_host_set_cursor(host : *mut GtkHost, c : Cursor) {
+public unsafe func gtk_host_set_cursor(host : *mut GtkHost, c : Cursor) {
     unsafe {
         var hp=host
         if(hp==null){return}
@@ -5259,10 +5259,10 @@ public func gtk_host_set_cursor(host : *mut GtkHost, c : Cursor) {
 }
 // P3.9c observability: the cursor actually applied through the GDK cursor API
 // and the live cursor object GDK reports on the area window.
-public func gtk_host_cursor_value(host : *mut GtkHost) : Cursor {
+public unsafe func gtk_host_cursor_value(host : *mut GtkHost) : Cursor {
     unsafe { if(host==null){return Cursor.Arrow}; return host.cursor_value }
 }
-public func gtk_host_gdk_cursor(host : *mut GtkHost) : *mut GdkCursor {
+public unsafe func gtk_host_gdk_cursor(host : *mut GtkHost) : *mut GdkCursor {
     unsafe {
         if(host==null || host.area==null){return null}
         var gdkwin = window::gtk_widget_get_window(host.area)
@@ -5275,7 +5275,7 @@ public func gtk_host_gdk_cursor(host : *mut GtkHost) : *mut GdkCursor {
 // are device pixels of the drawing area; the production motion signal handler
 // does the logical conversion and cursor resolution.
 @retained
-public func gtk_host_put_motion(host : *mut GtkHost, x : float, y : float) : bool {
+public unsafe func gtk_host_put_motion(host : *mut GtkHost, x : float, y : float) : bool {
     unsafe {
         var hp = host
         if(hp==null || hp.area==null){return false}
@@ -5326,7 +5326,7 @@ public func gtk_host_pump_events() {
     }
 }
 @retained
-public func gtk_host_put_button(host : *mut GtkHost, x : float, y : float, press : bool) : bool {
+public unsafe func gtk_host_put_button(host : *mut GtkHost, x : float, y : float, press : bool) : bool {
     unsafe {
         var hp = host
         if(hp==null || hp.area==null){return false}
@@ -5362,7 +5362,7 @@ public func gtk_host_put_button(host : *mut GtkHost, x : float, y : float, press
     }
 }
 @retained
-public func gtk_host_put_leave(host : *mut GtkHost) : bool {
+public unsafe func gtk_host_put_leave(host : *mut GtkHost) : bool {
     unsafe {
         var hp = host
         if(hp==null || hp.area==null){return false}
@@ -5392,28 +5392,28 @@ public func gtk_host_put_leave(host : *mut GtkHost) : bool {
         return true
     }
 }
-public func gtk_host_clipboard_set(host : *mut GtkHost, text : string_view) : bool {
+public unsafe func gtk_host_clipboard_set(host : *mut GtkHost, text : string_view) : bool {
     unsafe {
         var hp=host
         return window::raw::window_set_clipboard(text)
     }
 }
-public func gtk_host_clipboard_get(host : *mut GtkHost) : Option<string> {
+public unsafe func gtk_host_clipboard_get(host : *mut GtkHost) : Option<string> {
     unsafe {
         return window::raw::window_get_clipboard()
     }
 }
-public func gtk_host_renders(host : *mut GtkHost) : u32 { unsafe{return host.renders} }
-public func gtk_host_presents(host : *mut GtkHost) : u32 { unsafe{return host.presents} }
-public func gtk_host_damage(host : *mut GtkHost) : Rect { unsafe{return host.damage_rect} }
-public func gtk_host_damage_count(host : *mut GtkHost) : u32 { unsafe{return host.last_damage_count} }
-public func gtk_host_damage_bounds(host : *mut GtkHost) : Rect { unsafe{return host.last_damage_bounds} }
-public func gtk_host_pixels_converted(host : *mut GtkHost) : u64 { unsafe{return host.pixels_converted} }
-public func gtk_host_pixels_painted(host : *mut GtkHost) : u64 { unsafe{return host.pixels_painted} }
-public func gtk_host_partial_presents(host : *mut GtkHost) : u32 { unsafe{return host.partial_presents} }
-public func gtk_host_full_presents(host : *mut GtkHost) : u32 { unsafe{return host.full_presents} }
-public func gtk_host_last_full_present(host : *mut GtkHost) : bool { unsafe{return host.last_full_present} }
-public func gtk_host_last_scrolled(host : *mut GtkHost) : bool { unsafe{return host.last_scrolled} }
+public unsafe func gtk_host_renders(host : *mut GtkHost) : u32 { unsafe{return host.renders} }
+public unsafe func gtk_host_presents(host : *mut GtkHost) : u32 { unsafe{return host.presents} }
+public unsafe func gtk_host_damage(host : *mut GtkHost) : Rect { unsafe{return host.damage_rect} }
+public unsafe func gtk_host_damage_count(host : *mut GtkHost) : u32 { unsafe{return host.last_damage_count} }
+public unsafe func gtk_host_damage_bounds(host : *mut GtkHost) : Rect { unsafe{return host.last_damage_bounds} }
+public unsafe func gtk_host_pixels_converted(host : *mut GtkHost) : u64 { unsafe{return host.pixels_converted} }
+public unsafe func gtk_host_pixels_painted(host : *mut GtkHost) : u64 { unsafe{return host.pixels_painted} }
+public unsafe func gtk_host_partial_presents(host : *mut GtkHost) : u32 { unsafe{return host.partial_presents} }
+public unsafe func gtk_host_full_presents(host : *mut GtkHost) : u32 { unsafe{return host.full_presents} }
+public unsafe func gtk_host_last_full_present(host : *mut GtkHost) : bool { unsafe{return host.last_full_present} }
+public unsafe func gtk_host_last_scrolled(host : *mut GtkHost) : bool { unsafe{return host.last_scrolled} }
 
 @retained
 public func <A> run_gtk(app : &mut A, options : Options) : Result<Unit, UiError> where A : Application {
@@ -5448,12 +5448,12 @@ public func <A> run_gtk_selected(app : &mut A, options : Options, selection : &u
     if(display_cap == 0u32) { display_cap = 8192u32 }
     var plan = unsafe { g_gtk_plan }
     var hfont_set = ui_internal::text_font_set_new()
-    if(!headless_font_set_into(&raw mut hfont_set, &options)) { win.close(); return Result.Err<Unit,UiError>(UiError.make(ErrorCode.Font,"font set failed")) }
+    if(!unsafe(headless_font_set_into(&raw mut hfont_set, &options))) { win.close(); return Result.Err<Unit,UiError>(UiError.make(ErrorCode.Font,"font set failed")) }
     var viewport = Viewport { size : Size.new(logical_w, logical_h), safe_area : Insets.zero(), breakpoint : headless_breakpoint(logical_w) }
     var state = HeadlessState {
         options : options, frame : headless_make_frame(&options, viewport, scale, 0u64), viewport : viewport,
         theme : headless_theme(&options),
-        layout_ctx : ui_internal::new_layout_context(ui_internal::text_context_from_set(&raw mut hfont_set), logical_w, logical_h),
+        layout_ctx : ui_internal::new_layout_context(unsafe(ui_internal::text_context_from_set(&raw mut hfont_set)), logical_w, logical_h),
         font_set : hfont_set,
         builder : ui_internal::new_view_builder(capacity, logical_w, logical_h),
         retained : ui_internal::new_retained_tree(capacity),
@@ -5469,9 +5469,9 @@ public func <A> run_gtk_selected(app : &mut A, options : Options, selection : &u
         frames_run : 0u32, view_calls : 0u32, buffer_ready : false
     }
     ui_gpu::apply_to_frame(selection, &mut state.frame)
-    state.layout_ctx.text = ui_internal::text_context_from_set(&raw mut state.font_set)
+    state.layout_ctx.text = unsafe(ui_internal::text_context_from_set(&raw mut state.font_set))
     state.layout_ctx.text.set_shaper(options.shaper)
-    var ctx = ui_ctx_new(state.frame, state.viewport, state.theme, ui_internal::text_context_from_set(&raw mut state.font_set), state.stats, state.focus_key, state.frame.text_scale)
+    var ctx = ui_ctx_new(state.frame, state.viewport, state.theme, unsafe(ui_internal::text_context_from_set(&raw mut state.font_set)), state.stats, state.focus_key, state.frame.text_scale)
     var primary_id = ctx.window()
     var host = GtkHost {
         app : app as *mut void, start_fn : app_start_wrapper<A>, view_fn : app_view_wrapper<A>,
@@ -5520,7 +5520,7 @@ public func <A> run_gtk_selected(app : &mut A, options : Options, selection : &u
         clock_ms : 0.0, clock_paused : false, clock_rate : 1.0,
         cursor_applied : false, cursor_kind : window::CURSOR_ARROW, cursor_value : Cursor.Arrow
     }
-    gtk_debug_start(&raw mut host, options.debug_port)
+    unsafe(gtk_debug_start(&raw mut host, options.debug_port))
     host.bgra.resize((physical_w as size_t) * (physical_h as size_t) * 4u)
     unsafe { g_gtk_host = &raw mut host as *mut void }
     win.on_event(||(ev : &window::Event) => {
@@ -5567,7 +5567,7 @@ public func <A> run_gtk_selected(app : &mut A, options : Options, selection : &u
     if(area == null) { win.close(); return Result.Err<Unit,UiError>(UiError.make(ErrorCode.Platform, "GTK drawing area creation failed")) }
     host.area = area
     var gdkwin = unsafe(window::gtk_widget_get_window(area))
-    host.ime_bridge = GtkImeBridge.new(gdkwin as *mut void)
+    host.ime_bridge = unsafe(GtkImeBridge.new(gdkwin as *mut void))
     if(host.ime_bridge.is_available()) {
         host.ime_bridge.connect_signals()
     }
@@ -5618,7 +5618,7 @@ public func <A> run_gtk_selected(app : &mut A, options : Options, selection : &u
         var _alv = window::g_signal_connect_data(area as *mut void, "leave-notify-event\0" as *char, gtk_area_leave as *mut void, &raw mut host as *mut void, null, 0)
         var _asc = window::g_signal_connect_data(area as *mut void, "scroll-event\0" as *char, gtk_area_scroll as *mut void, &raw mut host as *mut void, null, 0)
     }
-    host.state.layout_ctx.text = ui_internal::text_context_from_set(&raw mut host.state.font_set)
+    host.state.layout_ctx.text = unsafe(ui_internal::text_context_from_set(&raw mut host.state.font_set))
     unsafe { g_gtk_a11y_rebuilds = 0u32 }
     win.show()
     win.focus()
@@ -5628,7 +5628,7 @@ public func <A> run_gtk_selected(app : &mut A, options : Options, selection : &u
     if(plan.resize_after_ms > 0u32) { unsafe { var _r = window::raw::g_timeout_add(plan.resize_after_ms, gtk_resize_timer as *mut void, &raw mut host as *mut void) } }
     if(plan.quit_after_ms > 0u32) { unsafe { var _q = window::raw::g_timeout_add(plan.quit_after_ms, gtk_quit_timer as *mut void, &raw mut host as *mut void) } }
     unsafe { window::raw::window_run() }
-    gtk_debug_stop(&raw mut host)
+    unsafe(gtk_debug_stop(&raw mut host))
     // Real extra toplevels are destroyed before the primary teardown. They are
     // not reported to the app as user closes: the run is already ending.
     host.tearing_down = true
@@ -5637,7 +5637,7 @@ public func <A> run_gtk_selected(app : &mut A, options : Options, selection : &u
         host.sync_timer_id = 0u32
         host.sync_scheduled = false
     }
-    gtk_host_destroy_extras(&raw mut host)
+    unsafe(gtk_host_destroy_extras(&raw mut host))
     unsafe { g_gtk_last_stats = GtkHostStats { renders : host.renders, presents : host.presents,
         partial_presents : host.partial_presents, full_presents : host.full_presents,
         last_damage_count : host.last_damage_count, last_damage_bounds : host.last_damage_bounds,
@@ -5648,9 +5648,9 @@ public func <A> run_gtk_selected(app : &mut A, options : Options, selection : &u
     // normal destroy path below must not see already-destroyed children. If the
     // user/program already destroyed the primary window, GTK finalized the
     // overlay children with it, so do not touch them again.
-    if(unsafe(window::raw::window_quit_by_destroy()) == 0) { gtk_a11y_clear(&raw mut host) }
+    if(unsafe(window::raw::window_quit_by_destroy()) == 0) { unsafe(gtk_a11y_clear(&raw mut host)) }
     var end_clock = unsafe(clock())
-    ui_ctx_update(&mut host.ctx, host.state.frame, host.state.viewport, ui_internal::text_context_from_set(&raw mut host.state.font_set), host.state.stats)
+    ui_ctx_update(&mut host.ctx, host.state.frame, host.state.viewport, unsafe(ui_internal::text_context_from_set(&raw mut host.state.font_set)), host.state.stats)
     var _close = host.close_fn(host.app, &host.state.frame as *FrameInfo, &mut host.ctx as *mut UiCtx)
     if(options.debug) {
         unsafe {

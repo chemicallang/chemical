@@ -11,8 +11,12 @@ parallel `::safe::` namespace.
 
 `scripts/safety-sharpen-api-audit.sh` reports `RAW_NONRAW`, the count of public
 raw-pointer functions declared **outside** `raw`/`ffi`/`sys`, and `SAFE_NAMED`,
-the count of public names still carrying a `safe` qualifier. `RAW_NONRAW` is
-zero for 21 of 29 libraries; `SAFE_NAMED` is zero everywhere.
+the count of unapproved public names still carrying a `safe` qualifier. Since
+2026-12-29 both the API audit and unsafe-map generator scope all **93**
+`lang/libs` packages via `API_SCOPE.tsv` (TierA/TierB/UI/Platform; fail-closed
+whenever a package is missing from the manifest). `SAFE_NAMED` is zero for
+unapproved names; exactly two reviewed semantic predicates are allowlisted
+below in `API_SAFE_NAMED_ALLOWLIST.tsv`.
 
 Reviewed explicit raw accessors (allowed). Every raw-pointer-taking public
 function in this list is `unsafe func` (2026-11-15): the entry points below are
@@ -47,7 +51,20 @@ because the callee cannot check a caller-supplied pointer or length.
 
 Run `scripts/safety-sharpen-api-audit.sh` for the current count by library.
 
-## Reviewed inventory (2026-11-12)
+## Reviewed `SAFE_NAMED` semantic predicates (2026-12-29)
+
+`SAFE_NAMED` stays fail-closed: the audit matches exact `path:function` keys
+from `API_SAFE_NAMED_ALLOWLIST.tsv`, requires exactly two entries and requires
+both to be observed; there is no regex widening. The two reviewed exceptions
+are semantic predicates, not parallel safe/raw API spellings and with no
+raw-pointer or unsafe twin:
+
+- `http::RequestBuilder::is_wire_safe` (`lang/libs/http/src/client.ch`) -- checks
+  CR/LF wire safety of a request builder's fields.
+- `page::SharedAssets::ranges_are_safe` (`lang/libs/page/src/shared_assets.ch`)
+  -- checks that recorded ranges are ordered, disjoint and in bounds.
+
+## Reviewed inventory (2026-11-12; pre-93-library scope, historical)
 
 | Library | raw-pointer public funcs | of which outside `raw` | public unsafe funcs/decls |
 |---|---:|---:|---:|

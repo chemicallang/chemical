@@ -350,13 +350,6 @@ bool region_outlives(const MIRRegionSignature& sig, MIRRegionId from,
     return false;
 }
 
-uint32_t linear_of(uint32_t block, uint32_t inst, const std::vector<InstRef>& order) {
-    for (uint32_t i = 0; i < order.size(); ++i) {
-        if (order[i].block == block && order[i].inst == inst) return i;
-    }
-    return MIR_INVALID_ID;
-}
-
 void report(std::vector<MIRBorrowDiagnostic>& out, const MIRFunction& fn,
             uint32_t function_index, const std::vector<InstRef>& order, uint32_t lin,
             const char* code, std::string message) {
@@ -395,8 +388,14 @@ MIRBorrowCheckResult check_function_borrows(const MIRModule& module,
     // Linear order over non-terminator instructions and terminators.
     std::vector<InstRef> order;
     order.reserve(function.instructions.size());
+    // Start of each block's contiguous span in `order`, so mapping a
+    // (block, instruction) back to its linear index is O(1). The backward
+    // conflict walk below queries this at every move/borrow; scanning `order`
+    // linearly there was quadratic for large generated functions.
+    std::vector<uint32_t> linear_base(function.blocks.size(), MIR_INVALID_ID);
     for (const MIRBlock& block : function.blocks) {
         if (block.inst_start == MIR_INVALID_ID) continue;
+        linear_base[block.id] = static_cast<uint32_t>(order.size());
         for (uint32_t i = 0; i < block.inst_count; ++i) {
             order.push_back({block.id, block.inst_start + i});
         }
@@ -406,6 +405,15 @@ MIRBorrowCheckResult check_function_borrows(const MIRModule& module,
             order.push_back({block.id, term});
         }
     }
+    auto linear_of = [&](uint32_t block, uint32_t inst) -> uint32_t {
+        if (block >= function.blocks.size() ||
+            linear_base[block] == MIR_INVALID_ID) {
+            return MIR_INVALID_ID;
+        }
+        const MIRBlock& b = function.blocks[block];
+        if (inst < b.inst_start) return MIR_INVALID_ID;
+        return linear_base[block] + (inst - b.inst_start);
+    };
 
     std::unordered_map<ValueId, LoanTarget> address_targets;
     // Addresses/places that project into a packed aggregate. A safe reference
@@ -3851,12 +3859,21 @@ MIRBorrowCheckResult check_function_borrows(const MIRModule& module,
     // ── CFG liveness over loans (S4.4b) ────────────────────────────────────
     const uint32_t nloans = static_cast<uint32_t>(loans.size());
     const uint32_t nblocks = static_cast<uint32_t>(function.blocks.size());
-    std::vector<std::vector<bool>> block_use(
-        nblocks, std::vector<bool>(nloans, false)
+    // Dense word bitsets: a loan-liveness query used to be a fresh
+    // vector<bool> per block per fixed-point iteration, which made large
+    // straight-line functions (thousands of loans and blocks, e.g. a
+    // generated caller) O(blocks * loans) with allocation churn. Keeping the
+    // rows as 64-bit words makes the same exact dataflow cheap.
+    const uint32_t loan_words = (nloans + 63u) / 64u;
+    std::vector<std::vector<uint64_t>> block_use(
+        nblocks, std::vector<uint64_t>(loan_words, 0)
     );
-    std::vector<std::vector<bool>> block_def(
-        nblocks, std::vector<bool>(nloans, false)
+    std::vector<std::vector<uint64_t>> block_def(
+        nblocks, std::vector<uint64_t>(loan_words, 0)
     );
+    auto bit_set = [](std::vector<uint64_t>& row, uint32_t index) {
+        row[index >> 6] |= (uint64_t{1} << (index & 63u));
+    };
     auto inst_range_end = [&](const MIRBlock& block) -> uint32_t {
         uint32_t end = block.inst_start + block.inst_count;
         if (end < function.instructions.size() &&
@@ -3894,13 +3911,13 @@ MIRBorrowCheckResult check_function_borrows(const MIRModule& module,
                     const auto pit = place_loans.find(ops[i].id);
                     if (pit != place_loans.end() && pit->second < nloans &&
                         !defined_in_block[pit->second]) {
-                        block_use[b][pit->second] = true;
+                        bit_set(block_use[b], pit->second);
                     }
                     const auto pal = place_aliases.find(ops[i].id);
                     if (pal != place_aliases.end()) {
                         for (uint32_t alias : pal->second) {
                             if (alias < nloans && !defined_in_block[alias]) {
-                                block_use[b][alias] = true;
+                                bit_set(block_use[b], alias);
                             }
                         }
                     }
@@ -3909,13 +3926,13 @@ MIRBorrowCheckResult check_function_borrows(const MIRModule& module,
                 const auto it = value_loans.find(ops[i].id);
                 if (it != value_loans.end() && it->second < nloans &&
                     !defined_in_block[it->second]) {
-                    block_use[b][it->second] = true;
+                    bit_set(block_use[b], it->second);
                 }
                 const auto al = value_aliases.find(ops[i].id);
                 if (al != value_aliases.end()) {
                     for (uint32_t alias : al->second) {
                         if (alias < nloans && !defined_in_block[alias]) {
-                            block_use[b][alias] = true;
+                            bit_set(block_use[b], alias);
                         }
                     }
                 }
@@ -3927,13 +3944,13 @@ MIRBorrowCheckResult check_function_borrows(const MIRModule& module,
                 const auto it = place_loans.find(ops[0].id);
                 if (it != place_loans.end() && it->second < nloans &&
                     !defined_in_block[it->second]) {
-                    block_use[b][it->second] = true;
+                    bit_set(block_use[b], it->second);
                 }
                 const auto pal = place_aliases.find(ops[0].id);
                 if (pal != place_aliases.end()) {
                     for (uint32_t alias : pal->second) {
                         if (alias < nloans && !defined_in_block[alias]) {
-                            block_use[b][alias] = true;
+                            bit_set(block_use[b], alias);
                         }
                     }
                 }
@@ -3941,7 +3958,7 @@ MIRBorrowCheckResult check_function_borrows(const MIRModule& module,
                     const auto fit = field_loans.find(field_key(ops[0].id, ops[1].id));
                     if (fit != field_loans.end() && fit->second < nloans &&
                         !defined_in_block[fit->second]) {
-                        block_use[b][fit->second] = true;
+                        bit_set(block_use[b], fit->second);
                     }
                 }
             }
@@ -3958,13 +3975,13 @@ MIRBorrowCheckResult check_function_borrows(const MIRModule& module,
                 const auto it = place_loans.find(ops[0].id);
                 if (it != place_loans.end() && it->second < nloans &&
                     !defined_in_block[it->second]) {
-                    block_use[b][it->second] = true;
+                    bit_set(block_use[b], it->second);
                 }
                 const auto pal = place_aliases.find(ops[0].id);
                 if (pal != place_aliases.end()) {
                     for (uint32_t alias : pal->second) {
                         if (alias < nloans && !defined_in_block[alias]) {
-                            block_use[b][alias] = true;
+                            bit_set(block_use[b], alias);
                         }
                     }
                 }
@@ -3990,18 +4007,18 @@ MIRBorrowCheckResult check_function_borrows(const MIRModule& module,
                     const auto fit = field_loans.find(field_key(root, ops[1].id));
                     if (fit != field_loans.end() && fit->second < nloans &&
                         !defined_in_block[fit->second]) {
-                        block_use[b][fit->second] = true;
+                        bit_set(block_use[b], fit->second);
                     }
                     const auto pit = place_loans.find(root);
                     if (pit != place_loans.end() && pit->second < nloans &&
                         !defined_in_block[pit->second]) {
-                        block_use[b][pit->second] = true;
+                        bit_set(block_use[b], pit->second);
                     }
                     const auto pal = place_aliases.find(root);
                     if (pal != place_aliases.end()) {
                         for (uint32_t alias : pal->second) {
                             if (alias < nloans && !defined_in_block[alias]) {
-                                block_use[b][alias] = true;
+                                bit_set(block_use[b], alias);
                             }
                         }
                     }
@@ -4013,7 +4030,7 @@ MIRBorrowCheckResult check_function_borrows(const MIRModule& module,
                 inst.result_or_place != MIR_INVALID_ID) {
                 const auto it = value_loans.find(inst.result_or_place);
                 if (it != value_loans.end() && it->second < nloans) {
-                    block_def[b][it->second] = true;
+                    bit_set(block_def[b], it->second);
                     defined_in_block[it->second] = true;
                 }
             }
@@ -4090,34 +4107,60 @@ MIRBorrowCheckResult check_function_borrows(const MIRModule& module,
         }
     }
 
-    std::vector<std::vector<bool>> live_in(
-        nblocks, std::vector<bool>(nloans, false)
+    std::vector<std::vector<uint64_t>> live_in(
+        nblocks, std::vector<uint64_t>(loan_words, 0)
     );
-    std::vector<std::vector<bool>> live_out(
-        nblocks, std::vector<bool>(nloans, false)
+    std::vector<std::vector<uint64_t>> live_out(
+        nblocks, std::vector<uint64_t>(loan_words, 0)
     );
+    std::vector<uint64_t> out_bits(loan_words, 0);
+    std::vector<uint64_t> in_bits(loan_words, 0);
     bool changed = true;
     while (changed) {
         changed = false;
         for (uint32_t b = 0; b < nblocks; ++b) {
-            std::vector<bool> out(nloans, false);
+            std::fill(out_bits.begin(), out_bits.end(), 0);
             for (BlockId succ : successors[b]) {
                 if (succ >= nblocks) continue;
-                for (uint32_t l = 0; l < nloans; ++l) {
-                    if (live_in[succ][l]) out[l] = true;
+                const std::vector<uint64_t>& succ_in = live_in[succ];
+                for (uint32_t w = 0; w < loan_words; ++w) {
+                    out_bits[w] |= succ_in[w];
                 }
             }
-            std::vector<bool> in = block_use[b];
-            for (uint32_t l = 0; l < nloans; ++l) {
-                if (out[l] && !block_def[b][l]) in[l] = true;
+            const std::vector<uint64_t>& use = block_use[b];
+            const std::vector<uint64_t>& def = block_def[b];
+            for (uint32_t w = 0; w < loan_words; ++w) {
+                in_bits[w] = use[w] | (out_bits[w] & ~def[w]);
             }
-            if (in != live_in[b] || out != live_out[b]) {
-                live_in[b] = std::move(in);
-                live_out[b] = std::move(out);
+            if (in_bits != live_in[b] || out_bits != live_out[b]) {
+                live_in[b] = in_bits;
+                live_out[b] = out_bits;
                 changed = true;
             }
         }
     }
+
+    // A loan is a conflict/storage-dead candidate when its bit is live in the
+    // current block or it was explicitly pinned live. Precompute the pinned
+    // bitset once so the backward walk only visits set bits instead of
+    // scanning every loan in the function at each StorageDead/move/borrow.
+    std::vector<uint64_t> pinned_bits(loan_words, 0);
+    for (uint32_t l = 0; l < nloans; ++l) {
+        if (loans[l].pinned_live) {
+            pinned_bits[l >> 6] |= (uint64_t{1} << (l & 63u));
+        }
+    }
+    auto active_bits = [&](const std::vector<uint64_t>& live, uint32_t wi) {
+        return live[wi] | pinned_bits[wi];
+    };
+    auto low_index = [](uint64_t bits) {
+        uint32_t index = 0;
+        while ((bits & uint64_t{1}) == 0) {
+            bits >>= 1;
+            ++index;
+        }
+        return index;
+    };
 
     auto target_from_address = [&](const MIROperand& op, LoanTarget& out) -> bool {
         if (op.kind() != MIROperandKind::Value) return false;
@@ -4139,7 +4182,13 @@ MIRBorrowCheckResult check_function_borrows(const MIRModule& module,
     for (uint32_t b = 0; b < nblocks; ++b) {
         const MIRBlock& block = function.blocks[b];
         if (block.inst_start == MIR_INVALID_ID) continue;
-        std::vector<bool> live = live_out[b];
+        std::vector<uint64_t> live = live_out[b];
+        auto live_set = [&](uint32_t index) {
+            if (index < nloans) live[index >> 6] |= (uint64_t{1} << (index & 63u));
+        };
+        auto live_clear = [&](uint32_t index) {
+            if (index < nloans) live[index >> 6] &= ~(uint64_t{1} << (index & 63u));
+        };
         // The terminator is the last element of the range; include its uses.
         uint32_t end = inst_range_end(block);
         for (uint32_t ii = end; ii-- > block.inst_start;) {
@@ -4152,15 +4201,22 @@ MIRBorrowCheckResult check_function_borrows(const MIRModule& module,
             // live: the reference outlives its referent (S4.4c).
             if (inst.opcode() == MIROpcode::StorageDead && ops != nullptr &&
                 ops[0].kind() == MIROperandKind::Place) {
-                for (uint32_t l = 0; l < nloans; ++l) {
-                    if ((!live[l] && !loans[l].pinned_live) || loans[l].escaped ||
-                        !loans[l].target.known) continue;
-                    if (loans[l].frame_loan) continue; // frame storage owns the view
-                    if (loans[l].target.root != ops[0].id) continue;
-                    report(result.diagnostics, function, function_index, order,
-                           linear_of(b, ii, order), "SAFE-LIFE-002",
-                           "a borrow is still live when the storage of the local it refers to ends");
-                    break;
+                bool reported_storage = false;
+                for (uint32_t wi = 0; wi < loan_words && !reported_storage; ++wi) {
+                    uint64_t bits = active_bits(live, wi);
+                    while (bits != 0) {
+                        const uint32_t l = wi * 64u + low_index(bits);
+                        bits &= bits - 1;
+                        if (l >= nloans || loans[l].escaped ||
+                            !loans[l].target.known) continue;
+                        if (loans[l].frame_loan) continue; // frame storage owns the view
+                        if (loans[l].target.root != ops[0].id) continue;
+                        report(result.diagnostics, function, function_index, order,
+                               linear_of(b, ii), "SAFE-LIFE-002",
+                               "a borrow is still live when the storage of the local it refers to ends");
+                        reported_storage = true;
+                        break;
+                    }
                 }
             }
 
@@ -4221,30 +4277,38 @@ MIRBorrowCheckResult check_function_borrows(const MIRModule& module,
                 have_moved_target = true;
             }
             if (have_moved_target) {
-                for (uint32_t l = 0; l < nloans; ++l) {
-                    if ((!live[l] && !loans[l].pinned_live) || loans[l].escaped ||
-                        !loans[l].target.known) continue;
-                    if (!has_back_edge && loans[l].end != MIR_INVALID_ID &&
-                        loans[l].end < linear_of(b, ii, order)) {
-                        continue;
-                    }
-
-                    bool overlap = borrow_targets_overlap(loans[l].target, moved_target);
-                    if (!overlap && loans[l].frame_loan &&
-                        moved_place != MIR_INVALID_ID &&
-                        moved_place < function.places.size()) {
-                        const MIRPlaceDef& mp = function.places[moved_place];
-                        if (mp.storage_class ==
-                                static_cast<uint8_t>(MIRStorageClass::FrameField) &&
-                            moved_place != loans[l].frame_field_place) {
-                            overlap = true;
+                const uint32_t moved_linear = linear_of(b, ii);
+                bool reported_move = false;
+                for (uint32_t wi = 0; wi < loan_words && !reported_move; ++wi) {
+                    uint64_t bits = active_bits(live, wi);
+                    while (bits != 0) {
+                        const uint32_t l = wi * 64u + low_index(bits);
+                        bits &= bits - 1;
+                        if (l >= nloans || loans[l].escaped ||
+                            !loans[l].target.known) continue;
+                        if (!has_back_edge && loans[l].end != MIR_INVALID_ID &&
+                            loans[l].end < moved_linear) {
+                            continue;
                         }
+
+                        bool overlap = borrow_targets_overlap(loans[l].target, moved_target);
+                        if (!overlap && loans[l].frame_loan &&
+                            moved_place != MIR_INVALID_ID &&
+                            moved_place < function.places.size()) {
+                            const MIRPlaceDef& mp = function.places[moved_place];
+                            if (mp.storage_class ==
+                                    static_cast<uint8_t>(MIRStorageClass::FrameField) &&
+                                moved_place != loans[l].frame_field_place) {
+                                overlap = true;
+                            }
+                        }
+                        if (!overlap) continue;
+                        report(result.diagnostics, function, function_index, order,
+                               linear_of(b, ii), "SAFE-BORROW-002",
+                               "moving or dropping a place while a borrow of it is live");
+                        reported_move = true;
+                        break;
                     }
-                    if (!overlap) continue;
-                    report(result.diagnostics, function, function_index, order,
-                           linear_of(b, ii, order), "SAFE-BORROW-002",
-                           "moving or dropping a place while a borrow of it is live");
-                    break;
                 }
             }
 
@@ -4253,12 +4317,12 @@ MIRBorrowCheckResult check_function_borrows(const MIRModule& module,
                 if (ops[i].kind() != MIROperandKind::Value) continue;
                 const auto it = value_loans.find(ops[i].id);
                 if (it != value_loans.end() && it->second < nloans) {
-                    live[it->second] = true;
+                    live_set(it->second);
                 }
                 const auto al = value_aliases.find(ops[i].id);
                 if (al != value_aliases.end()) {
                     for (uint32_t alias : al->second) {
-                        if (alias < nloans) live[alias] = true;
+                        if (alias < nloans) live_set(alias);
                     }
                 }
             }
@@ -4267,25 +4331,25 @@ MIRBorrowCheckResult check_function_borrows(const MIRModule& module,
                 ops != nullptr && ops[0].kind() == MIROperandKind::Place) {
                 const auto it = place_loans.find(ops[0].id);
                 if (it != place_loans.end() && it->second < nloans) {
-                    live[it->second] = true;
+                    live_set(it->second);
                 }
             }
             if (inst.opcode() == MIROpcode::Load && ops != nullptr &&
                 ops[0].kind() == MIROperandKind::Place) {
                 const auto it = place_loans.find(ops[0].id);
                 if (it != place_loans.end() && it->second < nloans) {
-                    live[it->second] = true;
+                    live_set(it->second);
                 }
                 const auto pal = place_aliases.find(ops[0].id);
                 if (pal != place_aliases.end()) {
                     for (uint32_t alias : pal->second) {
-                        if (alias < nloans) live[alias] = true;
+                        if (alias < nloans) live_set(alias);
                     }
                 }
                 if (inst.operand_count >= 2 && ops[1].kind() == MIROperandKind::Constant) {
                     const auto fit = field_loans.find(field_key(ops[0].id, ops[1].id));
                     if (fit != field_loans.end() && fit->second < nloans) {
-                        live[fit->second] = true;
+                        live_set(fit->second);
                     }
                 }
             }
@@ -4298,12 +4362,12 @@ MIRBorrowCheckResult check_function_borrows(const MIRModule& module,
                  inst.opcode() == MIROpcode::MoveOut)) {
                 const auto it = place_loans.find(ops[0].id);
                 if (it != place_loans.end() && it->second < nloans) {
-                    live[it->second] = true;
+                    live_set(it->second);
                 }
                 const auto pal = place_aliases.find(ops[0].id);
                 if (pal != place_aliases.end()) {
                     for (uint32_t alias : pal->second) {
-                        if (alias < nloans) live[alias] = true;
+                        if (alias < nloans) live_set(alias);
                     }
                 }
             }
@@ -4324,16 +4388,16 @@ MIRBorrowCheckResult check_function_borrows(const MIRModule& module,
                 if (root != MIR_INVALID_ID) {
                     const auto fit = field_loans.find(field_key(root, ops[1].id));
                     if (fit != field_loans.end() && fit->second < nloans) {
-                        live[fit->second] = true;
+                        live_set(fit->second);
                     }
                     const auto pit = place_loans.find(root);
                     if (pit != place_loans.end() && pit->second < nloans) {
-                        live[pit->second] = true;
+                        live_set(pit->second);
                     }
                     const auto pal = place_aliases.find(root);
                     if (pal != place_aliases.end()) {
                         for (uint32_t alias : pal->second) {
-                            if (alias < nloans) live[alias] = true;
+                            if (alias < nloans) live_set(alias);
                         }
                     }
                 }
@@ -4350,43 +4414,52 @@ MIRBorrowCheckResult check_function_borrows(const MIRModule& module,
                     Loan& loan = loans[l];
                     // An escaped loan's lifetime is unknown; do not report it
                     // as the *source* of a conflict either.
-                    for (uint32_t other = 0; !loan.escaped && other < nloans; ++other) {
-                        if (other == l || (!live[other] && !loans[other].pinned_live)) continue;
-                        if (loans[other].escaped || !loans[other].target.known) continue;
-                        // `live` is a CFG over-approximation; in an acyclic
-                        // function a loan whose last use precedes this point is
-                        // dead even if a stale `place_loans` entry marks it.
-                        if (!has_back_edge && loans[other].end != MIR_INVALID_ID &&
-                            loans[other].end < linear_of(b, ii, order)) {
-                            continue;
-                        }
-                        if (!(loan.mutable_loan || loans[other].mutable_loan)) continue;
-                        if (!borrow_targets_overlap(loan.target, loans[other].target)) {
-                            continue;
-                        }
-                        // A borrow *through another reference value* is a
-                        // reborrow; the source loan is frozen, not aliased the
-                        // same way. A fresh `&mut x` address is not a reborrow
-                        // even though it targets the same place.
-                        bool source_is_reborrow = false;
-                        LoanTarget source;
-                        if (ops != nullptr && ops[0].kind() == MIROperandKind::Value) {
-                            const auto st = value_loans.find(ops[0].id);
-                            if (st != value_loans.end() && st->second < loans.size()) {
-                                source = loans[st->second].target;
-                                source_is_reborrow = source.known;
+                    const uint32_t borrow_linear = linear_of(b, ii);
+                    bool reported_borrow = false;
+                    for (uint32_t wi = 0; wi < loan_words && !loan.escaped &&
+                                          !reported_borrow; ++wi) {
+                        uint64_t bits = active_bits(live, wi);
+                        while (bits != 0) {
+                            const uint32_t other = wi * 64u + low_index(bits);
+                            bits &= bits - 1;
+                            if (other >= nloans || other == l) continue;
+                            if (loans[other].escaped || !loans[other].target.known) continue;
+                            // `live` is a CFG over-approximation; in an acyclic
+                            // function a loan whose last use precedes this point is
+                            // dead even if a stale `place_loans` entry marks it.
+                            if (!has_back_edge && loans[other].end != MIR_INVALID_ID &&
+                                loans[other].end < borrow_linear) {
+                                continue;
                             }
+                            if (!(loan.mutable_loan || loans[other].mutable_loan)) continue;
+                            if (!borrow_targets_overlap(loan.target, loans[other].target)) {
+                                continue;
+                            }
+                            // A borrow *through another reference value* is a
+                            // reborrow; the source loan is frozen, not aliased the
+                            // same way. A fresh `&mut x` address is not a reborrow
+                            // even though it targets the same place.
+                            bool source_is_reborrow = false;
+                            LoanTarget source;
+                            if (ops != nullptr && ops[0].kind() == MIROperandKind::Value) {
+                                const auto st = value_loans.find(ops[0].id);
+                                if (st != value_loans.end() && st->second < loans.size()) {
+                                    source = loans[st->second].target;
+                                    source_is_reborrow = source.known;
+                                }
+                            }
+                            if (source_is_reborrow && source.root == loans[other].target.root &&
+                                source.path == loans[other].target.path) {
+                                continue;
+                            }
+                            report(result.diagnostics, function, function_index, order,
+                                   linear_of(b, ii), "SAFE-BORROW-001",
+                                   "placing a mutable borrow here conflicts with another live borrow of the same place");
+                            reported_borrow = true;
+                            break;
                         }
-                        if (source_is_reborrow && source.root == loans[other].target.root &&
-                            source.path == loans[other].target.path) {
-                            continue;
-                        }
-                        report(result.diagnostics, function, function_index, order,
-                               linear_of(b, ii, order), "SAFE-BORROW-001",
-                               "placing a mutable borrow here conflicts with another live borrow of the same place");
-                        break;
                     }
-                    live[l] = false;
+                    live_clear(l);
                 }
             }
         }

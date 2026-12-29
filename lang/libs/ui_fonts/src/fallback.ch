@@ -183,7 +183,7 @@ func outcome_for_font(provider : *mut FontProvider, handle : FontHandle, face : 
     return FallbackOutcome.Covered(run)
 }
 
-public func fallback_for(provider : *mut FontProvider, cp : u32, style : &FontStyleSpec, pin : Option<FontHandle>, strict : bool) : FallbackOutcome {
+public unsafe func fallback_for(provider : *mut FontProvider, cp : u32, style : &FontStyleSpec, pin : Option<FontHandle>, strict : bool) : FallbackOutcome {
     unsafe {
         var script=codepoint_script(cp)
         var pinned=false
@@ -250,13 +250,13 @@ func utf8_next_report(text : string_view, pos : size_t) : [2]u32 {
     out[0]=cp; out[1]=need as u32+1u32; return out
 }
 
-public func fallback_report(provider : *mut FontProvider, text : string_view, style : &FontStyleSpec, pin : Option<FontHandle>, strict : bool) : FallbackReport {
+public unsafe func fallback_report(provider : *mut FontProvider, text : string_view, style : &FontStyleSpec, pin : Option<FontHandle>, strict : bool) : FallbackReport {
     var report=FallbackReport { results:vector<FallbackOutcome>(), covered:0u32, missing:0u32, unsupported:0u32, color_bitmap:0u32, exhausted:0u32 }
     var pos:size_t=0u
     while(pos<text.size()) {
         var step=utf8_next_report(text,pos)
         var cp=step[0]
-        var out=fallback_for(provider,cp,style,pin,strict)
+        var out=unsafe(fallback_for(provider,cp,style,pin,strict))
         switch(out) {
             Covered(v)=>{report.covered=report.covered+1u32}
             Missing(v)=>{report.missing=report.missing+1u32}

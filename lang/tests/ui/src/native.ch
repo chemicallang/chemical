@@ -119,12 +119,12 @@ func menu_bounds() : bool {
     var f=vector<ui_native::NativeFileFilter>()
     var j:u32=0u32
     while(j<9u32){f.push(ui_native::NativeFileFilter.filter("Text","*.txt"));j=j+1u32}
-    var r4=ui_native::GtkFileDialog.open("Open",f.as_span(),false,null)
+    var r4=unsafe(ui_native::GtkFileDialog.open("Open",f.as_span(),false,null))
     if(r4 is Result.Ok) { return nfail("file-9-filters") }
 
     var b=vector<ui_native::NativeMessageButton>()
     b.push(ui_native::NativeMessageButton.button("A",0u32,false))
-    var r5=ui_native::GtkMessageDialog.open("T","B",ui_native::NativeMessageKind.Info,b.as_span(),null)
+    var r5=unsafe(ui_native::GtkMessageDialog.open("T","B",ui_native::NativeMessageKind.Info,b.as_span(),null))
     if(r5 is Result.Ok) { return nfail("msg-zero-action") }
     return true
 }
@@ -326,7 +326,7 @@ func msg_open(data : *mut void) : int {
         var buttons=vector<ui_native::NativeMessageButton>()
         buttons.push(ui_native::NativeMessageButton.button("Yes",401u32,true))
         buttons.push(ui_native::NativeMessageButton.button("No",402u32,false))
-        var r=ui_native::GtkMessageDialog.open("Question","Continue?",ui_native::NativeMessageKind.Question,buttons.as_span(),parent)
+        var r=unsafe(ui_native::GtkMessageDialog.open("Question","Continue?",ui_native::NativeMessageKind.Question,buttons.as_span(),parent))
         if(r is Result.Err) { return 0 }
         var Ok(d)=r else return 0
         g_msg=d
@@ -381,7 +381,7 @@ func modal_open(data : *mut void) : int {
         var buttons=vector<ui_native::NativeMessageButton>()
         buttons.push(ui_native::NativeMessageButton.button("OK",501u32,true))
         buttons.push(ui_native::NativeMessageButton.button("Cancel",502u32,false))
-        var r=ui_native::GtkMessageDialog.open("Info","Modal path",ui_native::NativeMessageKind.Info,buttons.as_span(),parent)
+        var r=unsafe(ui_native::GtkMessageDialog.open("Info","Modal path",ui_native::NativeMessageKind.Info,buttons.as_span(),parent))
         if(r is Result.Err) { return 0 }
         var Ok(d)=r else return 0
         g_modal=d

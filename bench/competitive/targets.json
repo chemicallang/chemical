@@ -447,7 +447,7 @@
         "current_release_tcc_compiler_bytes": 3969672,
         "recorded_metrics_tcc_compiler_bytes": 3969672,
         "real_world_corpus_required": "Chemical self-build + std/libs tests; synthetic-only is not enough for a claim",
-        "size_note": "Release A candidate cmake-build-release/TCCCompiler 3,969,672 B sha256 348073f56f2d6e3d3af3f735f5b5384c979d5c5c8ebf73b357eee7f3f05ec82e (reports Chemical v0.6.10; final release rebuild pending OD-01 version bump/tag v0.6.11)",
+        "size_note": "Release A v0.6.11 candidate cmake-build-release/TCCCompiler 3,969,672 B sha256 8831d80a459ab643c9bd0d0478aac3b30679908a373f6723fff5c7a0b7ccd709 (reports Chemical v0.6.11; tag pending owner sign-off)",
         "claim_scope_note": "Suite-local schema chemical-compile-scale-baseline.v1; documented separately in Release A scope (not part of shared chemical-bench.v1 gate); no Blood/Go/Goose claims."
       },
       "workloads": {

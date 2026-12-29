@@ -183,23 +183,25 @@
     "pins_probe_note": "pins.toml/bench-provision mark libpng/libjpeg/libwebp/liblz4/libdeflate unavailable because pinned dev/pkg-config packages are not provisioned; runtime .so presence is context only, never rival timing."
   },
   "chemical_repo": {
-    "head": "a9c80380b",
-    "head_subject": "perf(ui): cut per-keystroke raster and present cost (external session commit during provisioning; UI files untouched by this task)",
-    "worktree_clean": false,
-    "dirty_reason": "CMakeLists.txt ENABLE_UBSAN from other agent (do not touch) + our uncommitted bench/competitive/** + scripts/bench-*.sh changes; UI edits were committed externally. Claim-grade requires clean commit; HEAD moved externally from 4afe763f3 to a9c80380b during work.",
+    "head": "a9502bf37",
+    "head_subject": "release: bump version to v0.6.11",
+    "worktree_clean": true,
+    "dirty_reason": "",
     "release_compiler_tcc": {
       "path": "cmake-build-release/TCCCompiler",
       "bytes": 3969672,
-      "sha256": "348073f56f2d6e3d3af3f735f5b5384c979d5c5c8ebf73b357eee7f3f05ec82e",
-      "version_output": "Chemical v0.6.10",
-      "matches_integration_report": true
+      "sha256": "8831d80a459ab643c9bd0d0478aac3b30679908a373f6723fff5c7a0b7ccd709",
+      "version_output": "Chemical v0.6.11",
+      "matches_integration_report": false,
+      "note": "v0.6.11 release candidate after OD-01 version bump + B-22 lambda fix"
     },
     "release_compiler_llvm": {
       "path": "cmake-build-release/Compiler",
       "bytes": 199965096,
-      "sha256": "56ed312f0c1b5c1781932580cf5b519d5b47c5b793164b99d4d0c599a362b0d8",
-      "version_output": "Chemical v0.6.10",
-      "matches_integration_report": true
+      "sha256": "a1892c86c734f6da6cbedbac679144179db6006c893691317d4a7f8a2007734e",
+      "version_output": "Chemical v0.6.11",
+      "matches_integration_report": false,
+      "note": "v0.6.11 release candidate after OD-01 version bump + B-22 lambda fix"
     },
     "debug_compiler_note": "Harness default resolves cmake-build-debug/TCCCompiler first; claim run must pass explicit --chemical-compiler release paths. Debug Compiler was rebuilt 13:20 by sanitizer work."
   },
@@ -238,12 +240,11 @@
     "harness_unittests": "11/11 PASS (2026-12-29)",
     "doctor_fingerprint_match": true,
     "blockers": [
-      "0 claim-grade receipts; host not idle (load_1m ~8-12 > 0.5), governor powersave, disk ~4.6 GiB free (<10 GiB claim prep)",
-      "worktree dirty (CMakeLists.txt ENABLE_UBSAN from other agent + uncommitted bench/competitive/** and scripts/bench-*.sh changes; HEAD moved externally to a9c80380b; do not touch/revert external edits) \u2014 claim-grade requires clean commit",
-      "existing results/v0.6.11 README policy dir only; all historical exploratory receipts remain non-claim and must not be reused",
-      "OD-01 version bump/tag v0.6.11 pending (release binaries report v0.6.10); final release rebuild/re-hash if source changes",
-      "JSON correctness-only (synthetic C-reference, excluded from rival perf claims); Goose/Goose-evals/UI/safety-overhead/size-rss-startup unavailable/out-of-scope; zlib/lz4/image/compile-scale suite-local documented separately; Blood/Go/Bend/other rivals never claimed",
-      "perf_event_paranoid=4 denies perf counters; receipts record null instructions/cycles with reason"
+      "0 claim-grade receipts; host must be idle/quiesced for claim runs",
+      "disk free below 10 GiB claim-prep threshold until intermediate build/temp dirs are cleaned",
+      "governor/perf counter availability recorded; host load must be <=0.5 for claim runs",
+      "tag v0.6.11 pending owner sign-off after receipts/review",
+      "JSON correctness-only (synthetic C-reference, excluded from rival perf claims); Goose/Goose-evals/UI/safety-overhead/size-rss-startup unavailable/out-of-scope; zlib/lz4/image/compile-scale suite-local documented separately; Blood/Go/Bend/other rivals never claimed"
     ],
     "self_build_dry_run": "PASS (snapshot+compiler pins verified; no timing)",
     "self_build_smoke": "exploratory smoke ran (not claim-grade; busy-host A/A failed semantic validation honestly; schema valid)",

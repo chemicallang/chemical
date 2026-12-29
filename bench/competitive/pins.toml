@@ -21,15 +21,13 @@ research = "docs/memory-safety-research.md section 9"
 reproducibility = "Run scripts/bench-pinned-preflight.sh, scripts/bench-provision.sh --check and scripts/bench-prove.sh doctor before claiming anything. Harness resolves pinned clang-23 and Rust/Cargo 1.100.1 only from explicit paths declared here (or CHEMICAL_BENCH_CLANG23/RUSTC/CARGO env overrides verified against these sha256s), never PATH defaults."
 
 [compilers.chemical]
-role = "subject compiler (Release A candidate; binaries report Chemical v0.6.10; OD-01 planned tag v0.6.11 pending version bump/final release rebuild)"
-pinned_version = "v0.6.10"
+role = "subject compiler (Release A v0.6.11 release candidate; OD-01 patch bump; tag pending owner sign-off)"
+pinned_version = "v0.6.11"
 status = "built-locally-release-candidate"
-note = "Release binaries verified 2026-12-29: release TCCCompiler 3,969,672 B reports Chemical v0.6.10, release LLVM Compiler 199,965,096 B reports Chemical v0.6.10; both link cmake-build-release/libtcc.so. Final release rebuild/version bump/tag v0.6.11 pending OD-01. Debug binaries are not claim subjects; hashes recorded for traceability."
+note = "Release v0.6.11 candidate binaries verified 2026-12-29: release TCCCompiler 3,969,672 B reports Chemical v0.6.11, release LLVM Compiler 199,965,096 B reports Chemical v0.6.11; both link cmake-build-release/libtcc.so. Tag pending owner sign-off; debug binaries are not claim subjects and are omitted from claim pins."
 binaries = [
-  { name = "TCCCompiler-release", path = "cmake-build-release/TCCCompiler", version = "v0.6.10", bytes = 3969672, sha256 = "348073f56f2d6e3d3af3f735f5b5384c979d5c5c8ebf73b357eee7f3f05ec82e" },
-  { name = "Compiler-release-LLVM", path = "cmake-build-release/Compiler", version = "v0.6.10", bytes = 199965096, sha256 = "56ed312f0c1b5c1781932580cf5b519d5b47c5b793164b99d4d0c599a362b0d8" },
-  { name = "TCCCompiler-debug", path = "cmake-build-debug/TCCCompiler", version = "v0.6.10", bytes = 118680800, sha256 = "a867512742f1ce87408ce34d5b051c22276794cef6fd9d5a3efb4ee6d9bdabff" },
-  { name = "Compiler-debug-LLVM", path = "cmake-build-debug/Compiler", version = "v0.6.10", bytes = 373749608, sha256 = "ada762dc4839779810e69a4d4bf35487c78ea73037c6f450a61fb8d651ba9fe6" }
+  { name = "TCCCompiler-release", path = "cmake-build-release/TCCCompiler", version = "v0.6.11", bytes = 3969672, sha256 = "8831d80a459ab643c9bd0d0478aac3b30679908a373f6723fff5c7a0b7ccd709" },
+  { name = "Compiler-release-LLVM", path = "cmake-build-release/Compiler", version = "v0.6.11", bytes = 199965096, sha256 = "a1892c86c734f6da6cbedbac679144179db6006c893691317d4a7f8a2007734e" }
 ]
 install = ["cmake -S . -B cmake-build-release && cmake --build cmake-build-release --target TCCCompiler Compiler -j"]
 

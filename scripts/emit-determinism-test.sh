@@ -2,11 +2,12 @@
 # Emission determinism gate: `--jobs 1` versus `--jobs >1` byte identity.
 #
 # The compiler's MIR lowering and front-end passes run concurrently. Generated
-# lambda/for-in names, generic instantiation order, inline-struct order and
-# parallel diagnostics must not depend on worker scheduling. This gate builds
-# the `emit_determinism` fixture (32 plain functions across several files that
-# use Option.map lambdas, capturing lambdas, named-function callbacks, for-in
-# loops, generic instantiations and the std/core/cstd modules) at a fixed path
+# lambda/for-in/async-capture names, generic instantiation order, inline-struct
+# order and parallel diagnostics must not depend on worker scheduling. This
+# gate builds the `emit_determinism` fixture (32 plain functions plus async
+# functions across several files that use Option.map lambdas, capturing
+# lambdas, named-function callbacks, for-in loops, generic instantiations,
+# sync/async closures and the std/core/cstd/async modules) at a fixed path
 # and verifies that emitted C, object files and the linked executable are
 # byte-identical across:
 #
@@ -33,6 +34,15 @@ work_root="${CHEM_EMIT_DET_ROOT:-/var/tmp/chem-emit-det}"
 runs="${CHEM_EMIT_DET_RUNS:-2}"
 file_seed="${CHEM_EMIT_DET_SEED:-1}"
 fixture="lang/tests/fixtures/emit_determinism"
+
+# Keep explicit coverage guard: async closures must remain in the corpus so the
+# per-function async capture naming counter is exercised by the byte gate.
+if ! grep -q "import async" "$fixture/chemical.mod" || \
+   ! grep -q "async |" "$fixture/src/e.ch" || \
+   ! grep -q "async ||" "$fixture/src/e.ch"; then
+    echo "FAIL determinism fixture does not exercise async closures/functions" >&2
+    exit 1
+fi
 
 tcc_compiler="${CHX_TCC_COMPILER:-}"
 if [ -z "$tcc_compiler" ]; then

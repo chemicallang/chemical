@@ -35,6 +35,14 @@ public func main() : int {
     acc = acc + d_fn29(4)
     acc = acc + d_fn30(5)
     acc = acc + d_fn31(1)
+    acc = acc + e_fn32(1)
+    acc = acc + e_fn33(2)
+    acc = acc + e_fn34(3)
+    acc = acc + e_fn35(4)
+    acc = acc + e_fn36(5)
+    acc = acc + e_fn37(1)
+    acc = acc + e_fn38(2)
+    acc = acc + e_fn39(3)
     if(acc < 0) { return 1 }
     return 0
 }

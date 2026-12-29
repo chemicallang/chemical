@@ -1914,10 +1914,16 @@ MIRExprResult MIRLowerer::materialize_noncapturing_lambda(LambdaFunction* lamb,
 
     const TypeId ret = lamb->returnType ? types_.map(lamb->returnType) : types_.void_type();
     const bool l_sret = abi::needs_sret(module_, ret);
-    // a non-capturing lambda converted to a `std::function` still receives the
-    // hidden `void*` data pointer as its first argument (the call convention is
-    // shared with capturing lambdas), so emit a matching unused parameter
-    const bool needs_this = lamb->isCapturing();
+    // A non-capturing lambda converted to a `std::function` (or another
+    // capturing callable instance) receives the hidden `void*` data pointer as
+    // its first argument because the callable ABI always invokes
+    // `(data, params...)`. Parser marks every lambda syntax as capturing even
+    // with an empty capture list, so `isCapturing()` alone is true for a plain
+    // local function-pointer lambda whose direct call passes only its declared
+    // parameters. Use the presence of an inferred/expected capture instance to
+    // pick the hidden-data-pointer ABI.
+    const bool needs_this = lamb->isCapturing() &&
+                            lamb->capture_instance_type != nullptr;
     const TypeId void_ptr_t = types_.pointer_type(types_.void_type(), true);
 
     MIRScratch<TypeId> _ptypes(*this);

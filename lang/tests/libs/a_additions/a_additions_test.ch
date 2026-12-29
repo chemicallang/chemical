@@ -762,3 +762,51 @@ public func a_additions_lambda_moved_payload_params(env : &mut TestEnv) {
         env.error("lambda result_or_else error payload must drop once")
     }
 }
+
+// B-22 regression: a local lambda-valued variable called directly must use the
+// plain function-pointer ABI (no hidden `void*` data pointer) unless it is a
+// capturing callable instance; aggregate-typed parameters keep the hidden
+// pointer ABI while the bound parameter place holds the value.
+@test
+public func a_additions_lambda_local_variable_direct_call(env : &mut TestEnv) {
+    var add_one = ||(x : int) => { return x + 1 }
+    if(add_one(41) != 42) {
+        env.error("direct local non-capturing lambda scalar call mismatch")
+    }
+
+    a19_reset_drops()
+    {
+        var identity = ||(x : A19DropTracked) => { return x }
+        var moved = identity(A19DropTracked { id : 13 })
+        if(moved.id != 13 || unsafe(a19_drops) != 0 || unsafe(a19_drop_sum) != 0) {
+            env.error("direct local lambda aggregate identity payload mismatch")
+        }
+    }
+    if(unsafe(a19_drops) != 1 || unsafe(a19_drop_sum) != 13) {
+        env.error("direct local lambda aggregate identity must drop once")
+    }
+
+    a19_reset_drops()
+    var id_of = ||(x : A19DropTracked) => { return x.id }
+    if(id_of(A19DropTracked { id : 5 }) != 5) {
+        env.error("direct local lambda aggregate parameter read mismatch")
+    }
+    if(unsafe(a19_drops) != 1 || unsafe(a19_drop_sum) != 5) {
+        env.error("direct local lambda aggregate parameter must drop once")
+    }
+
+    a19_reset_drops()
+    var bias = 4
+    var capt = |bias|(x : A19DropTracked) => {
+        return A19DropTracked { id : x.id + bias }
+    }
+    {
+        var moved = capt(A19DropTracked { id : 9 })
+        if(moved.id != 13 || unsafe(a19_drops) != 1 || unsafe(a19_drop_sum) != 9) {
+            env.error("direct local capturing lambda aggregate payload mismatch")
+        }
+    }
+    if(unsafe(a19_drops) != 2 || unsafe(a19_drop_sum) != 22) {
+        env.error("direct local capturing lambda input/result must each drop once")
+    }
+}

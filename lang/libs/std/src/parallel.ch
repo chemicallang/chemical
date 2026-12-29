@@ -16,7 +16,7 @@ func <T> (v : &vector<T>) chunk_count(width : size_t) : size_t {
     return (n + width - 1) / width
 }
 
-func <'a, T> (v : &'a mut vector<T>) chunk(i : size_t, width : size_t) : mut_span<'a, T> {
+func <T> (v : &mut vector<T>) chunk(i : size_t, width : size_t) : mut_span<T> {
     if(width == 0) {
         unsafe(panic("chunk width must be non-zero"))
     }
@@ -36,7 +36,7 @@ func <T> (s : &mut_span<T>) chunk_count(width : size_t) : size_t {
     return (n + width - 1) / width
 }
 
-func <'a, 'b, T> (s : &'a mut mut_span<'b, T>) chunk(i : size_t, width : size_t) : mut_span<'a, T> {
+func <T> (s : &mut mut_span<T>) chunk(i : size_t, width : size_t) : mut_span<T> {
     if(width == 0) {
         unsafe(panic("chunk width must be non-zero"))
     }

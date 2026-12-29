@@ -70,6 +70,21 @@ public:
     bool suppress_errors = false;
 
     /**
+     * A1.23 strict migration mode (`--deny-legacy-lifetimes`): reject explicit
+     * named lifetime syntax while keeping `'static`, origin inference and
+     * `@from(...)` accepted. Off by default so legacy lifetime syntax stays
+     * accepted; parser-time rejection covers every written lifetime form.
+     */
+    bool deny_legacy_lifetimes = false;
+
+    /**
+     * Reject a written legacy lifetime token under `--deny-legacy-lifetimes`
+     * with the stable SAFE-LIFETIME-001 migration diagnostic. `'static` is
+     * always allowed.
+     */
+    void reject_legacy_lifetime(Token* token, const char* construct);
+
+    /**
      * constructor
      */
     inline BasicParser(
@@ -449,7 +464,8 @@ public:
         ASTAllocator& mod_allocator,
         TypeBuilder& typeBuilder,
         bool is64Bit,
-        CompilerBinder* binder = nullptr
+        CompilerBinder* binder = nullptr,
+        bool deny_legacy_lifetimes = false
     );
 
     /**

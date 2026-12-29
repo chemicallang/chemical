@@ -66,9 +66,9 @@ public struct RefCell<T> {
     }
 }
 
-public struct Ref<'a, T> {
+public struct Ref<T> {
 
-    internal var cell : &'a RefCell<T>
+    internal var cell : &RefCell<T>
 
     @delete
     func delete(&mut self) {
@@ -80,9 +80,9 @@ public struct Ref<'a, T> {
     }
 }
 
-public struct RefMut<'a, T> {
+public struct RefMut<T> {
 
-    internal var cell : &'a RefCell<T>
+    internal var cell : &RefCell<T>
 
     @delete
     func delete(&mut self) {
@@ -99,10 +99,10 @@ public struct RefMut<'a, T> {
 // the cell and release its state in their destructor, so they are tied to the
 // same thread even if the RefCell representation changes.
 impl<T> !Sync for RefCell<T> { }
-impl<'a, T> !Send for Ref<'a, T> { }
-impl<'a, T> !Sync for Ref<'a, T> { }
-impl<'a, T> !Send for RefMut<'a, T> { }
-impl<'a, T> !Sync for RefMut<'a, T> { }
+impl<T> !Send for Ref<T> { }
+impl<T> !Sync for Ref<T> { }
+impl<T> !Send for RefMut<T> { }
+impl<T> !Sync for RefMut<T> { }
 
 public func <T> ref_cell(value : T) : RefCell<T> {
     return RefCell<T> {

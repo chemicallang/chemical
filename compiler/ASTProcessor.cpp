@@ -1662,7 +1662,8 @@ bool ASTProcessor::parse_chemical_file(
         ASTAllocator& job_allocator,
         bool use_job_allocator,
         bool is64Bit,
-        bool benchmark
+        bool benchmark,
+        bool deny_legacy_lifetimes
 ) {
 
     result.abs_path = abs_path;
@@ -1718,7 +1719,8 @@ bool ASTProcessor::parse_chemical_file(
             use_job_allocator ? job_allocator : mod_allocator,
             typeBuilder,
             is64Bit,
-            &binder
+            &binder,
+            deny_legacy_lifetimes
     );
 
     // setting file scope as parent of all nodes parsed
@@ -1813,7 +1815,8 @@ bool ASTProcessor::import_chemical_file(
             use_job_allocator ? job_allocator : mod_allocator,
             type_builder,
             resolver->is64Bit,
-            &binder
+            &binder,
+            options->deny_legacy_lifetimes
     );
 
     // setting file scope as parent of all nodes parsed
@@ -1943,7 +1946,8 @@ bool ASTProcessor::import_chemical_file_with_tokens(
             use_job_allocator ? job_allocator : mod_allocator,
             type_builder,
             resolver->is64Bit,
-            &binder
+            &binder,
+            options->deny_legacy_lifetimes
     );
 
     // setting file scope as parent of all nodes parsed

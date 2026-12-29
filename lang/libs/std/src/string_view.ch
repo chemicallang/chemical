@@ -2,11 +2,13 @@ public namespace std {
 
     // TODO: remove retained, once we have runtime magic value support
     @retained
-    public struct string_view 'a {
+    public struct string_view {
 
         // The pointer/length pair is the string_view invariant.
         internal var _data : *char
         internal var _size : size_t
+        // Zero-sized origin witness: keeps string_view borrow-carrying under origin-only syntax.
+        internal var _borrow_marker : std::OriginBorrowMarker
 
         @implicit
         @constructor
@@ -18,7 +20,8 @@ public namespace std {
         func empty_make() {
             return string_view {
                 _data : "",
-                _size : 0
+                _size : 0,
+                _borrow_marker : std::OriginBorrowMarker{}
             }
         }
 
@@ -26,7 +29,8 @@ public namespace std {
         unsafe func constructor(value : *char, length : size_t) {
             return string_view {
                 _data : value,
-                _size : length
+                _size : length,
+                _borrow_marker : std::OriginBorrowMarker{}
             }
         }
 
@@ -34,7 +38,8 @@ public namespace std {
         unsafe func ref_make(value : &char, length : size_t) {
             return string_view {
                 _data : &raw value,
-                _size : length
+                _size : length,
+                _borrow_marker : std::OriginBorrowMarker{}
             }
         }
 
@@ -42,7 +47,8 @@ public namespace std {
         func make_view(str : &std::string) {
             return string_view {
                 _data : str.data(),
-                _size : str.size()
+                _size : str.size(),
+                _borrow_marker : std::OriginBorrowMarker{}
             }
         }
 
@@ -50,7 +56,8 @@ public namespace std {
         unsafe func make_no_len(value : *char) {
             return string_view {
                 _data : value,
-                _size : unsafe(strlen(value))
+                _size : unsafe(strlen(value)),
+                _borrow_marker : std::OriginBorrowMarker{}
             }
         }
 
@@ -65,7 +72,7 @@ public namespace std {
         /// A byte view of the same storage (`&[u8]`). `string_view` is not
         /// UTF-8 validated, so this is the canonical bridge to a byte API
         /// without an `unsafe` block.
-        func as_bytes(&self) : span<'self, u8> {
+        func as_bytes(&self) : span<u8> {
             return unsafe(span<u8>(_data as *u8, _size))
         }
 
@@ -87,14 +94,14 @@ public namespace std {
             return *(_data + index)
          }}
 
-        func subview(&self, start : size_t, end : size_t) : 'self std::string_view {
+        func subview(&self, start : size_t, end : size_t) : std::string_view {
             if(start > end || end > _size) {
                 unsafe(panic("string_view subview out of bounds"))
             }
             return unsafe(std::string_view(_data + start, end - start))
         }
 
-        func skip(&self, count : size_t) : 'self std::string_view {
+        func skip(&self, count : size_t) : std::string_view {
             if(count > _size) {
                 unsafe(panic("string_view skip out of bounds"))
             }
@@ -136,7 +143,7 @@ public namespace std {
             return unsafe(memcmp(data(), other.data(), other.size())) == 0;
         }
 
-        func trim(&self) : 'self std::string_view {
+        func trim(&self) : std::string_view {
             var s = 0u;
             while (s < _size && (at(s) == ' ' || at(s) == '\t' || at(s) == '\n' || at(s) == '\r')) s++;
             if (s == _size) return unsafe(std::string_view("", 0));
@@ -203,7 +210,7 @@ public namespace std {
                     return std::Result.Ok(-9223372036854775807i64 - 1i64)
                 }
                 return std::Result.Ok(0i64 - (mag as i64))
-        
+
         }
     }
 
@@ -254,7 +261,7 @@ public namespace std {
                 while (i < _size && unsafe(isspace(_data[i]))) i++
                 if (i < _size) return std::Result.Err(std::string_view("trailing characters"))
                 return std::Result.Ok(res)
-        
+
         }
     }
 

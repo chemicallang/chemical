@@ -12,8 +12,8 @@ public namespace core {
 
     impl !Unpin for PhantomPinned { }
 
-    public func <'a, T> pin(ptr : &'a mut T) : Pin<'a, T> where T : Unpin {
-        return Pin<'a, T> {
+    public func <T> pin(ptr : &mut T) : Pin<T> where T : Unpin {
+        return Pin<T> {
             ptr : unsafe(ptr as *mut T),
             owner : unsafe(&*ptr)
         }
@@ -28,10 +28,10 @@ public namespace core {
     }
 
     @direct_init
-    public struct Pin<'a, T> {
+    public struct Pin<T> {
 
         internal var ptr : *mut T
-        internal var owner : &'a T
+        internal var owner : &T
 
         // A raw pointer does not prove that the pointee is pinned, live or
         // aligned; callers must take an explicit unsafe boundary.
@@ -43,8 +43,8 @@ public namespace core {
             return value
         }
 
-        public func <'b> new(ptr : &'b mut T) : Pin<'b, T> where T : Unpin {
-            return Pin<'b, T> {
+        public func new(ptr : &mut T) : Pin<T> where T : Unpin {
+            return Pin<T> {
                 ptr : unsafe(ptr as *mut T),
                 owner : unsafe(&*ptr)
             }

@@ -16,7 +16,15 @@ Only Chemical source files (`.ch` and `*.ch.*` templates) are scanned from
 those roots; generated build directories are skipped.  Default fixture paths
 intentionally containing legacy syntax are excluded and enumerated in the
 report:
-  lang/tests/negative, lang/tests/migration
+  lang/tests/negative
+  lang/tests/migration
+  bench/competitive/suites/micro/origin-inference/chemical-explicit/src/main.ch
+  bench/competitive/compat-corpus/programs/06_explicit_lifetimes/src/main.ch
+
+The last two are intentional legacy fixtures: the generated explicit-lifetime
+baseline for the origin-inference compile microbenchmark and the frozen pre-A
+compatibility-corpus program.  They must stay explicit for parity comparison and
+are not migrated in A1.23.
 
 Use `--fixtures` to include those fixture paths, `--exclude PATH|GLOB` to add
 explicit exclusions, or `--include PATTERN` to replace the default include set.
@@ -45,10 +53,16 @@ DEFAULT_ROOTS = [
 ]
 
 # Intentional legacy-syntax fixtures enumerated by the execution plan.  These
-# are excluded by default and listed in `excluded_defaults` in every report.
+# are excluded by default and listed in `default_fixture_excludes` in every
+# report; `--fixtures` includes them for explicit inspection.
 DEFAULT_FIXTURE_EXCLUDES = [
     "lang/tests/negative",
     "lang/tests/migration",
+    # Generated explicit-lifetime baseline for the origin-inference compile
+    # microbenchmark (explicit-vs-inferred comparison must keep explicit forms).
+    "bench/competitive/suites/micro/origin-inference/chemical-explicit/src/main.ch",
+    # Frozen pre-A compatibility corpus program pinned to explicit lifetimes.
+    "bench/competitive/compat-corpus/programs/06_explicit_lifetimes/src/main.ch",
 ]
 
 DEFAULT_SKIP_DIR_NAMES = {".git", "build", "node_modules", "__pycache__"}
@@ -747,6 +761,10 @@ def self_test():
         (root / "lang" / "libs").mkdir(parents=True)
         (root / "lang" / "tests" / "negative").mkdir(parents=True)
         (root / "lang" / "tests" / "migration").mkdir(parents=True)
+        (root / "bench" / "competitive" / "suites" / "micro" / "origin-inference"
+         / "chemical-explicit" / "src").mkdir(parents=True)
+        (root / "bench" / "competitive" / "compat-corpus" / "programs"
+         / "06_explicit_lifetimes" / "src").mkdir(parents=True)
         (root / "lang" / "libs" / "clean.ch").write_text(
             "// struct X<'a>\nvar s = \"&'a int\"\nvar c = 'a'\nfunc f(x : &int) : int { return *x }\n",
             encoding="utf-8")
@@ -763,14 +781,30 @@ def self_test():
               "binder" in dirty_res["features"]["lifetimes"]["uses_by_category"]
               and "reference" in dirty_res["features"]["lifetimes"]["uses_by_category"],
               str(dirty_res["features"]["lifetimes"]["uses_by_category"]))
-        # Negative fixture excluded by default, included on request.
+        # Negative/migration and intentional bench fixtures excluded by
+        # default, included on request.
         (root / "lang" / "tests" / "negative" / "neg.ch").write_text(
             "func <'neg> bad(x : &'neg int) : &'neg int { return x }\n",
             encoding="utf-8")
-        before = run_audit("lifetimes", root)["features"]["lifetimes"]["total_uses"]
+        (root / "bench" / "competitive" / "suites" / "micro" / "origin-inference"
+         / "chemical-explicit" / "src" / "main.ch").write_text(
+            "func <'explicit> bench(x : &'explicit int) : &'explicit int { return x }\n",
+            encoding="utf-8")
+        (root / "bench" / "competitive" / "compat-corpus" / "programs"
+         / "06_explicit_lifetimes" / "src" / "main.ch").write_text(
+            "func <'compat> frozen(x : &'compat int) : &'compat int { return x }\n",
+            encoding="utf-8")
+        default_res = run_audit("lifetimes", root)
+        before = default_res["features"]["lifetimes"]["total_uses"]
+        check("default fixture list enumerates intentional legacy fixtures",
+              default_res["default_fixture_excludes"] == list(DEFAULT_FIXTURE_EXCLUDES),
+              str(default_res["default_fixture_excludes"]))
         after = run_audit("lifetimes", root, include_fixtures=True)["features"]["lifetimes"]["total_uses"]
-        check("negative fixture excluded by default", after > before,
+        check("negative/migration/bench fixtures excluded by default", after > before,
               f"before={before} after={after}")
+        check("default excludes bench explicit + compat fixtures",
+              default_res["features"]["lifetimes"]["uses_by_area"].get("bench/competitive", 0) == 0,
+              str(default_res["features"]["lifetimes"]["uses_by_area"]))
         (root / "lang" / "libs" / "binary.ch").write_bytes(b"\xff\xfe\x00'binary")
         with_skip = run_audit("lifetimes", root)
         check("non-UTF8/binary skipped gracefully",
@@ -809,7 +843,8 @@ def main(argv=None):
     ap.add_argument("--exclude", action="append", default=[],
                     help="Extra excluded path prefix or glob relative to --root. Repeatable.")
     ap.add_argument("--fixtures", "--include-fixtures", dest="fixtures", action="store_true",
-                    help="Include default legacy fixture paths (lang/tests/negative, lang/tests/migration).")
+                    help="Include all default legacy fixture paths (lang/tests/negative, "
+                         "lang/tests/migration, and the explicit benchmark/compat fixtures).")
     ap.add_argument("--json", action="store_true", help="Emit JSON report on stdout.")
     ap.add_argument("--count", action="store_true", help="Compact count summary.")
     ap.add_argument("--summary", action="store_true", help="Human summary (default).")

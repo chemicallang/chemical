@@ -118,6 +118,7 @@ BaseType* Parser::parseGenericTypeAfterId(ASTAllocator& allocator, BaseType* idT
         std::vector<chem::string_view> lifetime_args;
         do {
             if(token->type == TokenType::Lifetime) {
+                reject_legacy_lifetime(token, "generic lifetime argument");
                 lifetime_args.emplace_back(allocate_view(allocator, token->value));
                 token++;
                 continue;
@@ -755,6 +756,7 @@ TypeLoc Parser::parseTypeLocNoPostOps(ASTAllocator& allocator) {
             }
             std::vector<chem::string_view> binders;
             while (token->type == TokenType::Lifetime) {
+                reject_legacy_lifetime(token, "higher-ranked lifetime binder");
                 const auto name = allocate_view(allocator, token->value);
                 for (const auto existing : binders) {
                     if (existing == name) {
@@ -875,6 +877,7 @@ TypeLoc Parser::parseTypeLocNoPostOps(ASTAllocator& allocator) {
             token++;
             chem::string_view lifetime;
             if(token->type == TokenType::Lifetime) {
+                reject_legacy_lifetime(token, "reference lifetime annotation");
                 lifetime = allocate_view(allocator, token->value);
                 token++;
             }

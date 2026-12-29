@@ -1369,7 +1369,7 @@ public struct string {
         return unsafe(memcmp(data(), other.data(), other.size())) == 0;
     }
 
-    func trim(&self) : 'self std::string_view {
+    func trim(&self) : std::string_view {
         return to_view().trim();
     }
 
@@ -1528,14 +1528,14 @@ public struct string {
         }
     }
 
-    func to_view(&self) : 'self std::string_view {
+    func to_view(&self) : std::string_view {
         return unsafe(std::string_view(data(), size()))
     }
 
     /// A byte view of this string's storage (`&[u8]`). This is the canonical
     /// way to hand text to a byte-oriented API (`crypto::sha256`,
     /// `fs::write`, `encoding::hex_encode`, ...) without writing `unsafe`.
-    func as_bytes(&self) : span<'self, u8> {
+    func as_bytes(&self) : span<u8> {
         return unsafe(span<u8>(data() as *u8, size()))
     }
 

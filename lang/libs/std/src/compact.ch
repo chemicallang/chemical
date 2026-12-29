@@ -328,11 +328,11 @@ public struct CompactVec<T> {
     // Direct-reference mutable accessor. `Option<&mut T>` from an imported
     // generic std method loses its mutable payload marker in current Chemical
     // (see A1.6/A1.7 notes); `compact_mut` keeps the receiver loan and mutability.
-    public func get_mut(&mut self, index : size_t) : compact_mut<'self, T> {
+    public func get_mut(&mut self, index : size_t) : compact_mut<T> {
         if(index >= (self.data_size as size_t)) {
-            return compact_mut.Absent<'self, T>()
+            return compact_mut.Absent<T>()
         }
-        return compact_mut.Present<'self, T>(unsafe(&mut self.data_ptr[index]))
+        return compact_mut.Present<T>(unsafe(&mut self.data_ptr[index]))
     }
 
     public func at(&self, index : size_t) : T where T : Copy {
@@ -513,22 +513,22 @@ public struct CompactVec<T> {
         }
     }
 
-    public func as_span(&self) : span<'self, T> {
+    public func as_span(&self) : span<T> {
         return unsafe(span<T>(self.data_ptr, self.data_size as size_t))
     }
 
-    public func as_mut_span(&mut self) : mut_span<'self, T> {
+    public func as_mut_span(&mut self) : mut_span<T> {
         return unsafe(mut_span<T>(self.data_ptr, self.data_size as size_t))
     }
 
-    public func to_view(&self) : span<'self, T> {
+    public func to_view(&self) : span<T> {
         return self.as_span()
     }
 
 }
 
-public variant compact_mut<'a, T> {
-    Present(value : &'a mut T)
+public variant compact_mut<T> {
+    Present(value : &mut T)
     Absent()
 
     public func is_present(&self) : bool [no_panic] {
@@ -845,19 +845,19 @@ public struct VarString {
         return self.data_ptr
     }
 
-    public func to_view(&self) : 'self std::string_view {
+    public func to_view(&self) : std::string_view {
         return unsafe(std::string_view(self.data(), self.size()))
     }
 
-    public func as_view(&self) : 'self std::string_view {
+    public func as_view(&self) : std::string_view {
         return self.to_view()
     }
 
-    public func as_bytes(&self) : span<'self, u8> {
+    public func as_bytes(&self) : span<u8> {
         return self.to_view().as_bytes()
     }
 
-    public func as_str(&self) : 'self std::str {
+    public func as_str(&self) : std::str {
         return std::str.make_view(self.to_view())
     }
 

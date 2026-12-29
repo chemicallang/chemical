@@ -25,12 +25,26 @@ Parser::Parser(
         ASTAllocator& mod_allocator,
         TypeBuilder& typeBuilder,
         bool is64Bit,
-        CompilerBinder* binder
+        CompilerBinder* binder,
+        bool deny_legacy_lifetimes
 ) : BasicParser(loc_man, file_id, start_token), stored_file_path(file_path),
     global_allocator(global_allocator), typeBuilder(typeBuilder), controller(controller),
     mod_allocator(mod_allocator), is64Bit(is64Bit), binder(binder)
 {
+    this->deny_legacy_lifetimes = deny_legacy_lifetimes;
     annotations.reserve(16);
+}
+
+void BasicParser::reject_legacy_lifetime(Token* token, const char* construct) {
+    if (!deny_legacy_lifetimes || token == nullptr || token->type != TokenType::Lifetime) {
+        return;
+    }
+    if (token->value == chem::string_view("static")) {
+        return;
+    }
+    error(loc_single(token)).with_code("SAFE-LIFETIME-001")
+            << "legacy lifetime '" << token->value << "' in " << construct
+            << " is rejected by --deny-legacy-lifetimes; remove it and use origin inference, @from(...), or 'static";
 }
 
 std::string_view Parser::file_path() {

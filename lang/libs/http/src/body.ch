@@ -103,12 +103,12 @@ public variant ResponseBody {
     }
 
     /// The payload as bytes, when it lives in memory.
-    public func data(&self) : Option<std::span<'self, u8>> {
+    public func data(&self) : Option<std::span<u8>> {
         switch(self) {
-            Bytes(d) => { return Option.Some<std::span<'self, u8>>(d.as_span()) }
-            Text(t) => { return Option.Some<std::span<'self, u8>>(unsafe(std::span<u8>(t.data() as *u8, t.size()))) }
-            View(v) => { return Option.Some<std::span<'self, u8>>(v.as_bytes()) }
-            default => { return Option.None<std::span<'self, u8>>() }
+            Bytes(d) => { return Option.Some<std::span<u8>>(d.as_span()) }
+            Text(t) => { return Option.Some<std::span<u8>>(unsafe(std::span<u8>(t.data() as *u8, t.size()))) }
+            View(v) => { return Option.Some<std::span<u8>>(v.as_bytes()) }
+            default => { return Option.None<std::span<u8>>() }
         }
     }
 }
@@ -144,7 +144,7 @@ public struct RequestBody {
     public func is_empty(&self) : bool { return self.buf.len() == 0u }
 
     /// The unread bytes, without consuming them.
-    public func view(&self) : std::span<'self, u8> { return self.buf.view() }
+    public func view(&self) : std::span<u8> { return self.buf.view() }
 
     /// The unread bytes interpreted as text (no UTF-8 validation; use
     /// `read_to_string` when you need a checked `string`).

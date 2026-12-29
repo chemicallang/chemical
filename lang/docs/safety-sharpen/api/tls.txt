@@ -334,8 +334,8 @@ lang/libs/tls/src/safe.ch:425:    public func set_own_key(&mut self, key : &Priv
 lang/libs/tls/src/safe.ch:434:    public func set_hostname(&mut self, host : &str) : Result<std::Unit, TlsError> {
 lang/libs/tls/src/safe.ch:440:    public func set_alpn(&mut self, protocols : &[string_view]) : Result<std::Unit, TlsError> {
 lang/libs/tls/src/safe.ch:466:    public func insecure_skip_verify(&mut self, skip : bool = true) {
-lang/libs/tls/src/safe.ch:479:public struct TlsServerConfig<'a> {
-lang/libs/tls/src/safe.ch:485:public func <'a> server_config(certs : &'a CertificateChain, key : &'a PrivateKey) : TlsServerConfig<'a> {
+lang/libs/tls/src/safe.ch:479:public struct TlsServerConfig {
+lang/libs/tls/src/safe.ch:485:public func server_config(certs : &CertificateChain, key : &PrivateKey) : TlsServerConfig {
 lang/libs/tls/src/safe.ch:497:func make_ctx(cfg : &TlsConfig) : *mut raw::SSLContext {
 lang/libs/tls/src/safe.ch:506:public unsafe func peer_from_ctx(ctx : *mut raw::SSLContext) : Certificate {
 lang/libs/tls/src/safe.ch:519:public struct TlsStream {
@@ -375,8 +375,8 @@ lang/libs/tls/src/safe.ch:857:    func try_read_to_end(&mut self, out : &mut vec
 lang/libs/tls/src/safe.ch:880:    func write(&mut self, buf : &[u8]) : Result<size_t, std::io::IoError> {
 lang/libs/tls/src/safe.ch:883:    func write_all(&mut self, buf : &[u8]) : Result<size_t, std::io::IoError> {
 lang/libs/tls/src/safe.ch:897:    func flush(&mut self) : Result<size_t, std::io::IoError> {
-lang/libs/tls/src/safe.ch:905:public func <'a> accept(stream : net::TcpStream, cfg : &'a TlsServerConfig<'a>) : std::Result<TlsServerStream, TlsError> {
-lang/libs/tls/src/safe.ch:918:public func <'a> wrap_server(stream : net::TcpStream, cfg : &'a TlsServerConfig<'a>) : std::Result<TlsServerStream, TlsError> {
+lang/libs/tls/src/safe.ch:905:public func accept(stream : net::TcpStream, cfg : &TlsServerConfig) : std::Result<TlsServerStream, TlsError> {
+lang/libs/tls/src/safe.ch:918:public func wrap_server(stream : net::TcpStream, cfg : &TlsServerConfig) : std::Result<TlsServerStream, TlsError> {
 lang/libs/tls/src/safe.ch:923:public func connect(host : &str, port : u16) : Result<TlsStream, TlsError> {
 lang/libs/tls/src/safe.ch:939:public func connect_insecure(host : &str, port : u16) : Result<TlsStream, TlsError> {
 lang/libs/tls/src/safe.ch:93:    func from_der(der : &[u8]) : Result<Certificate, TlsError> {

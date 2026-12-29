@@ -18,10 +18,11 @@ public struct SurfaceDesc {
 }
 
 @direct_init
-public struct Surface<'a> {
+public struct Surface {
     var desc : SurfaceDesc
     var bytes : usize
     var data : *mut u8
+    var borrow_marker : std::PhantomData<&u8>
 }
 
 @direct_init
@@ -81,7 +82,7 @@ public func host_caps_default() : HostCaps {
 }
 
 public interface Presenter {
-    func <'a> acquire(&'a mut self, desc : SurfaceDesc) : Result<Surface<'a>,UiError>
+    func acquire(&mut self, desc : SurfaceDesc) : Result<Surface,UiError>
     func present(&mut self, damage : &[Rect]) : Result<Unit,UiError>
     func resize(&mut self, width : u32, height : u32, scale : float) : Result<Unit,UiError>
     func request_frame(&mut self)

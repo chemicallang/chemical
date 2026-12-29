@@ -120,7 +120,7 @@ lang/libs/std/src/arena.ch:180:    public func epoch(&self) : u32 {
 lang/libs/std/src/arena.ch:185:    public func alloc(&mut self, value : T) : ArenaIndex {
 lang/libs/std/src/arena.ch:20:    public func index(&self) : u32 {
 lang/libs/std/src/arena.ch:211:    public func get(&self, index : ArenaIndex) : Option<&T> {
-lang/libs/std/src/arena.ch:219:    public func get_mut(&mut self, index : ArenaIndex) : arena_mut<'self, T> {
+lang/libs/std/src/arena.ch:219:    public func get_mut(&mut self, index : ArenaIndex) : arena_mut<T> {
 lang/libs/std/src/arena.ch:228:    public func contains(&self, index : ArenaIndex) : bool {
 lang/libs/std/src/arena.ch:236:    public func remove(&mut self, index : ArenaIndex) : Option<T> {
 lang/libs/std/src/arena.ch:24:    public func epoch(&self) : u32 {
@@ -128,11 +128,11 @@ lang/libs/std/src/arena.ch:254:    public func replace(&mut self, index : ArenaI
 lang/libs/std/src/arena.ch:270:    public func set(&mut self, index : ArenaIndex, value : T) : bool {
 lang/libs/std/src/arena.ch:287:    public func clear(&mut self) {
 lang/libs/std/src/arena.ch:306:    public func reset(&mut self) {
-lang/libs/std/src/arena.ch:318:    public func get_disjoint_mut(&mut self, first : ArenaIndex, second : ArenaIndex) : mut_pair<'self, T> {
+lang/libs/std/src/arena.ch:318:    public func get_disjoint_mut(&mut self, first : ArenaIndex, second : ArenaIndex) : mut_pair<T> {
 lang/libs/std/src/arena.ch:32:    public func from_parts(index : u32, epoch : u32) : ArenaIndex {
 lang/libs/std/src/arena.ch:337:    public func debug_set_epoch(&mut self, epoch : u32) : bool {
 lang/libs/std/src/arena.ch:346:    func delete(&mut self) {
-lang/libs/std/src/arena.ch:49:public variant arena_mut<'a, T> {
+lang/libs/std/src/arena.ch:49:public variant arena_mut<T> {
 lang/libs/std/src/arena.ch:53:    public func is_present(&self) : bool [no_panic] {
 lang/libs/std/src/arena.ch:57:    public func is_absent(&self) : bool [no_panic] {
 lang/libs/std/src/arena.ch:66:public struct arena_slot<T> {
@@ -203,7 +203,7 @@ lang/libs/std/src/compact.ch:290:    public func pop(&mut self) : Option<T> {
 lang/libs/std/src/compact.ch:303:    public func pop_unchecked(&mut self) : T {
 lang/libs/std/src/compact.ch:314:    public func get(&self, index : size_t) : Option<&T> {
 lang/libs/std/src/compact.ch:321:    public func get_copy(&self, index : size_t) : Option<T> where T : Copy {
-lang/libs/std/src/compact.ch:331:    public func get_mut(&mut self, index : size_t) : compact_mut<'self, T> {
+lang/libs/std/src/compact.ch:331:    public func get_mut(&mut self, index : size_t) : compact_mut<T> {
 lang/libs/std/src/compact.ch:338:    public func at(&self, index : size_t) : T where T : Copy {
 lang/libs/std/src/compact.ch:343:    public func at_ref(&self, index : size_t) : &T {
 lang/libs/std/src/compact.ch:348:    public func at_mut(&mut self, index : size_t) : &mut T {
@@ -226,10 +226,10 @@ lang/libs/std/src/compact.ch:466:    public func release(&mut self) {
 lang/libs/std/src/compact.ch:479:    func delete(&mut self) {
 lang/libs/std/src/compact.ch:483:    public func try_shrink_to_fit(&mut self) : bool {
 lang/libs/std/src/compact.ch:510:    public func shrink_to_fit(&mut self) {
-lang/libs/std/src/compact.ch:516:    public func as_span(&self) : span<'self, T> {
-lang/libs/std/src/compact.ch:520:    public func as_mut_span(&mut self) : mut_span<'self, T> {
-lang/libs/std/src/compact.ch:524:    public func to_view(&self) : span<'self, T> {
-lang/libs/std/src/compact.ch:530:public variant compact_mut<'a, T> {
+lang/libs/std/src/compact.ch:516:    public func as_span(&self) : span<T> {
+lang/libs/std/src/compact.ch:520:    public func as_mut_span(&mut self) : mut_span<T> {
+lang/libs/std/src/compact.ch:524:    public func to_view(&self) : span<T> {
+lang/libs/std/src/compact.ch:530:public variant compact_mut<T> {
 lang/libs/std/src/compact.ch:534:    public func is_present(&self) : bool [no_panic] {
 lang/libs/std/src/compact.ch:538:    public func is_absent(&self) : bool [no_panic] {
 lang/libs/std/src/compact.ch:543:func <T : core::ops::Clone> __compact_vec_clone_value(value : *T) : T {
@@ -263,10 +263,10 @@ lang/libs/std/src/compact.ch:829:    public func capacity(&self) : size_t {
 lang/libs/std/src/compact.ch:833:    public func empty(&self) : bool {
 lang/libs/std/src/compact.ch:837:    public func is_empty(&self) : bool {
 lang/libs/std/src/compact.ch:841:    public func data(&self) : *char {
-lang/libs/std/src/compact.ch:848:    public func to_view(&self) : 'self std::string_view {
-lang/libs/std/src/compact.ch:852:    public func as_view(&self) : 'self std::string_view {
-lang/libs/std/src/compact.ch:856:    public func as_bytes(&self) : span<'self, u8> {
-lang/libs/std/src/compact.ch:860:    public func as_str(&self) : 'self std::str {
+lang/libs/std/src/compact.ch:848:    public func to_view(&self) : std::string_view {
+lang/libs/std/src/compact.ch:852:    public func as_view(&self) : std::string_view {
+lang/libs/std/src/compact.ch:856:    public func as_bytes(&self) : span<u8> {
+lang/libs/std/src/compact.ch:860:    public func as_str(&self) : std::str {
 lang/libs/std/src/compact.ch:864:    public func get(&self, index : size_t) : std::Option<char> {
 lang/libs/std/src/compact.ch:871:    public func at(&self, index : size_t) : char {
 lang/libs/std/src/compact.ch:878:    public func equals(&self, other : &VarString) : bool {
@@ -278,14 +278,14 @@ lang/libs/std/src/compact.ch:921:    public func try_shrink_to_fit(&mut self) : 
 lang/libs/std/src/compact.ch:943:    public func shrink_to_fit(&mut self) {
 lang/libs/std/src/compact.ch:950:    func delete(&mut self) {
 lang/libs/std/src/compact.ch:964:    public func clone(&self) : VarString {
-lang/libs/std/src/concurrency/scope.ch:129:public struct ScopedTask<'scope, T> {
+lang/libs/std/src/concurrency/scope.ch:129:public struct ScopedTask<T> {
 lang/libs/std/src/concurrency/scope.ch:133:    public func join(&mut self) : T {
 lang/libs/std/src/concurrency/scope.ch:151:    func delete(&mut self) {
 lang/libs/std/src/concurrency/scope.ch:172:public struct ScopeJob {
 lang/libs/std/src/concurrency/scope.ch:178:public struct ScopeState {
 lang/libs/std/src/concurrency/scope.ch:267:public struct Scope {
 lang/libs/std/src/concurrency/scope.ch:272:    func delete(&mut self) {
-lang/libs/std/src/concurrency/scope.ch:285:    public func spawn(&self, f : std::scoped_send_function<() => void>) : ScopedTask<'self, std::Unit> {
+lang/libs/std/src/concurrency/scope.ch:285:    public func spawn(&self, f : std::scoped_send_function<() => void>) : ScopedTask<std::Unit> {
 lang/libs/std/src/concurrency/scope.ch:297:public struct ScopedVoidData {
 lang/libs/std/src/concurrency/scope.ch:303:public struct ScopedValueData<T> {
 lang/libs/std/src/concurrency/scope.ch:309:public struct ScopedSharedData<T> {
@@ -378,13 +378,13 @@ lang/libs/std/src/concurrency/threadpool.ch:95:        public struct Thread {
 lang/libs/std/src/concurrency/threadpool.ch:972:        public func <T> scoped_spawn(f : (value : &T) => void, value : &T) where T : Sync {
 lang/libs/std/src/concurrency/threadpool.ch:990:        public func <T> scoped_spawn_mut(f : (value : &mut T) => void, value : &mut T) where T : Send {
 lang/libs/std/src/cstring.ch:10:public func cstring_make(value : &str) : std::Result<CString, NulError> {
-lang/libs/std/src/cstring.ch:29:public func <'a> cstr_from_bytes(bytes : &'a [u8]) : std::Result<CStr<'a>, NulError> {
+lang/libs/std/src/cstring.ch:29:public func cstr_from_bytes(bytes : &[u8]) : std::Result<CStr, NulError> {
 lang/libs/std/src/cstring.ch:3:public variant NulError {
 lang/libs/std/src/cstring.ch:43:public struct CString {
 lang/libs/std/src/cstring.ch:46:    func size(&self) : size_t {
 lang/libs/std/src/cstring.ch:50:    func empty(&self) : bool {
 lang/libs/std/src/cstring.ch:55:    unsafe func as_ptr(&self) : *char {
-lang/libs/std/src/cstring.ch:63:public struct CStr<'a> {
+lang/libs/std/src/cstring.ch:63:public struct CStr {
 lang/libs/std/src/cstring.ch:66:    func to_bytes(&self) : [u8] {
 lang/libs/std/src/cstring.ch:70:    func to_str(&self) : std::Result<std::str, std::string_view> {
 lang/libs/std/src/cstring.ch:74:    func size(&self) : size_t {
@@ -396,7 +396,7 @@ lang/libs/std/src/deque.ch:119:    func empty(&self) : bool { return data_size =
 lang/libs/std/src/deque.ch:121:    func get_ptr(&self, index : size_t) : *mut T {
 lang/libs/std/src/deque.ch:141:    func get_ref(&self, index : size_t) : &T {
 lang/libs/std/src/deque.ch:145:    func get_mut(&mut self, index : size_t) : &mut T {
-lang/libs/std/src/deque.ch:151:    func get_disjoint_mut(&mut self, i : size_t, j : size_t) : mut_pair<'self, T> {
+lang/libs/std/src/deque.ch:151:    func get_disjoint_mut(&mut self, i : size_t, j : size_t) : mut_pair<T> {
 lang/libs/std/src/deque.ch:166:    func clear(&mut self) {
 lang/libs/std/src/deque.ch:181:    func delete(&mut self) {
 lang/libs/std/src/deque.ch:18:    func make() {
@@ -444,14 +444,14 @@ lang/libs/std/src/gen_arena.ch:153:    public func capacity(&self) : size_t {
 lang/libs/std/src/gen_arena.ch:161:    public func insert(&mut self, value : T) : Handle<T> {
 lang/libs/std/src/gen_arena.ch:18:public struct Handle<T> {
 lang/libs/std/src/gen_arena.ch:203:    public func get(&self, handle : Handle<T>) : Option<&T> {
-lang/libs/std/src/gen_arena.ch:212:    public func get_mut(&mut self, handle : Handle<T>) : arena_mut<'self, T> {
+lang/libs/std/src/gen_arena.ch:212:    public func get_mut(&mut self, handle : Handle<T>) : arena_mut<T> {
 lang/libs/std/src/gen_arena.ch:221:    public func contains(&self, handle : Handle<T>) : bool {
 lang/libs/std/src/gen_arena.ch:231:    public func remove(&mut self, handle : Handle<T>) : Option<T> {
 lang/libs/std/src/gen_arena.ch:23:    public func index(&self) : u32 {
 lang/libs/std/src/gen_arena.ch:256:    public func clear(&mut self) {
 lang/libs/std/src/gen_arena.ch:279:    public func reset(&mut self) {
 lang/libs/std/src/gen_arena.ch:27:    public func generation(&self) : u32 {
-lang/libs/std/src/gen_arena.ch:289:    public func get_disjoint_mut(&mut self, first : Handle<T>, second : Handle<T>) : mut_pair<'self, T> {
+lang/libs/std/src/gen_arena.ch:289:    public func get_disjoint_mut(&mut self, first : Handle<T>, second : Handle<T>) : mut_pair<T> {
 lang/libs/std/src/gen_arena.ch:310:    public func debug_set_slot_generation(&mut self, index : u32, generation : u32) : bool {
 lang/libs/std/src/gen_arena.ch:322:    func delete(&mut self) {
 lang/libs/std/src/gen_arena.ch:37:    public func from_parts(index : u32, generation : u32) : Handle<T> {
@@ -579,7 +579,7 @@ lang/libs/std/src/ordered_map.ch:226:    func get_ptr(&self, key : &Key) : *mut 
 lang/libs/std/src/ordered_map.ch:22:    func hash_now(&self, key : &Key) : size_t {
 lang/libs/std/src/ordered_map.ch:242:    public func get(&self, key : &Key) : Option<&Value> {
 lang/libs/std/src/ordered_map.ch:248:    public func get_mut(&mut self, key : &Key) : Option<&mut Value> {
-lang/libs/std/src/ordered_map.ch:258:    public func get_disjoint_mut(&mut self, key1 : &Key, key2 : &Key) : mut_pair<'self, Value> {
+lang/libs/std/src/ordered_map.ch:258:    public func get_disjoint_mut(&mut self, key1 : &Key, key2 : &Key) : mut_pair<Value> {
 lang/libs/std/src/ordered_map.ch:26:    func hash_with_capacity(&self, key : &Key) : size_t {
 lang/libs/std/src/ordered_map.ch:273:    public func at_mut(&mut self, key : &Key) : &mut Value {
 lang/libs/std/src/ordered_map.ch:279:    func at(&self, key : &Key) : &Value {
@@ -634,10 +634,11 @@ lang/libs/std/src/panic.ch:16:public func __chc_panic(message : *char, file : *c
 lang/libs/std/src/panic.ch:20:public unsafe func raw_panic(message : *char, location : Location) {
 lang/libs/std/src/panic.ch:4:public struct Location {
 lang/libs/std/src/parallel.ch:11:func <T> (v : &vector<T>) chunk_count(width : size_t) : size_t {
-lang/libs/std/src/parallel.ch:19:func <'a, T> (v : &'a mut vector<T>) chunk(i : size_t, width : size_t) : mut_span<'a, T> {
+lang/libs/std/src/parallel.ch:19:func <T> (v : &mut vector<T>) chunk(i : size_t, width : size_t) : mut_span<T> {
 lang/libs/std/src/parallel.ch:31:func <T> (s : &mut_span<T>) chunk_count(width : size_t) : size_t {
-lang/libs/std/src/parallel.ch:39:func <'a, 'b, T> (s : &'a mut mut_span<'b, T>) chunk(i : size_t, width : size_t) : mut_span<'a, T> {
+lang/libs/std/src/parallel.ch:39:func <T> (s : &mut mut_span<T>) chunk(i : size_t, width : size_t) : mut_span<T> {
 lang/libs/std/src/phantom.ch:18:public struct PhantomData<T> {}
+lang/libs/std/src/phantom.ch:27:public struct OriginBorrowMarker {}
 lang/libs/std/src/rc.ch:107:    public func get_mut(&mut self) : Option<&mut T> {
 lang/libs/std/src/rc.ch:10:public struct RcInner<T> {
 lang/libs/std/src/rc.ch:116:    public func try_unwrap(&mut self) : Option<T> {
@@ -669,10 +670,10 @@ lang/libs/std/src/ref_cell.ch:31:    func release_mut(&self) {
 lang/libs/std/src/ref_cell.ch:38:    public func try_borrow(&self) : Option<Ref<T>> {
 lang/libs/std/src/ref_cell.ch:51:    public func try_borrow_mut(&self) : Option<RefMut<T>> {
 lang/libs/std/src/ref_cell.ch:64:    public func borrow_count(&self) : int {
-lang/libs/std/src/ref_cell.ch:69:public struct Ref<'a, T> {
+lang/libs/std/src/ref_cell.ch:69:public struct Ref<T> {
 lang/libs/std/src/ref_cell.ch:74:    func delete(&mut self) {
 lang/libs/std/src/ref_cell.ch:78:    public func get(&self) : &T {
-lang/libs/std/src/ref_cell.ch:83:public struct RefMut<'a, T> {
+lang/libs/std/src/ref_cell.ch:83:public struct RefMut<T> {
 lang/libs/std/src/ref_cell.ch:88:    func delete(&mut self) {
 lang/libs/std/src/ref_cell.ch:92:    public func get_mut(&mut self) : &mut T {
 lang/libs/std/src/result.ch:100:public func <T, E, F> result_map_err(r : Result<T, E>, f : std::function<(value : E) => F>) : Result<T, F> {
@@ -758,17 +759,17 @@ lang/libs/std/src/span.ch:113:public struct span_delim_split<T> {
 lang/libs/std/src/span.ch:118:    func size(&self) : size_t {
 lang/libs/std/src/span.ch:122:    func empty(&self) : bool {
 lang/libs/std/src/span.ch:126:    func get(&self, index : size_t) : span<T> where T: Copy + core::ops::PartialEq {
-lang/libs/std/src/span.ch:146:public struct span<'a, T> {
-lang/libs/std/src/span.ch:168:    unsafe func constructor(array_ptr : *T, array_size : size_t) : span<'a, T> {
-lang/libs/std/src/span.ch:176:    func empty_make() : span<'a, T> {
+lang/libs/std/src/span.ch:146:public struct span<T> {
+lang/libs/std/src/span.ch:168:    unsafe func constructor(array_ptr : *T, array_size : size_t) : span<T> {
+lang/libs/std/src/span.ch:176:    func empty_make() : span<T> {
 lang/libs/std/src/span.ch:183:    func data(&self) : *T {
 lang/libs/std/src/span.ch:187:    func get(&self, loc : size_t) : Option<&T> {
 lang/libs/std/src/span.ch:192:    func at(&self, loc : size_t) : *T {
 lang/libs/std/src/span.ch:199:    func at_ref(&self, loc : size_t) : &T {
 lang/libs/std/src/span.ch:203:    func size(&self) : size_t {
 lang/libs/std/src/span.ch:207:    func empty(&self) : bool {
-lang/libs/std/src/span.ch:20:public variant mut_pair<'a, T> {
-lang/libs/std/src/span.ch:211:    func subview(&self, start : size_t, end : size_t) : span<'self, T> {
+lang/libs/std/src/span.ch:20:public variant mut_pair<T> {
+lang/libs/std/src/span.ch:211:    func subview(&self, start : size_t, end : size_t) : span<T> {
 lang/libs/std/src/span.ch:222:    func split_at(&self, at : size_t) : slice_pair<T> {
 lang/libs/std/src/span.ch:240:    func windows(&self, width : size_t) : span_windows<T> {
 lang/libs/std/src/span.ch:247:    func chunks(&self, width : size_t) : span_chunks<T> {
@@ -778,39 +779,39 @@ lang/libs/std/src/span.ch:270:    func split(&self, delim : T) : span_delim_spli
 lang/libs/std/src/span.ch:286:        func data(&self) : *T {
 lang/libs/std/src/span.ch:289:        func size(&self) : size_t {
 lang/libs/std/src/span.ch:28:    func is_absent(&self) : bool [no_panic] {
-lang/libs/std/src/span.ch:297:public struct mut_span_chunks<'a, 'b, T> {
+lang/libs/std/src/span.ch:297:public struct mut_span_chunks<T> {
 lang/libs/std/src/span.ch:302:    func size(&self) : size_t {
 lang/libs/std/src/span.ch:308:    func empty(&self) : bool {
 lang/libs/std/src/span.ch:312:    func has_next(&self) : bool {
-lang/libs/std/src/span.ch:316:    func next(&mut self) : Option<mut_span<'self, T>> {
+lang/libs/std/src/span.ch:316:    func next(&mut self) : Option<mut_span<T>> {
 lang/libs/std/src/span.ch:332:    func index(&self, loc : size_t) : &T {
-lang/libs/std/src/span.ch:338:public struct mut_span<'a, T> {
+lang/libs/std/src/span.ch:338:public struct mut_span<T> {
 lang/libs/std/src/span.ch:34:public struct span_windows<T> {
-lang/libs/std/src/span.ch:358:    unsafe func constructor(array_ptr : *mut T, array_size : size_t) : mut_span<'a, T> {
-lang/libs/std/src/span.ch:366:    func empty_make() : span<'a, T> {
+lang/libs/std/src/span.ch:358:    unsafe func constructor(array_ptr : *mut T, array_size : size_t) : mut_span<T> {
+lang/libs/std/src/span.ch:366:    func empty_make() : span<T> {
 lang/libs/std/src/span.ch:373:    func data(&self) : *mut T {
 lang/libs/std/src/span.ch:377:    func get(&self, loc : size_t) : Option<&T> {
 lang/libs/std/src/span.ch:382:    func get_mut(&mut self, loc : size_t) : Option<&mut T> {
 lang/libs/std/src/span.ch:38:    func size(&self) : size_t {
-lang/libs/std/src/span.ch:390:    func get_disjoint_mut(&mut self, i : size_t, j : size_t) : mut_pair<'self, T> {
+lang/libs/std/src/span.ch:390:    func get_disjoint_mut(&mut self, i : size_t, j : size_t) : mut_pair<T> {
 lang/libs/std/src/span.ch:400:    func at(&self, loc : size_t) : *mut T {
 lang/libs/std/src/span.ch:407:    func at_ref(&self, loc : size_t) : &T {
 lang/libs/std/src/span.ch:411:    func at_mut(&mut self, loc : size_t) : &mut T {
 lang/libs/std/src/span.ch:415:    func set(&mut self, loc : size_t, value : T) {
 lang/libs/std/src/span.ch:422:    func size(&self) : size_t {
 lang/libs/std/src/span.ch:426:    func empty(&self) : bool {
-lang/libs/std/src/span.ch:430:    func subview(&mut self, start : size_t, end : size_t) : mut_span<'self, T> {
+lang/libs/std/src/span.ch:430:    func subview(&mut self, start : size_t, end : size_t) : mut_span<T> {
 lang/libs/std/src/span.ch:43:    func empty(&self) : bool {
 lang/libs/std/src/span.ch:441:    func split_at(&mut self, at : size_t) : mut_slice_pair<T> {
 lang/libs/std/src/span.ch:460:    func split_at_mut(&mut self, at : size_t) : Option<mut_slice_pair<T>> {
-lang/libs/std/src/span.ch:479:    func chunks_mut(&mut self, width : size_t) : mut_span_chunks<'self, 'a, T> {
+lang/libs/std/src/span.ch:479:    func chunks_mut(&mut self, width : size_t) : mut_span_chunks<T> {
 lang/libs/std/src/span.ch:47:    func get(&self, index : size_t) : span<T> {
 lang/libs/std/src/span.ch:488:    func windows(&self, width : size_t) : span_windows<T> {
 lang/libs/std/src/span.ch:492:    func chunks(&self, width : size_t) : span_chunks<T> {
 lang/libs/std/src/span.ch:496:    func split_by(&self, predicate : (value:&T)=>bool) : span_split<T> where T: Copy {
 lang/libs/std/src/span.ch:4:public struct slice_pair<T> {
 lang/libs/std/src/span.ch:500:    func split(&self, delim : T) : span_delim_split<T> where T: Copy + core::ops::PartialEq {
-lang/libs/std/src/span.ch:504:    func as_span(&self) : span<'self, T> {
+lang/libs/std/src/span.ch:504:    func as_span(&self) : span<T> {
 lang/libs/std/src/span.ch:509:        func data(&self) : *T {
 lang/libs/std/src/span.ch:512:        func size(&self) : size_t {
 lang/libs/std/src/span.ch:520:    func index(&self, loc : size_t) : &T {
@@ -826,7 +827,7 @@ lang/libs/std/src/span.ch:90:    func get(&self, index : size_t) : span<T> where
 lang/libs/std/src/std.ch:23:public func exit(code : int)
 lang/libs/std/src/std.ch:24:public func quick_exit(code : int)
 lang/libs/std/src/str.ch:103:    func size(&self) : size_t {
-lang/libs/std/src/str.ch:108:    func as_bytes(&self) : span<'self, u8> {
+lang/libs/std/src/str.ch:108:    func as_bytes(&self) : span<u8> {
 lang/libs/std/src/str.ch:112:    func empty(&self) : bool {
 lang/libs/std/src/str.ch:116:    func get(&self, index : size_t) : std::Option<char> {
 lang/libs/std/src/str.ch:120:    func at(&self, index : size_t) : char {
@@ -836,7 +837,7 @@ lang/libs/std/src/str.ch:134:    func subview(&self, start : size_t, end : size_
 lang/libs/std/src/str.ch:138:    func starts_with(&self, other : &std::str) : bool {
 lang/libs/std/src/str.ch:142:    func ends_with(&self, other : &std::str) : bool {
 lang/libs/std/src/str.ch:60:public func try_from_utf8(view : std::string_view) : std::Result<std::str, std::string_view> {
-lang/libs/std/src/str.ch:71:public struct str 'a {
+lang/libs/std/src/str.ch:71:public struct str {
 lang/libs/std/src/str.ch:76:    func make(value : %literal_string) : str {
 lang/libs/std/src/str.ch:86:    func make_view(view : std::string_view) : str {
 lang/libs/std/src/str.ch:95:    func make_string(value : &std::string) : str {
@@ -874,7 +875,7 @@ lang/libs/std/src/string.ch:1349:    func find(&self, needle : &std::string_view
 lang/libs/std/src/string.ch:1356:    func find_last(&self, needle : &std::string_view) : Option<size_t> {
 lang/libs/std/src/string.ch:1363:    func contains(&self, needle : &std::string_view) : bool {
 lang/libs/std/src/string.ch:1367:    func starts_with(&self, other : &std::string_view) : bool {
-lang/libs/std/src/string.ch:1372:    func trim(&self) : 'self std::string_view {
+lang/libs/std/src/string.ch:1372:    func trim(&self) : std::string_view {
 lang/libs/std/src/string.ch:1379:    func split(&self, delim : char) : std::vector<std::string> {
 lang/libs/std/src/string.ch:1383:    unsafe func split_views(&self, delim : char) : std::vector<std::string_view> {
 lang/libs/std/src/string.ch:1387:    func ends_with(&self, other : &std::string_view) : bool {
@@ -885,8 +886,8 @@ lang/libs/std/src/string.ch:1462:    func data(&self) : *char {
 lang/libs/std/src/string.ch:1479:    func c_str(&self) : *char {
 lang/libs/std/src/string.ch:1483:    func mutable_data(&mut self) : *mut char {
 lang/libs/std/src/string.ch:1506:    func clear(&mut self) {
-lang/libs/std/src/string.ch:1531:    func to_view(&self) : 'self std::string_view {
-lang/libs/std/src/string.ch:1538:    func as_bytes(&self) : span<'self, u8> {
+lang/libs/std/src/string.ch:1531:    func to_view(&self) : std::string_view {
+lang/libs/std/src/string.ch:1538:    func as_bytes(&self) : span<u8> {
 lang/libs/std/src/string.ch:1542:    func to_i8(&self) : std::Result<i8, std::string_view> { return to_view().to_i8() }
 lang/libs/std/src/string.ch:1543:    func to_i16(&self) : std::Result<i16, std::string_view> { return to_view().to_i16() }
 lang/libs/std/src/string.ch:1544:    func to_i32(&self) : std::Result<i32, std::string_view> { return to_view().to_i32() }
@@ -956,48 +957,48 @@ lang/libs/std/src/string.ch:88:    unsafe func constructor(value : *char, length
 lang/libs/std/src/string.ch:939:    func append_float(&mut self, value : float, precision : int) {
 lang/libs/std/src/string.ch:949:    unsafe func append_spec_body(&mut self, body : *char, len : size_t, f : FormatSpec) {
 lang/libs/std/src/string.ch:985:    func append_signed_spec(&mut self, value : bigint, f : FormatSpec) {
-lang/libs/std/src/string_view.ch:104:        func find_or_npos(&self, needle : &std::string_view) : size_t {
-lang/libs/std/src/string_view.ch:108:        func find_last_or_npos(&self, needle : &std::string_view) : size_t {
-lang/libs/std/src/string_view.ch:112:        func find(&self, needle : &std::string_view) : std::Option<size_t> {
-lang/libs/std/src/string_view.ch:118:        func find_last(&self, needle : &std::string_view) : std::Option<size_t> {
-lang/libs/std/src/string_view.ch:124:        func contains(&self, needle : &std::string_view) : bool {
-lang/libs/std/src/string_view.ch:128:        func ends_with(&self, other : &std::string_view) : bool {
-lang/libs/std/src/string_view.ch:134:        func starts_with(&self, other : &std::string_view) : bool {
-lang/libs/std/src/string_view.ch:139:        func trim(&self) : 'self std::string_view {
-lang/libs/std/src/string_view.ch:148:        func to_i8(&self) : std::Result<i8, std::string_view> {
-lang/libs/std/src/string_view.ch:157:        func to_i16(&self) : std::Result<i16, std::string_view> {
-lang/libs/std/src/string_view.ch:166:        func to_i32(&self) : std::Result<i32, std::string_view> {
-lang/libs/std/src/string_view.ch:175:        func to_i64(&self) : std::Result<i64, std::string_view> {
-lang/libs/std/src/string_view.ch:18:        func empty_make() {
-lang/libs/std/src/string_view.ch:210:        func to_u8(&self) : std::Result<u8, std::string_view> {
-lang/libs/std/src/string_view.ch:219:        func to_u16(&self) : std::Result<u16, std::string_view> {
-lang/libs/std/src/string_view.ch:228:        func to_u32(&self) : std::Result<u32, std::string_view> {
-lang/libs/std/src/string_view.ch:237:        func to_u64(&self) : std::Result<u64, std::string_view> {
-lang/libs/std/src/string_view.ch:261:        func to_int(&self) : std::Result<int, std::string_view> {
-lang/libs/std/src/string_view.ch:267:        func to_uint(&self) : std::Result<uint, std::string_view> {
-lang/libs/std/src/string_view.ch:26:        unsafe func constructor(value : *char, length : size_t) {
-lang/libs/std/src/string_view.ch:274:        func to_float(&self) : std::Result<float, std::string_view> {
-lang/libs/std/src/string_view.ch:293:        func to_double(&self) : std::Result<double, std::string_view> {
-lang/libs/std/src/string_view.ch:316:        func split(&self, delim : char) : std::vector<std::string> {
-lang/libs/std/src/string_view.ch:331:        unsafe func split_views(&self, delim : char) : std::vector<std::string_view> {
-lang/libs/std/src/string_view.ch:346:        func to_string(&self) : std::string {
-lang/libs/std/src/string_view.ch:34:        unsafe func ref_make(value : &char, length : size_t) {
-lang/libs/std/src/string_view.ch:353:        func stream(&self, s : &mut StringStream, spec : u64) {
-lang/libs/std/src/string_view.ch:360:        func hash(&self) : uint {
-lang/libs/std/src/string_view.ch:367:        func equals_view(&self, other : &std::string_view) : bool {
-lang/libs/std/src/string_view.ch:371:        func equals_with_len(&self, data : *char, len : size_t) : bool {
-lang/libs/std/src/string_view.ch:376:        func equals(&self, other : &std::string_view) : bool {
-lang/libs/std/src/string_view.ch:42:        func make_view(str : &std::string) {
-lang/libs/std/src/string_view.ch:50:        unsafe func make_no_len(value : *char) {
-lang/libs/std/src/string_view.ch:57:        func data(&self) : *char {
-lang/libs/std/src/string_view.ch:5:    public struct string_view 'a {
-lang/libs/std/src/string_view.ch:61:        func size(&self) : size_t {
-lang/libs/std/src/string_view.ch:68:        func as_bytes(&self) : span<'self, u8> {
-lang/libs/std/src/string_view.ch:72:        func empty(&self) : bool {
-lang/libs/std/src/string_view.ch:76:        func get(&self, index : size_t) : std::Option<char> { unsafe {
-lang/libs/std/src/string_view.ch:83:        func at(&self, index : size_t) : char { unsafe {
-lang/libs/std/src/string_view.ch:90:        func subview(&self, start : size_t, end : size_t) : 'self std::string_view {
-lang/libs/std/src/string_view.ch:97:        func skip(&self, count : size_t) : 'self std::string_view {
+lang/libs/std/src/string_view.ch:104:        func skip(&self, count : size_t) : std::string_view {
+lang/libs/std/src/string_view.ch:111:        func find_or_npos(&self, needle : &std::string_view) : size_t {
+lang/libs/std/src/string_view.ch:115:        func find_last_or_npos(&self, needle : &std::string_view) : size_t {
+lang/libs/std/src/string_view.ch:119:        func find(&self, needle : &std::string_view) : std::Option<size_t> {
+lang/libs/std/src/string_view.ch:125:        func find_last(&self, needle : &std::string_view) : std::Option<size_t> {
+lang/libs/std/src/string_view.ch:131:        func contains(&self, needle : &std::string_view) : bool {
+lang/libs/std/src/string_view.ch:135:        func ends_with(&self, other : &std::string_view) : bool {
+lang/libs/std/src/string_view.ch:141:        func starts_with(&self, other : &std::string_view) : bool {
+lang/libs/std/src/string_view.ch:146:        func trim(&self) : std::string_view {
+lang/libs/std/src/string_view.ch:155:        func to_i8(&self) : std::Result<i8, std::string_view> {
+lang/libs/std/src/string_view.ch:164:        func to_i16(&self) : std::Result<i16, std::string_view> {
+lang/libs/std/src/string_view.ch:173:        func to_i32(&self) : std::Result<i32, std::string_view> {
+lang/libs/std/src/string_view.ch:182:        func to_i64(&self) : std::Result<i64, std::string_view> {
+lang/libs/std/src/string_view.ch:20:        func empty_make() {
+lang/libs/std/src/string_view.ch:217:        func to_u8(&self) : std::Result<u8, std::string_view> {
+lang/libs/std/src/string_view.ch:226:        func to_u16(&self) : std::Result<u16, std::string_view> {
+lang/libs/std/src/string_view.ch:235:        func to_u32(&self) : std::Result<u32, std::string_view> {
+lang/libs/std/src/string_view.ch:244:        func to_u64(&self) : std::Result<u64, std::string_view> {
+lang/libs/std/src/string_view.ch:268:        func to_int(&self) : std::Result<int, std::string_view> {
+lang/libs/std/src/string_view.ch:274:        func to_uint(&self) : std::Result<uint, std::string_view> {
+lang/libs/std/src/string_view.ch:281:        func to_float(&self) : std::Result<float, std::string_view> {
+lang/libs/std/src/string_view.ch:29:        unsafe func constructor(value : *char, length : size_t) {
+lang/libs/std/src/string_view.ch:300:        func to_double(&self) : std::Result<double, std::string_view> {
+lang/libs/std/src/string_view.ch:323:        func split(&self, delim : char) : std::vector<std::string> {
+lang/libs/std/src/string_view.ch:338:        unsafe func split_views(&self, delim : char) : std::vector<std::string_view> {
+lang/libs/std/src/string_view.ch:353:        func to_string(&self) : std::string {
+lang/libs/std/src/string_view.ch:360:        func stream(&self, s : &mut StringStream, spec : u64) {
+lang/libs/std/src/string_view.ch:367:        func hash(&self) : uint {
+lang/libs/std/src/string_view.ch:374:        func equals_view(&self, other : &std::string_view) : bool {
+lang/libs/std/src/string_view.ch:378:        func equals_with_len(&self, data : *char, len : size_t) : bool {
+lang/libs/std/src/string_view.ch:383:        func equals(&self, other : &std::string_view) : bool {
+lang/libs/std/src/string_view.ch:38:        unsafe func ref_make(value : &char, length : size_t) {
+lang/libs/std/src/string_view.ch:47:        func make_view(str : &std::string) {
+lang/libs/std/src/string_view.ch:56:        unsafe func make_no_len(value : *char) {
+lang/libs/std/src/string_view.ch:5:    public struct string_view {
+lang/libs/std/src/string_view.ch:64:        func data(&self) : *char {
+lang/libs/std/src/string_view.ch:68:        func size(&self) : size_t {
+lang/libs/std/src/string_view.ch:75:        func as_bytes(&self) : span<u8> {
+lang/libs/std/src/string_view.ch:79:        func empty(&self) : bool {
+lang/libs/std/src/string_view.ch:83:        func get(&self, index : size_t) : std::Option<char> { unsafe {
+lang/libs/std/src/string_view.ch:90:        func at(&self, index : size_t) : char { unsafe {
+lang/libs/std/src/string_view.ch:97:        func subview(&self, start : size_t, end : size_t) : std::string_view {
 lang/libs/std/src/time/types.ch:104:            public func equals(&self, other : &Duration) : bool {
 lang/libs/std/src/time/types.ch:108:            public func cmp(&self, other : &Duration) : int {
 lang/libs/std/src/time/types.ch:118:            public func add(&self, other : &Duration) : Duration {
@@ -1090,7 +1091,7 @@ lang/libs/std/src/unordered_map2.ch:22:    func hash_now(&self, key : &Key) : si
 lang/libs/std/src/unordered_map2.ch:233:    func get_ptr(&self, key : &Key) : *mut Value {
 lang/libs/std/src/unordered_map2.ch:249:    public func get(&self, key : &Key) : Option<&Value> {
 lang/libs/std/src/unordered_map2.ch:255:    public func get_mut(&mut self, key : &Key) : Option<&mut Value> {
-lang/libs/std/src/unordered_map2.ch:265:    public func get_disjoint_mut(&mut self, key1 : &Key, key2 : &Key) : mut_pair<'self, Value> {
+lang/libs/std/src/unordered_map2.ch:265:    public func get_disjoint_mut(&mut self, key1 : &Key, key2 : &Key) : mut_pair<Value> {
 lang/libs/std/src/unordered_map2.ch:26:    func hash_with_capacity(&self, key : &Key) : size_t {
 lang/libs/std/src/unordered_map2.ch:280:    public func at_mut(&mut self, key : &Key) : &mut Value {
 lang/libs/std/src/unordered_map2.ch:286:    func at(&self, key : &Key) : &Value {
@@ -1138,16 +1139,16 @@ lang/libs/std/src/vector.ch:204:    func get_copy(&self, index : size_t) : Optio
 lang/libs/std/src/vector.ch:209:    func get_ptr(&self, index : size_t) : *mut T {
 lang/libs/std/src/vector.ch:214:    func get(&self, index : size_t) : Option<&T> {
 lang/libs/std/src/vector.ch:219:    func get_mut(&mut self, index : size_t) : Option<&mut T> {
-lang/libs/std/src/vector.ch:227:    func get_disjoint_mut(&mut self, i : size_t, j : size_t) : mut_pair<'self, T> {
+lang/libs/std/src/vector.ch:227:    func get_disjoint_mut(&mut self, i : size_t, j : size_t) : mut_pair<T> {
 lang/libs/std/src/vector.ch:237:    func try_set(&mut self, index : size_t, value : T) : bool {
 lang/libs/std/src/vector.ch:243:    func pop(&mut self) : Option<T> {
 lang/libs/std/src/vector.ch:254:    func pop_unchecked(&mut self) : T {
 lang/libs/std/src/vector.ch:265:    func at_ref(&self, index : size_t) : &T {
 lang/libs/std/src/vector.ch:26:    func make() {
 lang/libs/std/src/vector.ch:270:    func at_mut(&mut self, index : size_t) : &mut T {
-lang/libs/std/src/vector.ch:275:    func subview(&mut self, start : size_t, end : size_t) : mut_span<'self, T> {
+lang/libs/std/src/vector.ch:275:    func subview(&mut self, start : size_t, end : size_t) : mut_span<T> {
 lang/libs/std/src/vector.ch:287:    func split_at_mut(&mut self, at : size_t) : Option<mut_slice_pair<T>> {
-lang/libs/std/src/vector.ch:306:    func chunks_mut(&mut self, width : size_t) : vector_chunks_mut<'self, T> {
+lang/libs/std/src/vector.ch:306:    func chunks_mut(&mut self, width : size_t) : vector_chunks_mut<T> {
 lang/libs/std/src/vector.ch:315:    func set(&mut self, index : size_t, value : T) {
 lang/libs/std/src/vector.ch:324:    func size(&self) : size_t {
 lang/libs/std/src/vector.ch:328:    func capacity(&self) : size_t {
@@ -1165,18 +1166,18 @@ lang/libs/std/src/vector.ch:392:    public func release(&mut self) {
 lang/libs/std/src/vector.ch:405:    func delete(&mut self) { self.release() }
 lang/libs/std/src/vector.ch:408:        func data(&self) : *T {
 lang/libs/std/src/vector.ch:411:        func size(&self) : size_t {
-lang/libs/std/src/vector.ch:421:public struct vector_chunks_mut<'a, T> {
+lang/libs/std/src/vector.ch:421:public struct vector_chunks_mut<T> {
 lang/libs/std/src/vector.ch:426:    func size(&self) : size_t {
 lang/libs/std/src/vector.ch:432:    func empty(&self) : bool {
 lang/libs/std/src/vector.ch:436:    func has_next(&self) : bool {
 lang/libs/std/src/vector.ch:43:    public func with_capacity(init_cap : size_t) : vector<T> {
-lang/libs/std/src/vector.ch:440:    func next(&mut self) : Option<mut_span<'self, T>> {
+lang/libs/std/src/vector.ch:440:    func next(&mut self) : Option<mut_span<T>> {
 lang/libs/std/src/vector.ch:453:func <T : core::ops::Clone> __vector_clone_value(value : *T) : T {
 lang/libs/std/src/vector.ch:463:public interface SpanView<T> {
-lang/libs/std/src/vector.ch:464:    func as_span(&self) : span<'self, T>
-lang/libs/std/src/vector.ch:465:    func as_mut_span(&mut self) : mut_span<'self, T>
-lang/libs/std/src/vector.ch:469:    public func as_span(&self) : span<'self, T> {
-lang/libs/std/src/vector.ch:473:    public func as_mut_span(&mut self) : mut_span<'self, T> {
+lang/libs/std/src/vector.ch:464:    func as_span(&self) : span<T>
+lang/libs/std/src/vector.ch:465:    func as_mut_span(&mut self) : mut_span<T>
+lang/libs/std/src/vector.ch:469:    public func as_span(&self) : span<T> {
+lang/libs/std/src/vector.ch:473:    public func as_mut_span(&mut self) : mut_span<T> {
 lang/libs/std/src/vector.ch:479:    public func clone(&self) : vector<T> {
 lang/libs/std/src/vector.ch:47:    public func try_with_capacity(init_cap : size_t) : std::Result<vector<T>, std::alloc::AllocError> {
 lang/libs/std/src/vector.ch:4:public func __vector_bounds_check(index : size_t, size : size_t) {

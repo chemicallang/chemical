@@ -394,7 +394,8 @@ public:
             ASTAllocator& job_allocator,
             bool use_job_allocator,
             bool is64Bit,
-            bool benchmark = false
+            bool benchmark = false,
+            bool deny_legacy_lifetimes = false
     );
 
     /**

@@ -46,8 +46,8 @@ impl Copy for ArenaIndex {}
 // reference fields keeps both mutability and the receiver loan. `get_mut`
 // returns this shape so callers can write through the payload with the borrow
 // checker still enforcing exclusivity.
-public variant arena_mut<'a, T> {
-    Present(value : &'a mut T)
+public variant arena_mut<T> {
+    Present(value : &mut T)
     Absent()
 
     public func is_present(&self) : bool [no_panic] {
@@ -216,13 +216,13 @@ public struct Arena<T> {
         return Option.Some<&T>(unsafe(&self.slots[idx].value.value))
     }
 
-    public func get_mut(&mut self, index : ArenaIndex) : arena_mut<'self, T> {
+    public func get_mut(&mut self, index : ArenaIndex) : arena_mut<T> {
         if(!self.index_matches(index)) {
-            return arena_mut.Absent<'self, T>()
+            return arena_mut.Absent<T>()
         }
         var idx = index.index_value as size_t
         var ptr : *mut T = unsafe(&raw mut self.slots[idx].value.value)
-        return arena_mut.Present<'self, T>(unsafe(&mut *ptr))
+        return arena_mut.Present<T>(unsafe(&mut *ptr))
     }
 
     public func contains(&self, index : ArenaIndex) : bool {
@@ -315,16 +315,16 @@ public struct Arena<T> {
         }
     }
 
-    public func get_disjoint_mut(&mut self, first : ArenaIndex, second : ArenaIndex) : mut_pair<'self, T> {
+    public func get_disjoint_mut(&mut self, first : ArenaIndex, second : ArenaIndex) : mut_pair<T> {
         if(first.index_value == second.index_value) {
-            return mut_pair.Absent<'self, T>()
+            return mut_pair.Absent<T>()
         }
         if(!self.index_matches(first) || !self.index_matches(second)) {
-            return mut_pair.Absent<'self, T>()
+            return mut_pair.Absent<T>()
         }
         var i = first.index_value as size_t
         var j = second.index_value as size_t
-        return mut_pair.Present<'self, T>(
+        return mut_pair.Present<T>(
             unsafe(&mut self.slots[i].value.value),
             unsafe(&mut self.slots[j].value.value)
         )

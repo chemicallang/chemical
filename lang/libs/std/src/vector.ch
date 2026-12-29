@@ -224,11 +224,11 @@ public struct vector<T> {
     // Returns two exclusive references to distinct elements. Equal indices and
     // out-of-bounds indices are rejected by one validation before pointers are
     // formed, so the two references can never alias the same element.
-    func get_disjoint_mut(&mut self, i : size_t, j : size_t) : mut_pair<'self, T> {
+    func get_disjoint_mut(&mut self, i : size_t, j : size_t) : mut_pair<T> {
         if(i == j || i >= data_size || j >= data_size) {
-            return mut_pair.Absent<'self, T>()
+            return mut_pair.Absent<T>()
         }
-        return mut_pair.Present<'self, T>(
+        return mut_pair.Present<T>(
             unsafe(&mut data_ptr[i]),
             unsafe(&mut data_ptr[j])
         )
@@ -272,7 +272,7 @@ public struct vector<T> {
         return unsafe(&mut data_ptr[index])
     }
 
-    func subview(&mut self, start : size_t, end : size_t) : mut_span<'self, T> {
+    func subview(&mut self, start : size_t, end : size_t) : mut_span<T> {
         if(start > end || end > data_size) {
             unsafe(panic("vector subview out of bounds"))
         }
@@ -303,9 +303,9 @@ public struct vector<T> {
         return Option.Some<mut_slice_pair<T>>(parts)
     }
 
-    func chunks_mut(&mut self, width : size_t) : vector_chunks_mut<'self, T> {
+    func chunks_mut(&mut self, width : size_t) : vector_chunks_mut<T> {
         if(width == 0) unsafe(panic("vector chunks width must be non-zero"))
-        return vector_chunks_mut<'self, T> {
+        return vector_chunks_mut<T> {
             _vector : self,
             _width : width,
             _offset : 0
@@ -418,8 +418,8 @@ public struct vector<T> {
 // Cursor yielding disjoint mutable chunks of a vector. Each chunk borrows the
 // cursor, so chunks cannot be held simultaneously through this API.
 @direct_init
-public struct vector_chunks_mut<'a, T> {
-    internal var _vector : &'a mut vector<T>
+public struct vector_chunks_mut<T> {
+    internal var _vector : &mut vector<T>
     internal var _width : size_t
     internal var _offset : size_t
 
@@ -437,16 +437,16 @@ public struct vector_chunks_mut<'a, T> {
         return _offset < _vector.size()
     }
 
-    func next(&mut self) : Option<mut_span<'self, T>> {
+    func next(&mut self) : Option<mut_span<T>> {
         const total = _vector.size()
-        if(_offset >= total) return Option.None<mut_span<'self, T>>()
+        if(_offset >= total) return Option.None<mut_span<T>>()
         const start = _offset
         var end : size_t = total
         if(_width < total - start) {
             end = start + _width
         }
         _offset = end
-        return Option.Some<mut_span<'self, T>>(_vector.subview(start, end))
+        return Option.Some<mut_span<T>>(_vector.subview(start, end))
     }
 }
 
@@ -461,16 +461,16 @@ func <T : core::ops::Clone> __vector_clone_value(value : *T) : T {
 }
 
 public interface SpanView<T> {
-    func as_span(&self) : span<'self, T>
-    func as_mut_span(&mut self) : mut_span<'self, T>
+    func as_span(&self) : span<T>
+    func as_mut_span(&mut self) : mut_span<T>
 }
 
 impl<T> SpanView<T> for vector<T> {
-    public func as_span(&self) : span<'self, T> {
+    public func as_span(&self) : span<T> {
         return unsafe(span<T>(self.data_ptr, self.data_size))
     }
 
-    public func as_mut_span(&mut self) : mut_span<'self, T> {
+    public func as_mut_span(&mut self) : mut_span<T> {
         return unsafe(mut_span<T>(self.data_ptr, self.data_size))
     }
 }

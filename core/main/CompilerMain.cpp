@@ -82,6 +82,7 @@ void print_help() {
                  "--debug-ir          -[empty]      output llvm ir, even with errors, for debugging\n"
                  "--ignore-errors     -[empty]      ignore any errors that happen and compile any way\n"
                  "--safety-report     -[empty]      read-only safety audit (raw pointers, unsafe ops, FFI, panics, allocators)\n"
+                 "--deny-legacy-lifetimes -[empty]  reject written legacy lifetime syntax (migration strict mode; 'static/@from/origin inference accepted)\n"
                  "--safety-report json -[empty]     emit one JSON object per module (JSONL)\n"
                  "--overflow-checks   -[empty]      trap on signed add/sub/mul/neg overflow\n"
                  "--checked-release   -[empty]      opt-in checked release: release_fast optimization + signed overflow checks\n"
@@ -410,6 +411,7 @@ int compiler_main(int argc, char *argv[]) {
             CmdOption("test", "test", CmdOptionType::NoValue),
             CmdOption("safety-report", CmdOptionType::SingleValue),
             CmdOption("safety-report-json", CmdOptionType::NoValue),
+            CmdOption("deny-legacy-lifetimes", CmdOptionType::NoValue),
             CmdOption("overflow-checks", "foverflow-checks", CmdOptionType::NoValue),
             CmdOption("checked-release", "checked-release", CmdOptionType::NoValue),
             CmdOption("bce-report", "bce-report", CmdOptionType::NoValue),
@@ -650,6 +652,12 @@ int compiler_main(int argc, char *argv[]) {
         }
         if(opts->safety_report) {
             // The audit must see parsed declarations, not cached objects.
+            opts->is_caching_enabled = false;
+        }
+        opts->deny_legacy_lifetimes = options.has_value("deny-legacy-lifetimes");
+        if(opts->deny_legacy_lifetimes) {
+            // Strict migration mode must validate freshly parsed source, not a
+            // cached object that may predate the strict parse pass.
             opts->is_caching_enabled = false;
         }
         auto mode_opt = options.option_new("plugin-mode", "pm");

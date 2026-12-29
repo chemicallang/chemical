@@ -136,6 +136,7 @@ ASTNode* Parser::parseImplTokens(ASTAllocator& allocator, ASTAllocator& body_all
             do {
                 consumeNewLines();
                 if(token->type == TokenType::Lifetime) {
+                    reject_legacy_lifetime(token, "where outlives constraint");
                     const auto param = allocate_view(allocator, token->value);
                     token++;
                     if(!consumeToken(TokenType::ColonSym)) {
@@ -149,6 +150,7 @@ ASTNode* Parser::parseImplTokens(ASTAllocator& allocator, ASTAllocator& body_all
                             error("expected a lifetime bound after ':' in where clause");
                             break;
                         }
+                        reject_legacy_lifetime(token, "where lifetime bound");
                         bounds.emplace_back(allocate_view(allocator, token->value));
                         token++;
                     } while(consumeToken(TokenType::PlusSym));
@@ -168,6 +170,7 @@ ASTNode* Parser::parseImplTokens(ASTAllocator& allocator, ASTAllocator& body_all
                     do {
                         consumeNewLines();
                         if(token->type == TokenType::Lifetime) {
+                            reject_legacy_lifetime(token, "where type lifetime bound");
                             lifetime_constraints.emplace_back(allocate_view(allocator, token->value));
                             token++;
                             continue;

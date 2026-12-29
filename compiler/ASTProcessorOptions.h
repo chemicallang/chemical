@@ -42,6 +42,13 @@ public:
     bool ignore_errors = false;
 
     /**
+     * A1.23 strict migration mode (`--deny-legacy-lifetimes`): reject written
+     * legacy lifetime syntax in the parser while keeping `'static`, origin
+     * inference and `@from(...)` accepted. Off by default.
+     */
+    bool deny_legacy_lifetimes = false;
+
+    /**
      * this is turned on when user supplies '-g' in the command line
      * so we should put debug info
      */

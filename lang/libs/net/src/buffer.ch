@@ -62,7 +62,7 @@ public struct Buffer {
     }
 
     /// The remaining readable bytes, as a borrowed view.
-    public func view(&self) : std::span<'self, u8> {
+    public func view(&self) : std::span<u8> {
         if(read_pos >= v.size()) { return std::span<u8>() }
         return unsafe(std::span<u8>(v.data() + read_pos, v.size() - read_pos))
     }

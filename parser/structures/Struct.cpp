@@ -513,6 +513,7 @@ ASTNode* Parser::parseStructStructureTokens(ASTAllocator& allocator, AccessSpeci
         // parsing lifetime parameters
         while(token->type == TokenType::Lifetime) {
             const auto lifetime_tok = token;
+            reject_legacy_lifetime(lifetime_tok, "struct lifetime parameter");
             token++;
             if(!decl->lifetime_params.empty()) {
                 // the lifetime system tracks a single lifetime dependency per type

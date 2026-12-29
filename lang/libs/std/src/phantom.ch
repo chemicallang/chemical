@@ -19,4 +19,13 @@ public struct PhantomData<T> {}
 
 impl<T> Copy for PhantomData<T> {}
 
+/**
+ * Zero-sized Copy witness that marks its containing type as origin-borrow
+ * carrying. Used by migrated std views (for example `string_view`) so they
+ * keep borrow tracking without explicit lifetime parameters or extra bytes.
+ */
+public struct OriginBorrowMarker {}
+
+impl Copy for OriginBorrowMarker {}
+
 }

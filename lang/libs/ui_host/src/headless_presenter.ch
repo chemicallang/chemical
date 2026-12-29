@@ -52,16 +52,16 @@ public struct HeadlessPresenter {
         if(o+3u>=self.front.size()){return Color.rgba(0u8,0u8,0u8,0u8)}
         unsafe {return Color.rgba(self.front.get_ptr(o)[0],self.front.get_ptr(o+1u)[0],self.front.get_ptr(o+2u)[0],self.front.get_ptr(o+3u)[0])}
     }
-    public func <'a> acquire(&'a mut self, d : SurfaceDesc) : Result<Surface<'a>,UiError> {
-        if(self.closed_value){return Result.Err<Surface<'a>,UiError>(UiError.make(ErrorCode.Surface,"presenter closed"))}
-        if(!surface_desc_valid(d)){return Result.Err<Surface<'a>,UiError>(UiError.make(ErrorCode.Surface,"invalid surface description"))}
+    public func acquire(&mut self, d : SurfaceDesc) : Result<Surface,UiError> {
+        if(self.closed_value){return Result.Err<Surface,UiError>(UiError.make(ErrorCode.Surface,"presenter closed"))}
+        if(!surface_desc_valid(d)){return Result.Err<Surface,UiError>(UiError.make(ErrorCode.Surface,"invalid surface description"))}
         if(d.width!=self.desc.width||d.height!=self.desc.height||d.stride!=self.desc.stride||d.format!=self.desc.format){
-            return Result.Err<Surface<'a>,UiError>(UiError.make(ErrorCode.Surface,"surface description mismatch"))
+            return Result.Err<Surface,UiError>(UiError.make(ErrorCode.Surface,"surface description mismatch"))
         }
         if(self.back.size() < (d.height as size_t)*(d.stride as size_t)){
-            return Result.Err<Surface<'a>,UiError>(UiError.make(ErrorCode.Surface,"surface buffer too small"))
+            return Result.Err<Surface,UiError>(UiError.make(ErrorCode.Surface,"surface buffer too small"))
         }
-        return Result.Ok<Surface<'a>,UiError>(Surface<'a>{desc:d,bytes:self.back.size(),data:self.back.mutable_data()})
+        return Result.Ok<Surface,UiError>(Surface{desc:d,bytes:self.back.size(),data:self.back.mutable_data(),borrow_marker:std::PhantomData<&u8>{}})
     }
     public func present(&mut self, damage : &[Rect]) : Result<Unit,UiError> {
         if(self.closed_value){return Result.Err<Unit,UiError>(UiError.make(ErrorCode.Surface,"presenter closed"))}

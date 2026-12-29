@@ -134,8 +134,8 @@ public func at_end(parser : &mut Parser) : bool {
  * `read_char` advances the provider; `peek` does not. Both operate on the
  * provider's own cursor, so no raw pointer ever escapes to the caller.
  */
-public struct SourceReader<'a> {
-    internal var provider : &'a mut SourceProvider
+public struct SourceReader {
+    internal var provider : &mut SourceProvider
 
     /// The next character without advancing.
     public func peek(&self) : char {
@@ -169,8 +169,8 @@ public struct SourceReader<'a> {
 }
 
 /// Borrow a `SourceProvider` as a safe character reader.
-public func <'a> source_reader(provider : &'a mut SourceProvider) : SourceReader<'a> {
-    return SourceReader<'a> { provider : provider }
+public func source_reader(provider : &mut SourceProvider) : SourceReader {
+    return SourceReader { provider : provider }
 }
 
 /// The next character of `provider` without advancing.

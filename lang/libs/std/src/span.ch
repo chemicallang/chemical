@@ -17,8 +17,8 @@ public struct mut_slice_pair<T> {
 // checker maps both returned references back to the receiver loan; a nested
 // generic payload loses that mapping and would let callers mutate the
 // container while the references are still live.
-public variant mut_pair<'a, T> {
-    Present(first : &'a mut T, second : &'a mut T)
+public variant mut_pair<T> {
+    Present(first : &mut T, second : &mut T)
     Absent()
 
     func is_present(&self) : bool [no_panic] {
@@ -143,7 +143,7 @@ public struct span_delim_split<T> {
     }
 }
 
-public struct span<'a, T> {
+public struct span<T> {
 
     // The pointer/length pair is the span invariant; user code uses get/size.
     internal var _data : *T
@@ -153,28 +153,28 @@ public struct span<'a, T> {
     @constructor
     @retained
     @expand
-    comptime func make2(vec : %maybe_runtime<&'a vector<T>>) : span<'a, T> {
+    comptime func make2(vec : %maybe_runtime<&vector<T>>) : span<T> {
         return unsafe(constructor<T>(vec.data(), vec.size()))
     }
 
     @implicit
     @constructor
     @expand
-    comptime func make2(array : []%maybe_runtime<T>) : span<'a, T> {
+    comptime func make2(array : []%maybe_runtime<T>) : span<T> {
         return unsafe(constructor<T>(array, intrinsics::size(array)))
     }
 
     @constructor
-    unsafe func constructor(array_ptr : *T, array_size : size_t) : span<'a, T> {
-        return span<'a, T> {
+    unsafe func constructor(array_ptr : *T, array_size : size_t) : span<T> {
+        return span<T> {
             _data : array_ptr,
             _size : array_size
         }
     }
 
     @constructor
-    func empty_make() : span<'a, T> {
-        return span<'a, T> {
+    func empty_make() : span<T> {
+        return span<T> {
             _data : null,
             _size : 0
         }
@@ -208,7 +208,7 @@ public struct span<'a, T> {
         return _size == 0;
     }
 
-    func subview(&self, start : size_t, end : size_t) : span<'self, T> {
+    func subview(&self, start : size_t, end : size_t) : span<T> {
         if(start > end || end > _size) {
             unsafe(panic("span subview out of bounds"))
         }
@@ -294,8 +294,8 @@ public struct span<'a, T> {
 }
 
 @direct_init
-public struct mut_span_chunks<'a, 'b, T> {
-    internal var _span : &'a mut mut_span<'b, T>
+public struct mut_span_chunks<T> {
+    internal var _span : &mut mut_span<T>
     internal var _width : size_t
     internal var _offset : size_t
 
@@ -313,29 +313,29 @@ public struct mut_span_chunks<'a, 'b, T> {
         return _offset < _span.size()
     }
 
-    func next(&mut self) : Option<mut_span<'self, T>> {
+    func next(&mut self) : Option<mut_span<T>> {
         const total = _span.size()
-        if(_offset >= total) return Option.None<mut_span<'self, T>>()
+        if(_offset >= total) return Option.None<mut_span<T>>()
         const start = _offset
         var end : size_t = total
         if(_width < total - start) {
             end = start + _width
         }
         _offset = end
-        return Option.Some<mut_span<'self, T>>(_span.subview(start, end))
+        return Option.Some<mut_span<T>>(_span.subview(start, end))
     }
 }
 
-impl<'a, T> Copy for span<'a, T> {}
+impl<T> Copy for span<T> {}
 
-impl<'a, T> core::ops::Index<size_t, T> for span<'a, T> {
+impl<T> core::ops::Index<size_t, T> for span<T> {
     func index(&self, loc : size_t) : &T {
         return self.at_ref(loc)
     }
 }
 
 @direct_init
-public struct mut_span<'a, T> {
+public struct mut_span<T> {
 
     internal var _data : *mut T
     internal var _size : size_t
@@ -343,28 +343,28 @@ public struct mut_span<'a, T> {
     @implicit
     @constructor
     @expand
-    comptime func make2(vec : %maybe_runtime<&'a mut vector<T>>) : mut_span<'a, T> {
+    comptime func make2(vec : %maybe_runtime<&mut vector<T>>) : mut_span<T> {
         return unsafe(constructor<T>(vec.mutable_data(), vec.size()))
     }
 
     @implicit
     @constructor
     @expand
-    comptime func make2(array : &'a mut []%maybe_runtime<T>) : mut_span<'a, T> {
+    comptime func make2(array : &mut []%maybe_runtime<T>) : mut_span<T> {
         return unsafe(constructor<T>(array as *mut T, intrinsics::size(array)))
     }
 
     @constructor
-    unsafe func constructor(array_ptr : *mut T, array_size : size_t) : mut_span<'a, T> {
-        return mut_span<'a, T> {
+    unsafe func constructor(array_ptr : *mut T, array_size : size_t) : mut_span<T> {
+        return mut_span<T> {
             _data : array_ptr,
             _size : array_size
         }
     }
 
     @constructor
-    func empty_make() : span<'a, T> {
-        return mut_span<'a, T> {
+    func empty_make() : span<T> {
+        return mut_span<T> {
             _data : null,
             _size : 0
         }
@@ -387,11 +387,11 @@ public struct mut_span<'a, T> {
     // Returns two exclusive references to distinct elements. The single
     // validation rejects equal indices and out-of-bounds indices, so the
     // returned references always point at different elements.
-    func get_disjoint_mut(&mut self, i : size_t, j : size_t) : mut_pair<'self, T> {
+    func get_disjoint_mut(&mut self, i : size_t, j : size_t) : mut_pair<T> {
         if(i == j || i >= _size || j >= _size) {
-            return mut_pair.Absent<'self, T>()
+            return mut_pair.Absent<T>()
         }
-        return mut_pair.Present<'self, T>(
+        return mut_pair.Present<T>(
             unsafe(&mut *(_data + i)),
             unsafe(&mut *(_data + j))
         )
@@ -427,7 +427,7 @@ public struct mut_span<'a, T> {
         return _size == 0;
     }
 
-    func subview(&mut self, start : size_t, end : size_t) : mut_span<'self, T> {
+    func subview(&mut self, start : size_t, end : size_t) : mut_span<T> {
         if(start > end || end > _size) {
             unsafe(panic("mut_span subview out of bounds"))
         }
@@ -476,9 +476,9 @@ public struct mut_span<'a, T> {
         return Option.Some<mut_slice_pair<T>>(parts)
     }
 
-    func chunks_mut(&mut self, width : size_t) : mut_span_chunks<'self, 'a, T> {
+    func chunks_mut(&mut self, width : size_t) : mut_span_chunks<T> {
         if(width == 0) unsafe(panic("mut_span chunks width must be non-zero"))
-        return mut_span_chunks<'self, 'a, T> {
+        return mut_span_chunks<T> {
             _span : self,
             _width : width,
             _offset : 0
@@ -501,7 +501,7 @@ public struct mut_span<'a, T> {
         return as_span().split(delim)
     }
 
-    func as_span(&self) : span<'self, T> {
+    func as_span(&self) : span<T> {
         return unsafe(span<T>(_data as *T, _size))
     }
 
@@ -516,13 +516,13 @@ public struct mut_span<'a, T> {
 
 }
 
-impl<'a, T> core::ops::Index<size_t, T> for mut_span<'a, T> {
+impl<T> core::ops::Index<size_t, T> for mut_span<T> {
     func index(&self, loc : size_t) : &T {
         return self.at_ref(loc)
     }
 }
 
-impl<'a, T> core::ops::IndexMut<size_t, T> for mut_span<'a, T> {
+impl<T> core::ops::IndexMut<size_t, T> for mut_span<T> {
     func index_mut(&mut self, loc : size_t) : &mut T {
         return self.at_mut(loc)
     }

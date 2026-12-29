@@ -540,7 +540,9 @@ void annot_handler_checkfree(Parser* parser, ASTNode* node, std::vector<Value*>&
 // -------- A1.2 origin inference / @from metadata --------
 
 static bool origin_borrow_view_name(chem::string_view name) {
-    return name == chem::string_view("span") ||
+    return name == chem::string_view("OriginBorrowMarker") ||
+           name.ends_with("::OriginBorrowMarker") ||
+           name == chem::string_view("span") ||
            name == chem::string_view("mut_span") ||
            name == chem::string_view("string_view") ||
            name == chem::string_view("str") ||
@@ -671,6 +673,10 @@ static bool origin_type_carries_borrow_impl(
                 }
             }
             ASTNode* linked = linked_type->linked;
+            if (linked != nullptr &&
+                origin_borrow_view_name(linked->get_node_identifier())) {
+                return true;
+            }
             if (linked != nullptr && linked->kind() == ASTNodeKind::TypealiasStmt) {
                 return origin_type_carries_borrow_impl(
                     const_cast<BaseType*>(

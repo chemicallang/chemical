@@ -926,6 +926,18 @@ static bool lifetime_name_is_static(chem::string_view name) {
 // lifetime argument, or through a struct field)? An async frame stores every
 // such value until the future completes, so its handle must not be typed as
 // `'static`.
+static bool borrow_view_type_name(chem::string_view name) {
+    return name == chem::string_view("OriginBorrowMarker") ||
+           name.ends_with("::OriginBorrowMarker") ||
+           name == chem::string_view("span") ||
+           name == chem::string_view("mut_span") ||
+           name == chem::string_view("string_view") ||
+           name == chem::string_view("str") ||
+           name == chem::string_view("FutureHandle") ||
+           name == chem::string_view("Chunk") ||
+           name == chem::string_view("slice_pair");
+}
+
 static bool type_carries_borrow(
         BaseType* type,
         std::unordered_set<MembersContainer*>& visiting,
@@ -933,6 +945,12 @@ static bool type_carries_borrow(
     if (type == nullptr || depth > 8) return false;
     BaseType* canonical = type->canonical();
     if (canonical == nullptr) canonical = type;
+    if (canonical->kind() == BaseTypeKind::Linked) {
+        ASTNode* linked = canonical->as_linked_type_unsafe()->linked;
+        if (linked != nullptr && borrow_view_type_name(linked->get_node_identifier())) {
+            return true;
+        }
+    }
     switch (canonical->kind()) {
         case BaseTypeKind::Reference: {
             const auto lt = canonical->as_reference_type_unsafe()->lifetime;
@@ -950,6 +968,10 @@ static bool type_carries_borrow(
             return true;
         case BaseTypeKind::Generic: {
             auto* gen = canonical->as_generic_type_unsafe();
+            if (gen->referenced != nullptr && gen->referenced->linked != nullptr &&
+                borrow_view_type_name(gen->referenced->linked->get_node_identifier())) {
+                return true;
+            }
             for (chem::string_view lt : gen->lifetime_args) {
                 if (!lt.empty() && !lifetime_name_is_static(lt)) return true;
             }

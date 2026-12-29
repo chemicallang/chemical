@@ -45,18 +45,18 @@ public struct Router {
     /// The first route matching `method` + `path`, with its captured segments
     /// appended to `params`.
     public func match_route(&self, method: &string, path: &string,
-                            params : &mut vector<std::pair<string, string>>) : Option<&'self Route> {
+                            params : &mut vector<std::pair<string, string>>) : Option<&Route> {
         var i = 0u;
         while(i < routes.size()) {
             var r = routes.at_ref(i);
             if(r.method.equals_with_len(method.data(), method.size())) {
                 if(match_pattern(&r.pattern, path, params)) {
-                    return Option.Some<&'self Route>(r)
+                    return Option.Some<&Route>(r)
                 }
             }
             i = i + 1u;
         }
-        return Option.None<&'self Route>()
+        return Option.None<&Route>()
     }
 }
 

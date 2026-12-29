@@ -545,6 +545,7 @@ FunctionCall* Parser::parseFunctionCall(ASTAllocator& allocator, std::vector<Val
 void Parser::parseGenericArgsListNoStart(std::vector<TypeLoc>& outArgs, ASTAllocator& allocator, std::vector<chem::string_view>* lifetime_args) {
     do {
         if (token->type == TokenType::Lifetime) {
+            reject_legacy_lifetime(token, "generic lifetime argument");
             if (lifetime_args != nullptr) {
                 lifetime_args->emplace_back(allocate_view(allocator, token->value));
             }

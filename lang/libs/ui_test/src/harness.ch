@@ -186,8 +186,8 @@ protected func golden_pixel_masked(masks : &[Rect], x : u32, y : u32) : bool {
 // ---------------------------------------------------------------------------
 
 @retained
-public struct UiHarness<'a, A : Application> {
-    internal var app_value : &'a mut A
+public struct UiHarness<A : Application> {
+    internal var app_value : &mut A
     internal var options : Options
     internal var state_hook : AppStateHook
     internal var state : HeadlessState
@@ -206,14 +206,14 @@ public struct UiHarness<'a, A : Application> {
     // Frozen construction spelling from API.md §11. Delegates to the same real
     // construction path as the supported free factory `make_harness`.
     @retained
-    public func new(app_ : &'a mut A, options_ : Options) : Result<UiHarness<'a, A>, UiError> {
+    public func new(app_ : &mut A, options_ : Options) : Result<UiHarness<A>, UiError> {
         return make_harness(app_, options_)
     }
 
     @retained
-    public func <'b> app(&'b self) : &'b A where 'a: 'b { return self.app_value }
+    public func app(&self) : &A { return self.app_value }
     @retained
-    public func <'b> app_mut(&'b mut self) : &'b mut A where 'a: 'b { return self.app_value }
+    public func app_mut(&mut self) : &mut A { return self.app_value }
     @retained
     public func size(&self) : Size { return self.viewport.size }
     @retained
@@ -1050,13 +1050,13 @@ public struct UiHarness<'a, A : Application> {
 }
 
 @retained
-public func <'a, A> make_harness(app : &'a mut A, options : Options) : Result<UiHarness<'a, A>, UiError> where A : Application {
+public func <A> make_harness(app : &mut A, options : Options) : Result<UiHarness<A>, UiError> where A : Application {
         var opts = options
         opts.headless = true
         var valid = headless_validate(&opts)
         if(valid is Result.Err) {
-            var Err(e) = valid else return Result.Err<UiHarness<'a, A>, UiError>(UiError.make(ErrorCode.Internal, "validate corrupt"))
-            return Result.Err<UiHarness<'a, A>, UiError>(e)
+            var Err(e) = valid else return Result.Err<UiHarness<A>, UiError>(UiError.make(ErrorCode.Internal, "validate corrupt"))
+            return Result.Err<UiHarness<A>, UiError>(e)
         }
         var scale = opts.scale
         if(scale == 0.0f) { scale = 1.0f }
@@ -1065,25 +1065,25 @@ public func <'a, A> make_harness(app : &'a mut A, options : Options) : Result<Ui
         var physical_w = (logical_w * scale) as u32
         var physical_h = (logical_h * scale) as u32
         if(physical_w == 0u32 || physical_h == 0u32) {
-            return Result.Err<UiHarness<'a, A>, UiError>(UiError.make(ErrorCode.InvalidArgument, "empty surface"))
+            return Result.Err<UiHarness<A>, UiError>(UiError.make(ErrorCode.InvalidArgument, "empty surface"))
         }
         var viewport = Viewport { size : Size.new(logical_w, logical_h), safe_area : Insets.zero(), breakpoint : headless_breakpoint(logical_w) }
         var state_r = make_headless_state(&opts, viewport, scale, physical_w, physical_h)
         if(state_r is Result.Err) {
-            var Err(e) = state_r else return Result.Err<UiHarness<'a, A>, UiError>(UiError.make(ErrorCode.Internal, "state corrupt"))
-            return Result.Err<UiHarness<'a, A>, UiError>(e)
+            var Err(e) = state_r else return Result.Err<UiHarness<A>, UiError>(UiError.make(ErrorCode.Internal, "state corrupt"))
+            return Result.Err<UiHarness<A>, UiError>(e)
         }
-        var Ok(hstate) = state_r else return Result.Err<UiHarness<'a, A>, UiError>(UiError.make(ErrorCode.Internal, "state corrupt"))
+        var Ok(hstate) = state_r else return Result.Err<UiHarness<A>, UiError>(UiError.make(ErrorCode.Internal, "state corrupt"))
         var ctx = ui_ctx_new(hstate.frame, hstate.viewport, hstate.theme,
                                  ui_internal::text_context_from_set(&raw mut hstate.font_set),
                                  hstate.stats, hstate.focus_key, hstate.frame.text_scale)
         var start = app.on_start(&hstate.frame, &mut ctx)
         if(start is Result.Err) {
-            var Err(e) = start else return Result.Err<UiHarness<'a, A>, UiError>(UiError.make(ErrorCode.Internal, "start corrupt"))
+            var Err(e) = start else return Result.Err<UiHarness<A>, UiError>(UiError.make(ErrorCode.Internal, "start corrupt"))
             hstate.font_set.close()
-            return Result.Err<UiHarness<'a, A>, UiError>(e)
+            return Result.Err<UiHarness<A>, UiError>(e)
         }
-        var h = UiHarness<'a, A> {
+        var h = UiHarness<A> {
             app_value : app, options : opts, state_hook : opts.state_hook,
             state : hstate, ctx : ctx,
             tree : ui_internal::SemanticsTree.new(), viewport : viewport,
@@ -1094,11 +1094,11 @@ public func <'a, A> make_harness(app : &'a mut A, options : Options) : Result<Ui
         }
         var first = h.frame()
         if(first is Result.Err) {
-            var Err(fe) = first else return Result.Err<UiHarness<'a, A>, UiError>(UiError.make(ErrorCode.Internal, "frame corrupt"))
+            var Err(fe) = first else return Result.Err<UiHarness<A>, UiError>(UiError.make(ErrorCode.Internal, "frame corrupt"))
             h.state.font_set.close()
-            return Result.Err<UiHarness<'a, A>, UiError>(fe)
+            return Result.Err<UiHarness<A>, UiError>(fe)
         }
-        return Result.Ok<UiHarness<'a, A>, UiError>(h)
+        return Result.Ok<UiHarness<A>, UiError>(h)
     }
 
 @retained

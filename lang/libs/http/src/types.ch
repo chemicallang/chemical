@@ -195,8 +195,8 @@ public struct HeaderMap {
 }
 
 /// Cursor over a header table, in insertion order.
-public struct HeaderIter<'a> {
-    internal var map : &'a HeaderMap;
+public struct HeaderIter {
+    internal var map : &HeaderMap;
     internal var index : size_t;
 
     public func valid(&self) : bool {
@@ -218,8 +218,8 @@ public struct HeaderIter<'a> {
     }
 }
 
-public func (h: &HeaderMap) iter() : HeaderIter<'self> {
-    var it : HeaderIter<'self> = HeaderIter<'self> { map : h, index : 0u }
+public func (h: &HeaderMap) iter() : HeaderIter {
+    var it : HeaderIter = HeaderIter { map : h, index : 0u }
     return it
 }
 
@@ -342,7 +342,7 @@ public struct Request {
     }
 
     /// The request body as bytes, without consuming it.
-    public func body_view(&self) : std::span<'self, u8> {
+    public func body_view(&self) : std::span<u8> {
         return self.body.view()
     }
 

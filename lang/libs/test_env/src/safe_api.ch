@@ -3,7 +3,7 @@
 // The existing `TestEnv` interface and its `*char` extension methods stay
 // available unchanged. This file adds:
 //
-//   * `test_env::TestEnvHandle<'a>` — a borrowing handle with no public
+//   * `test_env::TestEnvHandle` — a borrowing handle with no public
 //     raw pointers and `&str` message methods.
 //   * `*_str` extension methods on `&mut TestEnv` for one-line migration.
 //
@@ -20,8 +20,8 @@ public namespace test_env {
  * current test invocation. Every method takes `&str` and returns owned data
  * (or simple copies); no raw pointer is exposed.
  */
-public struct TestEnvHandle<'a> {
-    internal var env : &'a mut TestEnv
+public struct TestEnvHandle {
+    internal var env : &mut TestEnv
 
     /// The current test's numeric id (negative when unknown).
     public func test_id(&self) : int {
@@ -96,8 +96,8 @@ public func log_message(env : &TestEnv, type : LogType, message : &str, line : u
 
 
 /// Borrow a test environment as a safe handle.
-public func <'a> handle(env : &'a mut TestEnv) : TestEnvHandle<'a> {
-    return TestEnvHandle<'a> { env : env }
+public func handle(env : &mut TestEnv) : TestEnvHandle {
+    return TestEnvHandle { env : env }
 }
 
 // -------------------------------------------------------------------------
@@ -141,7 +141,7 @@ public func (env : &mut TestEnv) quit_all_tests_str(reason : &str) {
 }
 
 /// Borrow this environment as a safe handle: `env.handle().error("...")`.
-public func <'a> (env : &'a mut TestEnv) handle() : TestEnvHandle<'a> {
+public func (env : &mut TestEnv) handle() : TestEnvHandle {
     return handle(env)
 }
 

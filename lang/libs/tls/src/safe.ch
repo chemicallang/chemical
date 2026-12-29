@@ -476,14 +476,14 @@ public struct TlsConfig {
 /// Borrowed server credentials. The lifetime keeps the certificate chain and
 /// private key alive for at least as long as this config, including the
 /// `accept` call that consumes it.
-public struct TlsServerConfig<'a> {
-    internal var cert : &'a CertificateChain
-    internal var key : &'a PrivateKey
+public struct TlsServerConfig {
+    internal var cert : &CertificateChain
+    internal var key : &PrivateKey
     internal var cipher_suite : int
 }
 
-public func <'a> server_config(certs : &'a CertificateChain, key : &'a PrivateKey) : TlsServerConfig<'a> {
-    return TlsServerConfig<'a> {
+public func server_config(certs : &CertificateChain, key : &PrivateKey) : TlsServerConfig {
+    return TlsServerConfig {
         cert : certs,
         key : key,
         cipher_suite : raw::TLS_RSA_WITH_AES_128_GCM_SHA256
@@ -902,7 +902,7 @@ impl std::io::Write for TlsServerStream {
 /// Accept a TLS connection on an already-connected TCP stream. Ownership of the
 /// socket moves into the returned server stream.
 @retained
-public func <'a> accept(stream : net::TcpStream, cfg : &'a TlsServerConfig<'a>) : std::Result<TlsServerStream, TlsError> {
+public func accept(stream : net::TcpStream, cfg : &TlsServerConfig) : std::Result<TlsServerStream, TlsError> {
     if(cfg.cert.ptr == null || cfg.key.ptr == null) {
         return std::Result.Err<TlsServerStream, TlsError>(TlsError.InvalidConfig(make_string("server certificate or key missing")))
     }
@@ -915,7 +915,7 @@ public func <'a> accept(stream : net::TcpStream, cfg : &'a TlsServerConfig<'a>) 
 }
 
 @retained
-public func <'a> wrap_server(stream : net::TcpStream, cfg : &'a TlsServerConfig<'a>) : std::Result<TlsServerStream, TlsError> {
+public func wrap_server(stream : net::TcpStream, cfg : &TlsServerConfig) : std::Result<TlsServerStream, TlsError> {
     return accept(stream, cfg)
 }
 

@@ -56,6 +56,20 @@ def make_chemical(root: Path, source: str = "public func main() : int { return 0
     (chem / "bench" / "competitive" / "results" / "test").mkdir(parents=True)
     (chem / "bench" / "competitive" / "results" / "test" / "receipt.json").write_text(
         json.dumps({"schema": "test-receipt"}) + "\n", encoding="utf-8")
+    # Intentional legacy fixtures: explicit baseline for the origin-inference
+    # microbenchmark and the frozen pre-A compatibility corpus program.
+    (chem / "bench" / "competitive" / "suites" / "micro" / "origin-inference"
+     / "chemical-explicit" / "src").mkdir(parents=True)
+    (chem / "bench" / "competitive" / "suites" / "micro" / "origin-inference"
+     / "chemical-explicit" / "src" / "main.ch").write_text(
+        "func <'explicit> bench(x : &'explicit int) : &'explicit int { return x }\n",
+        encoding="utf-8")
+    (chem / "bench" / "competitive" / "compat-corpus" / "programs"
+     / "06_explicit_lifetimes" / "src").mkdir(parents=True)
+    (chem / "bench" / "competitive" / "compat-corpus" / "programs"
+     / "06_explicit_lifetimes" / "src" / "main.ch").write_text(
+        "func <'compat> frozen(x : &'compat int) : &'compat int { return x }\n",
+        encoding="utf-8")
     if extra_files:
         for rel, content in extra_files.items():
             p = chem / rel
@@ -127,7 +141,8 @@ def write_evidence(root: Path, chemical: Path, head: str, feature="lifetimes",
         f"# Migration report — {feature}\n\n"
         f"All first-party libraries, examples, apps, tests, benchmarks, probes, and "
         f"templates were migrated off legacy {feature} syntax while the legacy feature "
-        f"remained accepted. No production exclusions; only negative/migration fixtures "
+        f"remained accepted. No production exclusions; only the enumerated negative, "
+        f"migration, explicit-microbenchmark-baseline, and frozen-compat-corpus fixtures "
         f"intentionally retain legacy syntax.\n"
     )
     report_json = {
@@ -146,6 +161,10 @@ def write_evidence(root: Path, chemical: Path, head: str, feature="lifetimes",
         "exclusions": [
             {"path": "lang/tests/negative", "reason": "intentional negative fixture"},
             {"path": "lang/tests/migration", "reason": "migration golden corpus fixture"},
+            {"path": "bench/competitive/suites/micro/origin-inference/chemical-explicit/src/main.ch",
+             "reason": "explicit-lifetime baseline for explicit-vs-inferred microbenchmark"},
+            {"path": "bench/competitive/compat-corpus/programs/06_explicit_lifetimes/src/main.ch",
+             "reason": "frozen pre-A compatibility corpus explicit-lifetime program"},
         ],
         "migration_tool": {
             "command": "python3 scripts/migrate-to-1.0.py --check",
@@ -356,6 +375,37 @@ class AuditTests(unittest.TestCase):
             feat = json.loads(proc.stdout)["features"]["lifetimes"]
             self.assertEqual(feat["uses_by_area"].get("lang/tests"), 3)
 
+    def test_bench_legacy_fixture_exclusions_default_and_explicit(self):
+        with tempfile.TemporaryDirectory(prefix="chem-audit-") as td:
+            root = Path(td)
+            (root / "lang" / "libs").mkdir(parents=True)
+            (root / "lang" / "libs" / "clean.ch").write_text(
+                "public func main() : int { return 0 }\n", encoding="utf-8")
+            explicit = (root / "bench" / "competitive" / "suites" / "micro"
+                        / "origin-inference" / "chemical-explicit" / "src")
+            compat = (root / "bench" / "competitive" / "compat-corpus" / "programs"
+                      / "06_explicit_lifetimes" / "src")
+            explicit.mkdir(parents=True)
+            compat.mkdir(parents=True)
+            (explicit / "main.ch").write_text(
+                "func <'b> f(x : &'b int) : &'b int { return x }\n", encoding="utf-8")
+            (compat / "main.ch").write_text(
+                "func <'c> g(x : &'c int) : &'c int { return x }\n", encoding="utf-8")
+            proc = run([sys.executable, str(AUDIT), "--root", str(root), "--json"])
+            self.assertEqual(proc.returncode, 0, proc.stdout)
+            data = json.loads(proc.stdout)
+            self.assertEqual(data["features"]["lifetimes"]["total_uses"], 0)
+            self.assertEqual(
+                data["default_fixture_excludes"],
+                DG.ALLOWED_FIXTURE_EXCLUSIONS,
+            )
+            proc = run([sys.executable, str(AUDIT), "--root", str(root),
+                        "--fixtures", "--json"])
+            self.assertEqual(proc.returncode, 1, proc.stdout)
+            feat = json.loads(proc.stdout)["features"]["lifetimes"]
+            self.assertEqual(feat["files_with_uses"], 2)
+            self.assertEqual(feat["uses_by_area"].get("bench/competitive"), 6)
+
     def test_empty_scan_unimplemented_and_bad_root_fail_closed(self):
         with tempfile.TemporaryDirectory(prefix="chem-audit-") as td:
             root = Path(td)
@@ -521,6 +571,22 @@ class GateTests(unittest.TestCase):
             d["exclusions"].append({"path": "lang/libs/src", "reason": "skip std"})
             docs["migration-report.json"] = json.dumps(d)
 
+        def fixture_parent_exclusion_not_allowed(docs, ev):
+            d = json.loads(docs["migration-report.json"])
+            d["exclusions"].append({
+                "path": "bench/competitive/suites/micro/origin-inference/chemical-explicit",
+                "reason": "attempt to exclude a broader directory",
+            })
+            docs["migration-report.json"] = json.dumps(d)
+
+        def fixture_sibling_file_not_allowed(docs, ev):
+            d = json.loads(docs["migration-report.json"])
+            d["exclusions"].append({
+                "path": "bench/competitive/compat-corpus/programs/06_explicit_lifetimes/src/other.ch",
+                "reason": "attempt to exclude a non-enumerated file",
+            })
+            docs["migration-report.json"] = json.dumps(d)
+
         def unmigrated(docs, ev):
             d = json.loads(docs["migration-report.json"])
             d["unmigrated"] = ["lang/libs/src/main.ch"]
@@ -549,7 +615,8 @@ class GateTests(unittest.TestCase):
             d["files_scanned"] = 9999
             docs["usage-audit.json"] = json.dumps(d)
 
-        for mutate in (nonfixture_exclusion, unmigrated, unexplained_regression,
+        for mutate in (nonfixture_exclusion, fixture_parent_exclusion_not_allowed,
+                       fixture_sibling_file_not_allowed, unmigrated, unexplained_regression,
                        probe_legacy, stale_usage_digest, missing_strict, stale_usage_scan):
             with self.subTest(mutate=mutate.__name__), tempfile.TemporaryDirectory(prefix="chem-gate-") as td:
                 root = Path(td)
@@ -623,8 +690,10 @@ class GateTests(unittest.TestCase):
         self.assertFalse(data["ready"])
         self.assertEqual(data["verdict"], "NOT READY")
         self.assertFalse(data["checks"]["owner_approval"]["passed"])
-        self.assertFalse(data["checks"]["zero_legacy_usage"]["passed"])
-        self.assertGreater(data["summary"]["legacy_uses"], 0)
+        # The first-party tree is migrated now, so usage is clean while the
+        # removal gate still stays closed on owner approval and evidence.
+        self.assertTrue(data["checks"]["zero_legacy_usage"]["passed"])
+        self.assertEqual(data["summary"]["legacy_uses"], 0)
         self.assertFalse(data["checks"]["evidence_bundle"]["passed"])
 
 

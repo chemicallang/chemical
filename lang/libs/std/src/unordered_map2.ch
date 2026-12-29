@@ -262,16 +262,16 @@ public struct unordered_map<Key : Hashable + Eq, Value> {
     // keys, missing keys and the defensive same-node case return Absent;
     // distinct keys in a map always resolve to distinct nodes, so the
     // references cannot alias.
-    public func get_disjoint_mut(&mut self, key1 : &Key, key2 : &Key) : mut_pair<'self, Value> {
+    public func get_disjoint_mut(&mut self, key1 : &Key, key2 : &Key) : mut_pair<Value> {
         if(compare_now(key1, key2)) {
-            return mut_pair.Absent<'self, Value>()
+            return mut_pair.Absent<Value>()
         }
         const p1 = get_ptr(key1)
         const p2 = get_ptr(key2)
         if(p1 == null || p2 == null || p1 == p2) {
-            return mut_pair.Absent<'self, Value>()
+            return mut_pair.Absent<Value>()
         }
-        return mut_pair.Present<'self, Value>(
+        return mut_pair.Present<Value>(
             unsafe(&mut *p1),
             unsafe(&mut *p2)
         )

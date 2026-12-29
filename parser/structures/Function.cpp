@@ -345,12 +345,14 @@ bool Parser::parseParameterList(
                 // an explicit lifetime may follow the '&' (`func f(&'a self)`)
                 chem::string_view lifetime;
                 if(token->type == TokenType::Lifetime) {
+                    reject_legacy_lifetime(token, "self reference type");
                     lifetime = allocate_view(allocator, token->value);
                     token++;
                 }
                 auto is_mutable = consumeToken(TokenType::MutKw); // optional mut keyword
                 if(lifetime.empty() && token->type == TokenType::Lifetime) {
                     // also accept `&mut 'a self`
+                    reject_legacy_lifetime(token, "self reference type");
                     lifetime = allocate_view(allocator, token->value);
                     token++;
                 }
@@ -441,6 +443,7 @@ bool Parser::parseGenericParametersList(ASTAllocator& allocator, std::vector<Gen
         while(true) {
             if(token->type == TokenType::Lifetime) {
                 const auto lifetime_tok = token;
+                reject_legacy_lifetime(lifetime_tok, "generic lifetime binder");
                 token++;
                 if(lifetime_params != nullptr) {
                     const auto name = allocate_view(allocator, lifetime_tok->value);
@@ -640,6 +643,7 @@ ASTNode* Parser::parseFunctionStructureTokens(ASTAllocator& allocator, ASTAlloca
         // check for lifetime annotation before return type, e.g. ': 'self string_view'
         consumeNewLines();
         if(token->type == TokenType::Lifetime) {
+            reject_legacy_lifetime(token, "return lifetime prefix");
             decl->return_lifetime = allocate_view(allocator, token->value);
             token++;
         }
@@ -662,6 +666,7 @@ ASTNode* Parser::parseFunctionStructureTokens(ASTAllocator& allocator, ASTAlloca
         do {
             consumeNewLines();
             if(token->type == TokenType::Lifetime) {
+                reject_legacy_lifetime(token, "where outlives constraint");
                 const auto param = allocate_view(allocator, token->value);
                 token++;
                 if(!consumeToken(TokenType::ColonSym)) {
@@ -675,6 +680,7 @@ ASTNode* Parser::parseFunctionStructureTokens(ASTAllocator& allocator, ASTAlloca
                         error("expected a lifetime bound after ':' in where clause");
                         break;
                     }
+                    reject_legacy_lifetime(token, "where lifetime bound");
                     bounds.emplace_back(allocate_view(allocator, token->value));
                     token++;
                 } while(consumeToken(TokenType::PlusSym));
@@ -694,6 +700,7 @@ ASTNode* Parser::parseFunctionStructureTokens(ASTAllocator& allocator, ASTAlloca
                 do {
                     consumeNewLines();
                     if(token->type == TokenType::Lifetime) {
+                        reject_legacy_lifetime(token, "where type lifetime bound");
                         lifetime_constraints.emplace_back(allocate_view(allocator, token->value));
                         token++;
                         continue;

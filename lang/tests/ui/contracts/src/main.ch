@@ -364,13 +364,14 @@ public struct SurfaceDesc {
     var format : SurfaceFormat
 }
 public enum SurfaceFormat { Bgra8Premul, Rgba8Premul, Rgba8SrgbPremul }
-public struct Surface<'a> {
+public struct Surface {
     var desc : SurfaceDesc
     var bytes : usize
     var data : *mut u8
+    var borrow_marker : std::PhantomData<&u8>
 }
 public interface Presenter {
-    func <'a> acquire(&'a mut self, desc : SurfaceDesc) : Result<Surface<'a>, UiError>
+    func acquire(&mut self, desc : SurfaceDesc) : Result<Surface, UiError>
     func present(&mut self, damage : &[Rect]) : Result<Unit, UiError>
     func resize(&mut self, width : u32, height : u32, scale : float) : Result<Unit, UiError>
     func request_frame(&mut self)
@@ -631,7 +632,7 @@ public enum EventKind {
 @direct_init public struct UserPayload {
     var tag : u64; var a : i64; var b : i64; var text : string_view
 }
-public variant Payload<'a> {
+public variant Payload {
     None()
     Pointer(value : PointerPayload)
     Scroll(value : ScrollPayload)
@@ -656,11 +657,11 @@ public variant Payload<'a> {
     User(value : UserPayload)
 }
 @direct_init
-public struct UiEvent<'a> {
+public struct UiEvent {
     var window : WindowId
     var key : Key
     var kind : EventKind
-    var payload : Payload<'a>
+    var payload : Payload
     var modifiers : Modifiers
     var local_x : float
     var local_y : float
@@ -874,8 +875,8 @@ public struct UiError {
 @extern public func <A> run_headless(app : &mut A, options : Options) : Result<Unit, UiError> where A : Application
 
 // ── 11. Test harness (ui_test) ─────────────────────────────────────────────
-public struct UiHarness<'a, A> {
-    @extern public func new(app : &'a mut A, options : Options) : Result<UiHarness<'a, A>, UiError> where A : Application
+public struct UiHarness<A> {
+    @extern public func new(app : &mut A, options : Options) : Result<UiHarness<A>, UiError> where A : Application
     @extern public func app(&self) : &A
     @extern public func app_mut(&mut self) : &mut A
     @extern public func size(&self) : Size

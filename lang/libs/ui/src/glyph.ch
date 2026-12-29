@@ -138,11 +138,11 @@ public struct GlyphAtlas {
     // and never fabricates texels.
     public func page_count(&self) : u32 { return self.pages.size() as u32 }
     public func page_pixel_size(&self) : u32 { return self.page_size }
-    public func page_view(&self, page : u32) : Option<span<'self, u8>> {
-        if(page >= self.pages.size() as u32) { return Option.None<span<'self, u8>>() }
+    public func page_view(&self, page : u32) : Option<span<u8>> {
+        if(page >= self.pages.size() as u32) { return Option.None<span<u8>>() }
         unsafe {
             var pg = self.pages.get_ptr(page as size_t)
-            return Option.Some<span<'self, u8>>(pg.pixels.as_span())
+            return Option.Some<span<u8>>(pg.pixels.as_span())
         }
     }
 }

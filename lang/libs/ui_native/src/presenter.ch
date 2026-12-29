@@ -64,20 +64,20 @@ public struct GtkPresenter {
         return SurfaceDesc{width:bp.width,height:bp.height,stride:bp.stride,format:SurfaceFormat.Rgba8Premul}
         }
     }
-    public func <'a> acquire(&'a mut self, d : SurfaceDesc) : Result<Surface<'a>,UiError> {
-        if(self.closed_value){return Result.Err<Surface<'a>,UiError>(UiError.make(ErrorCode.Surface,"presenter closed"))}
-        if(self.buffer==null){return Result.Err<Surface<'a>,UiError>(UiError.make(ErrorCode.Surface,"no GTK buffer"))}
-        if(!surface_desc_valid(d)){return Result.Err<Surface<'a>,UiError>(UiError.make(ErrorCode.Surface,"invalid surface description"))}
+    public func acquire(&mut self, d : SurfaceDesc) : Result<Surface,UiError> {
+        if(self.closed_value){return Result.Err<Surface,UiError>(UiError.make(ErrorCode.Surface,"presenter closed"))}
+        if(self.buffer==null){return Result.Err<Surface,UiError>(UiError.make(ErrorCode.Surface,"no GTK buffer"))}
+        if(!surface_desc_valid(d)){return Result.Err<Surface,UiError>(UiError.make(ErrorCode.Surface,"invalid surface description"))}
         unsafe {
         var b=self.buffer
         var bp=&raw mut b[0]
         if(d.width!=bp.width||d.height!=bp.height||d.stride!=bp.stride){
-            return Result.Err<Surface<'a>,UiError>(UiError.make(ErrorCode.Surface,"GTK surface mismatch"))
+            return Result.Err<Surface,UiError>(UiError.make(ErrorCode.Surface,"GTK surface mismatch"))
         }
         if(bp.pixels.size() < (d.height as size_t)*(d.stride as size_t)){
-            return Result.Err<Surface<'a>,UiError>(UiError.make(ErrorCode.Surface,"GTK buffer too small"))
+            return Result.Err<Surface,UiError>(UiError.make(ErrorCode.Surface,"GTK buffer too small"))
         }
-        return Result.Ok<Surface<'a>,UiError>(Surface<'a>{desc:d,bytes:bp.pixels.size(),data:bp.pixels.mutable_data()})
+        return Result.Ok<Surface,UiError>(Surface{desc:d,bytes:bp.pixels.size(),data:bp.pixels.mutable_data(),borrow_marker:std::PhantomData<&u8>{}})
         }
     }
     public func present(&mut self, damage : &[Rect]) : Result<Unit,UiError> {

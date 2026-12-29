@@ -126,9 +126,9 @@ public struct ScopedTaskState<T> {
 // only the handle: the scope still owns and joins the worker before returning,
 // and any unconsumed result is dropped by scope cleanup. There is no cancel
 // primitive (the std thread layer has none) and no detach/outlive path.
-public struct ScopedTask<'scope, T> {
+public struct ScopedTask<T> {
     internal var state : *mut ScopedTaskState<T>
-    internal var _scope : &'scope ScopedLifetime
+    internal var _scope : &ScopedLifetime
 
     public func join(&mut self) : T {
         if(self.state == null) {
@@ -156,15 +156,15 @@ public struct ScopedTask<'scope, T> {
     }
 }
 
-@retained public unsafe func <'a, T> scoped_task_make(state : *mut ScopedTaskState<T>, marker : &'a ScopedLifetime) : ScopedTask<'a, T> {
-    return ScopedTask<'a, T> {
+@retained public unsafe func <T> scoped_task_make(state : *mut ScopedTaskState<T>, marker : &ScopedLifetime) : ScopedTask<T> {
+    return ScopedTask<T> {
         state : state,
         _scope : marker
     }
 }
 
-impl<'a, T> !Send for ScopedTask<'a, T> { }
-impl<'a, T> !Sync for ScopedTask<'a, T> { }
+impl<T> !Send for ScopedTask<T> { }
+impl<T> !Sync for ScopedTask<T> { }
 
 // -- internal scope bookkeeping ----------------------------------------------
 
@@ -282,7 +282,7 @@ public struct Scope {
     // Fire-and-join-able void worker. The returned handle may be dropped or
     // joined; either way the scope retains and joins the worker before return.
     @scoped_callback
-    public func spawn(&self, f : std::scoped_send_function<() => void>) : ScopedTask<'self, std::Unit> {
+    public func spawn(&self, f : std::scoped_send_function<() => void>) : ScopedTask<std::Unit> {
         return std::concurrent.scoped_spawn_closure_in(self, f)
     }
 
@@ -361,10 +361,10 @@ public struct ScopedMutData<T> {
 
 // -- marker-capture implementations (called by @scoped_callback methods) -----
 
-@retained public func <'a> scoped_spawn_closure_in(
-    scope : &'a Scope,
+@retained public func scoped_spawn_closure_in(
+    scope : &Scope,
     f : std::scoped_send_function<() => void>
-) : ScopedTask<'a, std::Unit> {
+) : ScopedTask<std::Unit> {
     var state = scoped_state_new<std::Unit>()
     var data = unsafe(malloc(sizeof(ScopedVoidData))) as *mut ScopedVoidData
     if(data == null) {
@@ -388,10 +388,10 @@ public struct ScopedMutData<T> {
     return unsafe(scoped_task_make<std::Unit>(state, &scope._marker))
 }
 
-@retained public func <'a, T> scoped_spawn_closure_value_in(
-    scope : &'a Scope,
+@retained public func <T> scoped_spawn_closure_value_in(
+    scope : &Scope,
     f : std::scoped_send_function<() => T>
-) : ScopedTask<'a, T> where T : Send {
+) : ScopedTask<T> where T : Send {
     var state = scoped_state_new<T>()
     var data = unsafe(malloc(sizeof(ScopedValueData<T>))) as *mut ScopedValueData<T>
     if(data == null) {
@@ -415,11 +415,11 @@ public struct ScopedMutData<T> {
     return unsafe(scoped_task_make<T>(state, &scope._marker))
 }
 
-@retained public func <'a, T> scoped_spawn_closure_value(
-    scope : &'a Scope,
+@retained public func <T> scoped_spawn_closure_value(
+    scope : &Scope,
     f : std::scoped_send_function<(value : &T) => void>,
     value : &T
-) : ScopedTask<'a, std::Unit> where T : Sync {
+) : ScopedTask<std::Unit> where T : Sync {
     var state = scoped_state_new<std::Unit>()
     var data = unsafe(malloc(sizeof(ScopedSharedData<T>))) as *mut ScopedSharedData<T>
     if(data == null) {
@@ -444,11 +444,11 @@ public struct ScopedMutData<T> {
     return unsafe(scoped_task_make<std::Unit>(state, &scope._marker))
 }
 
-@retained public func <'a, T> scoped_spawn_closure_mut(
-    scope : &'a Scope,
+@retained public func <T> scoped_spawn_closure_mut(
+    scope : &Scope,
     f : std::scoped_send_function<(value : &mut T) => void>,
     value : &mut T
-) : ScopedTask<'a, std::Unit> where T : Send {
+) : ScopedTask<std::Unit> where T : Send {
     var state = scoped_state_new<std::Unit>()
     var data = unsafe(malloc(sizeof(ScopedMutData<T>))) as *mut ScopedMutData<T>
     if(data == null) {
@@ -515,10 +515,10 @@ public func scope(body : std::scoped_send_function<(scope : &mut Scope) => void>
 // the compiler-recognized join-before-return scoped capture sinks so borrowed
 // captures are allowed without an unsafe boundary.
 
-@retained public func <'a, C> scoped_spawn_closure_in(
-    scope : &'a Scope,
+@retained public func <C> scoped_spawn_closure_in(
+    scope : &Scope,
     f : %capture<() => void, std::default_function_instance, C>
-) : ScopedTask<'a, std::Unit> where C : Send {
+) : ScopedTask<std::Unit> where C : Send {
     var state = scoped_state_new<std::Unit>()
     var data = unsafe(malloc(sizeof(detail.ScopedVoidData))) as *mut detail.ScopedVoidData
     if(data == null) {
@@ -542,10 +542,10 @@ public func scope(body : std::scoped_send_function<(scope : &mut Scope) => void>
     return unsafe(scoped_task_make<std::Unit>(state, &scope._marker))
 }
 
-@retained public func <'a, T, C> scoped_spawn_closure_value_in(
-    scope : &'a Scope,
+@retained public func <T, C> scoped_spawn_closure_value_in(
+    scope : &Scope,
     f : %capture<() => T, std::default_function_instance, C>
-) : ScopedTask<'a, T> where C : Send, T : Send {
+) : ScopedTask<T> where C : Send, T : Send {
     var state = scoped_state_new<T>()
     var data = unsafe(malloc(sizeof(detail.ScopedValueData<T>))) as *mut detail.ScopedValueData<T>
     if(data == null) {
@@ -569,11 +569,11 @@ public func scope(body : std::scoped_send_function<(scope : &mut Scope) => void>
     return unsafe(scoped_task_make<T>(state, &scope._marker))
 }
 
-@retained public func <'a, T, C> scoped_spawn_closure_value(
-    scope : &'a Scope,
+@retained public func <T, C> scoped_spawn_closure_value(
+    scope : &Scope,
     f : %capture<(value : &T) => void, std::default_function_instance, C>,
     value : &T
-) : ScopedTask<'a, std::Unit> where C : Send, T : Sync {
+) : ScopedTask<std::Unit> where C : Send, T : Sync {
     var state = scoped_state_new<std::Unit>()
     var data = unsafe(malloc(sizeof(detail.ScopedSharedData<T>))) as *mut detail.ScopedSharedData<T>
     if(data == null) {
@@ -598,11 +598,11 @@ public func scope(body : std::scoped_send_function<(scope : &mut Scope) => void>
     return unsafe(scoped_task_make<std::Unit>(state, &scope._marker))
 }
 
-@retained public func <'a, T, C> scoped_spawn_closure_mut(
-    scope : &'a Scope,
+@retained public func <T, C> scoped_spawn_closure_mut(
+    scope : &Scope,
     f : %capture<(value : &mut T) => void, std::default_function_instance, C>,
     value : &mut T
-) : ScopedTask<'a, std::Unit> where C : Send, T : Send {
+) : ScopedTask<std::Unit> where C : Send, T : Send {
     var state = scoped_state_new<std::Unit>()
     var data = unsafe(malloc(sizeof(detail.ScopedMutData<T>))) as *mut detail.ScopedMutData<T>
     if(data == null) {

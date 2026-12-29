@@ -148,16 +148,16 @@ public struct deque<T> {
 
     // Returns two exclusive references to distinct elements. Equal indices and
     // out-of-bounds indices are rejected before resolving either element.
-    func get_disjoint_mut(&mut self, i : size_t, j : size_t) : mut_pair<'self, T> {
+    func get_disjoint_mut(&mut self, i : size_t, j : size_t) : mut_pair<T> {
         if(i == j || i >= data_size || j >= data_size) {
-            return mut_pair.Absent<'self, T>()
+            return mut_pair.Absent<T>()
         }
         const p1 = get_ptr(i)
         const p2 = get_ptr(j)
         if(p1 == null || p2 == null || p1 == p2) {
-            return mut_pair.Absent<'self, T>()
+            return mut_pair.Absent<T>()
         }
-        return mut_pair.Present<'self, T>(
+        return mut_pair.Present<T>(
             unsafe(&mut *p1),
             unsafe(&mut *p2)
         )

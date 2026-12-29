@@ -48,7 +48,23 @@ FEATURE_DECISIONS = {
 STRICT_MODE_FEATURES = {"lifetimes": "--deny-legacy-lifetimes",
                          "call-modes": "--deny-legacy-modes"}
 
-ALLOWED_FIXTURE_EXCLUSIONS = ["lang/tests/negative", "lang/tests/migration"]
+# Fail-closed allowlist of fixture paths that may intentionally retain legacy
+# syntax in migration evidence.  Each entry is an exact directory or file path;
+# arbitrary exclusions (production code, other tests, libraries) are rejected.
+# Keeping this list hard-coded (no CLI/env override) preserves the no-bypass
+# deletion-gate contract.
+ALLOWED_FIXTURE_EXCLUSIONS = [
+    # Intentional negative-test and migration golden-corpus fixtures.
+    "lang/tests/negative",
+    "lang/tests/migration",
+    # Generated explicit-lifetime baseline for the origin-inference compile
+    # microbenchmark: the explicit-vs-inferred comparison requires keeping the
+    # explicit forms instead of migrating them.
+    "bench/competitive/suites/micro/origin-inference/chemical-explicit/src/main.ch",
+    # Frozen pre-A compatibility corpus program pinned to explicit lifetime
+    # syntax to guard source compatibility while legacy remains accepted.
+    "bench/competitive/compat-corpus/programs/06_explicit_lifetimes/src/main.ch",
+]
 REQUIRED_AREAS = [
     "lang/libs", "lang/examples", "lang/compiled", "lang/tests",
     "bench/competitive", "probes", "templates_docs",

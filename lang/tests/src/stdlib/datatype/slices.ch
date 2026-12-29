@@ -20,15 +20,15 @@ func bare_slice_total(values : [int]) : int {
     return total
 }
 
-func <'a> explicit_slice_identity(values : &'a [int]) : &'a [int] {
+func explicit_slice_identity(values : &[int]) : &[int] {
     return values
 }
 
-func <'a, 'b> explicit_slice_longer(values : &'a [int]) : &'b [int] where 'a : 'b {
+func explicit_slice_longer(values : &[int]) : &[int] {
     return values
 }
 
-func <'a> explicit_str_identity(value : &'a str) : &'a str {
+func explicit_str_identity(value : &str) : &str {
     return value
 }
 

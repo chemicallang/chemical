@@ -29,7 +29,7 @@ lang/libs/net/src/buffer.ch:34:    public func append(&mut self, data : &[u8]) {
 lang/libs/net/src/buffer.ch:47:    public unsafe func append_bytes(&mut self, src:*u8, n: usize) {
 lang/libs/net/src/buffer.ch:4:public struct Buffer {
 lang/libs/net/src/buffer.ch:53:    public func consume(&mut self, n: usize) {
-lang/libs/net/src/buffer.ch:65:    public func view(&self) : std::span<'self, u8> {
+lang/libs/net/src/buffer.ch:65:    public func view(&self) : std::span<u8> {
 lang/libs/net/src/buffer.ch:70:    public func as_ptr(&self) : *u8 {
 lang/libs/net/src/buffer.ch:75:    public func get_byte(&self, idx: usize) : u8 { return v.at(read_pos + idx) }
 lang/libs/net/src/buffer.ch:77:    public func clear(&mut self) {

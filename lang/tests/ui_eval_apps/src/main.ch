@@ -119,7 +119,7 @@ public func pre_path(id : string_view) : string {
 // do exactly that), so the eval always advances one explicit frame and then
 // drains any follow-up dirty frames.
 @retained
-func <'a, A> pump(h : &mut UiHarness<'a, A>) : bool where A : Application {
+func <A> pump(h : &mut UiHarness<A>) : bool where A : Application {
     var f = h.frame()
     if(f is Result.Err) { return false }
     var s = h.settle_bounded(8u32)
@@ -127,21 +127,21 @@ func <'a, A> pump(h : &mut UiHarness<'a, A>) : bool where A : Application {
 }
 
 @retained
-func <'a, A> send_key(h : &mut UiHarness<'a, A>, code : KeyCode, mods : Modifiers) : bool where A : Application {
+func <A> send_key(h : &mut UiHarness<A>, code : KeyCode, mods : Modifiers) : bool where A : Application {
     var r = h.key(code, mods)
     if(r is Result.Err) { return false }
     return pump(h)
 }
 
 @retained
-func <'a, A> click_node(h : &mut UiHarness<'a, A>, id : NodeId) : bool where A : Application {
+func <A> click_node(h : &mut UiHarness<A>, id : NodeId) : bool where A : Application {
     var c = h.click(id)
     if(c is Result.Err) { return false }
     return pump(h)
 }
 
 @retained
-func <'a, A> click_id(h : &mut UiHarness<'a, A>, id : string_view) : bool where A : Application {
+func <A> click_id(h : &mut UiHarness<A>, id : string_view) : bool where A : Application {
     var f = h.find_test_id(id)
     if(f is Option.None) { return false }
     var Some(node) = f else return false
@@ -149,7 +149,7 @@ func <'a, A> click_id(h : &mut UiHarness<'a, A>, id : string_view) : bool where 
 }
 
 @retained
-func <'a, A> click_query(h : &mut UiHarness<'a, A>, q : Query) : bool where A : Application {
+func <A> click_query(h : &mut UiHarness<A>, q : Query) : bool where A : Application {
     var f = h.find_one(q)
     if(f is Result.Err) { return false }
     var Ok(node) = f else return false
@@ -157,56 +157,56 @@ func <'a, A> click_query(h : &mut UiHarness<'a, A>, q : Query) : bool where A : 
 }
 
 @retained
-func <'a, A> click_named(h : &mut UiHarness<'a, A>, role : Role, name : string_view) : bool where A : Application {
+func <A> click_named(h : &mut UiHarness<A>, role : Role, name : string_view) : bool where A : Application {
     return click_query(h, Query.make().with_role(role).with_name(name))
 }
 
 @retained
-func <'a, A> has_name(h : &UiHarness<'a, A>, name : string_view) : bool where A : Application {
+func <A> has_name(h : &UiHarness<A>, name : string_view) : bool where A : Application {
     return h.find_one(Query.make().with_name(name)) is Result.Ok
 }
 
 @retained
-func <'a, A> count_name(h : &UiHarness<'a, A>, name : string_view) : u32 where A : Application {
+func <A> count_name(h : &UiHarness<A>, name : string_view) : u32 where A : Application {
     return h.find_all(Query.make().with_name(name)).size() as u32
 }
 
 @retained
-func <'a, A> has_test(h : &UiHarness<'a, A>, id : string_view) : bool where A : Application {
+func <A> has_test(h : &UiHarness<A>, id : string_view) : bool where A : Application {
     return h.find_test_id(id) is Option.Some
 }
 
 @retained
-func <'a, A> has_key(h : &UiHarness<'a, A>, k : Key) : bool where A : Application {
+func <A> has_key(h : &UiHarness<A>, k : Key) : bool where A : Application {
     return h.by_key(k) is Option.Some
 }
 
 @retained
-func <'a, A> focus_key(h : &mut UiHarness<'a, A>, k : Key) : bool where A : Application {
+func <A> focus_key(h : &mut UiHarness<A>, k : Key) : bool where A : Application {
     var r = h.focus_key(k)
     if(r is Result.Err) { return false }
     return pump(h)
 }
 
 @retained
-func <'a, A> activate_key(h : &mut UiHarness<'a, A>, k : Key) : bool where A : Application {
+func <A> activate_key(h : &mut UiHarness<A>, k : Key) : bool where A : Application {
     var r = h.command(k)
     if(r is Result.Err) { return false }
     return pump(h)
 }
 
 @retained
-func <'a, A> has_name_state(h : &UiHarness<'a, A>, role : Role, name : string_view, state : WidgetState) : bool where A : Application {
+func <A> has_name_state(h : &UiHarness<A>, role : Role, name : string_view, state : WidgetState) : bool where A : Application {
     return h.find_one(Query.make().with_role(role).with_name(name).with_state(state)) is Result.Ok
 }
 
 @retained
-func <'a, A> has_role_name(h : &UiHarness<'a, A>, role : Role, name : string_view) : bool where A : Application {
+func <A> has_role_name(h : &UiHarness<A>, role : Role, name : string_view) : bool where A : Application {
     return h.find_one(Query.make().with_role(role).with_name(name)) is Result.Ok
 }
 
 @retained
-func <'a, A> height_of_key(h : &UiHarness<'a, A>, k : Key) : float where A : Application {
+func <A> height_of_key(h : &UiHarness<A>, k : Key) : float where A : Application {
     var node = h.by_key(k)
     if(node is Option.None) { return 0.0f }
     var Some(id) = node else return 0.0f
@@ -217,7 +217,7 @@ func <'a, A> height_of_key(h : &UiHarness<'a, A>, k : Key) : float where A : App
 }
 
 @retained
-func <'a, A> key_text_equals(h : &UiHarness<'a, A>, k : Key, want : string_view) : bool where A : Application {
+func <A> key_text_equals(h : &UiHarness<A>, k : Key, want : string_view) : bool where A : Application {
     var node = h.by_key(k)
     if(node is Option.None) { return false }
     var Some(id) = node else return false
@@ -228,14 +228,14 @@ func <'a, A> key_text_equals(h : &UiHarness<'a, A>, k : Key, want : string_view)
 }
 
 @retained
-func <'a, A> type_text(h : &mut UiHarness<'a, A>, text : string_view) : bool where A : Application {
+func <A> type_text(h : &mut UiHarness<A>, text : string_view) : bool where A : Application {
     var r = h.type_text(text)
     if(r is Result.Err) { return false }
     return pump(h)
 }
 
 @retained
-func <'a, A> hash_now(h : &mut UiHarness<'a, A>, path : string_view) : u64 where A : Application {
+func <A> hash_now(h : &mut UiHarness<A>, path : string_view) : u64 where A : Application {
     var r = h.screenshot(path)
     if(r is Result.Err) { return 0u64 }
     var Ok(s) = r else return 0u64
@@ -243,13 +243,13 @@ func <'a, A> hash_now(h : &mut UiHarness<'a, A>, path : string_view) : u64 where
 }
 
 @retained
-func <'a, A> finish_fail(h : &mut UiHarness<'a, A>, why : string_view) : ScenarioResult where A : Application {
+func <A> finish_fail(h : &mut UiHarness<A>, why : string_view) : ScenarioResult where A : Application {
     h.close()
     return empty_result(why)
 }
 
 @retained
-func <'a, A> finish_ok(h : &mut UiHarness<'a, A>, id : string_view, proof : string_view) : ScenarioResult where A : Application {
+func <A> finish_ok(h : &mut UiHarness<A>, id : string_view, proof : string_view) : ScenarioResult where A : Application {
     var audit = h.audit()
     if(audit.errors != 0u32) {
         var ai : u32 = 0u32

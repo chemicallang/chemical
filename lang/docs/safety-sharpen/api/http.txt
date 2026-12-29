@@ -15,14 +15,14 @@ lang/libs/http/src/access_log.ch:44:func access_sink_quiet(entry : &AccessEntry)
 lang/libs/http/src/access_log.ch:48:public func format_access_date(epoch_secs : i64) : string {
 lang/libs/http/src/access_log.ch:76:func clf_hex_digit(value : u8) : char {
 lang/libs/http/src/access_log.ch:88:func append_clf_field(out : &mut string, value : string_view) {
-lang/libs/http/src/body.ch:106:    public func data(&self) : Option<std::span<'self, u8>> {
+lang/libs/http/src/body.ch:106:    public func data(&self) : Option<std::span<u8>> {
 lang/libs/http/src/body.ch:117:public func (b: &ResponseBody) is_text() : bool {
 lang/libs/http/src/body.ch:126:public struct RequestBody {
 lang/libs/http/src/body.ch:131:    func constructor() {
 lang/libs/http/src/body.ch:139:    public func size(&self) : size_t { return self.total }
 lang/libs/http/src/body.ch:142:    public func remaining(&self) : size_t { return self.buf.len() }
 lang/libs/http/src/body.ch:144:    public func is_empty(&self) : bool { return self.buf.len() == 0u }
-lang/libs/http/src/body.ch:147:    public func view(&self) : std::span<'self, u8> { return self.buf.view() }
+lang/libs/http/src/body.ch:147:    public func view(&self) : std::span<u8> { return self.buf.view() }
 lang/libs/http/src/body.ch:151:    public func text(&self) : std::string_view {
 lang/libs/http/src/body.ch:156:    public func read(&mut self, out : &mut [u8]) : Result<size_t, std::io::IoError> {
 lang/libs/http/src/body.ch:168:    public func read_exact(&mut self, out : &mut [u8]) : Result<std::Unit, std::io::IoError> {
@@ -270,12 +270,12 @@ lang/libs/http/src/types.ch:164:    public func append(&mut self, k : string, v 
 lang/libs/http/src/types.ch:168:    public func remove(&mut self, name : &str) {
 lang/libs/http/src/types.ch:181:    public func clear(&mut self) {
 lang/libs/http/src/types.ch:185:    public func clone(&self) : HeaderMap {
-lang/libs/http/src/types.ch:198:public struct HeaderIter<'a> {
+lang/libs/http/src/types.ch:198:public struct HeaderIter {
 lang/libs/http/src/types.ch:202:    public func valid(&self) : bool {
 lang/libs/http/src/types.ch:206:    public func name(&self) : string_view {
 lang/libs/http/src/types.ch:211:    public func value(&self) : string_view {
 lang/libs/http/src/types.ch:216:    public func next(&mut self) {
-lang/libs/http/src/types.ch:221:public func (h: &HeaderMap) iter() : HeaderIter<'self> {
+lang/libs/http/src/types.ch:221:public func (h: &HeaderMap) iter() : HeaderIter {
 lang/libs/http/src/types.ch:230:public struct QueryMap {
 lang/libs/http/src/types.ch:234:    func make() {
 lang/libs/http/src/types.ch:239:    func make_from_qs(qs : &string_view) {
@@ -289,7 +289,7 @@ lang/libs/http/src/types.ch:313:    public func param(&self, name : &str) : Opti
 lang/libs/http/src/types.ch:327:    public func header(&self, name : &str) : Option<string_view> {
 lang/libs/http/src/types.ch:332:    public func query_param(&self, name : &str) : Option<string_view> {
 lang/libs/http/src/types.ch:340:    public func body_text(&self) : std::string_view {
-lang/libs/http/src/types.ch:345:    public func body_view(&self) : std::span<'self, u8> {
+lang/libs/http/src/types.ch:345:    public func body_view(&self) : std::span<u8> {
 lang/libs/http/src/types.ch:352:    public func set_body_text(&mut self, text : std::string_view) {
 lang/libs/http/src/types.ch:357:    public func set_body_bytes(&mut self, data : &[u8]) {
 lang/libs/http/src/types.ch:373:    public func with_header(&mut self, name : std::string_view, value : std::string_view) : &mut Request {

@@ -5394,7 +5394,8 @@ bool is_lab_file_app_level(LabBuildCompiler* compiler, const std::string& target
         *compiler->file_allocator,
         *compiler->file_allocator,
         false,
-        true
+        true,
+        compiler->options->deny_legacy_lifetimes
     );
     if (result != 0) {
         return result;

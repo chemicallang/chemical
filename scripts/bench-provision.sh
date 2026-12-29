@@ -50,7 +50,6 @@ check_mode() {
     say ""
     say "-- host tools --"
     probe_cmd clang "clang --version" || true
-    probe_cmd clang-23 "clang-23 --version" || true
     probe_cmd gcc "gcc --version" || true
     probe_cmd g++ "g++ --version" || true
     probe_cmd rustc "rustc --version" || true
@@ -68,6 +67,23 @@ check_mode() {
     probe_cmd tcc "tcc -v" || true
 
     say ""
+    say "-- pinned toolchains (explicit pins.toml paths + sha256/version verification) --"
+    python3 - "$ROOT" <<'PY'
+import importlib.util, sys
+from pathlib import Path
+root = Path(sys.argv[1])
+spec = importlib.util.spec_from_file_location("h", root / "bench/competitive/harness/run.py")
+h = importlib.util.module_from_spec(spec); spec.loader.exec_module(h)
+c = h.resolve_pinned_clang23()
+print("clang-23", "available" if c.get("available") and c.get("pinned_match") else "unavailable/mismatch",
+      c.get("version_output") or c.get("reason"), "path=", c.get("path"), "sha256=", c.get("sha256"))
+r = h.resolve_pinned_rust()
+rc = r.get("rustc", {}); cg = r.get("cargo", {})
+print("rust-cargo", "available" if r.get("available") and r.get("pinned_match") else "unavailable/mismatch",
+      rc.get("version") or rc.get("reason"), "path=", rc.get("path"), "sha256=", rc.get("sha256"))
+print("cargo", cg.get("version") or cg.get("reason"), "path=", cg.get("path"), "sha256=", cg.get("sha256"))
+PY
+    say ""
     say "-- pinned/asset checks --"
     local goose_archive="${GOOSE_ARCHIVE:-/tmp/opencode/goose/goose.tar.gz}"
     local goose_bin="${GOOSE_BIN:-/tmp/opencode/goose/goose-v2026.6-linux-x64/goose}"
@@ -84,13 +100,15 @@ check_mode() {
         say "goose binary unavailable or SHA-256 mismatch at $goose_bin"
     fi
     if [ -f "$TOOL_DIR/goose-v2026.6/goose" ]; then
-        say "goose cached: $TOOL_DIR/goose-v2026.6/goose"
+        say "goose cached historically: $TOOL_DIR/goose-v2026.6/goose (out-of-scope/unclaimed on pinned host)"
     else
-        say "goose not yet cached (run: scripts/bench-provision.sh --install goose)"
+        say "goose not provisioned (out-of-scope/unavailable per OD-11/OD-16; never claimed)"
     fi
     say "Go 1.27.4: $(command -v go >/dev/null 2>&1 && go version || echo unavailable)"
     say "Blood v0.0.17: $(command -v blood >/dev/null 2>&1 && blood --version | head -1 || echo unavailable)"
-    say "clang-23: $(command -v clang-23 >/dev/null 2>&1 && clang-23 --version | head -1 || echo unavailable) (host clang is labelled fallback, never claim-grade)"
+    say "clang-23: resolved from pins.toml explicit local path above (host clang is labelled fallback, never claim-grade)"
+    say "rust-cargo 1.100.1: resolved from pins.toml explicit local toolchain paths above (host default 1.96.0 kept untouched/never claim-grade)"
+    say "Goose/Blood/Go/Goose-evals/UI: unavailable/out-of-scope on pinned host (never claimed)"
     say "Bend: EXCLUDED (design-only; never provision BendRT for runtime comparison)"
     say ""
     say "-- libraries (probe) --"
@@ -106,7 +124,7 @@ check_mode() {
         say "pkg-config unavailable; library versions not probed (pin at provisioning)"
     fi
     say ""
-    say "Diagnostics only: absent pins are unavailable, never zero; claim-grade comparison requires pinned clang-23/Go/Blood/Goose/libs and same-host receipts."
+    say "Diagnostics only: absent pins are unavailable, never zero. Release A claim scope (OD-10/OD-11): pinned clang-23 + Rust/Cargo 1.100.1 + self; Goose/Goose-evals/UI/Blood/Go/Bend and impossible rivals are out-of-scope/unavailable and never claimed."
 }
 
 install_goose() {
@@ -146,8 +164,11 @@ install_other() {
             ;;
         goose) install_goose; return $? ;;
         clang-23)
-            say "clang-23: not auto-installed (release asset URL/SHA must be pinned in pins.toml)."
-            say "minimum: install LLVM/Clang 23 from https://apt.llvm.org/ or the official release tarball; expose clang-23 on PATH; verify SHA-256."
+            say "clang-23: provisioned locally 2026-12-29 from pinned apt.llvm.org debs extracted under ~/.cache/chemical-bench/toolchains/clang-23 (exact package versions/sha256 in pins.toml; wrapper bin/clang-23). Not auto-installed here; verify pins.toml + scripts/bench-pinned-preflight.sh."
+            return 1
+            ;;
+        rust-cargo|rust)
+            say "rust-cargo 1.100.1: provisioned locally via rustup minimal toolchain (exact rustc/cargo paths/sha256 in pins.toml; host default stable 1.96.0 untouched). Verify with scripts/bench-pinned-preflight.sh."
             return 1
             ;;
         go)
@@ -169,7 +190,7 @@ install_other() {
             return 1
             ;;
         *)
-            say "unknown target '$name' (valid: goose, clang-23, go, blood, libs; bend is excluded)"
+            say "unknown target '$name' (valid: goose, clang-23, rust-cargo, go, blood, libs; bend is excluded)"
             return 2
             ;;
     esac

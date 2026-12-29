@@ -219,9 +219,15 @@ follow this contract, it is `exploratory`/`unavailable`, never a claim.
 
 ## 11. Limitations and open gaps (honest)
 
-- The current host is not claim-grade: clang 21 vs pinned clang-23, no Go,
-  no Blood, no pinned native libraries, no self-hosted pinned runner. Local
-  receipts are exploratory until provisioned and re-run same-host.
+- The pinned host now has exact locally provisioned clang-23 (23.1.9) and
+  Rust/Cargo 1.100.1 resolved explicitly from `pins.toml` (sha256/version
+  verified); host clang-21/rustc-1.96 and any PATH defaults remain claim-
+  ineligible. No Go, Blood, Goose, UI or pinned native libraries are
+  provisioned (out-of-scope/unavailable). Local exploratory receipts remain
+  exploratory until a clean, idle, quiesced claim run same-host. Release A
+  scope is fail-closed (`gate --scope release-a`); JSON is correctness-only
+  (C-reference synthetic fixture, excluded from rival perf claims);
+  zlib/lz4/image/compile-scale are suite-local documented separately.
 - Micro `hello` measures spawn-to-exit process wall time including fork/exec
   overhead, which is suitable for the ≤5 ms startup target but not a pure
   `main()` benchmark. Record the actual scope; never compare to a different

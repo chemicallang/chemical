@@ -7,6 +7,7 @@
 #   scripts/bench-prove.sh run --all --out <dir> [--allow-exploratory]
 #   scripts/bench-prove.sh validate --receipts <dir-or-file> [--targets <json>]
 #   scripts/bench-prove.sh gate --suite <name> [--suite ...] [--claim perf] [--allow-exploratory]
+#   scripts/bench-prove.sh gate --scope release-a [--results <dir>] [--host-policy current]
 #   scripts/bench-prove.sh gate --all [--claim feature,perf] [--allow-exploratory]
 #   scripts/bench-prove.sh report --receipts <dir> --out <summary.md> [--check]
 #   scripts/bench-prove.sh self-test [--out bench/competitive/results/harness-smoke]

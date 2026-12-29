@@ -1,0 +1,344 @@
+{
+  "schema": "chemical-pinned-host.v1",
+  "recorded_at_utc": "2026-12-29T11:01:00Z",
+  "status": "PROVISIONED_NOT_CLAIM_READY",
+  "claim_grade_receipts": 0,
+  "owner_decision": "OD-10/OD-11 (2026-12-29): this machine designated pinned host; core suites C/clang/Rust/self only; no rival provisioning; run claim-grade harness only idle/quiesced; receipts gated on clean run + owner review.",
+  "host": {
+    "hostname": "wakaztahir",
+    "machine_id": "39caee8a8e704036a4730fcfb2c70b88",
+    "arch": "x86_64",
+    "cpu": "AMD Ryzen 5 7430U with Radeon Graphics",
+    "physical_cores": 6,
+    "vcpus": 12,
+    "smt": "on",
+    "cpu11_thread_siblings": "10-11 (keep sibling CPU 10 idle when pinning CPU 11)",
+    "numa_nodes": 1,
+    "cpu_flags_x86_64_v3": [
+      "avx",
+      "avx2",
+      "bmi1",
+      "bmi2",
+      "fma",
+      "movbe",
+      "sse4_2",
+      "abm"
+    ],
+    "cpu_governor": "powersave",
+    "cpu_governor_available": [
+      "performance",
+      "powersave"
+    ],
+    "amd_pstate_status": "active",
+    "cpufreq_boost": 1,
+    "transparent_hugepage": "madvise",
+    "kernel": "7.0.0-48-generic",
+    "kernel_build": "#48-Ubuntu SMP PREEMPT_DYNAMIC Wed Dec 2 13:12:37 UTC 2026 x86_64 GNU/Linux",
+    "os": "Ubuntu 26.04.1 LTS",
+    "os_codename": "resolute",
+    "glibc": "2.43",
+    "perf_event_paranoid": 4,
+    "host_fingerprint_sha256": "4f8f17997b3dd203458568fa7ea138e00c5ac58f17809c08c567357630c08468",
+    "fingerprint_fields": [
+      "arch",
+      "cpu",
+      "kernel",
+      "os",
+      "vcpus"
+    ],
+    "fingerprint_note": "Harness fingerprint excludes governor/load/disk; governor was performance in prior P0.7 summary and is powersave at capture."
+  },
+  "captured_state": {
+    "load_1m_samples": [
+      3.5166,
+      3.54,
+      2.81,
+      2.6
+    ],
+    "idle_gate_max_load_1m": 0.5,
+    "idle_gate_status": "FAIL - host busy (sanitizer agent compiling/running); do not run claim-grade benchmarks",
+    "mem_total_kib": 15225032,
+    "mem_available_kib": 10597056,
+    "swap_total_kib": 20971512,
+    "swap_free_kib": 19253148,
+    "root_disk_total_bytes": 249792131072,
+    "root_disk_used_bytes": 232753881088,
+    "root_disk_free_bytes": 4274933760,
+    "root_disk_use_percent": 99,
+    "disk_status": "LOW - ~4.0 GiB free; needs cleanup/space before claim-grade scratch/fixtures"
+  },
+  "toolchains": {
+    "gcc": {
+      "path": "/usr/bin/gcc",
+      "version": "gcc (Ubuntu 15.2.0-16ubuntu1) 15.2.0",
+      "pins_status": "available-host claim_eligible=false (fallback)"
+    },
+    "g++": {
+      "path": "/usr/bin/g++",
+      "version": "g++ (Ubuntu 15.2.0-16ubuntu1) 15.2.0"
+    },
+    "clang": {
+      "path": "/usr/bin/clang",
+      "version": "Ubuntu clang version 21.1.8 (6ubuntu1)",
+      "pins_status": "clang-21 host fallback claim_eligible=false (never used by harness when pinned clang-23 resolves)"
+    },
+    "clang-23": {
+      "available": true,
+      "path": "/home/wakaztahir/.cache/chemical-bench/toolchains/clang-23/bin/clang-23",
+      "version_output": "Ubuntu clang version 23.1.9 (++20261228023652+f0b172f3201d-1~exp1~20261228023704.109)",
+      "version": "23.1.9",
+      "sha256": "a7fe729fc6109a3f39804a4140c9a05238ecafff901e5867d918bd685a865b1b",
+      "binary_path": "/home/wakaztahir/.cache/chemical-bench/toolchains/clang-23/usr/lib/llvm-23/bin/clang",
+      "binary_sha256": "2830dd5cb56ff600dbd856bca6f1559c766575965d6ffdd9623d4563159cc07c",
+      "package_version": "1:23.1.9~++20261228023652+f0b172f3201d-1~exp1~20261228023704.109",
+      "toolchain_root": "/home/wakaztahir/.cache/chemical-bench/toolchains/clang-23",
+      "pins_status": "provisioned-local claim_eligible=true (pinned wrapper sha/version verified; clang-21 fallback remains claim_eligible=false)"
+    },
+    "rustc": {
+      "path": "/home/wakaztahir/.rustup/toolchains/1.100.1-x86_64-unknown-linux-gnu/bin/rustc",
+      "version": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+      "sha256": "4b5fa0c9e8728ad557ac46724cfeee63b8e5849dd3c3e93f9f21ff32967730df",
+      "pins_status": "pinned 1.100.1 provisioned-local claim_eligible=true; host default shim 1.96.0 remains claim_eligible=false"
+    },
+    "cargo": {
+      "path": "/home/wakaztahir/.rustup/toolchains/1.100.1-x86_64-unknown-linux-gnu/bin/cargo",
+      "version": "cargo 1.100.1 (3acc79c0c 2026-11-05)",
+      "sha256": "f5feea24962b670205ff7e8d9d465e4a2444f8e5b741beb063d3060d09c40f7f",
+      "pins_status": "pinned 1.100.1 provisioned-local claim_eligible=true; host PATH shim 1.96.0 remains untouched/claim-ineligible"
+    },
+    "python3": {
+      "path": "/usr/bin/python3",
+      "version": "Python 3.14.4"
+    },
+    "node": {
+      "path": "/usr/bin/node",
+      "version": "v22.22.1"
+    },
+    "perf": {
+      "path": "/usr/bin/perf",
+      "version": "perf version 7.0.14",
+      "available": false,
+      "reason": "perf_event_paranoid=4 / no supported events; receipt instructions/cycles must be null"
+    },
+    "cmake": {
+      "path": "/usr/bin/cmake",
+      "version": "cmake version 4.2.3"
+    },
+    "git": {
+      "path": "/usr/bin/git",
+      "version": "git version 2.53.0"
+    },
+    "taskset": {
+      "path": "/usr/bin/taskset",
+      "version": "taskset from util-linux 2.41.3"
+    },
+    "binutils": {
+      "version": "2.46",
+      "tools": [
+        "readelf",
+        "strings",
+        "nm",
+        "strip",
+        "objdump"
+      ]
+    },
+    "go": {
+      "available": false,
+      "pins_status": "unavailable/out-of-scope; never provisioned/claimed"
+    },
+    "blood": {
+      "available": false,
+      "pins_status": "unavailable/out-of-scope / no rival provisioning; never claimed"
+    },
+    "goose": {
+      "available": false,
+      "pins_status": "unavailable/out-of-scope (OD-11/OD-16); old /tmp copy absent; never claimed"
+    },
+    "tcc": {
+      "available": false,
+      "note": "standalone tcc package absent; Chemical TCCCompiler present"
+    },
+    "hyperfine": {
+      "available": false
+    },
+    "rustc_host_default_untouched": {
+      "path": "/home/wakaztahir/.cargo/bin/rustc",
+      "version": "rustc 1.96.0 (ac68faa20 2026-05-25)",
+      "claim_eligible": false
+    },
+    "cargo_host_default_untouched": {
+      "path": "/home/wakaztahir/.cargo/bin/cargo",
+      "version": "cargo 1.96.0 (30a34c682 2026-05-25)",
+      "claim_eligible": false
+    }
+  },
+  "runtime_libraries_installed": {
+    "libpng16": "1.6.57",
+    "libjpeg8": "8c",
+    "libwebp7": "1.5.0",
+    "liblz4-1": "1.10.0",
+    "libdeflate0": "1.23",
+    "libsimdjson29": "4.2.4",
+    "zlib1g": "1.3.1",
+    "pins_probe_note": "pins.toml/bench-provision mark libpng/libjpeg/libwebp/liblz4/libdeflate unavailable because pinned dev/pkg-config packages are not provisioned; runtime .so presence is context only, never rival timing."
+  },
+  "chemical_repo": {
+    "head": "a9c80380b",
+    "head_subject": "perf(ui): cut per-keystroke raster and present cost (external session commit during provisioning; UI files untouched by this task)",
+    "worktree_clean": false,
+    "dirty_reason": "CMakeLists.txt ENABLE_UBSAN from other agent (do not touch) + our uncommitted bench/competitive/** + scripts/bench-*.sh changes; UI edits were committed externally. Claim-grade requires clean commit; HEAD moved externally from 4afe763f3 to a9c80380b during work.",
+    "release_compiler_tcc": {
+      "path": "cmake-build-release/TCCCompiler",
+      "bytes": 3969672,
+      "sha256": "348073f56f2d6e3d3af3f735f5b5384c979d5c5c8ebf73b357eee7f3f05ec82e",
+      "version_output": "Chemical v0.6.10",
+      "matches_integration_report": true
+    },
+    "release_compiler_llvm": {
+      "path": "cmake-build-release/Compiler",
+      "bytes": 199965096,
+      "sha256": "56ed312f0c1b5c1781932580cf5b519d5b47c5b793164b99d4d0c599a362b0d8",
+      "version_output": "Chemical v0.6.10",
+      "matches_integration_report": true
+    },
+    "debug_compiler_note": "Harness default resolves cmake-build-debug/TCCCompiler first; claim run must pass explicit --chemical-compiler release paths. Debug Compiler was rebuilt 13:20 by sanitizer work."
+  },
+  "pins_snapshot": {
+    "pins_toml_sha256": "be2df0cbe415860a7ea036905085c3523bae43f865b34e0e0e42ffa337f2e822",
+    "targets_json_sha256": "027f4524ef25181087cfad9ce0a6464e7b669ddca037f8dfcdd19707b3c69d97",
+    "receipt_schema_sha256": "7789ea898ec5d7580544c14000d1c48a12ce451a13231ab0a58c3279a331cf8c",
+    "harness_run_py_sha256": "5e58cd4ad13de891df956565f103abb0bff1c6fed64dab075cc9a1590381f940",
+    "harness_tests_sha256": "51b38dfc9d876870e6a2a07e1ea8057c3e18753ccf6bc35042844a286f57ab79",
+    "bench_prove_sh_sha256": "13c654a050785edb3a0603ea1914d2bb14e3253240e4f448a148f8c321d373c9",
+    "bench_provision_sh_sha256": "b8d151a85033d7fc7960ddc938f10c990ff4e09aaccc4bf81a23dbdc782a0aa7",
+    "bench_pinned_preflight_sh_sha256": "d49c3b968c36a06366bbed718ef7a4254d27aad433426a0fa903e7e7083452fe",
+    "bench_pinned_run_sh_sha256": "cd3214a16ca797b117dd71f9013dd60dfb1abe0052afedf4e60c26afd7b729b2",
+    "self_build_runner_sha256": "d3601da96a829a546c118623f22a4e1a26266e827c789316a4128b571d4a0c7f",
+    "self_build_manifest_sha256": "49649ef9d384119467e7a3562bc7db88ea965b25e76d5bd31f9d02966f0dce66"
+  },
+  "prep_artifacts": [
+    "bench/competitive/host-fingerprint.json",
+    "bench/competitive/results/v0.6.11/README.md",
+    "bench/competitive/suites/self-build/README.md",
+    "bench/competitive/suites/self-build/corpus/manifest.json",
+    "bench/competitive/suites/self-build/runner.py",
+    "docs/memory-safety-pinned-host-provisioning.md",
+    "scripts/bench-pinned-preflight.sh",
+    "scripts/bench-pinned-run.sh",
+    "setup docs/memory-safety-pinned-host-prep.md"
+  ],
+  "claim_readiness": {
+    "idle_quiesced": false,
+    "governor_performance": false,
+    "clean_commit": false,
+    "clang23_pinned": true,
+    "rust_pinned": true,
+    "disk_free_sufficient": false,
+    "harness_self_test": "32/32 PASS (non-claim synthetic smoke, 2026-12-29)",
+    "harness_unittests": "11/11 PASS (2026-12-29)",
+    "doctor_fingerprint_match": true,
+    "blockers": [
+      "0 claim-grade receipts; host not idle (load_1m ~8-12 > 0.5), governor powersave, disk ~4.6 GiB free (<10 GiB claim prep)",
+      "worktree dirty (CMakeLists.txt ENABLE_UBSAN from other agent + uncommitted bench/competitive/** and scripts/bench-*.sh changes; HEAD moved externally to a9c80380b; do not touch/revert external edits) \u2014 claim-grade requires clean commit",
+      "existing results/v0.6.11 README policy dir only; all historical exploratory receipts remain non-claim and must not be reused",
+      "OD-01 version bump/tag v0.6.11 pending (release binaries report v0.6.10); final release rebuild/re-hash if source changes",
+      "JSON correctness-only (synthetic C-reference, excluded from rival perf claims); Goose/Goose-evals/UI/safety-overhead/size-rss-startup unavailable/out-of-scope; zlib/lz4/image/compile-scale suite-local documented separately; Blood/Go/Bend/other rivals never claimed",
+      "perf_event_paranoid=4 denies perf counters; receipts record null instructions/cycles with reason"
+    ],
+    "self_build_dry_run": "PASS (snapshot+compiler pins verified; no timing)",
+    "self_build_smoke": "exploratory smoke ran (not claim-grade; busy-host A/A failed semantic validation honestly; schema valid)",
+    "provisioned_tools_verified": true
+  },
+  "provisioning": {
+    "recorded_at_utc": "2026-12-29T11:01:00Z",
+    "owner_authorization": "2026-12-29 owner decision: provision exact pinned clang-23 + Rust/Cargo 1.100.1 locally without sudo; no timing/claim run while host busy",
+    "clang23": {
+      "source": "https://apt.llvm.org/resolute/dists/llvm-toolchain-resolute-23/main/binary-amd64/Packages.gz + archive.ubuntu.com libz3-4",
+      "package_version": "1:23.1.9~++20261228023652+f0b172f3201d-1~exp1~20261228023704.109",
+      "packages": [
+        {
+          "name": "clang-23",
+          "version": "1:23.1.9~++20261228023652+f0b172f3201d-1~exp1~20261228023704.109",
+          "sha256": "72bfd3e64667e59220219b73014ad9fe08add22d817c58f2b2b7e67cdad186e7",
+          "bytes": 153478
+        },
+        {
+          "name": "libclang-cpp23",
+          "version": "1:23.1.9~++20261228023652+f0b172f3201d-1~exp1~20261228023704.109",
+          "sha256": "b9f181ec7839fab82260d0be5941018b1a24f4e943603d25dfe56d302a048612",
+          "bytes": 14751332
+        },
+        {
+          "name": "libllvm23",
+          "version": "1:23.1.9~++20261228023652+f0b172f3201d-1~exp1~20261228023704.109",
+          "sha256": "24bec8be02fb5b31163da12d4ee5f23b29d92431911570ae8f032f732bb5c9a0",
+          "bytes": 33570886
+        },
+        {
+          "name": "libclang1-23",
+          "version": "1:23.1.9~++20261228023652+f0b172f3201d-1~exp1~20261228023704.109",
+          "sha256": "69f38386810b84b2706761ba6ff791559a75122b528e579d618e9fcf8f4b5d14",
+          "bytes": 9080610
+        },
+        {
+          "name": "libclang-common-23-dev",
+          "version": "1:23.1.9~++20261228023652+f0b172f3201d-1~exp1~20261228023704.109",
+          "sha256": "6fd6699c03306a715968790db8f2d1f9bd7520625faf5ab779350ea96f48aeb8",
+          "bytes": 794678
+        },
+        {
+          "name": "llvm-23-linker-tools",
+          "version": "1:23.1.9~++20261228023652+f0b172f3201d-1~exp1~20261228023704.109",
+          "sha256": "23223cb29c11c49ca90136be0dcf49be18e40f0e9c28346c8bc439d1861eee76",
+          "bytes": 1316000
+        },
+        {
+          "name": "libz3-4",
+          "version": "4.13.3-1build1",
+          "sha256": "40390573227a6965210a477554d6c9aa0ab51edcc0daad51db9352a6b9bfdeb4",
+          "bytes": 6887480
+        }
+      ],
+      "wrapper_sha256": "a7fe729fc6109a3f39804a4140c9a05238ecafff901e5867d918bd685a865b1b",
+      "clang_elf_sha256": "2830dd5cb56ff600dbd856bca6f1559c766575965d6ffdd9623d4563159cc07c",
+      "libs": [
+        {
+          "name": "libclang-cpp.so.23.1",
+          "sha256": "7d3f5d759aaf225ec0546c4be91c6bbbaed6d1aebea8e07f8d0cd04340af6d74"
+        },
+        {
+          "name": "libLLVM.so.23.1",
+          "sha256": "9c8db49e9f055e71a069a1f8b8e9565d66b8249077c32609465dccb1d143718b"
+        },
+        {
+          "name": "libclang-23.so.23",
+          "sha256": "cec7946140d2d8e48c4a26dab11a8ad1821bbaa4e7590171a17c4a366087a036"
+        },
+        {
+          "name": "libz3.so.4",
+          "sha256": "eff8f0f91482d0809aae7aa0ed54cb52ff5ee9b5fe1ed1d2bfa9153c4a2fcfaf"
+        }
+      ],
+      "extraction": "dpkg-deb -x into ~/.cache/chemical-bench/toolchains/clang-23 (281 MiB); wrapper bin/clang-23 sets local LD_LIBRARY_PATH; no system/sudo changes",
+      "runtime_check": "bin/clang-23 --version -> 23.1.9; -print-resource-dir local; C hello (-O3 -march=x86-64-v3) compiled and ran; ldd resolves all libs locally/system; no network needed at run time",
+      "debs_cleaned": true
+    },
+    "rust_cargo": {
+      "install": "rustup toolchain install 1.100.1 --profile minimal --no-self-update",
+      "toolchain": "1.100.1-x86_64-unknown-linux-gnu",
+      "rustc": {
+        "path": "/home/wakaztahir/.rustup/toolchains/1.100.1-x86_64-unknown-linux-gnu/bin/rustc",
+        "sha256": "4b5fa0c9e8728ad557ac46724cfeee63b8e5849dd3c3e93f9f21ff32967730df",
+        "version": "rustc 1.100.1 (20ddd0171 2026-11-25)"
+      },
+      "cargo": {
+        "path": "/home/wakaztahir/.rustup/toolchains/1.100.1-x86_64-unknown-linux-gnu/bin/cargo",
+        "sha256": "f5feea24962b670205ff7e8d9d465e4a2444f8e5b741beb063d3060d09c40f7f",
+        "version": "cargo 1.100.1 (3acc79c0c 2026-11-05)"
+      },
+      "default_untouched": true,
+      "download_archives_cleaned": true
+    },
+    "harness_resolution": "pins.toml explicit paths + sha256/version verification; CHEMICAL_BENCH_CLANG23/RUSTC/CARGO env overrides must match sha256/version; PATH defaults never claim-grade; fails closed if unavailable/mismatch"
+  }
+}

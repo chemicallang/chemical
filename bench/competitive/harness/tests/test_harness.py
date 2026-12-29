@@ -88,9 +88,72 @@ class HarnessUnitTests(unittest.TestCase):
             self.assertFalse(audit["ok"])
             self.assertTrue(any("scheduler" in s for s in audit["forbidden_runtime_symbols"]))
 
+    def test_release_a_scope_policy_and_pinned_tools(self):
+        t = H.load_json(H.TARGETS_PATH)
+        scope = H.release_a_scope(t)
+        self.assertEqual(scope.get("scope_id"), "release-a")
+        self.assertEqual(scope.get("claim_suites"), ["clbg-kernels", "micro", "self-build"])
+        self.assertIn("json", scope.get("correctness_only_suites", {}))
+        self.assertIn("goose", scope.get("out_of_scope_suites", []))
+        self.assertIn("bend", scope.get("excluded_suites", []))
+        self.assertIn("compile-scale", scope.get("suite_local_documented_separately", []))
+        self.assertEqual(scope.get("required_toolchains"), ["clang-23", "rust-cargo"])
+        # Self claim allowed with pinned arm; JSON perf/Goose/out-of-scope/unpinned rejected.
+        self.assertEqual(H.scope_claim_errors(scope, "self-build", {"kind": "compile"}, [{"pinned_match": True}]), [])
+        self.assertTrue(H.scope_claim_errors(scope, "json", {"kind": "perf"}, [{"pinned_match": True}]))
+        self.assertTrue(H.scope_claim_errors(scope, "goose", {"kind": "perf"}, [{"pinned_match": True}]))
+        self.assertTrue(H.scope_claim_errors(scope, "clbg-kernels", {"kind": "perf"}, [{"pinned_match": False}]))
+        pins = H.load_toml(H.PINS_PATH)
+        self.assertEqual(pins["compilers"]["clang-23"]["status"], "provisioned-local")
+        self.assertEqual(pins["compilers"]["rust-cargo"]["status"], "provisioned-local")
+        self.assertEqual(pins["compilers"]["rust-cargo"]["pinned_version"], "1.100.1")
+        self.assertIn("self-build", t["suites"])
+        self.assertEqual(len(t["suites"]["self-build"]["workloads"]), 2)
+
+    def test_self_build_manifest_and_runner_dry_run(self):
+        import subprocess
+        suite = H.BENCH_DIR / "suites" / "self-build"
+        manifest = H.load_json(suite / "corpus" / "manifest.json")
+        entries = []
+        for rel, want in manifest["files"]:
+            p = H.REPO_ROOT / rel
+            self.assertTrue(p.is_file(), rel)
+            got = H.sha256_file(p)
+            self.assertEqual(got, want, rel)
+            entries.append([rel, got])
+        entries.sort()
+        tree = H.sha256_bytes(json.dumps(entries, sort_keys=True, separators=(",", ":")).encode())
+        self.assertEqual(tree, manifest["tree_sha256"])
+        self.assertRegex(manifest["expected_stdout_sha256"], r"^[0-9a-f]{64}$")
+        res = subprocess.run([sys.executable, str(suite / "runner.py"), "--dry-run"],
+                             capture_output=True, text=True, timeout=60)
+        self.assertEqual(res.returncode, 0, res.stderr[-500:])
+        self.assertIn("DRY-RUN only", res.stdout)
+
+    def test_scope_gate_fails_without_receipts_and_rejects_json(self):
+        import subprocess
+        with tempfile.TemporaryDirectory(prefix="chem-scope-gate-") as td:
+            empty = Path(td) / "empty"
+            empty.mkdir()
+            res = subprocess.run([sys.executable, str(H.HARNESS_DIR / "run.py"), "gate",
+                                  "--scope", "release-a", "--results", str(empty)],
+                                 capture_output=True, text=True, timeout=120)
+            self.assertNotEqual(res.returncode, 0)
+            self.assertIn("GATE FAIL", res.stdout)
+            self.assertIn("toolchain clang-23: PASS", res.stdout)
+            self.assertIn("toolchain rust-cargo: PASS", res.stdout)
+            res_json = subprocess.run([sys.executable, str(H.HARNESS_DIR / "run.py"), "gate",
+                                       "--scope", "release-a", "--suite", "json",
+                                       "--results", str(empty)],
+                                      capture_output=True, text=True, timeout=120)
+            self.assertNotEqual(res_json.returncode, 0)
+            self.assertIn("correctness-only", res_json.stderr)
+
     def test_python_sources_compile(self):
         import py_compile
         for p in H.HARNESS_DIR.glob("*.py"):
+            py_compile.compile(str(p), doraise=True)
+        for p in (H.BENCH_DIR / "suites").glob("*/runner.py"):
             py_compile.compile(str(p), doraise=True)
 
 

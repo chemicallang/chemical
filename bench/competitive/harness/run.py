@@ -313,10 +313,12 @@ def tool_version(cmd_path: str, version_args: list[str]) -> str:
 def probe_tool(name: str, version_args: list[str], binary: str | None = None) -> dict:
     path = binary or shutil.which(name)
     if path and not Path(path).exists():
-        path = shutil.which(path) or path
-    if not path:
+        path = shutil.which(path) or None
+    if not path or not Path(path).exists():
+        reason = (f"pinned binary for `{name}` not found: {binary}" if binary
+                  else f"`{name}` not found on PATH")
         return {"name": name, "available": False, "path": None, "version": None, "sha256": None,
-                "reason": f"`{name}` not found on PATH"}
+                "reason": reason}
     version = tool_version(path, version_args)
     return {"name": name, "available": True, "path": path, "version": version,
             "sha256": sha256_file(Path(path)), "reason": None}
@@ -367,6 +369,17 @@ def probe_libraries() -> dict:
     return result
 
 
+def _pins_data() -> dict:
+    try:
+        return load_toml(PINS_PATH)
+    except Exception:  # pragma: no cover - corrupt pins should be visible via pins_summary
+        return {}
+
+
+def _expand_pin_path(value: str) -> str:
+    return str(Path(str(value)).expanduser())
+
+
 def pins_summary() -> dict:
     try:
         pins = load_toml(PINS_PATH)
@@ -379,17 +392,193 @@ def pins_summary() -> dict:
         "goose": pins.get("rivals", {}).get("goose", {}).get("pinned_version", "unknown"),
         "go": pins.get("rivals", {}).get("go", {}).get("pinned_version", "unknown"),
         "clang_claim_grade": pins.get("compilers", {}).get("clang-23", {}).get("pinned_version", "unknown"),
+        "clang_claim_grade_status": pins.get("compilers", {}).get("clang-23", {}).get("status", "unknown"),
+        "rust_cargo_pinned": pins.get("compilers", {}).get("rust-cargo", {}).get("pinned_version", "unknown"),
+        "rust_cargo_status": pins.get("compilers", {}).get("rust-cargo", {}).get("status", "unknown"),
         "liblz4": pins.get("libraries", {}).get("liblz4", {}).get("version", "unknown"),
         "bend": "excluded-design-only",
     }
     return summary
 
 
+def resolve_pinned_clang23() -> dict:
+    """Resolve and verify the pinned clang-23 from pins.toml (never PATH)."""
+    pins = _pins_data()
+    cfg = pins.get("compilers", {}).get("clang-23", {})
+    expected_version = str(cfg.get("pinned_version", "23"))
+    expected_sha = cfg.get("sha256")
+    override = os.environ.get("CHEMICAL_BENCH_CLANG23")
+    path = override or cfg.get("path")
+    out = {
+        "name": "clang-23",
+        "available": False,
+        "pinned": True,
+        "pinned_match": False,
+        "path": None,
+        "version": None,
+        "version_output": None,
+        "sha256": None,
+        "expected_version": expected_version,
+        "expected_sha256": expected_sha,
+        "binary_path": None,
+        "binary_sha256": None,
+        "status": cfg.get("status"),
+        "reason": None,
+    }
+    if not path or path == "unavailable":
+        out["reason"] = "no pinned clang-23 path in pins.toml [compilers.clang-23].path"
+        return out
+    p = Path(_expand_pin_path(str(path)))
+    out["path"] = str(p)
+    if not p.exists():
+        out["reason"] = f"pinned clang-23 binary missing: {p}"
+        return out
+    sha = sha256_file(p)
+    out["sha256"] = sha
+    res = run_cmd([str(p), "--version"], timeout=10)
+    full = _first_line((res["stdout"] or res["stderr"] or "").strip())
+    out["version_output"] = full or None
+    out["version"] = tool_version(str(p), ["--version"]) if res["returncode"] == 0 else None
+    if expected_sha and expected_sha != "unavailable" and sha != expected_sha:
+        out["reason"] = f"pinned clang-23 sha256 mismatch: {sha} != pinned {expected_sha}"
+        return out
+    if not full or "clang" not in full.lower() or not re.search(r"version\s+23\.", full):
+        out["reason"] = f"pinned clang-23 version output does not match clang 23: {full!r}"
+        return out
+    if expected_version and expected_version not in full:
+        out["reason"] = f"pinned clang-23 version output {full!r} missing pinned {expected_version}"
+        return out
+    bpath = cfg.get("binary_path")
+    if bpath and not override:
+        bp = Path(_expand_pin_path(str(bpath)))
+        out["binary_path"] = str(bp)
+        if not bp.exists():
+            out["reason"] = f"pinned clang-23 ELF missing: {bp}"
+            return out
+        bsha = sha256_file(bp)
+        out["binary_sha256"] = bsha
+        want = cfg.get("binary_sha256")
+        if want and want != "unavailable" and bsha != want:
+            out["reason"] = f"pinned clang-23 ELF sha256 mismatch: {bsha} != pinned {want}"
+            return out
+    out["available"] = True
+    out["pinned_match"] = True
+    out["reason"] = None
+    return out
+
+
+def resolve_pinned_rust() -> dict:
+    """Resolve and verify pinned rustc/cargo from pins.toml (never PATH/default stable)."""
+    pins = _pins_data()
+    cfg = pins.get("compilers", {}).get("rust-cargo", {})
+    pinned_version = str(cfg.get("pinned_version", "1.100.1"))
+    out = {
+        "name": "rust-cargo",
+        "available": False,
+        "pinned": True,
+        "pinned_match": False,
+        "pinned_version": pinned_version,
+        "rustc": {"available": False, "path": None, "version": None, "sha256": None,
+                  "expected_sha256": None, "reason": None},
+        "cargo": {"available": False, "path": None, "version": None, "sha256": None,
+                  "expected_sha256": None, "reason": None},
+        "reason": None,
+    }
+    for key, env_var in (("rustc", "CHEMICAL_BENCH_RUSTC"), ("cargo", "CHEMICAL_BENCH_CARGO")):
+        sub = cfg.get(key) if isinstance(cfg.get(key), dict) else {}
+        slot = out[key]
+        path = os.environ.get(env_var) or sub.get("path")
+        slot["expected_sha256"] = sub.get("sha256")
+        if not path or path == "unavailable":
+            slot["reason"] = f"no pinned {key} path in pins.toml [compilers.rust-cargo].{key}.path"
+            continue
+        p = Path(_expand_pin_path(str(path)))
+        slot["path"] = str(p)
+        if not p.exists():
+            slot["reason"] = f"pinned {key} binary missing: {p}"
+            continue
+        sha = sha256_file(p)
+        slot["sha256"] = sha
+        res = run_cmd([str(p), "--version"], timeout=10)
+        line = _first_line((res["stdout"] or res["stderr"] or "").strip())
+        slot["version"] = line or None
+        if res["returncode"] != 0 or not line:
+            slot["reason"] = f"pinned {key} --version failed (rc={res['returncode']})"
+            continue
+        if sub.get("sha256") and sub.get("sha256") != "unavailable" and sha != sub.get("sha256"):
+            slot["reason"] = f"pinned {key} sha256 mismatch: {sha} != pinned {sub.get('sha256')}"
+            continue
+        if not line.startswith(key) or pinned_version not in line:
+            slot["reason"] = f"pinned {key} version output {line!r} does not match pinned {pinned_version}"
+            continue
+        if sub.get("version") and line != sub.get("version"):
+            slot["reason"] = f"pinned {key} version output {line!r} != recorded {sub.get('version')!r}"
+            continue
+        slot["available"] = True
+        slot["reason"] = None
+    if out["rustc"]["available"] and out["cargo"]["available"]:
+        out["available"] = True
+        out["pinned_match"] = True
+        out["reason"] = None
+    else:
+        reasons = [r for r in (out["rustc"]["reason"], out["cargo"]["reason"]) if r]
+        out["reason"] = "; ".join(reasons) or "pinned rust/cargo unavailable"
+    return out
+
+
+def resolve_scope_toolchain(name: str) -> dict:
+    if name == "clang-23":
+        return resolve_pinned_clang23()
+    if name in ("rust-cargo", "rust"):
+        return resolve_pinned_rust()
+    return {"name": name, "available": False, "pinned_match": False,
+            "reason": f"unknown scope toolchain {name!r}"}
+
+
+def release_a_scope(targets: dict | None = None) -> dict:
+    if targets is None:
+        try:
+            targets = load_json(DEFAULT_TARGETS)
+        except Exception:
+            targets = {}
+    scope = targets.get("release_a_scope", {}) if isinstance(targets, dict) else {}
+    return scope if isinstance(scope, dict) else {}
+
+
+def scope_claim_errors(scope: dict, suite: str, claim: dict, rivals: list | None) -> list[str]:
+    """Explicit Release A claim-scope policy checks (fail closed for claims/out-of-scope)."""
+    errors: list[str] = []
+    if not scope:
+        return errors
+    claim_suites = list(scope.get("claim_suites", []))
+    correctness_only = scope.get("correctness_only_suites", {})
+    out_of_scope = set(scope.get("out_of_scope_suites", []))
+    excluded = set(scope.get("excluded_suites", ["bend"]))
+    if suite in excluded:
+        errors.append(f"suite {suite} is excluded from Release A claims (excluded-design-only)")
+    elif suite in out_of_scope:
+        errors.append(f"suite {suite} is out-of-scope/unavailable for Release A claims")
+    elif suite in correctness_only:
+        if (claim or {}).get("kind") == "perf":
+            errors.append(f"suite {suite} is correctness-only (C-reference synthetic fixture) and excluded from rival performance claims")
+        elif suite not in claim_suites:
+            errors.append(f"suite {suite} is not in Release A claim_suites {claim_suites}")
+    elif claim_suites and suite not in claim_suites:
+        errors.append(f"suite {suite} is not in Release A claim_suites {claim_suites}")
+    rival_list = rivals if isinstance(rivals, list) else []
+    if not any(isinstance(r, dict) and r.get("pinned_match") is True for r in rival_list):
+        errors.append("no rival/self arm with pinned_match=true (pinned toolchain required)")
+    return errors
+
+
 def doctor_payload() -> dict:
     env = host_environment()
+    pinned_clang = resolve_pinned_clang23()
+    pinned_rust = resolve_pinned_rust()
     tools = {
         "clang": probe_tool("clang", ["--version"]),
-        "clang-23": probe_tool("clang-23", ["--version"]),
+        "clang-23": probe_tool("clang-23", ["--version"],
+                               binary=(pinned_clang["path"] if pinned_clang.get("path") and Path(pinned_clang["path"]).exists() else "/nonexistent/pinned-clang-23")),
         "gcc": probe_tool("gcc", ["--version"]),
         "g++": probe_tool("g++", ["--version"]),
         "rustc": probe_tool("rustc", ["--version"]),
@@ -416,7 +605,8 @@ def doctor_payload() -> dict:
     tools["bend"] = {"name": "bend", "available": False, "path": None, "version": None, "sha256": None,
                      "reason": "excluded-design-only: every native Bend binary ships BendRT; never provision for runtime comparison",
                      "excluded": True}
-    # Pin checks
+    # Pin checks: pinned toolchains are resolved from pins.toml / explicit env,
+    # never by trusting a PATH default. Host fallbacks stay labelled claim-ineligible.
     clang = tools["clang"]
     clang_major = None
     if clang["available"] and clang["version"]:
@@ -424,11 +614,32 @@ def doctor_payload() -> dict:
         clang_major = int(m.group(1)) if m else None
     pin_checks = {
         "clang-23": {
-            "available": clang_major == 23,
-            "observed": clang.get("version"),
-            "claim_eligible": clang_major == 23,
-            "label": "clang-23" if clang_major == 23 else (f"clang-{clang_major}-labelled-fallback" if clang_major else "unavailable"),
-            "minimum_install": ["Install clang 23 (LLVM release/apt.llvm.org) and expose clang-23; never claim clang-21 as clang-23."],
+            "available": bool(pinned_clang["available"]),
+            "observed": pinned_clang.get("version"),
+            "path": pinned_clang.get("path"),
+            "sha256": pinned_clang.get("sha256"),
+            "expected_sha256": pinned_clang.get("expected_sha256"),
+            "pinned_match": bool(pinned_clang["pinned_match"]),
+            "claim_eligible": bool(pinned_clang["available"] and pinned_clang["pinned_match"]),
+            "label": "clang-23" if pinned_clang["available"] else (
+                f"clang-{clang_major}-labelled-fallback" if clang_major else "unavailable"),
+            "reason": pinned_clang.get("reason"),
+            "minimum_install": [
+                "Provision pinned clang-23 under pins.toml path (locally extracted apt.llvm.org debs + wrapper) and verify sha256; never claim clang-21 as clang-23."
+            ],
+        },
+        "rust-cargo": {
+            "available": bool(pinned_rust["available"]),
+            "observed": (pinned_rust["rustc"].get("version"), pinned_rust["cargo"].get("version")),
+            "pinned_version": pinned_rust.get("pinned_version"),
+            "rustc": pinned_rust.get("rustc"),
+            "cargo": pinned_rust.get("cargo"),
+            "pinned_match": bool(pinned_rust["pinned_match"]),
+            "claim_eligible": bool(pinned_rust["available"] and pinned_rust["pinned_match"]),
+            "reason": pinned_rust.get("reason"),
+            "minimum_install": [
+                "Provision Rust/Cargo 1.100.1 into the rustup toolchain cache and point pins.toml at the exact binaries/sha256."
+            ],
         },
         "go": {"available": tools["go"]["available"], "observed": tools["go"].get("version"),
                "minimum_install": ["Download Go 1.27.4 linux-amd64, verify SHA-256, extract and add bin to PATH."]},
@@ -448,6 +659,10 @@ def doctor_payload() -> dict:
         "interleaved_capable": True,
         "baseline_cpu_count": env["vcpus"],
         "tools": tools,
+        "pinned_toolchains": {
+            "clang-23": pinned_clang,
+            "rust-cargo": pinned_rust,
+        },
         "pin_checks": pin_checks,
         "compiler_binaries": compilers,
         "perf_stat": probe_perf(),
@@ -455,8 +670,8 @@ def doctor_payload() -> dict:
         "pins": pins_summary(),
         "notes": [
             "Missing tools are unavailable, never zero.",
-            "clang-21 is a labelled exploratory fallback; clang-23 is required for claim-grade C comparisons.",
-            "Go/Blood/Bend are unavailable on the current host; Bend remains excluded from runtime comparison on every host.",
+            "Pinned clang-23 and Rust/Cargo 1.100.1 are resolved from pins.toml (or explicit CHEMICAL_BENCH_* env) and verified by version+sha256; PATH defaults are never claim-grade.",
+            "clang-21 and rustc/cargo 1.96.0 are labelled exploratory fallbacks; Blood/Go/Goose are unavailable/out-of-scope; Bend remains excluded.",
         ],
     }
 
@@ -1142,6 +1357,7 @@ def validate_receipt(receipt_path: Path | str, targets_path: Path | str | None =
             targets = load_json(targets_path)
         except Exception as exc:
             err(f"cannot load targets.json: {exc}")
+    scope = release_a_scope(targets) if targets is not None else {}
     if targets is not None and status == "ok":
         expected_te = evaluate_targets(targets, suite, workload, chem, receipt.get("ratio"), tier, status)
         te = receipt.get("target_evaluation", {})
@@ -1198,6 +1414,8 @@ def validate_receipt(receipt_path: Path | str, targets_path: Path | str | None =
             ratio = receipt.get("ratio") or {}
             if ratio.get("verdict") != "faster":
                 claim_errors.append("perf claim requires verdict=faster (CI excludes 1.0)")
+        if scope:
+            claim_errors.extend(scope_claim_errors(scope, str(suite), claim, receipt.get("rivals")))
         if claim_errors:
             err("false claim: claimed=true but claim-grade gates failed: " + ", ".join(claim_errors))
     if isinstance(claim, dict):
@@ -1576,19 +1794,41 @@ def resolve_default_chemical_compiler() -> str | None:
 
 def resolve_rival_compiler(requested: str | None, bench: dict) -> dict:
     name = requested or bench.get("rival", {}).get("compiler", "clang")
-    candidates = [name]
-    if Path(name).name == "clang":
-        candidates += ["clang-23", "clang-21", "clang"]
-    if Path(name).name == "gcc":
-        candidates += ["gcc", "cc"]
+    base = Path(name).name
+    if base in ("clang", "clang-23", "clang-21"):
+        pinned = resolve_pinned_clang23()
+        if pinned.get("available") and pinned.get("pinned_match"):
+            return {"name": "clang-23", "path": pinned["path"], "version": pinned["version"],
+                    "sha256": pinned["sha256"], "available": True, "pinned_match": True,
+                    "pinned": "clang-23", "pinned_version": pinned.get("expected_version"),
+                    "version_output": pinned.get("version_output")}
+        if base == "clang-23":
+            return {"name": "clang-23", "path": None, "version": None, "sha256": None,
+                    "available": False, "pinned_match": False, "pinned": "clang-23",
+                    "reason": pinned.get("reason") or "pinned clang-23 unavailable"}
+        candidates = ["clang-21", "clang"] if base == "clang" else [name, "clang"]
+    elif base == "gcc":
+        candidates = [name, "gcc", "cc"]
+    else:
+        candidates = [name]
+    if requested and Path(requested).exists() and base not in ("clang", "clang-23", "clang-21"):
+        candidates.insert(0, requested)
     for cand in candidates:
         path = cand if Path(cand).exists() else shutil.which(cand)
         if path:
             ver = tool_version(path, ["--version"])
-            return {"name": Path(name).name, "path": path, "version": ver,
-                    "sha256": sha256_file(Path(path)), "available": True}
-    return {"name": Path(name).name, "path": None, "version": None, "sha256": None,
-            "available": False}
+            sha = sha256_file(Path(path))
+            pinned = resolve_pinned_clang23()
+            pinned_match = bool(
+                pinned.get("available") and pinned.get("sha256") == sha and "clang-23" in base
+            )
+            return {"name": base, "path": path, "version": ver,
+                    "sha256": sha, "available": True, "pinned_match": pinned_match,
+                    "pinned": "clang-23" if pinned_match else "unpinned-host-fallback",
+                    "version_output": _first_line(run_cmd([path, "--version"], timeout=10).get("stdout", ""))}
+    return {"name": base, "path": None, "version": None, "sha256": None,
+            "available": False, "pinned_match": False,
+            "reason": f"rival compiler {name!r} not found"}
 
 
 def make_pins_receipt_dict() -> dict:
@@ -1604,6 +1844,11 @@ def make_pins_receipt_dict() -> dict:
         "goose_pinned": pins.get("rivals", {}).get("goose", {}).get("pinned_version"),
         "go_pinned": pins.get("rivals", {}).get("go", {}).get("pinned_version"),
         "clang_claim_grade": pins.get("compilers", {}).get("clang-23", {}).get("pinned_version"),
+        "clang_claim_grade_path": pins.get("compilers", {}).get("clang-23", {}).get("path"),
+        "clang_claim_grade_sha256": pins.get("compilers", {}).get("clang-23", {}).get("sha256"),
+        "rust_cargo_pinned": pins.get("compilers", {}).get("rust-cargo", {}).get("pinned_version"),
+        "rustc_pinned_path": (pins.get("compilers", {}).get("rust-cargo", {}).get("rustc") or {}).get("path"),
+        "cargo_pinned_path": (pins.get("compilers", {}).get("rust-cargo", {}).get("cargo") or {}).get("path"),
         "bend": "excluded-design-only",
     }
 
@@ -1766,12 +2011,21 @@ def _compiler_info_for_receipt(compiler_path: str | None, self_test: bool) -> di
 
 def _rival_entry(rival: dict, bench: dict, extra_flags: list[str]) -> dict:
     pinned = str(bench.get("rival", {}).get("pinned", "clang-23"))
+    if "pinned_match" in rival:
+        pinned_match = bool(rival.get("pinned_match"))
+    else:
+        pinned_match = bool(
+            rival.get("version") and pinned and pinned not in ("not-a-rival-reference",)
+            and pinned.replace("clang-", "") in str(rival.get("version"))
+        )
     return {
         "name": rival.get("name") or "rival",
         "version": rival.get("version") or "unavailable",
+        "version_output": rival.get("version_output"),
         "pinned": pinned,
-        "pinned_match": bool(rival.get("version") and pinned and pinned.replace("clang-", "") in str(rival.get("version"))),
+        "pinned_match": pinned_match,
         "compiler_sha256": rival.get("sha256"),
+        "path": rival.get("path"),
         "flags": list(bench.get("rival", {}).get("flags", [])) + list(extra_flags),
     }
 
@@ -2465,15 +2719,62 @@ def cmd_gate(args) -> int:
         print(f"gate: targets missing: {targets_path}", file=sys.stderr)
         return 2
     targets = load_json(targets_path)
+    scope_requested = getattr(args, "scope", None)
+    scope: dict = {}
+    if scope_requested:
+        if args.all:
+            print(f"gate: --scope {scope_requested} cannot be combined with --all (default --all stays the unweakened core-12 gate)", file=sys.stderr)
+            return 2
+        scope = release_a_scope(targets)
+        scope_id = str(scope.get("scope_id", "release-a"))
+        if not scope or scope_requested not in (scope_id, scope_id.replace("-", "_")):
+            print(f"gate: unknown scope {scope_requested!r} (available: {scope_id if scope else 'none'})", file=sys.stderr)
+            return 2
     requested: list[str] = []
-    if args.all:
-        requested.extend(targets.get("core_12_release_gate_suites", []))
-    requested.extend(args.suite or [])
+    if scope:
+        requested.extend(scope.get("gate_suites", []))
+        for s in (args.suite or []):
+            if s not in requested:
+                if s in scope.get("correctness_only_suites", {}):
+                    print(f"gate: suite {s!r} is correctness-only in Release A scope (C-reference synthetic fixture); excluded from rival performance claims and the scoped claim gate", file=sys.stderr)
+                    return 1
+                if s in set(scope.get("out_of_scope_suites", [])) | set(scope.get("excluded_suites", [])):
+                    print(f"gate: suite {s!r} is excluded/out-of-scope in Release A scope and can never be claimed", file=sys.stderr)
+                    return 1
+                if s in scope.get("suite_local_documented_separately", []):
+                    print(f"gate: suite {s!r} is suite-local/documented separately and not validated by the shared chemical-bench.v1 gate", file=sys.stderr)
+                    return 1
+                print(f"gate: suite {s!r} is not a Release A claim suite ({scope.get('claim_suites', [])})", file=sys.stderr)
+                return 1
+    else:
+        if args.all:
+            requested.extend(targets.get("core_12_release_gate_suites", []))
+        requested.extend(args.suite or [])
     # de-dupe preserving order
     requested = list(dict.fromkeys(requested))
     if not requested:
         print("gate: specify --suite <name> (repeatable) and/or --all; refusing to pass without evidence", file=sys.stderr)
         return 2
+    scope_tool_fail = False
+    if scope:
+        print(f"gate: Release A scope '{scope.get('scope_id', 'release-a')}' (OD-10/OD-11):")
+        print(f"  claim suites: {', '.join(scope.get('claim_suites', []))}")
+        print(f"  correctness-only (no rival perf claim): {', '.join((scope.get('correctness_only_suites') or {}).keys()) or 'none'}")
+        print(f"  out-of-scope/unavailable: {', '.join(scope.get('out_of_scope_suites', [])) or 'none'}")
+        print(f"  excluded-design-only: {', '.join(scope.get('excluded_suites', [])) or 'none'}")
+        print(f"  suite-local documented separately: {', '.join(scope.get('suite_local_documented_separately', [])) or 'none'}")
+        print(f"  unavailable rivals (never zero/never claimed): {', '.join(scope.get('unavailable_rivals', [])) or 'none'}")
+        for tool in scope.get("required_toolchains", []):
+            res = resolve_scope_toolchain(str(tool))
+            ok = bool(res.get("available") and res.get("pinned_match"))
+            if ok:
+                if tool == "clang-23":
+                    print(f"  toolchain {tool}: PASS {res.get('version_output')} sha256={res.get('sha256')} path={res.get('path')}")
+                else:
+                    print(f"  toolchain {tool}: PASS pinned {res.get('pinned_version')} rustc={((res.get('rustc') or {}).get('version'))} cargo={((res.get('cargo') or {}).get('version'))}")
+            else:
+                print(f"  toolchain {tool}: FAIL {res.get('reason')}")
+                scope_tool_fail = True
     results_dir = Path(args.results).resolve() if args.results else (BENCH_DIR / "results")
     receipt_paths = load_receipts([], str(results_dir) if results_dir.exists() else None)
     # Also accept explicit --receipts dir/file.
@@ -2518,6 +2819,18 @@ def cmd_gate(args) -> int:
                 continue
             cfg = rec.get("config", {})
             te = rec.get("target_evaluation", {})
+            rivals_list = rec.get("rivals") if isinstance(rec.get("rivals"), list) else []
+            rival_pinned = any(isinstance(r, dict) and r.get("pinned_match") is True for r in rivals_list)
+            scope_errors = []
+            if scope:
+                if suite not in scope.get("claim_suites", []):
+                    scope_errors.append(f"suite {suite} not in Release A claim scope")
+                scope_errors.extend(scope_claim_errors(scope, str(suite), rec.get("claim", {}), rivals_list))
+                # scope_claim_errors also checks pinned_match; de-dupe below
+                scope_errors = list(dict.fromkeys(scope_errors))
+            if scope_errors:
+                suite_errors.append(f"{p}: out-of-scope/invalid claim: {'; '.join(scope_errors)}")
+                continue
             claim_grade_candidate = (
                 rec.get("tier") != "exploratory"
                 and not rec.get("self_test")
@@ -2530,6 +2843,7 @@ def cmd_gate(args) -> int:
                 and bool((rec.get("aa_control") or {}).get("ok"))
                 and rec.get("safety", {}).get("tier_unsafe_tokens") == 0
                 and bool((rec.get("safety", {}).get("runtime_audit") or {}).get("ok"))
+                and rival_pinned
                 and te.get("evaluated") is True
                 and te.get("met") is True
             )
@@ -2556,6 +2870,8 @@ def cmd_gate(args) -> int:
                     reasons.append("load gate failed")
                 if not bool((rec.get("aa_control") or {}).get("ok")):
                     reasons.append("A/A failed")
+                if not rival_pinned:
+                    reasons.append("rival/self arm pinned_match=false")
                 if te.get("met") is not True:
                     reasons.append(f"target bar not met/evaluated (met={te.get('met')})")
                 suite_errors.append(f"{p}: not claim-grade ({', '.join(reasons) or 'gates unmet'})")
@@ -2582,10 +2898,16 @@ def cmd_gate(args) -> int:
             for e in suite_errors:
                 print(f"  - {e}")
             overall_failures += 1
+    if scope_tool_fail:
+        print("gate: scope FAILED: required pinned toolchain(s) unavailable or sha/version mismatch (missing tools fail closed)")
+        overall_failures += 1
     if overall_failures:
-        print(f"gate: FAILED ({overall_failures} requested suite(s) without acceptable evidence)")
+        print(f"gate: FAILED ({overall_failures} requested suite(s)/check(s) without acceptable evidence)")
         return 1
-    print("gate: PASSED")
+    if scope:
+        print("gate: PASSED Release A scoped claim gate (excluded/out-of-scope suites and rivals are NOT claimed)")
+    else:
+        print("gate: PASSED")
     return 0
 
 
@@ -2671,6 +2993,18 @@ def cmd_self_test(args) -> int:
     check("pins.toml has Bend excluded and Goose archive sha256",
           load_toml(PINS_PATH).get("rivals", {}).get("bend", {}).get("runtime_comparison") is False
           and len(load_toml(PINS_PATH).get("rivals", {}).get("goose", {}).get("archive", {}).get("sha256", "")) == 64)
+    ra_scope = release_a_scope(load_json(TARGETS_PATH))
+    ok_scope_errs = scope_claim_errors(ra_scope, "self-build", {"kind": "compile"}, [{"pinned_match": True}])
+    json_perf_errs = scope_claim_errors(ra_scope, "json", {"kind": "perf"}, [{"pinned_match": True}])
+    goose_errs = scope_claim_errors(ra_scope, "goose", {"kind": "perf"}, [{"pinned_match": True}])
+    unpinned_errs = scope_claim_errors(ra_scope, "clbg-kernels", {"kind": "perf"}, [{"pinned_match": False}])
+    check("Release A scope policy: self claim ok; JSON/Goose/unpinned rejected",
+          bool(ra_scope) and ra_scope.get("claim_suites") and not ok_scope_errs
+          and bool(json_perf_errs) and bool(goose_errs) and bool(unpinned_errs),
+          f"scope={ra_scope.get('scope_id')} json={json_perf_errs[:1]} goose={goose_errs[:1]} unpinned={unpinned_errs[:1]}")
+    check("pinned toolchain resolver is explicit (no silent PATH fallback; missing path fails closed)",
+          resolve_scope_toolchain("unknown-tool").get("available") is False
+          and ("path" in resolve_pinned_clang23()) and ("rustc" in resolve_pinned_rust()))
     check("A/A order balanced ABBA/random",
           generate_order(10, "ABBA", 1).count("chemical") == 10
           and generate_order(11, "ABBA", 1).count("chemical") == 11
@@ -2785,6 +3119,20 @@ int main(void) {
                                lambda r: r.update({"status": "error"}))
         mutate_and_expect_fail("schema-missing-required-field",
                                lambda r: r.pop("environment", None))
+        # Scope negative: a perf claim on the JSON correctness-only C-reference
+        # synthetic fixture must be rejected explicitly by Release A scope policy.
+        scope_bad = copy.deepcopy(rec)
+        scope_bad.update({"suite": "json", "workload": "stream-gsoc", "tier": "idiomatic-safe", "self_test": False})
+        scope_bad["claim"].update({"kind": "perf", "claimed": True})
+        if scope_bad.get("rivals"):
+            scope_bad["rivals"][0]["pinned_match"] = False
+        scope_bad_path = tmp_root / "negative-json-perf-scope.json"
+        dump_json(scope_bad_path, scope_bad)
+        scope_res = validate_receipt(scope_bad_path, targets_path=DEFAULT_TARGETS,
+                                     check_current_host=True, raw_base=out_dir)
+        err_text = "; ".join(scope_res["errors"])
+        check("negative[json-perf-scope-claim] rejected", (not scope_res["valid"]) and "correctness-only" in err_text,
+              err_text[:300])
 
         print("self-test: 4) hidden runtime binary audit (must fail)")
         hidden_src = tmp_root / "hidden_runtime.c"
@@ -2923,6 +3271,8 @@ def build_parser() -> argparse.ArgumentParser:
     g = sub.add_parser("gate", help="fail-closed evidence gate for requested suites")
     g.add_argument("--suite", action="append", default=[])
     g.add_argument("--all", action="store_true", help="require the core 12 release-gate suites")
+    g.add_argument("--scope", default=None,
+                   help="explicit Release A claim scope from targets.json (e.g. release-a): C/clang-23, Rust 1.100.1, self; fail-closed")
     g.add_argument("--claim", default=None, help="comma-separated claim kinds filter, e.g. perf or feature,perf")
     g.add_argument("--allow-exploratory", action="store_true",
                    help="explicitly accept valid exploratory/self-test receipts as non-claim evidence")

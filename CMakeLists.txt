@@ -57,6 +57,7 @@ option(BUILD_COMPILER "Build full Compiler (requires LLVM/Clang/LLD). Turn OFF t
 option(VERBOSE "Enable verbose output (for debugging)" OFF)
 option(ENABLE_ASAN "Enable AddressSanitizer for Debug builds to catch bugs" OFF)
 option(ENABLE_TSAN "Enable ThreadSanitizer for Debug builds to catch data races" OFF)
+option(ENABLE_UBSAN "Enable UndefinedBehaviorSanitizer for Debug builds to catch UB" OFF)
 option(DISABLE_RTTI_EXCEPTIONS "Disable RTTI and exceptions for our own targets where safe" ON)
 option(CHEMICAL_MUSL "The compiler is built for/run on musl libc. Used to select musl-specific behaviour (e.g. pthread type sizes)." OFF)
 option(MIR_OPS_COUNTERS "Instrument MIR lowering with operation/phase counters (profiling builds only; zero cost when OFF). Print with MIR_OPS=1." OFF)
@@ -1005,6 +1006,20 @@ if(ENABLE_TSAN AND CMAKE_BUILD_TYPE MATCHES Debug)
     if(NOT MSVC)
         target_compile_options(TCCCompiler PRIVATE -fsanitize=thread -fno-omit-frame-pointer -g)
         target_link_options(TCCCompiler PRIVATE -fsanitize=thread -fno-omit-frame-pointer)
+    endif()
+endif()
+
+# UndefinedBehaviorSanitizer: catch UB in Debug builds. Applied to the
+# TCCCompiler only (same reasoning as ASAN above) and only on GCC/Clang;
+# MSVC has no equivalent flag here, so other builds are left unchanged.
+# Uses the default UBSan check set (includes alignment; excludes vptr because
+# this project builds with RTTI disabled). Abort on the first UB report so it
+# cannot be silently recovered from; runtime options (e.g. UBSAN_OPTIONS) can
+# still control stack traces.
+if(ENABLE_UBSAN AND CMAKE_BUILD_TYPE MATCHES Debug)
+    if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+        target_compile_options(TCCCompiler PRIVATE -fsanitize=undefined -fno-sanitize-recover=undefined -fno-omit-frame-pointer)
+        target_link_options(TCCCompiler PRIVATE -fsanitize=undefined)
     endif()
 endif()
 

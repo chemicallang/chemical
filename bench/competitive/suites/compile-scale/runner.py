@@ -269,11 +269,23 @@ def fresh_env_dirs(env_root: Path) -> tuple[Path, Path]:
     return home, tmp
 
 
+def pinned_rust() -> dict:
+    """Resolve pinned rustc/cargo from pins.toml (never default PATH shims for claim)."""
+    return harness.resolve_pinned_rust()
+
+
 def build_env(arm_name: str, work: Path, home: Path, tmp: Path) -> dict:
     env = dict(os.environ)
-    # Keep the host rustup toolchain visible while isolating HOME/CARGO_HOME
-    # (rustup shims consult RUSTUP_HOME; without this fresh HOME breaks cargo).
+    # Pinned Rust/Cargo 1.100.1 is resolved explicitly from pins.toml; set
+    # RUSTC + bin PATH so cargo never falls back to the host 1.96 shim.
     if arm_name == "cargo":
+        pr = pinned_rust()
+        if pr.get("available") and pr.get("pinned_match"):
+            rustc_bin = pr["rustc"]["path"]
+            cargo_bin = pr["cargo"]["path"]
+            env["RUSTC"] = rustc_bin
+            env["PATH"] = str(Path(cargo_bin).parent) + os.pathsep + env.get("PATH", "")
+        # Keep the host rustup home visible if a fallback shim is ever used.
         orig_home = os.environ.get("HOME", "")
         rustup_home = os.environ.get("RUSTUP_HOME") or (str(Path(orig_home) / ".rustup") if orig_home else "")
         if rustup_home and Path(rustup_home).exists():
@@ -335,7 +347,9 @@ def command_for(arm_name: str, workflow: str, work: Path) -> tuple[list[str], di
     compiler = arm["compiler"]
     extra = {}
     if arm_name == "cargo":
-        cargo = shutil.which("cargo") or "cargo"
+        pr = pinned_rust()
+        cargo = (pr["cargo"]["path"] if (pr.get("available") and pr.get("pinned_match"))
+                 else (shutil.which("cargo") or "cargo"))
         if workflow in ("cold-check", "warm-noop-check", "leaf-body-edit-check",
                         "mid-body-edit-check", "comment-edit-check", "signature-break-check"):
             cmd = [cargo, "check", "--workspace", "--offline"]
@@ -507,6 +521,13 @@ def probe_toolchains() -> dict:
             info["version"] = "unavailable"
             info["reason"] = f"{cmd} not found on PATH"
         tools[name] = info
+    pr = pinned_rust()
+    tools["pinned_rust"] = {k: pr.get(k) for k in ("available", "pinned_match", "pinned_version", "reason")}
+    if pr.get("available") and pr.get("pinned_match"):
+        for key in ("rustc", "cargo"):
+            p = pr[key]
+            tools[key] = {"path": p["path"], "available": True, "version": p["version"],
+                          "sha256": p["sha256"], "pinned": True}
     return tools
 
 
@@ -515,14 +536,21 @@ def collect_compiler_info(arms: list[str]) -> dict:
     for arm_name in arms:
         arm = ARMS[arm_name]
         if arm_name == "cargo":
-            cargo = shutil.which("cargo")
-            rustc = shutil.which("rustc")
+            pr = pinned_rust()
+            if pr.get("available") and pr.get("pinned_match"):
+                cargo = pr["cargo"]["path"]
+                rustc = pr["rustc"]["path"]
+            else:
+                cargo = shutil.which("cargo")
+                rustc = shutil.which("rustc")
             info[arm_name] = {
                 "kind": "cargo",
                 "path": cargo,
                 "sha256": sha256_file(Path(cargo)) if cargo else None,
                 "rustc_path": rustc,
                 "rustc_sha256": sha256_file(Path(rustc)) if rustc else None,
+                "pinned_version": pr.get("pinned_version"),
+                "pinned_match": bool(pr.get("available") and pr.get("pinned_match")),
             }
             continue
         p = arm["compiler"]
@@ -620,17 +648,18 @@ def make_receipt_base(arm_name: str, scale: str, workload: str, manifest: dict,
             {"name": "go", "pinned": "1.27.4", "status": "unavailable",
              "reason": "go not found on PATH; Go generator/runner not run or faked",
              "install": "download go1.27.4 per pins.toml"},
-            {"name": "cargo", "pinned": "1.100.1 reference; host 1.96.0",
-             "status": "available-host-mismatch" if arm_name == "cargo" else "measured-separately",
-             "version": toolchains.get("cargo", {}).get("version")},
-            {"name": "clang-23", "pinned": "clang-23", "status": "unavailable",
-             "reason": "host clang is 21.1.8; compile-scale is compiler-driven, no C reference arm"},
+            {"name": "cargo", "pinned": "1.100.1",
+             "status": "pinned-local" if (toolchains.get("cargo", {}).get("pinned")) else "available-host-mismatch",
+             "version": toolchains.get("cargo", {}).get("version"),
+             "pinned_match": bool(toolchains.get("cargo", {}).get("pinned"))},
+            {"name": "clang-23", "pinned": "clang-23", "status": "provisioned-pinned" if harness.resolve_pinned_clang23().get("available") else "unavailable",
+             "reason": "compile-scale is compiler-driven (no C reference arm); clang-23 provisioned separately for shared harness"},
         ],
         "pins": {
-            "blood": "v0.0.17 unavailable-on-host",
-            "go": "1.27.4 unavailable-on-host",
-            "cargo": "1.100.1 reference; host cargo 1.96.0 exploratory",
-            "clang23": "unavailable-on-host; host clang 21.1.8 fallback",
+            "blood": "v0.0.17 unavailable-on-host/out-of-scope",
+            "go": "1.27.4 unavailable-on-host/out-of-scope",
+            "cargo": "1.100.1 pinned local toolchain (resolved from pins.toml)",
+            "clang23": "23.1.9 provisioned local pinned (resolved from pins.toml)",
             "targets": str(TARGETS_PATH),
         },
         "flags": {

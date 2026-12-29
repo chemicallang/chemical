@@ -15,35 +15,58 @@
 
 [meta]
 schema = "chemical-bench-pins.v1"
-updated = "2026-12-24"
-plan = "docs/memory-safety-execution-plan.md section 3 / 4.1 / 5.2 P0.4"
+updated = "2026-12-29"
+plan = "docs/memory-safety-execution-plan.md section 3 / 4.1 / 5.2 P0.4; owner decisions OD-10/OD-11 + 2026-12-29 provisioning"
 research = "docs/memory-safety-research.md section 9"
-reproducibility = "Run scripts/bench-provision.sh --check and scripts/bench-prove.sh doctor before claiming anything."
+reproducibility = "Run scripts/bench-pinned-preflight.sh, scripts/bench-provision.sh --check and scripts/bench-prove.sh doctor before claiming anything. Harness resolves pinned clang-23 and Rust/Cargo 1.100.1 only from explicit paths declared here (or CHEMICAL_BENCH_CLANG23/RUSTC/CARGO env overrides verified against these sha256s), never PATH defaults."
 
 [compilers.chemical]
-role = "subject compiler (release A baseline v0.6.9)"
-pinned_version = "v0.6.9"
-status = "built-locally"
-note = "Debug TCCCompiler reports v0.6.9; debug Compiler --version reports v0.6.7 (stale build label); release TCCCompiler is 4,001,592 B (recorded metrics 3,989,304 B) and reports v0.6.0. Record the exact binary hash/version output in every receipt."
+role = "subject compiler (Release A candidate; binaries report Chemical v0.6.10; OD-01 planned tag v0.6.11 pending version bump/final release rebuild)"
+pinned_version = "v0.6.10"
+status = "built-locally-release-candidate"
+note = "Release binaries verified 2026-12-29: release TCCCompiler 3,969,672 B reports Chemical v0.6.10, release LLVM Compiler 199,965,096 B reports Chemical v0.6.10; both link cmake-build-release/libtcc.so. Final release rebuild/version bump/tag v0.6.11 pending OD-01. Debug binaries are not claim subjects; hashes recorded for traceability."
 binaries = [
-  { name = "TCCCompiler-debug", path = "cmake-build-debug/TCCCompiler", version = "v0.6.9", bytes = 100957224, sha256 = "8fcf8b5cf18217621966696ca4aab387306a3cf4792e97e8af975bdbf1a8efff" },
-  { name = "Compiler-debug-LLVM", path = "cmake-build-debug/Compiler", version = "v0.6.7-version-output", bytes = 355835096, sha256 = "f06ab8bee501458775f104ccb41cd66f5c910b56a13b89adba16cc88a951af46" },
-  { name = "TCCCompiler-release", path = "cmake-build-release/TCCCompiler", version = "v0.6.0-label", bytes = 4001592, sha256 = "465ad1e3ff7a77b930cba871a97d3870a85a9d8ba59615bdfd396ff80469961a" }
+  { name = "TCCCompiler-release", path = "cmake-build-release/TCCCompiler", version = "v0.6.10", bytes = 3969672, sha256 = "348073f56f2d6e3d3af3f735f5b5384c979d5c5c8ebf73b357eee7f3f05ec82e" },
+  { name = "Compiler-release-LLVM", path = "cmake-build-release/Compiler", version = "v0.6.10", bytes = 199965096, sha256 = "56ed312f0c1b5c1781932580cf5b519d5b47c5b793164b99d4d0c599a362b0d8" },
+  { name = "TCCCompiler-debug", path = "cmake-build-debug/TCCCompiler", version = "v0.6.10", bytes = 118680800, sha256 = "a867512742f1ce87408ce34d5b051c22276794cef6fd9d5a3efb4ee6d9bdabff" },
+  { name = "Compiler-debug-LLVM", path = "cmake-build-debug/Compiler", version = "v0.6.10", bytes = 373749608, sha256 = "ada762dc4839779810e69a4d4bf35487c78ea73037c6f450a61fb8d651ba9fe6" }
 ]
-install = ["cmake -S . -B cmake-build-debug && cmake --build cmake-build-debug --target TCCCompiler Compiler -j"]
+install = ["cmake -S . -B cmake-build-release && cmake --build cmake-build-release --target TCCCompiler Compiler -j"]
 
 [compilers.clang-23]
-role = "claim-grade C/C++ reference compiler"
-pinned_version = "23"
+role = "claim-grade C/C++ reference compiler (provisioned locally, no system install/sudo)"
+pinned_version = "23.1.9"
 claimed_series = "clang-23 (research pin)"
-status = "unavailable-on-host"
-probe = "clang --version | head -1"
-sha256 = "unavailable"
-install = [
-  "Install LLVM/Clang 23 from https://apt.llvm.org/ or the official release tarball, then expose `clang-23`/`clang` on PATH.",
-  "scripts/bench-provision.sh --install clang-23 (expects an offline cache or explicit URL + pinned sha256)."
+status = "provisioned-local"
+claim_eligible = true
+toolchain_root = "/home/wakaztahir/.cache/chemical-bench/toolchains/clang-23"
+path = "/home/wakaztahir/.cache/chemical-bench/toolchains/clang-23/bin/clang-23"
+sha256 = "a7fe729fc6109a3f39804a4140c9a05238ecafff901e5867d918bd685a865b1b"
+binary_path = "/home/wakaztahir/.cache/chemical-bench/toolchains/clang-23/usr/lib/llvm-23/bin/clang"
+binary_sha256 = "2830dd5cb56ff600dbd856bca6f1559c766575965d6ffdd9623d4563159cc07c"
+version_output = "Ubuntu clang version 23.1.9 (++20261228023652+f0b172f3201d-1~exp1~20261228023704.109)"
+package_version = "1:23.1.9~++20261228023652+f0b172f3201d-1~exp1~20261228023704.109"
+probe = "/home/wakaztahir/.cache/chemical-bench/toolchains/clang-23/bin/clang-23 --version | head -1"
+packages = [
+  { name = "clang-23", version = "1:23.1.9~++20261228023652+f0b172f3201d-1~exp1~20261228023704.109", sha256 = "72bfd3e64667e59220219b73014ad9fe08add22d817c58f2b2b7e67cdad186e7", bytes = 153478, url = "https://apt.llvm.org/resolute/pool/main/l/llvm-toolchain-23/clang-23_23.1.9~++20261228023652+f0b172f3201d-1~exp1~20261228023704.109_amd64.deb" },
+  { name = "libclang-cpp23", version = "1:23.1.9~++20261228023652+f0b172f3201d-1~exp1~20261228023704.109", sha256 = "b9f181ec7839fab82260d0be5941018b1a24f4e943603d25dfe56d302a048612", bytes = 14751332, url = "https://apt.llvm.org/resolute/pool/main/l/llvm-toolchain-23/libclang-cpp23_23.1.9~++20261228023652+f0b172f3201d-1~exp1~20261228023704.109_amd64.deb" },
+  { name = "libllvm23", version = "1:23.1.9~++20261228023652+f0b172f3201d-1~exp1~20261228023704.109", sha256 = "24bec8be02fb5b31163da12d4ee5f23b29d92431911570ae8f032f732bb5c9a0", bytes = 33570886, url = "https://apt.llvm.org/resolute/pool/main/l/llvm-toolchain-23/libllvm23_23.1.9~++20261228023652+f0b172f3201d-1~exp1~20261228023704.109_amd64.deb" },
+  { name = "libclang1-23", version = "1:23.1.9~++20261228023652+f0b172f3201d-1~exp1~20261228023704.109", sha256 = "69f38386810b84b2706761ba6ff791559a75122b528e579d618e9fcf8f4b5d14", bytes = 9080610, url = "https://apt.llvm.org/resolute/pool/main/l/llvm-toolchain-23/libclang1-23_23.1.9~++20261228023652+f0b172f3201d-1~exp1~20261228023704.109_amd64.deb" },
+  { name = "libclang-common-23-dev", version = "1:23.1.9~++20261228023652+f0b172f3201d-1~exp1~20261228023704.109", sha256 = "6fd6699c03306a715968790db8f2d1f9bd7520625faf5ab779350ea96f48aeb8", bytes = 794678, url = "https://apt.llvm.org/resolute/pool/main/l/llvm-toolchain-23/libclang-common-23-dev_23.1.9~++20261228023652+f0b172f3201d-1~exp1~20261228023704.109_amd64.deb" },
+  { name = "llvm-23-linker-tools", version = "1:23.1.9~++20261228023652+f0b172f3201d-1~exp1~20261228023704.109", sha256 = "23223cb29c11c49ca90136be0dcf49be18e40f0e9c28346c8bc439d1861eee76", bytes = 1316000, url = "https://apt.llvm.org/resolute/pool/main/l/llvm-toolchain-23/llvm-23-linker-tools_23.1.9~++20261228023652+f0b172f3201d-1~exp1~20261228023704.109_amd64.deb" },
+  { name = "libz3-4", version = "4.13.3-1build1", sha256 = "40390573227a6965210a477554d6c9aa0ab51edcc0daad51db9352a6b9bfdeb4", bytes = 6887480, url = "http://archive.ubuntu.com/ubuntu/pool/universe/z/z3/libz3-4_4.13.3-1build1_amd64.deb" }
 ]
-note = "Current host has clang 21.1.8 only. clang-21 is recorded as a labelled exploratory fallback (claim_eligible=false)."
+libraries = [
+  { name = "libclang-cpp.so.23.1", path = "/home/wakaztahir/.cache/chemical-bench/toolchains/clang-23/usr/lib/x86_64-linux-gnu/libclang-cpp.so.23.1", sha256 = "7d3f5d759aaf225ec0546c4be91c6bbbaed6d1aebea8e07f8d0cd04340af6d74" },
+  { name = "libLLVM.so.23.1", path = "/home/wakaztahir/.cache/chemical-bench/toolchains/clang-23/usr/lib/x86_64-linux-gnu/libLLVM.so.23.1", sha256 = "9c8db49e9f055e71a069a1f8b8e9565d66b8249077c32609465dccb1d143718b" },
+  { name = "libclang-23.so.23", path = "/home/wakaztahir/.cache/chemical-bench/toolchains/clang-23/usr/lib/x86_64-linux-gnu/libclang-23.so.23", sha256 = "cec7946140d2d8e48c4a26dab11a8ad1821bbaa4e7590171a17c4a366087a036" },
+  { name = "libz3.so.4", path = "/home/wakaztahir/.cache/chemical-bench/toolchains/clang-23/usr/lib/x86_64-linux-gnu/libz3.so.4", sha256 = "eff8f0f91482d0809aae7aa0ed54cb52ff5ee9b5fe1ed1d2bfa9153c4a2fcfaf" }
+]
+install = [
+  "Provisioned 2026-12-29 from apt.llvm.org/resolute llvm-toolchain-resolute-23 Packages (exact package version above), extracted with dpkg-deb -x into toolchain_root (no system install/sudo).",
+  "Wrapper bin/clang-23 sets LD_LIBRARY_PATH to the extracted lib dirs and execs usr/lib/llvm-23/bin/clang-23; validated with --version (23.1.9), C hello compile/run and ldd."
+]
+note = "clang-21 host fallback remains present and claim_eligible=false; harness resolves this pinned wrapper from pins.toml (or CHEMICAL_BENCH_CLANG23 override verified against sha256), never PATH."
 
 [compilers.clang-21-fallback]
 role = "labelled exploratory host fallback for C reference"
@@ -63,14 +86,20 @@ probe = "gcc --version | head -1"
 sha256 = "unavailable"
 
 [compilers.rust-cargo]
-role = "host Rust fallback + cargo baseline reference"
-host_version = "1.96.0"
-reference_pin = "cargo 1.100.1 (research baseline)"
-status = "available-host-mismatch"
-claim_eligible = false
-probe = "rustc --version; cargo --version"
-sha256 = "unavailable"
-install = ["Install rustup toolchain pinned to the release reference before any Rust/cargo claim."]
+role = "pinned Rust/Cargo baseline reference (claim-grade; rustup minimal toolchain, host default untouched)"
+pinned_version = "1.100.1"
+status = "provisioned-local"
+claim_eligible = true
+toolchain = "1.100.1-x86_64-unknown-linux-gnu"
+probe = "/home/wakaztahir/.rustup/toolchains/1.100.1-x86_64-unknown-linux-gnu/bin/rustc --version; /home/wakaztahir/.rustup/toolchains/1.100.1-x86_64-unknown-linux-gnu/bin/cargo --version"
+sha256 = "4b5fa0c9e8728ad557ac46724cfeee63b8e5849dd3c3e93f9f21ff32967730df"
+rustc = { path = "/home/wakaztahir/.rustup/toolchains/1.100.1-x86_64-unknown-linux-gnu/bin/rustc", sha256 = "4b5fa0c9e8728ad557ac46724cfeee63b8e5849dd3c3e93f9f21ff32967730df", version = "rustc 1.100.1 (20ddd0171 2026-11-25)" }
+cargo = { path = "/home/wakaztahir/.rustup/toolchains/1.100.1-x86_64-unknown-linux-gnu/bin/cargo", sha256 = "f5feea24962b670205ff7e8d9d465e4a2444f8e5b741beb063d3060d09c40f7f", version = "cargo 1.100.1 (3acc79c0c 2026-11-05)" }
+host_default = { version = "1.96.0", claim_eligible = false, note = "rustup default stable-x86_64-unknown-linux-gnu kept untouched (rustc/cargo 1.96.0); never used by claim harness/runners" }
+install = [
+  "Provisioned 2026-12-29 with `rustup toolchain install 1.100.1 --profile minimal --no-self-update`; default stable untouched.",
+  "Harness/runner resolve exact toolchain bin paths above (or CHEMICAL_BENCH_RUSTC/CARGO overrides verified against sha256), never PATH shims."
+]
 
 [rivals.blood]
 role = "closest direct safe peer"
@@ -87,11 +116,11 @@ install = [
 ]
 
 [rivals.goose]
-role = "mandatory direct rival (16 workloads + 4 real-world evaluations)"
+role = "out-of-scope rival (OD-11/OD-16: absent; 16 workloads + 4 evaluations never claimed)"
 pinned_version = "v2026.6"
 re_pin_latest = "re-pin latest release at claim/publication time"
-status = "available-local-exploratory"
-probe = "/tmp/opencode/goose/goose-v2026.6-linux-x64/goose --version"
+status = "unavailable-out-of-scope"
+probe = "/tmp/opencode/goose/goose-v2026.6-linux-x64/goose --version (absent on pinned host)"
 archive = { local_path = "/tmp/opencode/goose/goose.tar.gz", sha256 = "76a4b32b72f8af6e2dbe117a7bcb39318a95781c1f0292e27bc946a83702640b", bytes = 12404586 }
 binary = { path = "/tmp/opencode/goose/goose-v2026.6-linux-x64/goose", sha256 = "cd1e768d7ebc2c3ccac7e636a88f3946912de596240028be25c4637275487ade", bytes = 11628064, version_output = "goose v2026.6 (runtime 7dae532b125a)" }
 url = "https://github.com/aardappel/goose/releases/tag/v2026.6"
@@ -100,7 +129,7 @@ install = [
   "Download the v2026.6 Linux x64 archive from the pinned release URL (or reuse the local archive at /tmp/opencode/goose/goose.tar.gz), verify SHA-256 76a4b32b72f8af6e2dbe117a7bcb39318a95781c1f0292e27bc946a83702640b, then extract into bench/competitive/.cache/toolchains/goose-v2026.6.",
   "Set GOOSE_BIN to the extracted goose executable; do not assume /tmp survives."
 ]
-note = "Local exploratory copy does not survive across hosts; pin URL/SHA and verify at provision time. Same-host re-run is required before any Goose claim."
+note = "The /tmp exploratory copy is absent on the pinned host; Goose/Goose-evaluations are excluded from Release A scope and never claimed. URL/SHA retained only as historical provenance."
 
 [rivals.go]
 role = "compile-scale reference / Go language comparison"
@@ -180,7 +209,7 @@ sha256 = "unavailable"
 source = "https://github.com/simdjson/simdjson/releases"
 install = ["Select and document exact simdjson release/sha256; build pinned x86-64-v3 driver; record library hash."]
 
-[host_probe_2026_12_24]
-tools = { clang = "21.1.8", gcc = "15.2.0", rustc = "1.96.0", cargo = "1.96.0", python3 = "3.14.4", node = "22.22.1", perf = "7.0.14", goose = "v2026.6-local", taskset = "available", readelf = "available", strings = "available", ldd = "available" }
-missing = ["clang-23", "go", "blood", "bend", "tcc-package", "hyperfine"]
-note = "Recorded by P0.4 probe; doctor re-probes at run time and receipts carry the actual probe."
+[host_probe_2026_12_29]
+tools = { clang = "21.1.8-host-fallback", clang-23 = "23.1.9-pinned-local", gcc = "15.2.0", rustc = "1.96.0-host-default", cargo = "1.96.0-host-default", rustc-pinned = "1.100.1", cargo-pinned = "1.100.1", python3 = "3.14.4", node = "22.22.1", perf = "7.0.14-denied-perf_event_paranoid4", taskset = "available", readelf = "available", strings = "available", ldd = "available" }
+missing = ["go", "blood", "goose", "bend-excluded", "libdeflate-dev", "liblz4-dev", "libpng-dev", "libjpeg-turbo-dev", "libwebp-dev", "yyjson", "simdjson", "hyperfine", "tcc-package"]
+note = "Recorded by pinned-host provisioning probe; clang-23 + Rust/Cargo 1.100.1 provisioned locally (no sudo/system changes). Goose/Blood/Go/rivals absent and out-of-scope/unavailable (never zero/never claimed); Bend excluded; doctor re-probes and receipts carry the actual pinned paths/sha."

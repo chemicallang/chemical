@@ -74,6 +74,56 @@ def _is_ident_part(ch: str) -> bool:
     return ch == "_" or ch.isalnum()
 
 
+def _universal_block_end(source: str, start: int) -> int:
+    """Return the end offset of a #universal component block.
+
+    Universal component bodies contain JS/CSS-like text that is not Chemical
+    syntax. Migration must treat the whole component block as opaque so
+    apostrophes in JS/CSS selectors/font names are never mistaken for lifetime
+    tokens. Returns start if no opening brace is found.
+    """
+    n = len(source)
+    i = start
+    while i < n and source[i] not in "{;\n":
+        i += 1
+    if i >= n or source[i] != "{":
+        return start
+    depth = 0
+    while i < n:
+        ch = source[i]
+        if ch == "/" and i + 1 < n and source[i + 1] == "/":
+            i += 2
+            while i < n and source[i] not in "\r\n":
+                i += 1
+            continue
+        if ch == "/" and i + 1 < n and source[i + 1] == "*":
+            i += 2
+            while i + 1 < n and not (source[i] == "*" and source[i + 1] == "/"):
+                i += 1
+            i = min(n, i + 2)
+            continue
+        if ch in "\"'`":
+            quote = ch
+            i += 1
+            while i < n:
+                if source[i] == "\\" and i + 1 < n:
+                    i += 2
+                    continue
+                if source[i] == quote:
+                    i += 1
+                    break
+                i += 1
+            continue
+        if ch == "{":
+            depth += 1
+        elif ch == "}":
+            depth -= 1
+            if depth == 0:
+                return i + 1
+        i += 1
+    return i
+
+
 def tokenize(source: str) -> list[Token]:
     """Tokenize enough Chemical lexical structure for a safe syntax rewrite."""
     tokens: list[Token] = []
@@ -85,6 +135,21 @@ def tokenize(source: str) -> list[Token]:
 
     while i < n:
         ch = source[i]
+
+        if ch == "#" and i + 1 < n and _is_ident_start(source[i + 1]):
+            j = i + 1
+            while j < n and _is_ident_part(source[j]):
+                j += 1
+            macro = source[i + 1:j]
+            if macro in {
+                "universal", "universal_test", "html", "css", "js",
+                "json", "globaljs", "globalcss", "styled", "shell",
+            }:
+                uend = _universal_block_end(source, j)
+                if uend > j:
+                    emit("string", i, uend)
+                    i = uend
+                    continue
 
         if ch in " \t\r\n\f\v":
             start = i

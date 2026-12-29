@@ -15,6 +15,21 @@ lang/libs/cstd/src/math/fenv.ch:122:public unsafe func feupdateenv(envp : *fenv_
 lang/libs/cstd/posix/sys/wait.ch:19:public unsafe func waitpid(__pid : __pid_t, __stat_loc : *mut int, __options : int) : __pid_t
 lang/libs/cstd/posix_linux/io/stdio.ch:45:public unsafe func pclose(__stream : *mut FILE) : int
 lang/libs/cstd/posix_linux/io/stdio.ch:52:public unsafe func popen(__command : *char, __modes : *char) : *mut FILE
+lang/libs/cstd/src/math/math.ch:163:public unsafe func remquof(x : float, y : float, quo : *mut int) : float
+lang/libs/cstd/src/math/math.ch:178:public unsafe func remquo(x : double, y : double, quo : *mut int) : double
+lang/libs/cstd/src/math/math.ch:193:public unsafe func remquol(x : longdouble, y : longdouble, quo : *mut int) : longdouble
+lang/libs/cstd/src/math/math.ch:336:public unsafe func nanf(arg : *char) : float
+lang/libs/cstd/src/math/math.ch:350:public unsafe func nan(arg : *char) : double
+lang/libs/cstd/src/math/math.ch:364:public unsafe func nanl(arg : *char) : longdouble
+lang/libs/cstd/src/math/math.ch:378:public unsafe func nand32(arg : *char) : _Decimal32
+lang/libs/cstd/src/math/math.ch:392:public unsafe func nand64(arg : *char) : _Decimal64
+lang/libs/cstd/src/math/math.ch:406:public unsafe func nand128(arg : *char) : _Decimal128
+lang/libs/cstd/src/math/math.ch:1857:public unsafe func frexpf(arg : float, exp : *int) : float
+lang/libs/cstd/src/math/math.ch:1870:public unsafe func frexp(arg : double, exp : *int) : double
+lang/libs/cstd/src/math/math.ch:1883:public unsafe func frexpl(arg : __float_128, exp : *int) : __float_128
+lang/libs/cstd/src/math/math.ch:1930:public unsafe func modff(arg : float, iptr : *float) : float
+lang/libs/cstd/src/math/math.ch:1941:public unsafe func modf(arg : double, iptr : *double) : double
+lang/libs/cstd/src/math/math.ch:1952:public unsafe func modfl(arg : __float_128, iptr : *__float_128) : __float_128
 lang/libs/cstd/windows/windows.ch:367:public unsafe func CreateFileA(
 lang/libs/cstd/windows/windows.ch:389:public unsafe func ReadFile(
 lang/libs/cstd/windows/windows.ch:409:public unsafe func WriteFile(
@@ -32,22 +47,18 @@ lang/libs/cstd/windows/windows.ch:807:public unsafe func CreateProcessA(
 lang/libs/cstd/windows/windows.ch:835:public unsafe func RegOpenKeyExA(
 lang/libs/cstd/windows/windows.ch:888:public unsafe func RegSetValueExA(
 lang/libs/cstd/windows/windows.ch:916:public unsafe func mkdir(pathname : *char, mode : uint) : int {
-lang/libs/cstd/src/math/math.ch:163:public unsafe func remquof(x : float, y : float, quo : *mut int) : float
-lang/libs/cstd/src/math/math.ch:178:public unsafe func remquo(x : double, y : double, quo : *mut int) : double
-lang/libs/cstd/src/math/math.ch:193:public unsafe func remquol(x : longdouble, y : longdouble, quo : *mut int) : longdouble
-lang/libs/cstd/src/math/math.ch:336:public unsafe func nanf(arg : *char) : float
-lang/libs/cstd/src/math/math.ch:350:public unsafe func nan(arg : *char) : double
-lang/libs/cstd/src/math/math.ch:364:public unsafe func nanl(arg : *char) : longdouble
-lang/libs/cstd/src/math/math.ch:378:public unsafe func nand32(arg : *char) : _Decimal32
-lang/libs/cstd/src/math/math.ch:392:public unsafe func nand64(arg : *char) : _Decimal64
-lang/libs/cstd/src/math/math.ch:406:public unsafe func nand128(arg : *char) : _Decimal128
-lang/libs/cstd/src/math/math.ch:1857:public unsafe func frexpf(arg : float, exp : *int) : float
-lang/libs/cstd/src/math/math.ch:1870:public unsafe func frexp(arg : double, exp : *int) : double
-lang/libs/cstd/src/math/math.ch:1883:public unsafe func frexpl(arg : __float_128, exp : *int) : __float_128
-lang/libs/cstd/src/math/math.ch:1930:public unsafe func modff(arg : float, iptr : *float) : float
-lang/libs/cstd/src/math/math.ch:1941:public unsafe func modf(arg : double, iptr : *double) : double
-lang/libs/cstd/src/math/math.ch:1952:public unsafe func modfl(arg : __float_128, iptr : *__float_128) : __float_128
 lang/libs/cstd/posix/io/sys_stat.ch:101:public unsafe func lstat(pathname : *char, buf : *mut Stat) : int
+lang/libs/cstd/src/time/time.ch:17:public unsafe func time(arg : *mut time_t) : time_t
+lang/libs/cstd/src/time/time.ch:45:public unsafe func timespec_get(ts : *mut timespec, base : int) : int
+lang/libs/cstd/src/time/time.ch:63:public unsafe func timespec_getres(ts : *mut timespec, base : int) : int
+lang/libs/cstd/src/time/time.ch:75:public unsafe func strftime(str : *mut char, count : size_t, format : *char, tp : *tm) : size_t
+lang/libs/cstd/src/time/time.ch:84:public unsafe func gmtime(timer : *time_t) : *mut tm
+lang/libs/cstd/src/time/time.ch:94:public unsafe func gmtime_r(timer : *time_t, buf : *mut tm) : *mut tm
+lang/libs/cstd/src/time/time.ch:106:public unsafe func gmtime_s(timer : *time_t, buf : *mut tm) : *mut tm
+lang/libs/cstd/src/time/time.ch:116:public unsafe func localtime(timer : *time_t) : *mut tm
+lang/libs/cstd/src/time/time.ch:126:public unsafe func localtime_r(timer : *time_t, buf : *mut tm) : *mut tm
+lang/libs/cstd/src/time/time.ch:138:public unsafe func localtime_s(timer : *time_t, buf : *mut tm) : *mut tm
+lang/libs/cstd/src/time/time.ch:149:public unsafe func mktime(arg : *mut tm) : time_t
 lang/libs/cstd/src/concurrency/threads.ch:98:public unsafe func thrd_sleep(duration : *timespec, remaining : *timespec) : int
 lang/libs/cstd/src/concurrency/threads.ch:139:public unsafe func thrd_join(thr : thrd_t, res : *int) : thrd_result
 lang/libs/cstd/src/concurrency/threads.ch:154:public unsafe func mtx_init(mutex : *mut mtx_t, type : int ) : thrd_result
@@ -65,17 +76,6 @@ lang/libs/cstd/src/concurrency/threads.ch:291:public unsafe func cnd_timedwait(c
 lang/libs/cstd/src/concurrency/threads.ch:300:public unsafe func cnd_destroy(cond : *mut cnd_t);
 lang/libs/cstd/src/concurrency/threads.ch:319:public unsafe func tss_create(tss_key : *mut tss_t, destructor : tss_dtor_t) : thrd_result
 lang/libs/cstd/src/concurrency/threads.ch:340:public unsafe func tss_set(tss_id : tss_t, val : *mut void) : thrd_result
-lang/libs/cstd/src/time/time.ch:17:public unsafe func time(arg : *mut time_t) : time_t
-lang/libs/cstd/src/time/time.ch:45:public unsafe func timespec_get(ts : *mut timespec, base : int) : int
-lang/libs/cstd/src/time/time.ch:63:public unsafe func timespec_getres(ts : *mut timespec, base : int) : int
-lang/libs/cstd/src/time/time.ch:75:public unsafe func strftime(str : *mut char, count : size_t, format : *char, tp : *tm) : size_t
-lang/libs/cstd/src/time/time.ch:84:public unsafe func gmtime(timer : *time_t) : *mut tm
-lang/libs/cstd/src/time/time.ch:94:public unsafe func gmtime_r(timer : *time_t, buf : *mut tm) : *mut tm
-lang/libs/cstd/src/time/time.ch:106:public unsafe func gmtime_s(timer : *time_t, buf : *mut tm) : *mut tm
-lang/libs/cstd/src/time/time.ch:116:public unsafe func localtime(timer : *time_t) : *mut tm
-lang/libs/cstd/src/time/time.ch:126:public unsafe func localtime_r(timer : *time_t, buf : *mut tm) : *mut tm
-lang/libs/cstd/src/time/time.ch:138:public unsafe func localtime_s(timer : *time_t, buf : *mut tm) : *mut tm
-lang/libs/cstd/src/time/time.ch:149:public unsafe func mktime(arg : *mut tm) : time_t
 lang/libs/cstd/src/locale/locale.ch:90:public unsafe func setlocale(category : int, locale : *char) : *mut char
 lang/libs/cstd/src/concurrency/stdatomic.ch:81:public unsafe func <A> atomic_is_lock_free(obj : *atomic<A>) : bool
 lang/libs/cstd/src/concurrency/stdatomic.ch:92:public unsafe func <A, C> atomic_store(obj : *mut atomic<A>, desired : atomic<C>);
@@ -103,8 +103,6 @@ lang/libs/cstd/src/concurrency/stdatomic.ch:376:public unsafe func atomic_flag_t
 lang/libs/cstd/src/concurrency/stdatomic.ch:386:public unsafe func atomic_flag_clear(obj : *atomic_flag)
 lang/libs/cstd/src/concurrency/stdatomic.ch:396:public unsafe func atomic_flag_clear_explicit(obj : *atomic_flag, order : memory_order)
 lang/libs/cstd/src/concurrency/stdatomic.ch:407:public unsafe func <A, C> atomic_init(obj : *atomic<A>, desired : atomic<C>);
-lang/libs/cstd/src/core/inttypes.ch:26:public unsafe func strtoimax(nptr : *char, endptr : **mut char, base : int) : intmax_t
-lang/libs/cstd/src/core/inttypes.ch:50:public unsafe func strtoumax(nptr : *char, endptr : **mut char, base : int) : uintmax_t
 lang/libs/cstd/posix/io/spawn.ch:40:public unsafe func posix_spawn_file_actions_init(__file_actions : *mut posix_spawn_file_actions_t) : int
 lang/libs/cstd/posix/io/spawn.ch:45:public unsafe func posix_spawn_file_actions_adddup2(
 lang/libs/cstd/posix/io/spawn.ch:55:public unsafe func posix_spawn_file_actions_addclose(
@@ -119,15 +117,125 @@ lang/libs/cstd/windows/minwinbase.ch:24:public unsafe func FillMemory(Destinatio
 lang/libs/cstd/windows/minwinbase.ch:30:public unsafe func ZeroMemory(Destination: *mut void, Length: size_t): void {
 lang/libs/cstd/posix_bsd/io/stdio.ch:22:public unsafe func pclose(__stream : *mut FILE) : int
 lang/libs/cstd/posix_bsd/io/stdio.ch:25:public unsafe func popen(__command : *char, __modes : *char) : *mut FILE
+lang/libs/cstd/src/core/inttypes.ch:26:public unsafe func strtoimax(nptr : *char, endptr : **mut char, base : int) : intmax_t
+lang/libs/cstd/src/core/inttypes.ch:50:public unsafe func strtoumax(nptr : *char, endptr : **mut char, base : int) : uintmax_t
+lang/libs/cstd/src/io/sys_stat.ch:113:public unsafe func stat(pathname : *char, buf : *mut Stat) : int
+lang/libs/cstd/src/io/sys_stat.ch:116:public unsafe func fstat(fd : int, buf : *mut Stat) : int
 lang/libs/cstd/posix/io/unistd.ch:64:public unsafe func open(pathname : *char, flags : int, mode : int) : int
 lang/libs/cstd/posix/io/unistd.ch:82:public unsafe func read(fd : int, buf : *mut void, count : ulong) : ssize_t
 lang/libs/cstd/posix/io/unistd.ch:92:public unsafe func write(fd : int, buf : *void, count : ulong) : ssize_t
 lang/libs/cstd/posix/io/unistd.ch:101:public unsafe func mkdir(pathname : *char, mode : uint) : int
-lang/libs/cstd/src/io/sys_stat.ch:113:public unsafe func stat(pathname : *char, buf : *mut Stat) : int
-lang/libs/cstd/src/io/sys_stat.ch:116:public unsafe func fstat(fd : int, buf : *mut Stat) : int
 lang/libs/cstd/posix/io/dirent.ch:32:public unsafe func opendir(name : *char) : *mut DIR
 lang/libs/cstd/posix/io/dirent.ch:40:public unsafe func readdir(dirp : *mut DIR) : *mut dirent
 lang/libs/cstd/posix/io/dirent.ch:48:public unsafe func closedir(dirp : *mut DIR) : int
+lang/libs/cstd/src/char/wctype.ch:148:public unsafe func wctype(str : *char) : wctype_t
+lang/libs/cstd/src/char/wctype.ch:189:public unsafe func wctrans(str : *char) : wctrans_t
+lang/libs/cstd/posix/time/sys_time.ch:18:public unsafe func gettimeofday(tv : *mut timeval, tz : *mut void) : int
+lang/libs/cstd/src/char/uchar.ch:21:public unsafe func mbrtoc8(pc8 : *mut char8_t, s : *char, n : size_t, ps : *mut mbstate_t) : size_t
+lang/libs/cstd/src/char/uchar.ch:38:public unsafe func c8rtomb(s : *mut char, c8 : char8_t, ps : *mut mbstate_t) : size_t
+lang/libs/cstd/src/char/uchar.ch:60:public unsafe func mbrtoc16(pc16 : *mut char16_t, s : *char, n : size_t, ps : *mut mbstate_t) : size_t
+lang/libs/cstd/src/char/uchar.ch:77:public unsafe func c16rtomb(s : *mut char, c16 : char16_t, ps : *mut mbstate_t) : size_t
+lang/libs/cstd/src/char/uchar.ch:99:public unsafe func mbrtoc32(pc32 : *mut char32_t, s : *char, n : size_t, ps : *mut mbstate_t) : size_t
+lang/libs/cstd/src/char/uchar.ch:115:public unsafe func c32rtomb(s : *mut char, c32 : char32_t, ps : *mut mbstate_t) : size_t
+lang/libs/cstd/src/io/stdio.ch:19:public unsafe func fopen(filename : *char, mode : *char) : *mut FILE
+lang/libs/cstd/src/io/stdio.ch:34:public unsafe func fopen_s(streamptr : **mut FILE, filename : *char, mode : *char) : errno_t
+lang/libs/cstd/src/io/stdio.ch:45:public unsafe func freopen(filename : *char, mode : *char, stream : *mut FILE) : *FILE
+lang/libs/cstd/src/io/stdio.ch:61:public unsafe func freopen_s(newstreamptr : **mut FILE, filename : *char, mode : *char, stream : *mut FILE) : errno_t
+lang/libs/cstd/src/io/stdio.ch:72:public unsafe func fclose(stream : *mut FILE) : int
+lang/libs/cstd/src/io/stdio.ch:83:public unsafe func fflush(stream : *mut FILE) : int
+lang/libs/cstd/src/io/stdio.ch:94:public unsafe func setbuf(stream : *FILE, buffer : *char);
+lang/libs/cstd/src/io/stdio.ch:117:public unsafe func setvbuf(stream : *mut FILE, buffer : *mut char, mode : int, size : size_t) : int
+lang/libs/cstd/src/io/stdio.ch:131:public unsafe func fread(buffer : *mut void, size : size_t, count : size_t, stream : *mut FILE) : size_t
+lang/libs/cstd/src/io/stdio.ch:145:public unsafe func fwrite(buffer : *void, size : size_t, count : size_t, stream : *mut FILE) : size_t
+lang/libs/cstd/src/io/stdio.ch:155:public unsafe func fgetc(stream : *mut FILE) : int
+lang/libs/cstd/src/io/stdio.ch:168:public unsafe func fgets(str : *mut char, count : int, stream : *mut FILE) : *mut char
+lang/libs/cstd/src/io/stdio.ch:180:public unsafe func fputc(ch : int, stream : *mut FILE) : int
+lang/libs/cstd/src/io/stdio.ch:192:public unsafe func putc(ch : int, stream : *mut FILE) : int
+lang/libs/cstd/src/io/stdio.ch:204:public unsafe func fputs(str : *char, stream : *mut FILE) : int
+lang/libs/cstd/src/io/stdio.ch:236:public unsafe func puts(str : *char) : int
+lang/libs/cstd/src/io/stdio.ch:253:public unsafe func ungetc(ch : int, stream : *mut FILE) : int
+lang/libs/cstd/src/io/stdio.ch:276:public unsafe func scanf(format : *char, _ : any... ) : int
+lang/libs/cstd/src/io/stdio.ch:298:public unsafe func fscanf(stream : *mut FILE, format : *char, _ : any... ) : int
+lang/libs/cstd/src/io/stdio.ch:320:public unsafe func sscanf(buffer : *char, format : *char, _ : any... ) : int
+lang/libs/cstd/src/io/stdio.ch:347:public unsafe func scanf_s(format : *char, _ : any...) : int
+lang/libs/cstd/src/io/stdio.ch:374:public unsafe func fscanf_s(stream : *mut FILE, format : *char, _ : any...) : int
+lang/libs/cstd/src/io/stdio.ch:401:public unsafe func sscanf_s(buffer : *char, format : *char, _ : any...) : int
+lang/libs/cstd/src/io/stdio.ch:423:public unsafe func vscanf(format : *char, vlist : va_list ) : int
+lang/libs/cstd/src/io/stdio.ch:445:public unsafe func vfscanf(stream : *mut FILE, format : *char, vlist : va_list) : int
+lang/libs/cstd/src/io/stdio.ch:467:public unsafe func vsscanf(buffer : *char, format : *char, vlist : va_list) : int
+lang/libs/cstd/src/io/stdio.ch:494:public unsafe func vscanf_s(format : *char, vlist : va_list) : int
+lang/libs/cstd/src/io/stdio.ch:521:public unsafe func vfscanf_s(stream : *mut FILE, format : *char, vlist : va_list) : int
+lang/libs/cstd/src/io/stdio.ch:548:public unsafe func vsscanf_s(buffer : *char, format : *char, vlist : va_list) : int
+lang/libs/cstd/src/io/stdio.ch:574:public unsafe func printf(format : *char, _ : any...) : int
+lang/libs/cstd/src/io/stdio.ch:600:public unsafe func fprintf(stream : *mut FILE, format : *char, _ : any...) : int
+lang/libs/cstd/src/io/stdio.ch:626:public unsafe func sprintf(buffer : *mut char, format : *char, _ : any...) : int
+lang/libs/cstd/src/io/stdio.ch:652:public unsafe func snprintf(buffer : *mut char, bufsz : size_t, format : *char, _ : any...) : int
+lang/libs/cstd/src/io/stdio.ch:685:public unsafe func printf_s(format : *char, _ : any...) : int
+lang/libs/cstd/src/io/stdio.ch:718:public unsafe func fprintf_s(stream : *mut FILE, format : *char, _ : any...) : int
+lang/libs/cstd/src/io/stdio.ch:751:public unsafe func sprintf_s(buffer : *mut char, bufsz : rsize_t, format : *char, _ : any...) : int
+lang/libs/cstd/src/io/stdio.ch:784:public unsafe func snprintf_s(buffer : *mut char, bufsz : rsize_t, format : *char, _ : any...) : int
+lang/libs/cstd/src/io/stdio.ch:810:public unsafe func vprintf(format : *char, vlist : va_list) : int
+lang/libs/cstd/src/io/stdio.ch:836:public unsafe func vfprintf(stream : *FILE, format : *char, vlist : va_list) : int
+lang/libs/cstd/src/io/stdio.ch:862:public unsafe func vsprintf(buffer : *mut char, format : *char, vlist : va_list) : int
+lang/libs/cstd/src/io/stdio.ch:888:public unsafe func vsnprintf(buffer : *mut char, bufsz : size_t, format : *char, vlist : va_list) : int
+lang/libs/cstd/src/io/stdio.ch:921:public unsafe func vprintf_s(format : *char, vlist : va_list) : int
+lang/libs/cstd/src/io/stdio.ch:954:public unsafe func vfprintf_s(stream : *mut FILE, format : *char, vlist : va_list) : int
+lang/libs/cstd/src/io/stdio.ch:987:public unsafe func vsprintf_s(buffer : *mut char, bufsz : rsize_t, format : *char, vlist : va_list) : int
+lang/libs/cstd/src/io/stdio.ch:1020:public unsafe func vsnprintf_s(buffer : *mut char, bufsz : rsize_t, format : *char, vlist : va_list) : int
+lang/libs/cstd/src/io/stdio.ch:1033:public unsafe func ftell(stream : *mut FILE) : long
+lang/libs/cstd/src/io/stdio.ch:1043:public unsafe func fgetpos(stream : *mut FILE, pos : *mut fpos_t) : int
+lang/libs/cstd/src/io/stdio.ch:1059:public unsafe func fseek(stream : *mut FILE, offset : long, origin : int) : int
+lang/libs/cstd/src/io/stdio.ch:1095:public unsafe func fsetpos(stream : *mut FILE, pos : *fpos_t) : int
+lang/libs/cstd/src/io/stdio.ch:1105:public unsafe func rewind(stream : *mut FILE) : void
+lang/libs/cstd/src/io/stdio.ch:1113:public unsafe func clearerr(stream : *mut FILE) : void
+lang/libs/cstd/src/io/stdio.ch:1122:public unsafe func feof(stream : *mut FILE) : int
+lang/libs/cstd/src/io/stdio.ch:1131:public unsafe func ferror(stream : *mut FILE) : int
+lang/libs/cstd/src/io/stdio.ch:1142:public unsafe func perror(s : *char);
+lang/libs/cstd/src/io/stdio.ch:1152:public unsafe func remove(pathname : *char) : int
+lang/libs/cstd/src/io/stdio.ch:1163:public unsafe func rename(old_filename : *char, new_filename : *char) : int
+lang/libs/cstd/src/io/stdio.ch:1181:public unsafe func tmpfile_s(streamptr : *mut FILE) : errno_t
+lang/libs/cstd/src/io/stdio.ch:1193:public unsafe func tmpnam(filename : *mut char) : *mut char
+lang/libs/cstd/src/io/stdio.ch:1209:public unsafe func tmpnam_s(filename : *mut char, maxsize : rsize_t) : errno_t
+lang/libs/cstd/windows/io/stdio.ch:6:@extern public unsafe func _fdopen(fd: int, mode: *char)   : *mut FILE;
+lang/libs/cstd/windows/io/stdio.ch:53:@extern public unsafe func _popen(__command : *char, __modes : *char) : *mut FILE;
+lang/libs/cstd/windows/io/stdio.ch:54:@extern public unsafe func _pclose(__stream : *mut FILE) : int;
+lang/libs/cstd/windows/io/stdio.ch:57:public unsafe func popen(__command : *char, __modes : *char) : *mut FILE {
+lang/libs/cstd/windows/io/stdio.ch:62:public unsafe func pclose(__stream : *mut FILE) : int {
+lang/libs/cstd/src/io/string.ch:10:public unsafe func strcpy(dest : *mut char, src : *char) : *mut char
+lang/libs/cstd/src/io/string.ch:27:public unsafe func strcpy_s(dest : *mut char, destsz : rsize_t, src : *char) : errno_t
+lang/libs/cstd/src/io/string.ch:41:public unsafe func strncpy(dest : *mut char, src : *char, count : size_t) : *mut char
+lang/libs/cstd/src/io/string.ch:60:public unsafe func strncpy_s(dest : *mut char, destsz : rsize_t, src : *char, count : rsize_t ) : errno_t
+lang/libs/cstd/src/io/string.ch:72:public unsafe func strcat(dest : *mut char, src : *char) : *mut char
+lang/libs/cstd/src/io/string.ch:90:public unsafe func strcat_s(dest : *mut char, destsz : rsize_t, src : *char) : errno_t
+lang/libs/cstd/src/io/string.ch:102:public unsafe func strncat(dest : *mut char, src : *char, count : size_t) : *mut char
+lang/libs/cstd/src/io/string.ch:121:public unsafe func strncat_s(dest : *char, destsz : rsize_t, src : *char, count : rsize_t) : errno_t
+lang/libs/cstd/src/io/string.ch:135:public unsafe func strxfrm(dest : *mut char, src : *char, count : size_t) : size_t
+lang/libs/cstd/src/io/string.ch:145:public unsafe func strdup(src : *char) : *mut char
+lang/libs/cstd/src/io/string.ch:156:public unsafe func strndup(src : *char, size : size_t) : *mut char
+lang/libs/cstd/src/io/string.ch:166:public unsafe func strlen(str : *char) : size_t
+lang/libs/cstd/src/io/string.ch:178:public unsafe func strnlen_s(str : *char, strsz : size_t) : size_t
+lang/libs/cstd/src/io/string.ch:191:public unsafe func strcmp(lhs : *char, rhs : *char) : int
+lang/libs/cstd/src/io/string.ch:205:public unsafe func strncmp(lhs : *char, rhs : *char, count : size_t) : int
+lang/libs/cstd/src/io/string.ch:216:public unsafe func strcoll(lhs : *char, rhs : *char) : int
+lang/libs/cstd/src/io/string.ch:226:public unsafe func strchr(str : *char, ch : int) : *mut char
+lang/libs/cstd/src/io/string.ch:236:public unsafe func strrchr(str : *char, ch : int) : *mut char
+lang/libs/cstd/src/io/string.ch:247:public unsafe func strspn(dest : *char, src : *char) : size_t
+lang/libs/cstd/src/io/string.ch:258:public unsafe func strcspn(dest : *char, src : *char) : size_t
+lang/libs/cstd/src/io/string.ch:268:public unsafe func strpbrk(dest : *char, breakset : *char) : *mut char
+lang/libs/cstd/src/io/string.ch:278:public unsafe func strstr(str : *char, substr : *char) : *mut char
+lang/libs/cstd/src/io/string.ch:297:public unsafe func strtok(str : *mut char, delim : *char) : *mut char
+lang/libs/cstd/src/io/string.ch:316:public unsafe func strtok_s(str : *mut char, strmax : *mut rsize_t, delim : *char, ptr : **mut char) : *mut char
+lang/libs/cstd/src/io/string.ch:327:public unsafe func memchr(ptr : *void, ch : int, count : size_t) : *mut void
+lang/libs/cstd/src/io/string.ch:341:public unsafe func memcmp(lhs : *void, rhs : *void, count : size_t) : int
+lang/libs/cstd/src/io/string.ch:353:public unsafe func memset(dest : *mut void, ch : int, count : size_t) : *mut void
+lang/libs/cstd/src/io/string.ch:364:public unsafe func memset_explicit(dest : *mut void, ch : int, count : size_t) : *mut void
+lang/libs/cstd/src/io/string.ch:381:public unsafe func memset_s(dest : *mut void, destsz : rsize_t, ch : int, count : rsize_t) : errno_t
+lang/libs/cstd/src/io/string.ch:393:public unsafe func memcpy(dest : *mut void, src : *void, count : size_t) : *mut void
+lang/libs/cstd/src/io/string.ch:411:public unsafe func memcpy_s(dest : *mut void, destsz : rsize_t, src : *void, count : rsize_t) : errno_t
+lang/libs/cstd/src/io/string.ch:424:public unsafe func memmove(dest : *mut void, src : *void, count : size_t) : *mut void
+lang/libs/cstd/src/io/string.ch:441:public unsafe func memmove_s(dest : *mut void, destsz : rsize_t, src : *void, count : rsize_t) : errno_t
+lang/libs/cstd/src/io/string.ch:459:public unsafe func memccpy(dest : *mut void, src : *void, c : int, count : size_t) : *mut void
+lang/libs/cstd/src/io/string.ch:486:public unsafe func strerror_s(buf : *mut char, bufsz : rsize_t, errnum : errno_t) : errno_t
 lang/libs/cstd/src/char/wchar.ch:10:public unsafe func fwide(stream : *mut FILE, mode : int) : int
 lang/libs/cstd/src/char/wchar.ch:21:public unsafe func fgetwc(stream : *mut FILE) : wint_t
 lang/libs/cstd/src/char/wchar.ch:32:public unsafe func getwc(stream : *mut FILE) : wint_t
@@ -207,14 +315,6 @@ lang/libs/cstd/src/char/wchar.ch:1527:public unsafe func wmemmove_s(dest : *wcha
 lang/libs/cstd/src/char/wchar.ch:1541:public unsafe func wmemcmp(lhs : *wchar_t, rhs : *wchar_t, count : size_t) : int
 lang/libs/cstd/src/char/wchar.ch:1552:public unsafe func wmemchr(ptr : *wchar_t, ch : wchar_t, count : size_t) : *wchar_t
 lang/libs/cstd/src/char/wchar.ch:1576:public unsafe func wmemset(dest : *wchar_t, ch : wchar_t, count : size_t) : *wchar_t
-lang/libs/cstd/posix/time/sys_time.ch:18:public unsafe func gettimeofday(tv : *mut timeval, tz : *mut void) : int
-lang/libs/cstd/src/char/wctype.ch:148:public unsafe func wctype(str : *char) : wctype_t
-lang/libs/cstd/src/char/wctype.ch:189:public unsafe func wctrans(str : *char) : wctrans_t
-lang/libs/cstd/windows/io/stdio.ch:6:@extern public unsafe func _fdopen(fd: int, mode: *char)   : *mut FILE;
-lang/libs/cstd/windows/io/stdio.ch:53:@extern public unsafe func _popen(__command : *char, __modes : *char) : *mut FILE;
-lang/libs/cstd/windows/io/stdio.ch:54:@extern public unsafe func _pclose(__stream : *mut FILE) : int;
-lang/libs/cstd/windows/io/stdio.ch:57:public unsafe func popen(__command : *char, __modes : *char) : *mut FILE {
-lang/libs/cstd/windows/io/stdio.ch:62:public unsafe func pclose(__stream : *mut FILE) : int {
 lang/libs/cstd/posix_macos/io/stdio.ch:36:public unsafe func pclose(__stream : *mut FILE) : int
 lang/libs/cstd/posix_macos/io/stdio.ch:43:public unsafe func popen(__command : *char, __modes : *char) : *mut FILE
 lang/libs/cstd/windows/io/unistd.ch:5:@extern public unsafe func _read(fd : int, buf : *mut void, count : uint) : int
@@ -223,100 +323,6 @@ lang/libs/cstd/windows/io/unistd.ch:8:@extern public unsafe func _open(path : *c
 lang/libs/cstd/windows/io/unistd.ch:12:public unsafe func read(fd : int, buf : *mut void, count : ulong) : long {
 lang/libs/cstd/windows/io/unistd.ch:16:public unsafe func write(fd : int, buf : *void, count : ulong) : long {
 lang/libs/cstd/windows/io/unistd.ch:26:public unsafe func open(path : *char, flags : int, mode : int) : int {
-lang/libs/cstd/src/io/string.ch:10:public unsafe func strcpy(dest : *mut char, src : *char) : *mut char
-lang/libs/cstd/src/io/string.ch:27:public unsafe func strcpy_s(dest : *mut char, destsz : rsize_t, src : *char) : errno_t
-lang/libs/cstd/src/io/string.ch:41:public unsafe func strncpy(dest : *mut char, src : *char, count : size_t) : *mut char
-lang/libs/cstd/src/io/string.ch:60:public unsafe func strncpy_s(dest : *mut char, destsz : rsize_t, src : *char, count : rsize_t ) : errno_t
-lang/libs/cstd/src/io/string.ch:72:public unsafe func strcat(dest : *mut char, src : *char) : *mut char
-lang/libs/cstd/src/io/string.ch:90:public unsafe func strcat_s(dest : *mut char, destsz : rsize_t, src : *char) : errno_t
-lang/libs/cstd/src/io/string.ch:102:public unsafe func strncat(dest : *mut char, src : *char, count : size_t) : *mut char
-lang/libs/cstd/src/io/string.ch:121:public unsafe func strncat_s(dest : *char, destsz : rsize_t, src : *char, count : rsize_t) : errno_t
-lang/libs/cstd/src/io/string.ch:135:public unsafe func strxfrm(dest : *mut char, src : *char, count : size_t) : size_t
-lang/libs/cstd/src/io/string.ch:145:public unsafe func strdup(src : *char) : *mut char
-lang/libs/cstd/src/io/string.ch:156:public unsafe func strndup(src : *char, size : size_t) : *mut char
-lang/libs/cstd/src/io/string.ch:166:public unsafe func strlen(str : *char) : size_t
-lang/libs/cstd/src/io/string.ch:178:public unsafe func strnlen_s(str : *char, strsz : size_t) : size_t
-lang/libs/cstd/src/io/string.ch:191:public unsafe func strcmp(lhs : *char, rhs : *char) : int
-lang/libs/cstd/src/io/string.ch:205:public unsafe func strncmp(lhs : *char, rhs : *char, count : size_t) : int
-lang/libs/cstd/src/io/string.ch:216:public unsafe func strcoll(lhs : *char, rhs : *char) : int
-lang/libs/cstd/src/io/string.ch:226:public unsafe func strchr(str : *char, ch : int) : *mut char
-lang/libs/cstd/src/io/string.ch:236:public unsafe func strrchr(str : *char, ch : int) : *mut char
-lang/libs/cstd/src/io/string.ch:247:public unsafe func strspn(dest : *char, src : *char) : size_t
-lang/libs/cstd/src/io/string.ch:258:public unsafe func strcspn(dest : *char, src : *char) : size_t
-lang/libs/cstd/src/io/string.ch:268:public unsafe func strpbrk(dest : *char, breakset : *char) : *mut char
-lang/libs/cstd/src/io/string.ch:278:public unsafe func strstr(str : *char, substr : *char) : *mut char
-lang/libs/cstd/src/io/string.ch:297:public unsafe func strtok(str : *mut char, delim : *char) : *mut char
-lang/libs/cstd/src/io/string.ch:316:public unsafe func strtok_s(str : *mut char, strmax : *mut rsize_t, delim : *char, ptr : **mut char) : *mut char
-lang/libs/cstd/src/io/string.ch:327:public unsafe func memchr(ptr : *void, ch : int, count : size_t) : *mut void
-lang/libs/cstd/src/io/string.ch:341:public unsafe func memcmp(lhs : *void, rhs : *void, count : size_t) : int
-lang/libs/cstd/src/io/string.ch:353:public unsafe func memset(dest : *mut void, ch : int, count : size_t) : *mut void
-lang/libs/cstd/src/io/string.ch:364:public unsafe func memset_explicit(dest : *mut void, ch : int, count : size_t) : *mut void
-lang/libs/cstd/src/io/string.ch:381:public unsafe func memset_s(dest : *mut void, destsz : rsize_t, ch : int, count : rsize_t) : errno_t
-lang/libs/cstd/src/io/string.ch:393:public unsafe func memcpy(dest : *mut void, src : *void, count : size_t) : *mut void
-lang/libs/cstd/src/io/string.ch:411:public unsafe func memcpy_s(dest : *mut void, destsz : rsize_t, src : *void, count : rsize_t) : errno_t
-lang/libs/cstd/src/io/string.ch:424:public unsafe func memmove(dest : *mut void, src : *void, count : size_t) : *mut void
-lang/libs/cstd/src/io/string.ch:441:public unsafe func memmove_s(dest : *mut void, destsz : rsize_t, src : *void, count : rsize_t) : errno_t
-lang/libs/cstd/src/io/string.ch:459:public unsafe func memccpy(dest : *mut void, src : *void, c : int, count : size_t) : *mut void
-lang/libs/cstd/src/io/string.ch:486:public unsafe func strerror_s(buf : *mut char, bufsz : rsize_t, errnum : errno_t) : errno_t
-lang/libs/cstd/src/io/stdio.ch:19:public unsafe func fopen(filename : *char, mode : *char) : *mut FILE
-lang/libs/cstd/src/io/stdio.ch:34:public unsafe func fopen_s(streamptr : **mut FILE, filename : *char, mode : *char) : errno_t
-lang/libs/cstd/src/io/stdio.ch:45:public unsafe func freopen(filename : *char, mode : *char, stream : *mut FILE) : *FILE
-lang/libs/cstd/src/io/stdio.ch:61:public unsafe func freopen_s(newstreamptr : **mut FILE, filename : *char, mode : *char, stream : *mut FILE) : errno_t
-lang/libs/cstd/src/io/stdio.ch:72:public unsafe func fclose(stream : *mut FILE) : int
-lang/libs/cstd/src/io/stdio.ch:83:public unsafe func fflush(stream : *mut FILE) : int
-lang/libs/cstd/src/io/stdio.ch:94:public unsafe func setbuf(stream : *FILE, buffer : *char);
-lang/libs/cstd/src/io/stdio.ch:117:public unsafe func setvbuf(stream : *mut FILE, buffer : *mut char, mode : int, size : size_t) : int
-lang/libs/cstd/src/io/stdio.ch:131:public unsafe func fread(buffer : *mut void, size : size_t, count : size_t, stream : *mut FILE) : size_t
-lang/libs/cstd/src/io/stdio.ch:145:public unsafe func fwrite(buffer : *void, size : size_t, count : size_t, stream : *mut FILE) : size_t
-lang/libs/cstd/src/io/stdio.ch:155:public unsafe func fgetc(stream : *mut FILE) : int
-lang/libs/cstd/src/io/stdio.ch:168:public unsafe func fgets(str : *mut char, count : int, stream : *mut FILE) : *mut char
-lang/libs/cstd/src/io/stdio.ch:180:public unsafe func fputc(ch : int, stream : *mut FILE) : int
-lang/libs/cstd/src/io/stdio.ch:192:public unsafe func putc(ch : int, stream : *mut FILE) : int
-lang/libs/cstd/src/io/stdio.ch:204:public unsafe func fputs(str : *char, stream : *mut FILE) : int
-lang/libs/cstd/src/io/stdio.ch:236:public unsafe func puts(str : *char) : int
-lang/libs/cstd/src/io/stdio.ch:253:public unsafe func ungetc(ch : int, stream : *mut FILE) : int
-lang/libs/cstd/src/io/stdio.ch:276:public unsafe func scanf(format : *char, _ : any... ) : int
-lang/libs/cstd/src/io/stdio.ch:298:public unsafe func fscanf(stream : *mut FILE, format : *char, _ : any... ) : int
-lang/libs/cstd/src/io/stdio.ch:320:public unsafe func sscanf(buffer : *char, format : *char, _ : any... ) : int
-lang/libs/cstd/src/io/stdio.ch:347:public unsafe func scanf_s(format : *char, _ : any...) : int
-lang/libs/cstd/src/io/stdio.ch:374:public unsafe func fscanf_s(stream : *mut FILE, format : *char, _ : any...) : int
-lang/libs/cstd/src/io/stdio.ch:401:public unsafe func sscanf_s(buffer : *char, format : *char, _ : any...) : int
-lang/libs/cstd/src/io/stdio.ch:423:public unsafe func vscanf(format : *char, vlist : va_list ) : int
-lang/libs/cstd/src/io/stdio.ch:445:public unsafe func vfscanf(stream : *mut FILE, format : *char, vlist : va_list) : int
-lang/libs/cstd/src/io/stdio.ch:467:public unsafe func vsscanf(buffer : *char, format : *char, vlist : va_list) : int
-lang/libs/cstd/src/io/stdio.ch:494:public unsafe func vscanf_s(format : *char, vlist : va_list) : int
-lang/libs/cstd/src/io/stdio.ch:521:public unsafe func vfscanf_s(stream : *mut FILE, format : *char, vlist : va_list) : int
-lang/libs/cstd/src/io/stdio.ch:548:public unsafe func vsscanf_s(buffer : *char, format : *char, vlist : va_list) : int
-lang/libs/cstd/src/io/stdio.ch:574:public unsafe func printf(format : *char, _ : any...) : int
-lang/libs/cstd/src/io/stdio.ch:600:public unsafe func fprintf(stream : *mut FILE, format : *char, _ : any...) : int
-lang/libs/cstd/src/io/stdio.ch:626:public unsafe func sprintf(buffer : *mut char, format : *char, _ : any...) : int
-lang/libs/cstd/src/io/stdio.ch:652:public unsafe func snprintf(buffer : *mut char, bufsz : size_t, format : *char, _ : any...) : int
-lang/libs/cstd/src/io/stdio.ch:685:public unsafe func printf_s(format : *char, _ : any...) : int
-lang/libs/cstd/src/io/stdio.ch:718:public unsafe func fprintf_s(stream : *mut FILE, format : *char, _ : any...) : int
-lang/libs/cstd/src/io/stdio.ch:751:public unsafe func sprintf_s(buffer : *mut char, bufsz : rsize_t, format : *char, _ : any...) : int
-lang/libs/cstd/src/io/stdio.ch:784:public unsafe func snprintf_s(buffer : *mut char, bufsz : rsize_t, format : *char, _ : any...) : int
-lang/libs/cstd/src/io/stdio.ch:810:public unsafe func vprintf(format : *char, vlist : va_list) : int
-lang/libs/cstd/src/io/stdio.ch:836:public unsafe func vfprintf(stream : *FILE, format : *char, vlist : va_list) : int
-lang/libs/cstd/src/io/stdio.ch:862:public unsafe func vsprintf(buffer : *mut char, format : *char, vlist : va_list) : int
-lang/libs/cstd/src/io/stdio.ch:888:public unsafe func vsnprintf(buffer : *mut char, bufsz : size_t, format : *char, vlist : va_list) : int
-lang/libs/cstd/src/io/stdio.ch:921:public unsafe func vprintf_s(format : *char, vlist : va_list) : int
-lang/libs/cstd/src/io/stdio.ch:954:public unsafe func vfprintf_s(stream : *mut FILE, format : *char, vlist : va_list) : int
-lang/libs/cstd/src/io/stdio.ch:987:public unsafe func vsprintf_s(buffer : *mut char, bufsz : rsize_t, format : *char, vlist : va_list) : int
-lang/libs/cstd/src/io/stdio.ch:1020:public unsafe func vsnprintf_s(buffer : *mut char, bufsz : rsize_t, format : *char, vlist : va_list) : int
-lang/libs/cstd/src/io/stdio.ch:1033:public unsafe func ftell(stream : *mut FILE) : long
-lang/libs/cstd/src/io/stdio.ch:1043:public unsafe func fgetpos(stream : *mut FILE, pos : *mut fpos_t) : int
-lang/libs/cstd/src/io/stdio.ch:1059:public unsafe func fseek(stream : *mut FILE, offset : long, origin : int) : int
-lang/libs/cstd/src/io/stdio.ch:1095:public unsafe func fsetpos(stream : *mut FILE, pos : *fpos_t) : int
-lang/libs/cstd/src/io/stdio.ch:1105:public unsafe func rewind(stream : *mut FILE) : void
-lang/libs/cstd/src/io/stdio.ch:1113:public unsafe func clearerr(stream : *mut FILE) : void
-lang/libs/cstd/src/io/stdio.ch:1122:public unsafe func feof(stream : *mut FILE) : int
-lang/libs/cstd/src/io/stdio.ch:1131:public unsafe func ferror(stream : *mut FILE) : int
-lang/libs/cstd/src/io/stdio.ch:1142:public unsafe func perror(s : *char);
-lang/libs/cstd/src/io/stdio.ch:1152:public unsafe func remove(pathname : *char) : int
-lang/libs/cstd/src/io/stdio.ch:1163:public unsafe func rename(old_filename : *char, new_filename : *char) : int
-lang/libs/cstd/src/io/stdio.ch:1181:public unsafe func tmpfile_s(streamptr : *mut FILE) : errno_t
-lang/libs/cstd/src/io/stdio.ch:1193:public unsafe func tmpnam(filename : *mut char) : *mut char
-lang/libs/cstd/src/io/stdio.ch:1209:public unsafe func tmpnam_s(filename : *mut char, maxsize : rsize_t) : errno_t
 lang/libs/cstd/src/io/stdlib.ch:24:public unsafe func atof(str : *char) : double
 lang/libs/cstd/src/io/stdlib.ch:37:public unsafe func atoi(str : *char) : int
 lang/libs/cstd/src/io/stdlib.ch:50:public unsafe func atol(str : *char) : long
@@ -348,12 +354,6 @@ lang/libs/cstd/src/io/stdlib.ch:694:public unsafe func free(block : *mut any)
 lang/libs/cstd/windows/winbase.ch:15:public unsafe func FormatMessageA(
 lang/libs/cstd/windows/winbase.ch:99:public unsafe func CreatePipe(
 lang/libs/cstd/windows/winbase.ch:121:public unsafe func PeekNamedPipe(
-lang/libs/cstd/src/char/uchar.ch:21:public unsafe func mbrtoc8(pc8 : *mut char8_t, s : *char, n : size_t, ps : *mut mbstate_t) : size_t
-lang/libs/cstd/src/char/uchar.ch:38:public unsafe func c8rtomb(s : *mut char, c8 : char8_t, ps : *mut mbstate_t) : size_t
-lang/libs/cstd/src/char/uchar.ch:60:public unsafe func mbrtoc16(pc16 : *mut char16_t, s : *char, n : size_t, ps : *mut mbstate_t) : size_t
-lang/libs/cstd/src/char/uchar.ch:77:public unsafe func c16rtomb(s : *mut char, c16 : char16_t, ps : *mut mbstate_t) : size_t
-lang/libs/cstd/src/char/uchar.ch:99:public unsafe func mbrtoc32(pc32 : *mut char32_t, s : *char, n : size_t, ps : *mut mbstate_t) : size_t
-lang/libs/cstd/src/char/uchar.ch:115:public unsafe func c32rtomb(s : *mut char, c32 : char32_t, ps : *mut mbstate_t) : size_t
 ```
 
 ## Unsafe call/dereference sites (count)

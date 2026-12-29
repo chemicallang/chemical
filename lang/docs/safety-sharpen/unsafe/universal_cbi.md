@@ -16,8 +16,8 @@ lang/libs/universal_cbi/src/react/macro.ch:8:public unsafe func node_child_res_f
 lang/libs/universal_cbi/src/react/macro.ch:15:public unsafe func cross_mod_sym_decl_proxy_fn(obj : *mut void, node : *mut EmbeddedNode, fn : CrossModuleSymbolDeclarerFn, at_least_spec : AccessSpecifier) {
 lang/libs/universal_cbi/src/react/macro.ch:36:public unsafe func universal_parseMacroNode(parser : *mut Parser, builder : *mut ASTBuilder, spec : AccessSpecifier) : *mut ASTNode {
 lang/libs/universal_cbi/src/react/macro.ch:163:public unsafe func universal_initializeLexer(lexer : *mut Lexer) {
-lang/libs/universal_cbi/src/sym_res/hydration_safety.ch:250:public unsafe func hydration_check_body(body : *mut void, compName : &std::string_view, diag : *mut ASTDiagnoser, loc : ubigint) {
 lang/libs/universal_cbi/src/sym_res/body_check.ch:2382:public unsafe func body_check(body : *mut void, compName : &std::string_view, propsName : &std::string_view,
+lang/libs/universal_cbi/src/sym_res/hydration_safety.ch:250:public unsafe func hydration_check_body(body : *mut void, compName : &std::string_view, diag : *mut ASTDiagnoser, loc : ubigint) {
 lang/libs/universal_cbi/src/main.ch:87:public unsafe func universal_parse_style_block(parser : *mut Parser, builder : *mut ASTBuilder, dyn_values : *mut std::vector<*mut Value>) : *mut JsNode {
 lang/libs/universal_cbi/src/index/index.ch:126:public unsafe func universal_job_begin(job : *mut LabJob) {
 lang/libs/universal_cbi/src/index/index.ch:168:public unsafe func universal_index_module(module : *mut Module, declarations : *mut VecRef<ASTNode>) {

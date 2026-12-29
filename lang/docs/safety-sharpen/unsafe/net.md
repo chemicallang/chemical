@@ -12,6 +12,7 @@ lang/libs/net/win/iocp.ch:182:        public unsafe func iocp_op_poll(frame : *m
 lang/libs/net/win/iocp.ch:203:        public unsafe func iocp_op_drop(frame : *mut void) {
 lang/libs/net/win/iocp.ch:388:        public unsafe func async_iocp_recv(s : Socket, buf : *mut u8, cap : usize) : core::async::FutureHandle<int> {
 lang/libs/net/win/iocp.ch:420:        public unsafe func async_iocp_send(s : Socket, data : *char, len : int) : core::async::FutureHandle<int> {
+lang/libs/net/src/buffer.ch:47:    public unsafe func append_bytes(&mut self, src:*u8, n: usize) {
 lang/libs/net/src/raw.ch:70:    public unsafe func try_listen_addr(addr_str:*char, port: uint) : Socket {
 lang/libs/net/src/raw.ch:162:    public unsafe func listen_addr(addr_str : *char, port : uint) : Socket {
 lang/libs/net/src/raw.ch:180:    public unsafe func recv_all(s: Socket, buf: *mut u8, cap: usize) : int {
@@ -22,7 +23,6 @@ lang/libs/net/src/raw.ch:314:    public unsafe func write(&self, data : *char, l
 lang/libs/net/src/raw.ch:330:public unsafe func async_listener(addr_str : *char, port : uint) : AsyncSocket {
 lang/libs/net/src/raw.ch:337:public unsafe func dial_async(addr_str : *char, port : uint) : core::async::FutureHandle<'static, int> {
 lang/libs/net/src/raw.ch:420:public unsafe func release_tcp(stream : &mut net::TcpStream) : Socket {
-lang/libs/net/src/buffer.ch:47:    public unsafe func append_bytes(&mut self, src:*u8, n: usize) {
 ```
 
 ## Unsafe call/dereference sites (count)

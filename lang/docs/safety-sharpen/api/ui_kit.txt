@@ -150,52 +150,53 @@ lang/libs/ui_kit/src/component.ch:2030:public func table_resize_handle_key(table
 lang/libs/ui_kit/src/component.ch:2031:public func table_resize_column_for_key(table_key:Key,event_key:Key,column_count:u32) : Option<u32> {
 lang/libs/ui_kit/src/component.ch:2037:public func table_row_selected(props:&TableProps,selection:Option<&TableSelection>,row:u32) : bool {
 lang/libs/ui_kit/src/component.ch:2048:public func table_column_px(c : DataColumn) : float {
-lang/libs/ui_kit/src/component.ch:2055:public func <S : TableSource> table_view(b : &mut ViewBuilder, key : Key, source : &S, props : TableProps) : NodeId {
-lang/libs/ui_kit/src/component.ch:2060:public func <S : TableSource> table_view_selected(b : &mut ViewBuilder, key : Key, source : &S, props : TableProps, selection : &TableSelection) : NodeId {
-lang/libs/ui_kit/src/component.ch:2064:public func <S : TableSource> table_view_impl(b : &mut ViewBuilder, key : Key, source : &S, props : TableProps, selection : Option<&TableSelection>) : NodeId {
-lang/libs/ui_kit/src/component.ch:2121:public interface TreeSource {
-lang/libs/ui_kit/src/component.ch:2122:    func count(&self) : size_t
-lang/libs/ui_kit/src/component.ch:2123:    func row_key(&self,index:size_t) : Key
-lang/libs/ui_kit/src/component.ch:2124:    func depth(&self,index:size_t) : u32
-lang/libs/ui_kit/src/component.ch:2125:    func has_children(&self,index:size_t) : bool
-lang/libs/ui_kit/src/component.ch:2126:    func expanded(&self,index:size_t) : bool
-lang/libs/ui_kit/src/component.ch:2127:    func extent(&self,index:size_t) : float
-lang/libs/ui_kit/src/component.ch:2128:    func item(&self,b:&mut ViewBuilder,index:size_t) : NodeId
-lang/libs/ui_kit/src/component.ch:2130:public struct TreeProps {
-lang/libs/ui_kit/src/component.ch:2134:public func <S : TreeSource> tree_view(b : &mut ViewBuilder, key : Key, source : &S, props : TreeProps) : NodeId {
-lang/libs/ui_kit/src/component.ch:2143:func feedback_color(tone : FeedbackTone) : ColorToken {
+lang/libs/ui_kit/src/component.ch:2055:public func table_column_style(c : DataColumn) : Style {
+lang/libs/ui_kit/src/component.ch:2071:public func <S : TableSource> table_view(b : &mut ViewBuilder, key : Key, source : &S, props : TableProps) : NodeId {
+lang/libs/ui_kit/src/component.ch:2076:public func <S : TableSource> table_view_selected(b : &mut ViewBuilder, key : Key, source : &S, props : TableProps, selection : &TableSelection) : NodeId {
+lang/libs/ui_kit/src/component.ch:2080:public func <S : TableSource> table_view_impl(b : &mut ViewBuilder, key : Key, source : &S, props : TableProps, selection : Option<&TableSelection>) : NodeId {
+lang/libs/ui_kit/src/component.ch:2137:public interface TreeSource {
+lang/libs/ui_kit/src/component.ch:2138:    func count(&self) : size_t
+lang/libs/ui_kit/src/component.ch:2139:    func row_key(&self,index:size_t) : Key
+lang/libs/ui_kit/src/component.ch:2140:    func depth(&self,index:size_t) : u32
+lang/libs/ui_kit/src/component.ch:2141:    func has_children(&self,index:size_t) : bool
+lang/libs/ui_kit/src/component.ch:2142:    func expanded(&self,index:size_t) : bool
+lang/libs/ui_kit/src/component.ch:2143:    func extent(&self,index:size_t) : float
+lang/libs/ui_kit/src/component.ch:2144:    func item(&self,b:&mut ViewBuilder,index:size_t) : NodeId
+lang/libs/ui_kit/src/component.ch:2146:public struct TreeProps {
 lang/libs/ui_kit/src/component.ch:214:public func card(b : &mut ViewBuilder, key : Key, props : CardProps) : NodeId {
-lang/libs/ui_kit/src/component.ch:2150:func feedback_live(tone : FeedbackTone) : u8 {
-lang/libs/ui_kit/src/component.ch:2155:func feedback_pad_x(size : ControlSize) : float {
-lang/libs/ui_kit/src/component.ch:2160:func feedback_pad_y(size : ControlSize) : float {
-lang/libs/ui_kit/src/component.ch:2165:func feedback_icon_px(size : ControlSize) : float {
-lang/libs/ui_kit/src/component.ch:2170:func feedback_scale(b : &ViewBuilder) : float { var s=b.frame_data.scale;if(s<=0.0f){s=1.0f};return s }
-lang/libs/ui_kit/src/component.ch:2171:func feedback_panel(b : &mut ViewBuilder, key : Key, tone : FeedbackTone, variant : FeedbackVariant, size : ControlSize, title : string_view, body : string_view, icon : string_view, test_id : string_view) : NodeId {
-lang/libs/ui_kit/src/component.ch:2205:func feedback_space_px(s : Space) : float {
-lang/libs/ui_kit/src/component.ch:2208:func feedback_text_width(b : &ViewBuilder, pad : Space, reserve : float) : float {
-lang/libs/ui_kit/src/component.ch:2212:public struct AlertProps {
-lang/libs/ui_kit/src/component.ch:2216:public func alert(b : &mut ViewBuilder, key : Key, props : AlertProps) : NodeId {
-lang/libs/ui_kit/src/component.ch:2225:public struct CalloutProps {
-lang/libs/ui_kit/src/component.ch:2229:public func callout(b : &mut ViewBuilder, key : Key, props : CalloutProps) : NodeId {
-lang/libs/ui_kit/src/component.ch:2234:public struct ProgressBarProps {
-lang/libs/ui_kit/src/component.ch:2238:public func progress_bar(b : &mut ViewBuilder, key : Key, props : ProgressBarProps) : NodeId {
-lang/libs/ui_kit/src/component.ch:2250:public struct SpinnerProps {
-lang/libs/ui_kit/src/component.ch:2254:public func spinner(b : &mut ViewBuilder, key : Key, props : SpinnerProps) : NodeId {
-lang/libs/ui_kit/src/component.ch:2264:public struct EmptyStateProps {
-lang/libs/ui_kit/src/component.ch:2268:public func empty_state(b : &mut ViewBuilder, key : Key, props : EmptyStateProps) : NodeId {
-lang/libs/ui_kit/src/component.ch:2278:public struct ErrorStateProps {
-lang/libs/ui_kit/src/component.ch:2282:public func error_state(b : &mut ViewBuilder, key : Key, props : ErrorStateProps) : NodeId {
-lang/libs/ui_kit/src/component.ch:2293:public struct StatProps {
-lang/libs/ui_kit/src/component.ch:2297:func stat_delta_color(t : StatDeltaTone) : ColorToken {
-lang/libs/ui_kit/src/component.ch:2302:public func stat(b : &mut ViewBuilder, key : Key, props : StatProps) : NodeId {
-lang/libs/ui_kit/src/component.ch:2320:public struct KbdProps { var text:string_view;var test_id:string_view
-lang/libs/ui_kit/src/component.ch:2323:func kbd_tail_starts(tail : string_view, sym : string_view) : bool {
-lang/libs/ui_kit/src/component.ch:2330:func kbd_ascii_label(text : string_view) : string {
-lang/libs/ui_kit/src/component.ch:2350:public func kbd(b : &mut ViewBuilder, key : Key, props : KbdProps) : NodeId {
-lang/libs/ui_kit/src/component.ch:2362:public struct StatusDotProps { var tone:FeedbackTone;var label:string_view;var pulse:bool;var test_id:string_view
-lang/libs/ui_kit/src/component.ch:2365:public func status_dot(b : &mut ViewBuilder, key : Key, props : StatusDotProps) : NodeId {
-lang/libs/ui_kit/src/component.ch:2383:public func ring_style(inner_px : float, ring_px : float, color : ColorToken) : Style {
+lang/libs/ui_kit/src/component.ch:2150:public func <S : TreeSource> tree_view(b : &mut ViewBuilder, key : Key, source : &S, props : TreeProps) : NodeId {
+lang/libs/ui_kit/src/component.ch:2159:func feedback_color(tone : FeedbackTone) : ColorToken {
+lang/libs/ui_kit/src/component.ch:2166:func feedback_live(tone : FeedbackTone) : u8 {
+lang/libs/ui_kit/src/component.ch:2171:func feedback_pad_x(size : ControlSize) : float {
+lang/libs/ui_kit/src/component.ch:2176:func feedback_pad_y(size : ControlSize) : float {
+lang/libs/ui_kit/src/component.ch:2181:func feedback_icon_px(size : ControlSize) : float {
+lang/libs/ui_kit/src/component.ch:2186:func feedback_scale(b : &ViewBuilder) : float { var s=b.frame_data.scale;if(s<=0.0f){s=1.0f};return s }
+lang/libs/ui_kit/src/component.ch:2187:func feedback_panel(b : &mut ViewBuilder, key : Key, tone : FeedbackTone, variant : FeedbackVariant, size : ControlSize, title : string_view, body : string_view, icon : string_view, test_id : string_view) : NodeId {
+lang/libs/ui_kit/src/component.ch:2221:func feedback_space_px(s : Space) : float {
+lang/libs/ui_kit/src/component.ch:2224:func feedback_text_width(b : &ViewBuilder, pad : Space, reserve : float) : float {
+lang/libs/ui_kit/src/component.ch:2228:public struct AlertProps {
+lang/libs/ui_kit/src/component.ch:2232:public func alert(b : &mut ViewBuilder, key : Key, props : AlertProps) : NodeId {
+lang/libs/ui_kit/src/component.ch:2241:public struct CalloutProps {
+lang/libs/ui_kit/src/component.ch:2245:public func callout(b : &mut ViewBuilder, key : Key, props : CalloutProps) : NodeId {
+lang/libs/ui_kit/src/component.ch:2250:public struct ProgressBarProps {
+lang/libs/ui_kit/src/component.ch:2254:public func progress_bar(b : &mut ViewBuilder, key : Key, props : ProgressBarProps) : NodeId {
+lang/libs/ui_kit/src/component.ch:2266:public struct SpinnerProps {
+lang/libs/ui_kit/src/component.ch:2270:public func spinner(b : &mut ViewBuilder, key : Key, props : SpinnerProps) : NodeId {
+lang/libs/ui_kit/src/component.ch:2280:public struct EmptyStateProps {
+lang/libs/ui_kit/src/component.ch:2284:public func empty_state(b : &mut ViewBuilder, key : Key, props : EmptyStateProps) : NodeId {
+lang/libs/ui_kit/src/component.ch:2294:public struct ErrorStateProps {
+lang/libs/ui_kit/src/component.ch:2298:public func error_state(b : &mut ViewBuilder, key : Key, props : ErrorStateProps) : NodeId {
+lang/libs/ui_kit/src/component.ch:2309:public struct StatProps {
+lang/libs/ui_kit/src/component.ch:2313:func stat_delta_color(t : StatDeltaTone) : ColorToken {
+lang/libs/ui_kit/src/component.ch:2318:public func stat(b : &mut ViewBuilder, key : Key, props : StatProps) : NodeId {
+lang/libs/ui_kit/src/component.ch:2336:public struct KbdProps { var text:string_view;var test_id:string_view
+lang/libs/ui_kit/src/component.ch:2339:func kbd_tail_starts(tail : string_view, sym : string_view) : bool {
+lang/libs/ui_kit/src/component.ch:2346:func kbd_ascii_label(text : string_view) : string {
+lang/libs/ui_kit/src/component.ch:2366:public func kbd(b : &mut ViewBuilder, key : Key, props : KbdProps) : NodeId {
+lang/libs/ui_kit/src/component.ch:2378:public struct StatusDotProps { var tone:FeedbackTone;var label:string_view;var pulse:bool;var test_id:string_view
+lang/libs/ui_kit/src/component.ch:2381:public func status_dot(b : &mut ViewBuilder, key : Key, props : StatusDotProps) : NodeId {
 lang/libs/ui_kit/src/component.ch:238:public func kit_text(b : &mut ViewBuilder, key : Key, props : TextProps) : NodeId {
+lang/libs/ui_kit/src/component.ch:2399:public func ring_style(inner_px : float, ring_px : float, color : ColorToken) : Style {
 lang/libs/ui_kit/src/component.ch:257:func heading_role(level : u8) : TextRole {
 lang/libs/ui_kit/src/component.ch:263:public func heading(b : &mut ViewBuilder, key : Key, props : HeadingProps) : NodeId {
 lang/libs/ui_kit/src/component.ch:279:public func label(b : &mut ViewBuilder, key : Key, props : LabelProps) : NodeId {

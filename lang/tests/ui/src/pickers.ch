@@ -360,10 +360,10 @@ func layout_center_checks() : bool {
 }
 
 func expected_pickers_hash(name:string_view) : u64 {
-    if(name.equals_with_len("pickers_light_1x.png",20u)){return 0xe3411f9a639fa543u64}
-    if(name.equals_with_len("pickers_dark_1x.png",19u)){return 0x43e10d097a74de07u64}
-    if(name.equals_with_len("pickers_light_compact_1x.png",28u)){return 0xb06c5c72029dfa45u64}
-    if(name.equals_with_len("pickers_light_text200_1x.png",28u)){return 0xa58caa2ff41d7903u64}
+    if(name.equals_with_len("pickers_light_1x.png",20u)){return 0x7dba76f8c5b54820u64}
+    if(name.equals_with_len("pickers_dark_1x.png",19u)){return 0x333220473eab5be5u64}
+    if(name.equals_with_len("pickers_light_compact_1x.png",28u)){return 0xb6874a51aab1b8e7u64}
+    if(name.equals_with_len("pickers_light_text200_1x.png",28u)){return 0x7faed866184d33c9u64}
     return 0u64
 }
 func render_pickers(name:string_view,dark:bool,compact:bool,scale:float,update:bool) : bool {

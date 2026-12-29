@@ -2048,6 +2048,22 @@ public func table_row_selected(props:&TableProps,selection:Option<&TableSelectio
 public func table_column_px(c : DataColumn) : float {
     switch(c.width) { Px(v) => { return v } default => { return 0.0f - 1.0f } }
 }
+// Percent columns share the space left after fixed-width columns (weights
+// distribute the remainder) instead of resolving against the full table
+// width, which made mixed Px+Percent tables overflow their frame.
+@retained
+public func table_column_style(c : DataColumn) : Style {
+    switch(c.width) {
+        Percent(v) => {
+            var p = v
+            if(p > 1.0f || p < -1.0f) { p = p / 100.0f }
+            if(p < 0.0f) { p = 0.0f }
+            return Style.new().width(Dim.Px(0.0f)).grow(p)
+        }
+        default => {}
+    }
+    return Style.new().width(c.width)
+}
 // A fixed pane requires a leading prefix of pinned columns with determinate
 // Px widths. Reorder the data or use an unpinned column if a pinned column
 // must follow an unpinned one; trailing pinned columns keep the visual pin
@@ -2079,11 +2095,11 @@ public func <S : TableSource> table_view_impl(b : &mut ViewBuilder, key : Key, s
     // visually square inside the table card.
     var header=b.row(key_of("table_header",key.id()),Style.new().width(Dim.Fill()).height(Dim.Px(props.header_height)).background(ColorToken.SurfaceRaised).border(Border{width:1.0f,color:ColorToken.Border}).radius(Radius.XS))
     var hp=zeroed<NodeId>();var hscroll=zeroed<NodeId>();var hcontent=zeroed<NodeId>()
-    if(pin_count>0u){hp=b.row(key_of("table_header_pinned",key.id()),Style.new().width(Dim.Px(pin_w)).height(Dim.Fill()));hscroll=b.row(key_of("table_header_scroll",key.id()),Style.new().width(Dim.Fill()).height(Dim.Fill()).clip(true).overflow(Overflow.Clip));hcontent=b.row(key_of("table_header_content",key.id()),Style.new().width(scroll_dim).height(Dim.Px(props.header_height)))}
+    if(pin_count>0u){hp=b.row(key_of("table_header_pinned",key.id()),Style.new().width(Dim.Px(pin_w)).height(Dim.Fill()));hscroll=b.row(key_of("table_header_scroll",key.id()),Style.new().width(Dim.Fill()).height(Dim.Fill()).clip(true).overflow(Overflow.Clip));hcontent=b.row(key_of("table_header_content",key.id()),Style.new().width(scroll_dim).height(Dim.Fill()))}
     var i:size_t=0u
     while(i<props.columns.size()){
         var c=props.columns[i];var h_bg=ColorToken.Transparent
-        var h=b.row(key_of("table_col",(key.id()<<16u64)|(i as u64)),Style.new().width(c.width).height(Dim.Px(props.header_height)).padding(Insets{left:16.0f*ts,top:0.0f,right:16.0f*ts,bottom:0.0f}).gap(Space.None).justify(Justify.SpaceBetween).align_items(Align.Center).background(h_bg))
+        var h=b.row(key_of("table_col",(key.id()<<16u64)|(i as u64)),table_column_style(c).height(Dim.Fill()).padding(Insets{left:16.0f*ts,top:0.0f,right:16.0f*ts,bottom:0.0f}).gap(Space.None).justify(Justify.SpaceBetween).align_items(Align.Center).background(h_bg))
         var label=c.title;var sortc=props.sort_column
         if(c.id.equals(&sortc)){if(props.sort_desc){label="▼ "}else{label="▲ "};var lab=string();lab.append_view(&label);lab.append_view(&c.title);var t_ts=b.frame_data.text_scale;if(t_ts<=0.0f){t_ts=1.0f};var t=b.text(key_of("table_col_label",(key.id()<<16u64)|(i as u64)),lab.to_view(),Style.new().width(Dim.Fill()).text(TextRole.Caption).foreground(ColorToken.OnSurface).text_align(c.align).text_overflow(TextOverflow.Ellipsis));b.child(h,t)}else{var t_ts2=b.frame_data.text_scale;if(t_ts2<=0.0f){t_ts2=1.0f};var t=b.text(key_of("table_col_label",(key.id()<<16u64)|(i as u64)),c.title,Style.new().width(Dim.Fill()).text(TextRole.Caption).foreground(ColorToken.OnSurface).text_align(c.align).text_overflow(TextOverflow.Ellipsis));b.child(h,t)}
         if(c.sortable){b.focusable(h,0i32);b.command(h,CommandId.make(props.command_base.raw()+i as u32));b.semantics(h,control_sem(Role.ColumnHeader,c.title,false,false,c.id.equals(&sortc)))}else{b.semantics(h,kit_sem(Role.ColumnHeader,c.title))}
@@ -2112,7 +2128,7 @@ public func <S : TableSource> table_view_impl(b : &mut ViewBuilder, key : Key, s
         var row_sel=table_row_selected(&props,selection,r);var row_bg=props.row_background;if(row_sel){row_bg=ColorToken.Selection};var rid=(key.id()<<32u64)|(r as u64);var row=b.row(key_of("table_row",rid),Style.new().width(Dim.Fill()).height(Dim.Px(row_h)).background(row_bg).border_bottom(Border{width:1.0f,color:ColorToken.Border}))
         var rp=zeroed<NodeId>();var rscroll=zeroed<NodeId>();var rcontent=zeroed<NodeId>()
         if(pin_count>0u){rp=b.row(key_of("table_row_pinned",rid),Style.new().width(Dim.Px(pin_w)).height(Dim.Fill()));rscroll=b.row(key_of("table_row_scroll",rid),Style.new().width(Dim.Fill()).height(Dim.Fill()).clip(true).overflow(Overflow.Clip));rcontent=b.row(key_of("table_row_content",rid),Style.new().width(scroll_dim).height(Dim.Px(row_h)))}
-        var cidx:size_t=0u;while(cidx<props.columns.size()){var c=props.columns[cidx];var cj=Justify.Start;if(c.align==TextAlign.End){cj=Justify.End}else if(c.align==TextAlign.Center){cj=Justify.Center};var cell=source.cell(b,r as size_t,c.id);var cellbox=b.row(key_of("table_cell",(key.id()<<48u64)|((r as u64)<<8u64)|(cidx as u64)),Style.new().width(c.width).height(Dim.Px(row_h)).padding(Insets{left:16.0f*ts,top:0.0f,right:16.0f*ts,bottom:0.0f}).align_items(Align.Center).justify(cj).background(row_bg));b.child(cellbox,cell);if(pin_count>0u){if(cidx<pin_count){b.child(rp,cellbox)}else{b.child(rcontent,cellbox)}}else{b.child(row,cellbox)};cidx=cidx+1u}
+        var cidx:size_t=0u;while(cidx<props.columns.size()){var c=props.columns[cidx];var cj=Justify.Start;if(c.align==TextAlign.End){cj=Justify.End}else if(c.align==TextAlign.Center){cj=Justify.Center};var cell=source.cell(b,r as size_t,c.id);var cellbox=b.row(key_of("table_cell",(key.id()<<48u64)|((r as u64)<<8u64)|(cidx as u64)),table_column_style(c).height(Dim.Px(row_h)).padding(Insets{left:16.0f*ts,top:0.0f,right:16.0f*ts,bottom:0.0f}).align_items(Align.Center).justify(cj).background(row_bg));b.child(cellbox,cell);if(pin_count>0u){if(cidx<pin_count){b.child(rp,cellbox)}else{b.child(rcontent,cellbox)}}else{b.child(row,cellbox)};cidx=cidx+1u}
         if(pin_count>0u){b.child(rscroll,rcontent);b.child(row,rp);b.child(row,rscroll);if(shift>0.0f){b.transform(rcontent,Transform2D.translate(0.0f-shift,0.0f))}}
         b.focusable(row,0i32);b.command(row,table_row_command(props.command_base,r));b.control_meta(row,ControlMeta.make(ControlKind.Menu,0.0f,0.0f,0.0f,0.0f,true));var rs=control_sem(Role.Row,"Row",false,false,row_sel);rs.states.selected=row_sel;b.semantics(row,rs);b.child(body_content,row);r=r+1u}
     if(props.error.size()>0u){var er=b.text(key_of("table_error",key.id()),props.error,Style.new().height(Dim.Px(24.0f)).text(TextRole.Body).foreground(ColorToken.Danger));b.child(body,er)}else if(props.loading){var ld=b.text(key_of("table_loading",key.id()),"Loading…",Style.new().height(Dim.Px(24.0f)).text(TextRole.Body).foreground(ColorToken.OnSurfaceMuted));b.child(body,ld)}else if(total==0u32){var empty=b.text(key_of("table_empty",key.id()),"No rows",Style.new().height(Dim.Px(24.0f)).text(TextRole.Body).foreground(ColorToken.OnSurfaceMuted));b.child(body,empty)}

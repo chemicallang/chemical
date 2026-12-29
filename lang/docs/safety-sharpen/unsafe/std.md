@@ -17,27 +17,25 @@ lang/libs/std/src/mutex_guard.ch:109:unsafe impl<T> Send for Mutex<T> where T: S
 lang/libs/std/src/mutex_guard.ch:110:unsafe impl<T> Sync for Mutex<T> where T: Send { }
 lang/libs/std/src/mutex_guard.ch:167:unsafe impl Send for Condvar { }
 lang/libs/std/src/mutex_guard.ch:168:unsafe impl Sync for Condvar { }
-lang/libs/std/src/panic.ch:14:// declaration — marking it `unsafe func` would make ordinary `panic("x")`
-lang/libs/std/src/panic.ch:20:public unsafe func raw_panic(message : *char, location : Location) {
 lang/libs/std/src/unordered_map2.ch:516:unsafe impl<Key, Value> Send for unordered_map<Key, Value> where Key: Send, Value: Send { }
 lang/libs/std/src/unordered_map2.ch:517:unsafe impl<Key, Value> Sync for unordered_map<Key, Value> where Key: Sync, Value: Sync { }
+lang/libs/std/src/panic.ch:14:// declaration — marking it `unsafe func` would make ordinary `panic("x")`
+lang/libs/std/src/panic.ch:20:public unsafe func raw_panic(message : *char, location : Location) {
 lang/libs/std/src/non_null.ch:34:public unsafe func <T> non_null(ptr : *mut T) : NonNull<T> {
 lang/libs/std/src/non_null.ch:45:public unsafe func <T> non_null_try(ptr : *mut T) : Option<NonNull<T>> {
 lang/libs/std/src/non_null.ch:55:public unsafe func <T> non_null_unchecked(ptr : *mut T) : NonNull<T> {
-lang/libs/std/src/u16_string.ch:7:public unsafe func u16_strlen(ptr : *u16) : size_t { unsafe {
-lang/libs/std/src/u16_string.ch:38:    unsafe func constructor(value : *u16, length : size_t) {
-lang/libs/std/src/u16_string.ch:55:    unsafe func constructor2(value : *u16, length : size_t, ensure : bool) {
-lang/libs/std/src/u16_string.ch:86:    unsafe func make_no_len(value : *u16) {
-lang/libs/std/src/u16_string.ch:778:unsafe impl Send for u16string { }
-lang/libs/std/src/u16_string.ch:779:unsafe impl Sync for u16string { }
 lang/libs/std/src/arc.ch:331:public unsafe func <T> arc_unchecked(inner : *mut ArcInner<T>) : Arc<T> {
 lang/libs/std/src/arc.ch:337:public unsafe func <T> arc_weak_unchecked(inner : *mut ArcInner<T>) : ArcWeak<T> {
 lang/libs/std/src/arc.ch:343:unsafe impl<T> Send for Arc<T> where T: Send + Sync { }
 lang/libs/std/src/arc.ch:344:unsafe impl<T> Sync for Arc<T> where T: Send + Sync { }
 lang/libs/std/src/arc.ch:346:unsafe impl<T> Send for ArcWeak<T> where T: Send + Sync { }
 lang/libs/std/src/arc.ch:347:unsafe impl<T> Sync for ArcWeak<T> where T: Send + Sync { }
-lang/libs/std/src/rc.ch:229:public unsafe func <T> rc_unchecked(inner : *mut RcInner<T>) : Rc<T> {
-lang/libs/std/src/rc.ch:235:public unsafe func <T> weak_unchecked(inner : *mut RcInner<T>) : Weak<T> {
+lang/libs/std/src/u16_string.ch:7:public unsafe func u16_strlen(ptr : *u16) : size_t { unsafe {
+lang/libs/std/src/u16_string.ch:38:    unsafe func constructor(value : *u16, length : size_t) {
+lang/libs/std/src/u16_string.ch:55:    unsafe func constructor2(value : *u16, length : size_t, ensure : bool) {
+lang/libs/std/src/u16_string.ch:86:    unsafe func make_no_len(value : *u16) {
+lang/libs/std/src/u16_string.ch:778:unsafe impl Send for u16string { }
+lang/libs/std/src/u16_string.ch:779:unsafe impl Sync for u16string { }
 lang/libs/std/win/time.ch:8:public unsafe func GetSystemTimeAsFileTime(lpSystemTimeAsFileTime : *mut FILETIME) : void
 lang/libs/std/win/time.ch:12:public unsafe func QueryPerformanceCounter(lpPerformanceCount : *mut u64) : int
 lang/libs/std/win/time.ch:15:public unsafe func QueryPerformanceFrequency(lpFrequency : *mut u64) : int
@@ -52,35 +50,37 @@ lang/libs/std/src/hashing/fnv1.ch:2:public unsafe func fnv1a_hash_32(str : *char
 lang/libs/std/src/hashing/fnv1.ch:33:public unsafe func fnv1_hash(s : *char) : size_t { unsafe {
 lang/libs/std/src/hashing/fnv1.ch:49:public comptime unsafe func comptime_fnv1a_hash_32(s : *char) : uint {
 lang/libs/std/src/hashing/fnv1.ch:53:public comptime unsafe func comptime_fnv1_hash(s : *char) : size_t {
+lang/libs/std/src/rc.ch:229:public unsafe func <T> rc_unchecked(inner : *mut RcInner<T>) : Rc<T> {
+lang/libs/std/src/rc.ch:235:public unsafe func <T> weak_unchecked(inner : *mut RcInner<T>) : Weak<T> {
+lang/libs/std/src/ordered_map.ch:446:unsafe impl<Key, Value> Send for ordered_map<Key, Value> where Key: Send, Value: Send { }
+lang/libs/std/src/ordered_map.ch:447:unsafe impl<Key, Value> Sync for ordered_map<Key, Value> where Key: Sync, Value: Sync { }
 lang/libs/std/win/recursive_mutex.ch:4:public unsafe func InitializeCriticalSection(cs : *mut u8) : void
 lang/libs/std/win/recursive_mutex.ch:9:public unsafe func EnterCriticalSection(cs : *mut u8) : void
 lang/libs/std/win/recursive_mutex.ch:14:public unsafe func TryEnterCriticalSection(cs : *mut u8) : int
 lang/libs/std/win/recursive_mutex.ch:19:public unsafe func LeaveCriticalSection(cs : *mut u8) : void
 lang/libs/std/win/recursive_mutex.ch:24:public unsafe func DeleteCriticalSection(cs : *mut u8) : void
-lang/libs/std/src/ordered_map.ch:446:unsafe impl<Key, Value> Send for ordered_map<Key, Value> where Key: Send, Value: Send { }
-lang/libs/std/src/ordered_map.ch:447:unsafe impl<Key, Value> Sync for ordered_map<Key, Value> where Key: Sync, Value: Sync { }
+lang/libs/std/src/box.ch:112:public unsafe func <T> box_unchecked(ptr : *mut T) : Box<T> {
+lang/libs/std/src/box.ch:118:unsafe impl<T> Send for Box<T> where T: Send { }
+lang/libs/std/src/box.ch:119:unsafe impl<T> Sync for Box<T> where T: Sync { }
+lang/libs/std/src/stream.ch:70:    unsafe func writeStr(&self, value : *char, length : ubigint, spec : u64) {
 lang/libs/std/win/condvar.ch:4:public unsafe func InitializeConditionVariable(cond : *mut u8) : void
 lang/libs/std/win/condvar.ch:9:public unsafe func WakeConditionVariable(cond : *mut u8) : void
 lang/libs/std/win/condvar.ch:14:public unsafe func WakeAllConditionVariable(cond : *mut u8) : void
 lang/libs/std/win/condvar.ch:20:public unsafe func SleepConditionVariableSRW(cond : *mut u8, srw : *mut u8, ms : ulong, flags : ulong) : int
-lang/libs/std/src/stream.ch:70:    unsafe func writeStr(&self, value : *char, length : ubigint, spec : u64) {
-lang/libs/std/src/box.ch:112:public unsafe func <T> box_unchecked(ptr : *mut T) : Box<T> {
-lang/libs/std/src/box.ch:118:unsafe impl<T> Send for Box<T> where T: Send { }
-lang/libs/std/src/box.ch:119:unsafe impl<T> Sync for Box<T> where T: Sync { }
-lang/libs/std/src/cell.ch:26:    public unsafe func get_ref(&self) : &T {
 lang/libs/std/src/compact.ch:565:unsafe impl<T> Send for CompactVec<T> where T: Send { }
 lang/libs/std/src/compact.ch:566:unsafe impl<T> Sync for CompactVec<T> where T: Sync { }
 lang/libs/std/src/compact.ch:975:unsafe impl Send for VarString { }
 lang/libs/std/src/compact.ch:976:unsafe impl Sync for VarString { }
+lang/libs/std/src/hashing/murmur.ch:7:public unsafe func murmurhash (key : *char, len : u32, seed : u32) : u32 {
+lang/libs/std/src/cell.ch:26:    public unsafe func get_ref(&self) : &T {
+lang/libs/std/src/manually_drop.ch:28:    public unsafe func destroy(&mut self) {
+lang/libs/std/src/manually_drop.ch:35:    public unsafe func take(&mut self) : T {
+lang/libs/std/src/manually_drop.ch:45:unsafe impl<T> Zeroable for ManuallyDrop<T> where T: Zeroable { }
 lang/libs/std/src/alloc.ch:63:public unsafe interface Allocator {
 lang/libs/std/src/alloc.ch:197:    unsafe func dealloc(&self, ptr : *mut void, layout : Layout) {
 lang/libs/std/src/alloc.ch:208:    unsafe func grow(&self, old : *mut void, old_layout : Layout, new_size : size_t) : Result<*mut void, AllocError> {
 lang/libs/std/src/alloc.ch:227:    unsafe func shrink(&self, old : *mut void, old_layout : Layout, new_size : size_t) : Result<*mut void, AllocError> {
 lang/libs/std/src/alloc.ch:285:public unsafe func dealloc_bytes(ptr : *mut void) {
-lang/libs/std/src/hashing/murmur.ch:7:public unsafe func murmurhash (key : *char, len : u32, seed : u32) : u32 {
-lang/libs/std/src/manually_drop.ch:28:    public unsafe func destroy(&mut self) {
-lang/libs/std/src/manually_drop.ch:35:    public unsafe func take(&mut self) : T {
-lang/libs/std/src/manually_drop.ch:45:unsafe impl<T> Zeroable for ManuallyDrop<T> where T: Zeroable { }
 lang/libs/std/src/deque.ch:211:unsafe impl<T> Send for deque<T> where T: Send { }
 lang/libs/std/src/deque.ch:212:unsafe impl<T> Sync for deque<T> where T: Sync { }
 lang/libs/std/src/concurrency/scope.ch:71:@retained public unsafe func <T> scoped_state_set_thread(state : *mut ScopedTaskState<T>, thread : *mut std::concurrent.Thread) {
@@ -89,14 +89,6 @@ lang/libs/std/src/concurrency/scope.ch:89:@retained public unsafe func <T> scope
 lang/libs/std/src/concurrency/scope.ch:159:@retained public unsafe func <T> scoped_task_make(state : *mut ScopedTaskState<T>, marker : &ScopedLifetime) : ScopedTask<T> {
 lang/libs/std/src/concurrency/scope.ch:199:@retained public unsafe func scope_push_job(state : *mut ScopeState, task_state : *mut void, finish : (p : *mut void) => void) {
 lang/libs/std/src/concurrency/scope.ch:230:@retained public unsafe func scope_state_cleanup(state : *mut ScopeState) {
-lang/libs/std/src/function.ch:52:    unsafe func make2(ptr : *mut void, cap : *mut void, destr : destructor_type, size_data : size_t, align_data : size_t) {
-lang/libs/std/posix/rwlock.ch:2:public unsafe func pthread_rwlock_init(lock : *mut u8, attr : *void) : int
-lang/libs/std/posix/rwlock.ch:5:public unsafe func pthread_rwlock_rdlock(lock : *mut u8) : int
-lang/libs/std/posix/rwlock.ch:8:public unsafe func pthread_rwlock_tryrdlock(lock : *mut u8) : int
-lang/libs/std/posix/rwlock.ch:11:public unsafe func pthread_rwlock_wrlock(lock : *mut u8) : int
-lang/libs/std/posix/rwlock.ch:14:public unsafe func pthread_rwlock_trywrlock(lock : *mut u8) : int
-lang/libs/std/posix/rwlock.ch:17:public unsafe func pthread_rwlock_unlock(lock : *mut u8) : int
-lang/libs/std/posix/rwlock.ch:20:public unsafe func pthread_rwlock_destroy(lock : *mut u8) : int
 lang/libs/std/src/concurrency/threadpool.ch:3:@dllimport @stdcall @extern public unsafe func CreateThread(lpThreadAttributes:*void,dwStackSize:ulong,lpStartAddress:*void,lpParameter:*void,dwCreationFlags:ulong,lpThreadId:*mut ulong):HANDLE;
 lang/libs/std/src/concurrency/threadpool.ch:20:@dllimport @stdcall @extern public unsafe func GetSystemInfo(lpSystemInfo: *SYSTEM_INFO): void
 lang/libs/std/src/concurrency/threadpool.ch:24:@extern public unsafe func pthread_create(thread_out:*usize,attr:*void,start_routine:*void,arg:*void):int;
@@ -121,12 +113,14 @@ lang/libs/std/src/concurrency/threadpool.ch:733:        unsafe impl<T> Send for 
 lang/libs/std/src/concurrency/threadpool.ch:734:        unsafe impl<T> Sync for JoinHandle<T> where T: Send { }
 lang/libs/std/src/concurrency/threadpool.ch:738:        public unsafe func <T, U> spawn(f : (value : T) => U, arg : T) : JoinHandle<U> where T : Send + 'static, U : Send + 'static {
 lang/libs/std/src/concurrency/threadpool.ch:1023:            public unsafe func spawn(&mut self, f : (value : &T) => void) {
-lang/libs/std/src/mem.ch:11:public unsafe func <T> zeroed_unchecked() : T {
-lang/libs/std/src/cstring.ch:55:    unsafe func as_ptr(&self) : *char {
-lang/libs/std/src/span.ch:168:    unsafe func constructor(array_ptr : *T, array_size : size_t) : span<T> {
-lang/libs/std/src/span.ch:285:    unsafe impl core::iterable::Linear<T> for span<T> {
-lang/libs/std/src/span.ch:358:    unsafe func constructor(array_ptr : *mut T, array_size : size_t) : mut_span<T> {
-lang/libs/std/src/span.ch:508:    unsafe impl core::iterable::Linear<T> for mut_span<T> {
+lang/libs/std/src/function.ch:52:    unsafe func make2(ptr : *mut void, cap : *mut void, destr : destructor_type, size_data : size_t, align_data : size_t) {
+lang/libs/std/posix/rwlock.ch:2:public unsafe func pthread_rwlock_init(lock : *mut u8, attr : *void) : int
+lang/libs/std/posix/rwlock.ch:5:public unsafe func pthread_rwlock_rdlock(lock : *mut u8) : int
+lang/libs/std/posix/rwlock.ch:8:public unsafe func pthread_rwlock_tryrdlock(lock : *mut u8) : int
+lang/libs/std/posix/rwlock.ch:11:public unsafe func pthread_rwlock_wrlock(lock : *mut u8) : int
+lang/libs/std/posix/rwlock.ch:14:public unsafe func pthread_rwlock_trywrlock(lock : *mut u8) : int
+lang/libs/std/posix/rwlock.ch:17:public unsafe func pthread_rwlock_unlock(lock : *mut u8) : int
+lang/libs/std/posix/rwlock.ch:20:public unsafe func pthread_rwlock_destroy(lock : *mut u8) : int
 lang/libs/std/src/string.ch:88:    unsafe func constructor(value : *char, length : size_t) {
 lang/libs/std/src/string.ch:125:    unsafe func constructor2(value : *char, length : size_t, ensure : bool) {
 lang/libs/std/src/string.ch:156:    unsafe func make_no_len(value : *char) {
@@ -135,25 +129,31 @@ lang/libs/std/src/string.ch:1383:    unsafe func split_views(&self, delim : char
 lang/libs/std/src/string.ch:1698:    unsafe func writeStr(&mut self, value : *char, length : ubigint, spec : u64) {
 lang/libs/std/src/string.ch:1728:unsafe impl Send for string { }
 lang/libs/std/src/string.ch:1729:unsafe impl Sync for string { }
-lang/libs/std/src/vector.ch:388:    unsafe func set_len(&mut self, new_size : size_t) {
-lang/libs/std/src/vector.ch:407:    unsafe impl core::iterable::Linear<T> for vector<T> {
-lang/libs/std/src/vector.ch:490:unsafe impl<T> Send for vector<T> where T: Send { }
-lang/libs/std/src/vector.ch:491:unsafe impl<T> Sync for vector<T> where T: Sync { }
+lang/libs/std/src/mem.ch:11:public unsafe func <T> zeroed_unchecked() : T {
+lang/libs/std/src/cstring.ch:55:    unsafe func as_ptr(&self) : *char {
 lang/libs/std/posix/mutex.ch:2:public unsafe func pthread_mutex_init(m : *mut u8, attr : *void) : int
 lang/libs/std/posix/mutex.ch:5:public unsafe func pthread_mutex_lock(m : *mut u8) : int
 lang/libs/std/posix/mutex.ch:8:public unsafe func pthread_mutex_trylock(m : *mut u8) : int
 lang/libs/std/posix/mutex.ch:11:public unsafe func pthread_mutex_unlock(m : *mut u8) : int
 lang/libs/std/posix/mutex.ch:14:public unsafe func pthread_mutex_destroy(m : *mut u8) : int
-lang/libs/std/src/maybe_uninit.ch:33:    public unsafe func assume_init(&mut self) : T {
-lang/libs/std/src/maybe_uninit.ch:43:    public unsafe func assume_init_drop(&mut self) {
-lang/libs/std/src/maybe_uninit.ch:58:unsafe impl<T> Zeroable for MaybeUninit<T> { }
+lang/libs/std/src/span.ch:168:    unsafe func constructor(array_ptr : *T, array_size : size_t) : span<T> {
+lang/libs/std/src/span.ch:285:    unsafe impl core::iterable::Linear<T> for span<T> {
+lang/libs/std/src/span.ch:358:    unsafe func constructor(array_ptr : *mut T, array_size : size_t) : mut_span<T> {
+lang/libs/std/src/span.ch:508:    unsafe impl core::iterable::Linear<T> for mut_span<T> {
+lang/libs/std/src/vector.ch:388:    unsafe func set_len(&mut self, new_size : size_t) {
+lang/libs/std/src/vector.ch:407:    unsafe impl core::iterable::Linear<T> for vector<T> {
+lang/libs/std/src/vector.ch:490:unsafe impl<T> Send for vector<T> where T: Send { }
+lang/libs/std/src/vector.ch:491:unsafe impl<T> Sync for vector<T> where T: Sync { }
+lang/libs/std/posix/recursive_mutex.ch:2:public unsafe func pthread_mutexattr_init(attr : *mut u8) : int
+lang/libs/std/posix/recursive_mutex.ch:5:public unsafe func pthread_mutexattr_settype(attr : *mut u8, type : int) : int
+lang/libs/std/posix/recursive_mutex.ch:8:public unsafe func pthread_mutexattr_destroy(attr : *mut u8) : int
 lang/libs/std/src/string_view.ch:29:        unsafe func constructor(value : *char, length : size_t) {
 lang/libs/std/src/string_view.ch:38:        unsafe func ref_make(value : &char, length : size_t) {
 lang/libs/std/src/string_view.ch:56:        unsafe func make_no_len(value : *char) {
 lang/libs/std/src/string_view.ch:338:        unsafe func split_views(&self, delim : char) : std::vector<std::string_view> {
-lang/libs/std/posix/recursive_mutex.ch:2:public unsafe func pthread_mutexattr_init(attr : *mut u8) : int
-lang/libs/std/posix/recursive_mutex.ch:5:public unsafe func pthread_mutexattr_settype(attr : *mut u8, type : int) : int
-lang/libs/std/posix/recursive_mutex.ch:8:public unsafe func pthread_mutexattr_destroy(attr : *mut u8) : int
+lang/libs/std/src/maybe_uninit.ch:33:    public unsafe func assume_init(&mut self) : T {
+lang/libs/std/src/maybe_uninit.ch:43:    public unsafe func assume_init_drop(&mut self) {
+lang/libs/std/src/maybe_uninit.ch:58:unsafe impl<T> Zeroable for MaybeUninit<T> { }
 lang/libs/std/src/rwlock_guard.ch:119:unsafe impl<T> Send for RwLock<T> where T: Send { }
 lang/libs/std/src/rwlock_guard.ch:120:unsafe impl<T> Sync for RwLock<T> where T: Send + Sync { }
 ```

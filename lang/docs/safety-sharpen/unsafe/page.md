@@ -14,9 +14,9 @@ lang/libs/page/src/raw.ch:64:public unsafe func append_head(page : &mut HtmlPage
 lang/libs/page/src/raw.ch:69:public unsafe func append_js_end(page : &mut HtmlPage, value : *char, len : size_t) {
 lang/libs/page/src/raw.ch:76:public unsafe func add_parameter_object(page : &mut HtmlPage, key : std::string_view, ptr : *mut void) {
 lang/libs/page/src/raw.ch:82:public unsafe func attach_shared(page : &mut HtmlPage, assets : *mut SharedAssets) {
+lang/libs/page/src/shared_assets.ch:729:public unsafe func shared_assets_free(s : *mut SharedAssets) {
 lang/libs/page/src/page.ch:371:    public unsafe func attach_shared(&mut self, s : *mut SharedAssets) {
 lang/libs/page/src/page.ch:779:    public unsafe func add_parameter_object_raw(&mut self, key : std::string_view, ptr : *mut void) {
-lang/libs/page/src/shared_assets.ch:729:public unsafe func shared_assets_free(s : *mut SharedAssets) {
 ```
 
 ## Unsafe call/dereference sites (count)

@@ -6,7 +6,6 @@ boundary; safe callers use the facade documented in the library README/api snaps
 ## Unsafe declarations
 
 ```
-lang/libs/md_cbi/src/sym_res/sym_res_root.ch:1:public unsafe func sym_res_root(root : *mut MdRoot, visitor : *mut SymResLinkBody, loc : ubigint) {
 lang/libs/md_cbi/src/main.ch:2:public unsafe func md_initializeLexer(lexer : *mut Lexer) {
 lang/libs/md_cbi/src/main.ch:19:public unsafe func md_parseMacroValue(parser : *mut Parser, builder : *mut ASTBuilder) : *mut Value {
 lang/libs/md_cbi/src/main.ch:37:public unsafe func md_symResValue(visitor : *mut SymResLinkBody, value : *mut EmbeddedValue) : bool {
@@ -16,6 +15,7 @@ lang/libs/md_cbi/src/main.ch:78:public unsafe func node_child_res_func(value : *
 lang/libs/md_cbi/src/main.ch:83:public unsafe func md_symResNode(visitor : *mut SymResLinkBody, node : *mut EmbeddedNode) {
 lang/libs/md_cbi/src/main.ch:94:public unsafe func md_replacementNode(builder : *mut ASTBuilder, diagnoser : *mut ASTDiagnoser, value : *mut EmbeddedNode) : *ASTNode {
 lang/libs/md_cbi/src/main.ch:114:public unsafe func md_parseMacroNode(parser : *mut Parser, builder : *mut ASTBuilder) : *mut ASTNode {
+lang/libs/md_cbi/src/sym_res/sym_res_root.ch:1:public unsafe func sym_res_root(root : *mut MdRoot, visitor : *mut SymResLinkBody, loc : ubigint) {
 ```
 
 ## Unsafe call/dereference sites (count)

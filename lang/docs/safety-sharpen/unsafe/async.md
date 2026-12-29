@@ -9,6 +9,12 @@ boundary; safe callers use the facade documented in the library README/api snaps
 lang/libs/async/src/blocking.ch:26:public unsafe func <T> spawn_blocking(f : std::function<() => T>) : core::async::FutureHandle<'static, T> {
 lang/libs/async/win/reactor.ch:11:    public unsafe func pipe(fds : *mut int) : int {
 lang/libs/async/win/reactor.ch:78:    public unsafe func reactor_platform_poll(fds : *mut PollFd, n : ulong, timeout_ms : int) : int {
+lang/libs/async/posix/reactor.ch:17:    @extern public unsafe func pipe(fds : *mut int) : int
+lang/libs/async/posix/reactor.ch:23:    @extern public unsafe func select(nfds : int, readfds : *mut FdSet, writefds : *mut FdSet, exceptfds : *mut FdSet, timeout : *mut TimeVal) : int
+lang/libs/async/posix/reactor.ch:48:    @extern public unsafe func epoll_ctl(epfd : int, op : int, fd : int, event : *mut void) : int
+lang/libs/async/posix/reactor.ch:49:    @extern public unsafe func epoll_wait(epfd : int, events : *mut void, maxevents : int, timeout : int) : int
+lang/libs/async/posix/reactor.ch:62:    @extern public unsafe func kevent(kq : int, changelist : *mut void, nchanges : int, eventlist : *mut void, nevents : int, timeout : *mut KTimeSpec) : int
+lang/libs/async/posix/reactor.ch:596:    public unsafe func reactor_platform_poll(fds : *mut PollFd, n : ulong, timeout_ms : int) : int {
 lang/libs/async/src/raw.ch:126:public unsafe func exec_make_waker(e : *mut Executor) : core::async::Waker {
 lang/libs/async/src/raw.ch:140:public unsafe func executor_set_wake_hook(e : *mut Executor, hook : ExecWakeHook, arg : *mut void) {
 lang/libs/async/src/raw.ch:153:public unsafe func exec_enqueue_task(e : *mut Executor, frame : *mut void, vtbl : *mut TaskVTable) {
@@ -25,12 +31,6 @@ lang/libs/async/src/raw.ch:656:public unsafe func ready_drop(frame : *mut void) 
 lang/libs/async/src/raw.ch:710:public unsafe func <T> blocking_poll(frame : *mut void, cx : *mut core::async::Context) : core::async::Poll<T> {
 lang/libs/async/src/raw.ch:728:public unsafe func <T> blocking_drop(frame : *mut void) {
 lang/libs/async/src/raw.ch:797:    public unsafe func chemical_async_frame_free(ptr : *mut void, size : u64, align : u64) {
-lang/libs/async/posix/reactor.ch:17:    @extern public unsafe func pipe(fds : *mut int) : int
-lang/libs/async/posix/reactor.ch:23:    @extern public unsafe func select(nfds : int, readfds : *mut FdSet, writefds : *mut FdSet, exceptfds : *mut FdSet, timeout : *mut TimeVal) : int
-lang/libs/async/posix/reactor.ch:48:    @extern public unsafe func epoll_ctl(epfd : int, op : int, fd : int, event : *mut void) : int
-lang/libs/async/posix/reactor.ch:49:    @extern public unsafe func epoll_wait(epfd : int, events : *mut void, maxevents : int, timeout : int) : int
-lang/libs/async/posix/reactor.ch:62:    @extern public unsafe func kevent(kq : int, changelist : *mut void, nchanges : int, eventlist : *mut void, nevents : int, timeout : *mut KTimeSpec) : int
-lang/libs/async/posix/reactor.ch:596:    public unsafe func reactor_platform_poll(fds : *mut PollFd, n : ulong, timeout_ms : int) : int {
 lang/libs/async/src/yield.ch:14:unsafe func yield_poll(frame : *mut void, cx : *mut core::async::Context) : core::async::Poll<core::async::Unit> {
 lang/libs/async/src/yield.ch:29:unsafe func yield_drop(frame : *mut void) {
 lang/libs/async/src/combinators.ch:19:public unsafe func <T> poll_take_ready(p : *mut core::async::Poll<T>) : T {

@@ -6,9 +6,6 @@ boundary; safe callers use the facade documented in the library README/api snaps
 ## Unsafe declarations
 
 ```
-lang/libs/ui_fonts/src/fallback.ch:186:public unsafe func fallback_for(provider : *mut FontProvider, cp : u32, style : &FontStyleSpec, pin : Option<FontHandle>, strict : bool) : FallbackOutcome {
-lang/libs/ui_fonts/src/fallback.ch:253:public unsafe func fallback_report(provider : *mut FontProvider, text : string_view, style : &FontStyleSpec, pin : Option<FontHandle>, strict : bool) : FallbackReport {
-lang/libs/ui_fonts/src/provider.ch:411:public unsafe func provider_handle_at(provider : *mut FontProvider, index : u32) : Result<FontHandle,FontError> {
 lang/libs/ui_fonts/src/cache.ch:174:public unsafe func cache_record_at(cache : *FontCache, index : u32) : Option<FontCacheRecord> {
 lang/libs/ui_fonts/src/cache.ch:188:public unsafe func cache_find_entry(cache : *mut FontCache, family : string_view, style : string_view, variant_name : string_view) : Result<FontCacheRecord,FontError> {
 lang/libs/ui_fonts/src/cache.ch:219:public unsafe func cache_load_entry(cache : *mut FontCache, family : string_view, style : string_view, variant_name : string_view) : Result<FontHandle,FontError> {
@@ -19,6 +16,9 @@ lang/libs/ui_fonts/src/cache.ch:260:public unsafe func cache_store_file(cache : 
 lang/libs/ui_fonts/src/cache.ch:270:public unsafe func cache_store_bytes(cache : *mut FontCache, bytes : &[u8], spec : &CachePut) : Result<FontHandle,FontError> {
 lang/libs/ui_fonts/src/cache.ch:314:public unsafe func cache_add_source(cache : *mut FontCache, source : &FontSource, spec : &CachePut) : Result<FontHandle,FontError> {
 lang/libs/ui_fonts/src/cache.ch:348:public unsafe func cache_bytes_used(cache : *FontCache) : u64 {
+lang/libs/ui_fonts/src/fallback.ch:186:public unsafe func fallback_for(provider : *mut FontProvider, cp : u32, style : &FontStyleSpec, pin : Option<FontHandle>, strict : bool) : FallbackOutcome {
+lang/libs/ui_fonts/src/fallback.ch:253:public unsafe func fallback_report(provider : *mut FontProvider, text : string_view, style : &FontStyleSpec, pin : Option<FontHandle>, strict : bool) : FallbackReport {
+lang/libs/ui_fonts/src/provider.ch:411:public unsafe func provider_handle_at(provider : *mut FontProvider, index : u32) : Result<FontHandle,FontError> {
 ```
 
 ## Unsafe call/dereference sites (count)

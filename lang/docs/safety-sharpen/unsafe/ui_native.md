@@ -43,56 +43,6 @@ lang/libs/ui_native/src/ime_bridge.ch:141:    public unsafe func on_commit(&mut 
 lang/libs/ui_native/src/ime_bridge.ch:160:public unsafe func gtk_ime_preedit_cb(ctx : *mut GtkIMContext, data : *mut void) : int {
 lang/libs/ui_native/src/ime_bridge.ch:165:public unsafe func gtk_ime_commit_cb(ctx : *mut GtkIMContext, text : *char, data : *mut void) : int {
 lang/libs/ui_native/src/ime_bridge.ch:170:public unsafe func gtk_ime_preedit_end_cb(ctx : *mut GtkIMContext, data : *mut void) : int {
-lang/libs/ui_native/src/native_shell.ch:34:@extern public unsafe func gtk_menu_new() : *mut GtkWidget
-lang/libs/ui_native/src/native_shell.ch:35:@extern public unsafe func gtk_menu_item_new_with_label(label : *char) : *mut GtkWidget
-lang/libs/ui_native/src/native_shell.ch:36:@extern public unsafe func gtk_separator_menu_item_new() : *mut GtkWidget
-lang/libs/ui_native/src/native_shell.ch:37:@extern public unsafe func gtk_menu_shell_append(shell : *mut GtkWidget, child : *mut GtkWidget)
-lang/libs/ui_native/src/native_shell.ch:38:@extern public unsafe func gtk_menu_item_activate(item : *mut GtkWidget)
-lang/libs/ui_native/src/native_shell.ch:39:@extern public unsafe func gtk_menu_popup_at_rect(menu : *mut GtkWidget, rect_window : *mut GdkWindow, rect : *mut GdkRectangle, rect_anchor : int, menu_anchor : int, trigger_event : *mut void)
-lang/libs/ui_native/src/native_shell.ch:40:@extern public unsafe func gtk_menu_popdown(menu : *mut GtkWidget)
-lang/libs/ui_native/src/native_shell.ch:41:@extern public unsafe func gtk_widget_set_sensitive(widget : *mut GtkWidget, sensitive : int)
-lang/libs/ui_native/src/native_shell.ch:43:@extern public unsafe func gtk_dialog_new() : *mut GtkWidget
-lang/libs/ui_native/src/native_shell.ch:44:@extern public unsafe func gtk_dialog_add_button(dialog : *mut GtkWidget, button_text : *char, response_id : int) : *mut GtkWidget
-lang/libs/ui_native/src/native_shell.ch:45:@extern public unsafe func gtk_dialog_get_content_area(dialog : *mut GtkWidget) : *mut GtkWidget
-lang/libs/ui_native/src/native_shell.ch:46:@extern public unsafe func gtk_dialog_set_default_response(dialog : *mut GtkWidget, response_id : int)
-lang/libs/ui_native/src/native_shell.ch:47:@extern public unsafe func gtk_dialog_response(dialog : *mut GtkWidget, response_id : int)
-lang/libs/ui_native/src/native_shell.ch:48:@extern public unsafe func gtk_dialog_get_widget_for_response(dialog : *mut GtkWidget, response_id : int) : *mut GtkWidget
-lang/libs/ui_native/src/native_shell.ch:49:@extern public unsafe func gtk_button_clicked(button : *mut GtkWidget)
-lang/libs/ui_native/src/native_shell.ch:50:@extern public unsafe func gtk_dialog_run(dialog : *mut GtkWidget) : int
-lang/libs/ui_native/src/native_shell.ch:51:@extern public unsafe func gtk_window_set_modal(window : *mut GtkWidget, modal : int)
-lang/libs/ui_native/src/native_shell.ch:52:@extern public unsafe func gtk_window_set_transient_for(window : *mut GtkWidget, parent : *mut GtkWidget)
-lang/libs/ui_native/src/native_shell.ch:54:@extern public unsafe func gtk_file_chooser_dialog_new(title : *char, parent : *mut GtkWidget, action : int, _ : any...) : *mut GtkWidget
-lang/libs/ui_native/src/native_shell.ch:55:@extern public unsafe func gtk_file_chooser_add_filter(chooser : *mut GtkWidget, filter_ : *mut GtkFileFilter)
-lang/libs/ui_native/src/native_shell.ch:56:@extern public unsafe func gtk_file_chooser_get_filename(chooser : *mut GtkWidget) : *char
-lang/libs/ui_native/src/native_shell.ch:57:@extern public unsafe func gtk_file_chooser_set_filename(chooser : *mut GtkWidget, filename : *char) : int
-lang/libs/ui_native/src/native_shell.ch:58:@extern public unsafe func gtk_file_chooser_set_current_folder(chooser : *mut GtkWidget, filename : *char) : int
-lang/libs/ui_native/src/native_shell.ch:59:@extern public unsafe func gtk_file_chooser_set_current_name(chooser : *mut GtkWidget, name : *char)
-lang/libs/ui_native/src/native_shell.ch:60:@extern public unsafe func gtk_file_chooser_get_current_name(chooser : *mut GtkWidget) : *char
-lang/libs/ui_native/src/native_shell.ch:61:@extern public unsafe func gtk_file_chooser_get_current_folder(chooser : *mut GtkWidget) : *char
-lang/libs/ui_native/src/native_shell.ch:62:@extern public unsafe func gtk_file_chooser_set_do_overwrite_confirmation(chooser : *mut GtkWidget, confirm : int)
-lang/libs/ui_native/src/native_shell.ch:63:@extern public unsafe func gtk_file_filter_new() : *mut GtkFileFilter
-lang/libs/ui_native/src/native_shell.ch:64:@extern public unsafe func gtk_file_filter_set_name(filter_ : *mut GtkFileFilter, name : *char)
-lang/libs/ui_native/src/native_shell.ch:65:@extern public unsafe func gtk_file_filter_add_pattern(filter_ : *mut GtkFileFilter, pattern : *char)
-lang/libs/ui_native/src/native_shell.ch:67:@extern public unsafe func gtk_box_pack_start(box : *mut GtkWidget, child : *mut GtkWidget, expand : int, fill : int, padding : u32)
-lang/libs/ui_native/src/native_shell.ch:68:@extern public unsafe func gtk_image_new_from_icon_name(icon_name : *char, size : int) : *mut GtkWidget
-lang/libs/ui_native/src/native_shell.ch:69:@extern public unsafe func gtk_label_new(text : *char) : *mut GtkWidget
-lang/libs/ui_native/src/native_shell.ch:70:@extern public unsafe func gtk_label_set_line_wrap(label : *mut GtkWidget, wrap : int)
-lang/libs/ui_native/src/native_shell.ch:71:@extern public unsafe func gtk_label_set_max_width_chars(label : *mut GtkWidget, chars : int)
-lang/libs/ui_native/src/native_shell.ch:72:@extern public unsafe func gtk_widget_set_halign(widget : *mut GtkWidget, align : int)
-lang/libs/ui_native/src/native_shell.ch:73:@extern public unsafe func gtk_widget_draw(widget : *mut GtkWidget, cr : *mut cairo_t)
-lang/libs/ui_native/src/native_shell.ch:74:@extern public unsafe func cairo_image_surface_create(format_ : int, width : int, height : int) : *mut cairo_surface_t
-lang/libs/ui_native/src/native_shell.ch:75:@extern public unsafe func cairo_create(target : *mut cairo_surface_t) : *mut cairo_t
-lang/libs/ui_native/src/native_shell.ch:76:@extern public unsafe func cairo_destroy(cr : *mut cairo_t)
-lang/libs/ui_native/src/native_shell.ch:85:@extern public unsafe func notify_init(app_name : *char) : int
-lang/libs/ui_native/src/native_shell.ch:86:@extern public unsafe func notify_uninit()
-lang/libs/ui_native/src/native_shell.ch:87:@extern public unsafe func notify_is_initted() : int
-lang/libs/ui_native/src/native_shell.ch:88:@extern public unsafe func notify_notification_new(summary : *char, body : *char, icon : *char) : *mut void
-lang/libs/ui_native/src/native_shell.ch:89:@extern public unsafe func notify_notification_show(notification : *mut void, error : *mut *mut NativeGError) : int
-lang/libs/ui_native/src/native_shell.ch:90:@extern public unsafe func g_error_free(error : *mut NativeGError)
-lang/libs/ui_native/src/native_shell.ch:250:    public unsafe func show_at(&mut self, host : *mut GtkHost, x : float, y : float) : Result<Unit,UiError> {
-lang/libs/ui_native/src/native_shell.ch:254:    public unsafe func show_at_rect(&mut self, host : *mut GtkHost, rect : Rect) : Result<Unit,UiError> {
-lang/libs/ui_native/src/native_shell.ch:389:    public unsafe func open(title : string_view, filters : &[NativeFileFilter], save : bool, parent : *mut GtkWidget, start_path : string_view = "") : Result<GtkFileDialog,UiError> {
-lang/libs/ui_native/src/native_shell.ch:649:    public unsafe func open(title : string_view, message : string_view, kind : NativeMessageKind, buttons : &[NativeMessageButton], parent : *mut GtkWidget) : Result<GtkMessageDialog,UiError> {
 lang/libs/ui_native/src/gtk.ch:32:@extern public unsafe func gtk_init_check(argc : *mut int, argv : *mut *mut *char) : int
 lang/libs/ui_native/src/gtk.ch:33:@extern public unsafe func gtk_drawing_area_new() : *mut GtkWidget
 lang/libs/ui_native/src/gtk.ch:34:@extern public unsafe func gtk_overlay_new() : *mut GtkWidget
@@ -306,9 +256,56 @@ lang/libs/ui_native/src/gtk_wsi.ch:52:@extern public unsafe func cairo_region_de
 lang/libs/ui_native/src/gtk_wsi.ch:70:public unsafe func gtk_native_window_handles(widget : *mut void) : GtkNativeHandles {
 lang/libs/ui_native/src/gtk_wsi.ch:139:public unsafe func gtk_native_wait_mapped(widget : *mut void, timeout_ms : u32) : GtkNativeHandles {
 lang/libs/ui_native/src/gtk_wsi.ch:154:public unsafe func gtk_native_make_translucent(widget : *mut void) {
-lang/libs/ui_native/src/win32_a11y.ch:225:unsafe impl Zeroable for Win32AccessibleVtbl { }
-lang/libs/ui_native/src/presenter.ch:30:    public unsafe func new(buffer : *mut ui_internal::ColorBuffer, scale : float) : GtkPresenter {
-lang/libs/ui_native/src/presenter.ch:33:    public unsafe func new_backend(buffer : *mut ui_internal::ColorBuffer, scale : float, backend : string_view) : GtkPresenter {
+lang/libs/ui_native/src/native_shell.ch:34:@extern public unsafe func gtk_menu_new() : *mut GtkWidget
+lang/libs/ui_native/src/native_shell.ch:35:@extern public unsafe func gtk_menu_item_new_with_label(label : *char) : *mut GtkWidget
+lang/libs/ui_native/src/native_shell.ch:36:@extern public unsafe func gtk_separator_menu_item_new() : *mut GtkWidget
+lang/libs/ui_native/src/native_shell.ch:37:@extern public unsafe func gtk_menu_shell_append(shell : *mut GtkWidget, child : *mut GtkWidget)
+lang/libs/ui_native/src/native_shell.ch:38:@extern public unsafe func gtk_menu_item_activate(item : *mut GtkWidget)
+lang/libs/ui_native/src/native_shell.ch:39:@extern public unsafe func gtk_menu_popup_at_rect(menu : *mut GtkWidget, rect_window : *mut GdkWindow, rect : *mut GdkRectangle, rect_anchor : int, menu_anchor : int, trigger_event : *mut void)
+lang/libs/ui_native/src/native_shell.ch:40:@extern public unsafe func gtk_menu_popdown(menu : *mut GtkWidget)
+lang/libs/ui_native/src/native_shell.ch:41:@extern public unsafe func gtk_widget_set_sensitive(widget : *mut GtkWidget, sensitive : int)
+lang/libs/ui_native/src/native_shell.ch:43:@extern public unsafe func gtk_dialog_new() : *mut GtkWidget
+lang/libs/ui_native/src/native_shell.ch:44:@extern public unsafe func gtk_dialog_add_button(dialog : *mut GtkWidget, button_text : *char, response_id : int) : *mut GtkWidget
+lang/libs/ui_native/src/native_shell.ch:45:@extern public unsafe func gtk_dialog_get_content_area(dialog : *mut GtkWidget) : *mut GtkWidget
+lang/libs/ui_native/src/native_shell.ch:46:@extern public unsafe func gtk_dialog_set_default_response(dialog : *mut GtkWidget, response_id : int)
+lang/libs/ui_native/src/native_shell.ch:47:@extern public unsafe func gtk_dialog_response(dialog : *mut GtkWidget, response_id : int)
+lang/libs/ui_native/src/native_shell.ch:48:@extern public unsafe func gtk_dialog_get_widget_for_response(dialog : *mut GtkWidget, response_id : int) : *mut GtkWidget
+lang/libs/ui_native/src/native_shell.ch:49:@extern public unsafe func gtk_button_clicked(button : *mut GtkWidget)
+lang/libs/ui_native/src/native_shell.ch:50:@extern public unsafe func gtk_dialog_run(dialog : *mut GtkWidget) : int
+lang/libs/ui_native/src/native_shell.ch:51:@extern public unsafe func gtk_window_set_modal(window : *mut GtkWidget, modal : int)
+lang/libs/ui_native/src/native_shell.ch:52:@extern public unsafe func gtk_window_set_transient_for(window : *mut GtkWidget, parent : *mut GtkWidget)
+lang/libs/ui_native/src/native_shell.ch:54:@extern public unsafe func gtk_file_chooser_dialog_new(title : *char, parent : *mut GtkWidget, action : int, _ : any...) : *mut GtkWidget
+lang/libs/ui_native/src/native_shell.ch:55:@extern public unsafe func gtk_file_chooser_add_filter(chooser : *mut GtkWidget, filter_ : *mut GtkFileFilter)
+lang/libs/ui_native/src/native_shell.ch:56:@extern public unsafe func gtk_file_chooser_get_filename(chooser : *mut GtkWidget) : *char
+lang/libs/ui_native/src/native_shell.ch:57:@extern public unsafe func gtk_file_chooser_set_filename(chooser : *mut GtkWidget, filename : *char) : int
+lang/libs/ui_native/src/native_shell.ch:58:@extern public unsafe func gtk_file_chooser_set_current_folder(chooser : *mut GtkWidget, filename : *char) : int
+lang/libs/ui_native/src/native_shell.ch:59:@extern public unsafe func gtk_file_chooser_set_current_name(chooser : *mut GtkWidget, name : *char)
+lang/libs/ui_native/src/native_shell.ch:60:@extern public unsafe func gtk_file_chooser_get_current_name(chooser : *mut GtkWidget) : *char
+lang/libs/ui_native/src/native_shell.ch:61:@extern public unsafe func gtk_file_chooser_get_current_folder(chooser : *mut GtkWidget) : *char
+lang/libs/ui_native/src/native_shell.ch:62:@extern public unsafe func gtk_file_chooser_set_do_overwrite_confirmation(chooser : *mut GtkWidget, confirm : int)
+lang/libs/ui_native/src/native_shell.ch:63:@extern public unsafe func gtk_file_filter_new() : *mut GtkFileFilter
+lang/libs/ui_native/src/native_shell.ch:64:@extern public unsafe func gtk_file_filter_set_name(filter_ : *mut GtkFileFilter, name : *char)
+lang/libs/ui_native/src/native_shell.ch:65:@extern public unsafe func gtk_file_filter_add_pattern(filter_ : *mut GtkFileFilter, pattern : *char)
+lang/libs/ui_native/src/native_shell.ch:67:@extern public unsafe func gtk_box_pack_start(box : *mut GtkWidget, child : *mut GtkWidget, expand : int, fill : int, padding : u32)
+lang/libs/ui_native/src/native_shell.ch:68:@extern public unsafe func gtk_image_new_from_icon_name(icon_name : *char, size : int) : *mut GtkWidget
+lang/libs/ui_native/src/native_shell.ch:69:@extern public unsafe func gtk_label_new(text : *char) : *mut GtkWidget
+lang/libs/ui_native/src/native_shell.ch:70:@extern public unsafe func gtk_label_set_line_wrap(label : *mut GtkWidget, wrap : int)
+lang/libs/ui_native/src/native_shell.ch:71:@extern public unsafe func gtk_label_set_max_width_chars(label : *mut GtkWidget, chars : int)
+lang/libs/ui_native/src/native_shell.ch:72:@extern public unsafe func gtk_widget_set_halign(widget : *mut GtkWidget, align : int)
+lang/libs/ui_native/src/native_shell.ch:73:@extern public unsafe func gtk_widget_draw(widget : *mut GtkWidget, cr : *mut cairo_t)
+lang/libs/ui_native/src/native_shell.ch:74:@extern public unsafe func cairo_image_surface_create(format_ : int, width : int, height : int) : *mut cairo_surface_t
+lang/libs/ui_native/src/native_shell.ch:75:@extern public unsafe func cairo_create(target : *mut cairo_surface_t) : *mut cairo_t
+lang/libs/ui_native/src/native_shell.ch:76:@extern public unsafe func cairo_destroy(cr : *mut cairo_t)
+lang/libs/ui_native/src/native_shell.ch:85:@extern public unsafe func notify_init(app_name : *char) : int
+lang/libs/ui_native/src/native_shell.ch:86:@extern public unsafe func notify_uninit()
+lang/libs/ui_native/src/native_shell.ch:87:@extern public unsafe func notify_is_initted() : int
+lang/libs/ui_native/src/native_shell.ch:88:@extern public unsafe func notify_notification_new(summary : *char, body : *char, icon : *char) : *mut void
+lang/libs/ui_native/src/native_shell.ch:89:@extern public unsafe func notify_notification_show(notification : *mut void, error : *mut *mut NativeGError) : int
+lang/libs/ui_native/src/native_shell.ch:90:@extern public unsafe func g_error_free(error : *mut NativeGError)
+lang/libs/ui_native/src/native_shell.ch:250:    public unsafe func show_at(&mut self, host : *mut GtkHost, x : float, y : float) : Result<Unit,UiError> {
+lang/libs/ui_native/src/native_shell.ch:254:    public unsafe func show_at_rect(&mut self, host : *mut GtkHost, rect : Rect) : Result<Unit,UiError> {
+lang/libs/ui_native/src/native_shell.ch:389:    public unsafe func open(title : string_view, filters : &[NativeFileFilter], save : bool, parent : *mut GtkWidget, start_path : string_view = "") : Result<GtkFileDialog,UiError> {
+lang/libs/ui_native/src/native_shell.ch:649:    public unsafe func open(title : string_view, message : string_view, kind : NativeMessageKind, buttons : &[NativeMessageButton], parent : *mut GtkWidget) : Result<GtkMessageDialog,UiError> {
 lang/libs/ui_native/src/win32_presenter.ch:73:@extern @stdcall @dllimport public unsafe func GetClientRect(hwnd : window::HWND, lpRect : *mut window::RECT) : BOOL
 lang/libs/ui_native/src/win32_presenter.ch:74:@extern @stdcall @dllimport public unsafe func ScreenToClient(hwnd : window::HWND, lpPoint : *mut window::POINT) : BOOL
 lang/libs/ui_native/src/win32_presenter.ch:76:@extern @stdcall @dllimport public unsafe func BeginPaint(hwnd : window::HWND, ps : *mut PAINTSTRUCT) : window::HDC
@@ -368,8 +365,7 @@ lang/libs/ui_native/src/win32.ch:2582:public unsafe func win32_host_post_ime_sta
 lang/libs/ui_native/src/win32.ch:2590:public unsafe func win32_host_post_ime_end(host : *mut Win32Host, id : WindowId) : bool {
 lang/libs/ui_native/src/win32.ch:2598:public unsafe func win32_host_post_ime_composition(host : *mut Win32Host, id : WindowId, flags : u32) : bool {
 lang/libs/ui_native/src/win32.ch:2606:public unsafe func win32_host_post_ime_char(host : *mut Win32Host, id : WindowId, ch : u32) : bool {
-lang/libs/ui_native/src/win32_debug.ch:58:public unsafe func win32_debug_start(host : *mut Win32Host, port : u16) {
-lang/libs/ui_native/src/win32_debug.ch:98:public unsafe func win32_debug_stop(host : *mut Win32Host) {
+lang/libs/ui_native/src/win32_a11y.ch:225:unsafe impl Zeroable for Win32AccessibleVtbl { }
 lang/libs/ui_native/src/win32_shell.ch:68:@extern @stdcall @dllimport public unsafe func TrackPopupMenu(hMenu : window::HMENU, uFlags : UINT, x : int, y : int, nReserved : int, hWnd : window::HWND, prcRect : *mut window::RECT) : BOOL
 lang/libs/ui_native/src/win32_shell.ch:70:@extern @stdcall @dllimport public unsafe func ClientToScreen(hwnd : window::HWND, pt : *mut window::POINT) : BOOL
 lang/libs/ui_native/src/win32_shell.ch:73:@extern @stdcall @dllimport public unsafe func Shell_NotifyIconW(dwMessage : u32, lpData : *mut Win32NotifyIconDataW) : BOOL
@@ -381,6 +377,10 @@ lang/libs/ui_native/src/win32_shell.ch:299:    public unsafe func show_at_rect(&
 lang/libs/ui_native/src/win32_shell.ch:1053:public unsafe func gtk_host_window(host : *mut void) : *mut void { return null }
 lang/libs/ui_native/src/win32_shell.ch:1064:    public unsafe func show_at(&mut self, host : *mut void, x : float, y : float) : Result<Unit,UiError> {
 lang/libs/ui_native/src/win32_shell.ch:1080:    public unsafe func open(title : string_view, filters : &[NativeFileFilter], save : bool, parent : *mut void, start_path : string_view = "") : Result<GtkFileDialog,UiError> {
+lang/libs/ui_native/src/presenter.ch:30:    public unsafe func new(buffer : *mut ui_internal::ColorBuffer, scale : float) : GtkPresenter {
+lang/libs/ui_native/src/presenter.ch:33:    public unsafe func new_backend(buffer : *mut ui_internal::ColorBuffer, scale : float, backend : string_view) : GtkPresenter {
+lang/libs/ui_native/src/win32_debug.ch:58:public unsafe func win32_debug_start(host : *mut Win32Host, port : u16) {
+lang/libs/ui_native/src/win32_debug.ch:98:public unsafe func win32_debug_stop(host : *mut Win32Host) {
 ```
 
 ## Unsafe call/dereference sites (count)

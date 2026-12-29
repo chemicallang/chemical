@@ -8,6 +8,10 @@ using std::vector;
 
 public namespace ui_chat {
 
+func channel_test_id(c:u8) : string_view {
+    if(c==0u8){return "chat_channel_general"};if(c==1u8){return "chat_channel_design"};if(c==2u8){return "chat_channel_release"};if(c==3u8){return "chat_channel_random"}
+    if(c==4u8){return "chat_dm_maya"};if(c==5u8){return "chat_dm_lin"};return "chat_dm_ops"
+}
 func input_props(label:string_view,value:string_view,placeholder:string_view,hint:string_view,error:string_view,submit:CommandId,change:CommandId,clear:CommandId,test_id:string_view) : TextInputProps {
     return TextInputProps.make(label,value,submit,change,clear,placeholder,hint,error,"","",0u32,false,false,false,false,false,false,error.size()>0u,test_id)
 }
@@ -117,8 +121,8 @@ impl Application for ChatApp {
         var root=ui_internal::view_root(b);b.style(root,Style.new().width(Dim.Fill()).height(Dim.Fill()).background(ColorToken.Surface));var bp=frame.viewport.breakpoint
         var body=b.row(key("chat_body"),Style.new().width(Dim.Fill()).height(Dim.Fill()));b.child(root,body)
         var nav=vector<SidebarItem>();var i:u8=0u8
-        while(i<4u8){nav.push(SidebarItem.make(channel_title(i),CommandId.make(CMD_CHANNEL_BASE+i as u32),i==self.channel,false,0u32,channel_unread(i),"chat_channel"));i=i+1u8}
-        var dms=vector<SidebarItem>();var j:u8=4u8;while(j<7u8){dms.push(SidebarItem.make(channel_title(j),CommandId.make(CMD_CHANNEL_BASE+j as u32),j==self.channel,false,0u32,channel_unread(j),"chat_dm"));j=j+1u8}
+        while(i<4u8){nav.push(SidebarItem.make(channel_title(i),CommandId.make(CMD_CHANNEL_BASE+i as u32),i==self.channel,false,0u32,channel_unread(i),channel_test_id(i)));i=i+1u8}
+        var dms=vector<SidebarItem>();var j:u8=4u8;while(j<7u8){dms.push(SidebarItem.make(channel_title(j),CommandId.make(CMD_CHANNEL_BASE+j as u32),j==self.channel,false,0u32,channel_unread(j),channel_test_id(j)));j=j+1u8}
         var secs=vector<SidebarSection>();secs.push(SidebarSection.make("Channels",nav.as_span()));secs.push(SidebarSection.make("Direct messages",dms.as_span()))
         var navw=nav_width(bp,frame.viewport.size.width,self.text_scale)
         var sb=sidebar(b,key_of("chat_sidebar",8u64),SidebarProps.make(self.sidebar_collapsed,secs.as_span(),CommandId.make(CMD_TOGGLE_SIDEBAR),navw,"chat_sidebar","Orbit"));b.child(body,sb.root)

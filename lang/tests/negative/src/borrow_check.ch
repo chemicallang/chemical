@@ -1056,3 +1056,66 @@ func neg_ref_array_element_return_keeps_source_loan(env : &mut TestEnv) {
     var ch = "func read(a : [2]&mut int) : &mut int { return a[0] }\npublic func main() : int {\n    var a = 1\n    var b = 2\n    var arr : [2]&mut int = [&mut a, &mut b]\n    var r = read(arr)\n    var m = &mut a\n    *m = 3\n    return *r\n}\n"
     expect_compile_error(env, "ref_array_return_alias", ch, "SAFE-BORROW-001")
 }
+
+// Caller-side retaining: a callee may store a reference parameter into a
+// reference/aggregate slot supplied by the caller. When the caller passes a
+// borrow of an inner-scope local as the source and the slot outlives that
+// scope, the stored reference dangles. These are direct (non-HRTB) calls.
+@test
+func neg_direct_caller_local_slot_retain_void_helper(env : &mut TestEnv) {
+    unsafe { mkdir(NEG_WORK_DIR, 0o777 as uint) }
+    var ch = "func store(slot : &mut &mut int, src : &mut int) {\n    *slot = src\n}\npublic func main() : int {\n    var seed = 0\n    var slot : &mut int = &mut seed\n    {\n        var local = 41\n        store(&mut slot, &mut local)\n    }\n    return *slot\n}\n"
+    expect_compile_error(env, "direct_caller_local_slot_retain", ch, "SAFE-LIFE-001")
+}
+
+@test
+func neg_caller_local_slot_retain_field_projection(env : &mut TestEnv) {
+    unsafe { mkdir(NEG_WORK_DIR, 0o777 as uint) }
+    var ch = "struct Holder {\n    var slot : &mut int\n}\nfunc store(slot : &mut &mut int, src : &mut int) {\n    *slot = src\n}\npublic func main() : int {\n    var seed = 0\n    var h = Holder { slot : &mut seed }\n    {\n        var local = 41\n        store(&mut h.slot, &mut local)\n    }\n    return *h.slot\n}\n"
+    expect_compile_error(env, "caller_local_slot_retain_field_projection", ch, "SAFE-LIFE-001")
+}
+
+@test
+func neg_caller_local_slot_retain_array_projection(env : &mut TestEnv) {
+    unsafe { mkdir(NEG_WORK_DIR, 0o777 as uint) }
+    var ch = "func store(slot : &mut &mut int, src : &mut int) {\n    *slot = src\n}\npublic func main() : int {\n    var seed0 = 0\n    var seed1 = 0\n    var arr : [2]&mut int = [&mut seed0, &mut seed1]\n    {\n        var local = 41\n        store(&mut arr[0], &mut local)\n    }\n    return *arr[0]\n}\n"
+    expect_compile_error(env, "caller_local_slot_retain_array_projection", ch, "SAFE-LIFE-001")
+}
+
+@test
+func neg_caller_local_slot_retain_reference_projection(env : &mut TestEnv) {
+    unsafe { mkdir(NEG_WORK_DIR, 0o777 as uint) }
+    var ch = "func store(slot : &mut &mut int, src : &mut int) {\n    *slot = src\n}\npublic func main() : int {\n    var seed = 0\n    var inner : &mut int = &mut seed\n    var r : &mut &mut int = &mut inner\n    {\n        var local = 41\n        store(&mut *r, &mut local)\n    }\n    return **r\n}\n"
+    expect_compile_error(env, "caller_local_slot_retain_reference_projection", ch, "SAFE-LIFE-001")
+}
+
+@test
+func neg_caller_local_slot_retain_aggregate_slot(env : &mut TestEnv) {
+    unsafe { mkdir(NEG_WORK_DIR, 0o777 as uint) }
+    var ch = "struct Stash {\n    var slot : &mut &mut int\n}\nfunc stash(st : Stash, src : &mut int) {\n    *st.slot = src\n}\npublic func main() : int {\n    var seed = 0\n    var slot : &mut int = &mut seed\n    {\n        var local = 41\n        stash(Stash { slot : &mut slot }, &mut local)\n    }\n    return *slot\n}\n"
+    expect_compile_error(env, "caller_local_slot_retain_aggregate_slot", ch, "SAFE-LIFE-001")
+}
+
+@test
+func neg_caller_local_slot_retain_aggregate_source(env : &mut TestEnv) {
+    unsafe { mkdir(NEG_WORK_DIR, 0o777 as uint) }
+    var ch = "struct Ref {\n    var r : &mut int\n}\nfunc store_agg(slot : &mut &mut int, s : Ref) {\n    *slot = s.r\n}\npublic func main() : int {\n    var seed = 0\n    var slot : &mut int = &mut seed\n    {\n        var local = 41\n        store_agg(&mut slot, Ref { r : &mut local })\n    }\n    return *slot\n}\n"
+    expect_compile_error(env, "caller_local_slot_retain_aggregate_source", ch, "SAFE-LIFE-001")
+}
+
+@test
+func direct_caller_local_slot_retain_param_source_ok(env : &mut TestEnv) {
+    unsafe { mkdir(NEG_WORK_DIR, 0o777 as uint) }
+    // The source is a caller parameter, which outlives the local slot.
+    var ch = "func store(slot : &mut &mut int, src : &mut int) {\n    *slot = src\n}\nfunc apply(x : &mut int) : int {\n    var y = 7\n    var slot : &mut int = &mut y\n    store(&mut slot, x)\n    return *slot\n}\npublic func main() : int {\n    var x = 41\n    return apply(&mut x) - 41\n}\n"
+    expect_compile_success(env, "direct_caller_local_slot_param_source", ch)
+}
+
+@test
+func direct_caller_local_slot_retain_same_scope_ok(env : &mut TestEnv) {
+    unsafe { mkdir(NEG_WORK_DIR, 0o777 as uint) }
+    // Both locals share the same scope end, so the stored borrow does not
+    // outlive its owner.
+    var ch = "func store(slot : &mut &mut int, src : &mut int) {\n    *slot = src\n}\npublic func main() : int {\n    var a = 1\n    var b = 41\n    var slot : &mut int = &mut a\n    store(&mut slot, &mut b)\n    return *slot - 41\n}\n"
+    expect_compile_success(env, "direct_caller_local_slot_same_scope", ch)
+}

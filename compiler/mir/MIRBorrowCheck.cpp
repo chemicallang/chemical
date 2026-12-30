@@ -581,6 +581,24 @@ MIRBorrowCheckResult check_function_borrows(const MIRModule& module,
         return linear_base[block] + (inst - b.inst_start);
     };
 
+    // End of each local/temporary's storage. A place with no explicit
+    // StorageDead lives to the end of the function (caller-owned parameters
+    // and globals are classified separately).
+    std::vector<uint32_t> place_storage_end(
+        function.places.size(), static_cast<uint32_t>(order.size()));
+    for (uint32_t lin = 0; lin < order.size(); ++lin) {
+        const MIRInstruction& inst = function.instructions[order[lin].inst];
+        const MIROperand* ops = inst.operand_count == 0
+                                    ? nullptr
+                                    : &function.operands[inst.operand_offset];
+        if (inst.opcode() == MIROpcode::StorageDead && ops != nullptr &&
+            inst.operand_count >= 1 &&
+            ops[0].kind() == MIROperandKind::Place &&
+            ops[0].id < place_storage_end.size()) {
+            place_storage_end[ops[0].id] = lin;
+        }
+    }
+
     std::unordered_map<ValueId, LoanTarget> address_targets;
     // Addresses/places that project into a packed aggregate. A safe reference
     // to one is rejected (SAFE-VALID-008): its ABI alignment is 1, so the
@@ -3490,6 +3508,514 @@ MIRBorrowCheckResult check_function_borrows(const MIRModule& module,
                         report(result.diagnostics, function, function_index, order, lin,
                                "SAFE-BORROW-099",
                                "a multi-borrow higher-ranked callback requires either all local referents or parameter/global referents sharing one region; full region inference is not implemented");
+                    }
+                }
+
+                // Caller-side retaining-slot check for direct/known calls.
+                // A callee whose parameter exposes retaining storage can store
+                // another reference argument (or a reference leaf carried by
+                // an aggregate argument) into that storage. When the source is
+                // a local/temporary whose storage ends before the slot's
+                // storage, the stored reference dangles. Existing HRTB
+                // multi-borrow contracts are checked above; keep their
+                // diagnostics unchanged.
+                const MIRSymbolRecord* retain_callee_rec = nullptr;
+                if (!has_callsite_sig &&
+                    inst.opcode() == MIROpcode::Call &&
+                    ops[0].kind() == MIROperandKind::Symbol &&
+                    ops[0].id < module.symbols.size()) {
+                    const MIRSymbolRecord& rec = module.symbols.get(ops[0].id);
+                    if (rec.has_body) retain_callee_rec = &rec;
+                }
+                if (callee_sig != nullptr && retain_callee_rec != nullptr &&
+                    !callee_sig->param_may_retain.empty()) {
+                    const TypeId callee_ftype = retain_callee_rec->type;
+                    const MIRTypeRecord* callee_ft =
+                        callee_ftype < module.types.types.size() &&
+                                module.types.types[callee_ftype].kind ==
+                                    MIRTypeKind::Function
+                            ? &module.types.types[callee_ftype]
+                            : nullptr;
+                    const uint32_t sret_offset = sret_result ? 1u : 0u;
+                    auto callee_param_type = [&](uint32_t pi) -> TypeId {
+                        if (callee_ft == nullptr) return MIR_INVALID_ID;
+                        const uint32_t abi_index = sret_offset + pi;
+                        if (abi_index >= callee_ft->data_count) {
+                            return MIR_INVALID_ID;
+                        }
+                        const uint32_t data_index =
+                            callee_ft->data_offset + abi_index;
+                        if (data_index >= module.types.data_size()) {
+                            return MIR_INVALID_ID;
+                        }
+                        const TypeId ptype = module.types.data_at(data_index);
+                        if (ptype == MIR_INVALID_ID ||
+                            ptype >= module.types.types.size()) {
+                            return MIR_INVALID_ID;
+                        }
+                        return ptype;
+                    };
+                    auto param_is_retaining_slot = [&](uint32_t pi) -> bool {
+                        if (pi >= callee_sig->param_may_retain.size() ||
+                            !callee_sig->param_may_retain[pi]) {
+                            return false;
+                        }
+                        const TypeId ptype = callee_param_type(pi);
+                        if (ptype == MIR_INVALID_ID) return false;
+                        const MIRTypeRecord& pt = module.types.types[ptype];
+                        if (pt.kind == MIRTypeKind::Reference) {
+                            return (pt.flags & TF_MUTABLE) != 0;
+                        }
+                        if (pt.kind == MIRTypeKind::Pointer) {
+                            const uint32_t abi_index = sret_offset + pi;
+                            return abi_index < 64 &&
+                                   ((retain_callee_rec
+                                         ->by_value_aggregate_mask >>
+                                     abi_index) &
+                                    1ull) != 0;
+                        }
+                        return false;
+                    };
+                    bool any_retain = false;
+                    for (uint32_t pi = 0;
+                         pi < callee_sig->param_may_retain.size(); ++pi) {
+                        if (param_is_retaining_slot(pi)) {
+                            any_retain = true;
+                            break;
+                        }
+                    }
+                    if (any_retain) {
+                        struct RetainArg {
+                            uint32_t param_index = MIR_INVALID_ID;
+                            uint32_t loan = MIR_INVALID_ID;
+                            LoanTarget target;
+                            TypeId type = MIR_INVALID_ID;
+                        };
+                        std::vector<RetainArg> retain_args;
+                        auto add_retain = [&](uint32_t pi, uint32_t loan_id,
+                                              const LoanTarget& target,
+                                              TypeId type) {
+                            if (!target.known) return;
+                            for (RetainArg& existing : retain_args) {
+                                if (existing.param_index != pi) continue;
+                                if (loan_id != MIR_INVALID_ID &&
+                                    existing.loan == loan_id) {
+                                    if (existing.type == MIR_INVALID_ID) {
+                                        existing.type = type;
+                                    }
+                                    return;
+                                }
+                                if (existing.target.root == target.root &&
+                                    existing.target.path == target.path &&
+                                    existing.target.param_index ==
+                                        target.param_index) {
+                                    if (existing.type == MIR_INVALID_ID) {
+                                        existing.type = type;
+                                    }
+                                    return;
+                                }
+                            }
+                            RetainArg ra;
+                            ra.param_index = pi;
+                            ra.loan = loan_id;
+                            ra.target = target;
+                            ra.type = type;
+                            retain_args.push_back(ra);
+                        };
+                        const uint32_t param_count =
+                            static_cast<uint32_t>(
+                                callee_sig->param_may_retain.size());
+                        for (uint32_t pi = 0; pi < param_count; ++pi) {
+                            const uint32_t op_index = first + pi;
+                            if (op_index >= inst.operand_count) break;
+                            const MIROperand& arg = ops[op_index];
+                            bool skip_container_direct = false;
+                            if (arg.kind() == MIROperandKind::Value &&
+                                arg.id < function.values.size()) {
+                                const uint32_t def =
+                                    function.values[arg.id].def_inst;
+                                if (def < function.instructions.size()) {
+                                    const MIRInstruction& di =
+                                        function.instructions[def];
+                                    const MIROperand* dops =
+                                        di.operand_count == 0
+                                            ? nullptr
+                                            : &function.operands[di.operand_offset];
+                                    if (di.opcode() == MIROpcode::AddressOf &&
+                                        dops != nullptr &&
+                                        di.operand_count >= 1 &&
+                                        dops[0].kind() ==
+                                            MIROperandKind::Place &&
+                                        dops[0].id < function.places.size()) {
+                                        const TypeId dt =
+                                            function.places[dops[0].id].type;
+                                        if (dt < module.types.types.size()) {
+                                            const MIRTypeKind dk =
+                                                module.types.types[dt].kind;
+                                            if (dk == MIRTypeKind::Struct ||
+                                                dk == MIRTypeKind::Union ||
+                                                dk == MIRTypeKind::Variant ||
+                                                dk == MIRTypeKind::Array) {
+                                                skip_container_direct = true;
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                            TypeId arg_type = MIR_INVALID_ID;
+                            if (arg.kind() == MIROperandKind::Value &&
+                                arg.id < function.values.size()) {
+                                arg_type = function.values[arg.id].type;
+                            } else if (arg.kind() == MIROperandKind::Place &&
+                                       arg.id < function.places.size()) {
+                                arg_type = function.places[arg.id].type;
+                            }
+                            const bool arg_is_reference =
+                                arg_type != MIR_INVALID_ID &&
+                                arg_type < module.types.types.size() &&
+                                module.types.types[arg_type].kind ==
+                                    MIRTypeKind::Reference;
+                            LoanTarget direct;
+                            bool has_direct = false;
+                            if (arg.kind() == MIROperandKind::Value) {
+                                const auto at = address_targets.find(arg.id);
+                                if (at != address_targets.end() &&
+                                    at->second.known) {
+                                    direct = at->second;
+                                    has_direct = true;
+                                }
+                                const auto vl = value_loans.find(arg.id);
+                                if (vl != value_loans.end() &&
+                                    vl->second < loans.size()) {
+                                    direct = loans[vl->second].target;
+                                    has_direct = direct.known;
+                                }
+                                if (!has_direct &&
+                                    arg.id < function.values.size()) {
+                                    uint32_t v = arg.id;
+                                    for (uint32_t depth = 0;
+                                         depth < 6 &&
+                                         v < function.values.size();
+                                         ++depth) {
+                                        const uint32_t def =
+                                            function.values[v].def_inst;
+                                        if (def >=
+                                            function.instructions.size()) {
+                                            break;
+                                        }
+                                        const MIRInstruction& di =
+                                            function.instructions[def];
+                                        const MIROperand* dops =
+                                            di.operand_count == 0
+                                                ? nullptr
+                                                : &function.operands[
+                                                      di.operand_offset];
+                                        const MIROpcode dop = di.opcode();
+                                        if (dop == MIROpcode::GlobalAddr ||
+                                            dop == MIROpcode::FunctionAddr) {
+                                            direct.root =
+                                                static_cast<PlaceId>(
+                                                    function.places.size());
+                                            direct.known = true;
+                                            has_direct = true;
+                                            break;
+                                        }
+                                        if (dops == nullptr ||
+                                            di.operand_count < 1) break;
+                                        if ((dop == MIROpcode::Borrow ||
+                                             dop == MIROpcode::BorrowMut ||
+                                             dop == MIROpcode::Cast ||
+                                             dop == MIROpcode::Copy) &&
+                                            dops[0].kind() ==
+                                                MIROperandKind::Value) {
+                                            v = dops[0].id;
+                                            continue;
+                                        }
+                                        if (dop == MIROpcode::Load) {
+                                            if (dops[0].kind() ==
+                                                MIROperandKind::Value) {
+                                                const auto at =
+                                                    address_targets.find(
+                                                        dops[0].id);
+                                                if (at !=
+                                                        address_targets.end() &&
+                                                    at->second.known) {
+                                                    direct = at->second;
+                                                    has_direct = true;
+                                                    break;
+                                                }
+                                                v = dops[0].id;
+                                                continue;
+                                            }
+                                            if (dops[0].kind() ==
+                                                    MIROperandKind::Place &&
+                                                dops[0].id <
+                                                    function.places.size()) {
+                                                direct.root = dops[0].id;
+                                                direct.path =
+                                                    function.places[dops[0].id]
+                                                        .move_path_id;
+                                                direct.param_index =
+                                                    function.places[dops[0].id]
+                                                        .param_index;
+                                                direct.known = true;
+                                                has_direct = true;
+                                                break;
+                                            }
+                                        }
+                                        break;
+                                    }
+                                }
+                            } else if (arg.kind() == MIROperandKind::Place &&
+                                       arg.id < function.places.size()) {
+                                const auto pl = place_loans.find(arg.id);
+                                if (pl != place_loans.end() &&
+                                    pl->second < loans.size()) {
+                                    direct = loans[pl->second].target;
+                                    has_direct = direct.known;
+                                } else {
+                                    const MIRPlaceDef& pd =
+                                        function.places[arg.id];
+                                    direct.root = arg.id;
+                                    direct.path = pd.move_path_id;
+                                    direct.param_index = pd.param_index;
+                                    direct.known = true;
+                                    has_direct = true;
+                                }
+                            }
+                            if (has_direct && !skip_container_direct &&
+                                arg_is_reference) {
+                                add_retain(pi, MIR_INVALID_ID, direct,
+                                           arg_type);
+                            }
+                            const PlaceId base = call_arg_field_base(arg);
+                            if (base != MIR_INVALID_ID &&
+                                base < function.places.size()) {
+                                auto collect_leaves =
+                                    [&](auto&& self, PlaceId b,
+                                        uint32_t depth) -> void {
+                                    if (depth > 16 ||
+                                        b >= function.places.size()) return;
+                                    const TypeId base_type =
+                                        function.places[b].type;
+                                    for (const auto& fl : field_loans) {
+                                        if (static_cast<PlaceId>(fl.first >> 32) != b) continue;
+                                        if (fl.second >= loans.size()) continue;
+                                        TypeId ft = MIR_INVALID_ID;
+                                        const ConstantId fc =
+                                            static_cast<ConstantId>(
+                                                fl.first & 0xFFFFFFFFu);
+                                        const uint32_t fi =
+                                            field_index_for_constant(
+                                                module, module.types,
+                                                base_type, fc);
+                                        if (fi != MIR_INVALID_ID) {
+                                            const MIRFieldInfo* info =
+                                                module.types.field_of(
+                                                    base_type, fi);
+                                            if (info != nullptr) {
+                                                ft = info->type;
+                                            }
+                                        }
+                                        add_retain(pi, fl.second,
+                                                   loans[fl.second].target,
+                                                   ft);
+                                    }
+                                    TypeId elem_type = MIR_INVALID_ID;
+                                    if (base_type < module.types.types.size() &&
+                                        module.types.types[base_type].kind ==
+                                            MIRTypeKind::Array) {
+                                        elem_type =
+                                            module.types.types[base_type]
+                                                .element;
+                                    }
+                                    for (const auto& el : element_loans) {
+                                        if (static_cast<PlaceId>(el.first >> 32) != b) continue;
+                                        if (el.second >= loans.size()) continue;
+                                        add_retain(pi, el.second,
+                                                   loans[el.second].target,
+                                                   elem_type);
+                                    }
+                                    for (const auto& al : element_all_loans) {
+                                        if (static_cast<PlaceId>(al.first >> 32) != b) continue;
+                                        if (al.second >= loans.size()) continue;
+                                        add_retain(pi, al.second,
+                                                   loans[al.second].target,
+                                                   elem_type);
+                                    }
+                                    for (const auto& fs : field_place_sources) {
+                                        if (static_cast<PlaceId>(fs.first >> 32) == b) {
+                                            self(self, fs.second, depth + 1);
+                                        }
+                                    }
+                                    for (const auto& es : element_place_sources) {
+                                        if (static_cast<PlaceId>(es.first >> 32) == b) {
+                                            self(self, es.second, depth + 1);
+                                        }
+                                    }
+                                };
+                                collect_leaves(collect_leaves, base, 0);
+                            }
+                        }
+                        auto source_is_local = [&](const LoanTarget& t,
+                                                   uint32_t& end_out) -> bool {
+                            if (!t.known ||
+                                t.root >= function.places.size()) {
+                                return false;
+                            }
+                            const MIRPlaceDef& pd = function.places[t.root];
+                            const auto sc =
+                                static_cast<MIRStorageClass>(pd.storage_class);
+                            if (sc != MIRStorageClass::Local &&
+                                sc != MIRStorageClass::Temporary) {
+                                return false;
+                            }
+                            end_out = place_storage_end[t.root];
+                            return true;
+                        };
+                        auto slot_outlives = [&](const LoanTarget& slot_t,
+                                                 uint32_t source_end) -> bool {
+                            if (!slot_t.known ||
+                                slot_t.root >= function.places.size()) {
+                                return true;
+                            }
+                            const MIRPlaceDef& sp =
+                                function.places[slot_t.root];
+                            const auto sc =
+                                static_cast<MIRStorageClass>(sp.storage_class);
+                            if (sc != MIRStorageClass::Local &&
+                                sc != MIRStorageClass::Temporary) {
+                                return true;
+                            }
+                            const uint32_t slot_end =
+                                place_storage_end[slot_t.root];
+                            if (source_end >= slot_end) return false;
+                            // Consecutive lifetime pseudo-instructions at one
+                            // scope exit (reverse-order StorageDead in a block)
+                            // share the same end, not an escaping slot.
+                            for (uint32_t lin2 = source_end + 1;
+                                 lin2 < slot_end && lin2 < order.size();
+                                 ++lin2) {
+                                const MIROpcode op =
+                                    function.instructions[order[lin2].inst]
+                                        .opcode();
+                                if (op != MIROpcode::StorageLive &&
+                                    op != MIROpcode::StorageDead) {
+                                    return true;
+                                }
+                            }
+                            return false;
+                        };
+                        bool reported = false;
+                        for (uint32_t rp = 0;
+                             rp < callee_sig->param_may_retain.size() &&
+                             !reported;
+                             ++rp) {
+                            if (!param_is_retaining_slot(rp)) continue;
+                            std::vector<TypeId> slot_types;
+                            const TypeId slot_ptype =
+                                callee_param_type(rp);
+                            TypeId slot_storage = MIR_INVALID_ID;
+                            if (slot_ptype != MIR_INVALID_ID) {
+                                const MIRTypeRecord& pt =
+                                    module.types.types[slot_ptype];
+                                if (pt.kind == MIRTypeKind::Reference) {
+                                    slot_storage = pt.element;
+                                } else if (pt.kind == MIRTypeKind::Pointer) {
+                                    const uint32_t abi_index =
+                                        sret_offset + rp;
+                                    if (abi_index < 64 &&
+                                        ((retain_callee_rec
+                                              ->by_value_aggregate_mask >>
+                                          abi_index) &
+                                         1ull) != 0) {
+                                        slot_storage = pt.element;
+                                    }
+                                }
+                            }
+                            auto collect_slot_types =
+                                [&](auto&& self, TypeId t,
+                                    uint32_t depth) -> void {
+                                if (t == MIR_INVALID_ID ||
+                                    t >= module.types.types.size() ||
+                                    depth > 8) {
+                                    return;
+                                }
+                                const MIRTypeRecord& tr =
+                                    module.types.types[t];
+                                if (tr.kind == MIRTypeKind::Reference) {
+                                    if (std::find(slot_types.begin(),
+                                                  slot_types.end(),
+                                                  t) == slot_types.end()) {
+                                        slot_types.push_back(t);
+                                    }
+                                    self(self, tr.element, depth + 1);
+                                    return;
+                                }
+                                if (tr.kind == MIRTypeKind::Array) {
+                                    self(self, tr.element, depth + 1);
+                                    return;
+                                }
+                                if (tr.kind != MIRTypeKind::Struct &&
+                                    tr.kind != MIRTypeKind::Union &&
+                                    tr.kind != MIRTypeKind::Variant) {
+                                    return;
+                                }
+                                for (uint32_t fi = 0;
+                                     fi < tr.data_count; ++fi) {
+                                    const MIRFieldInfo* info =
+                                        module.types.field_of(t, fi);
+                                    if (info != nullptr) {
+                                        self(self, info->type, depth + 1);
+                                    }
+                                }
+                            };
+                            if (slot_storage != MIR_INVALID_ID) {
+                                collect_slot_types(collect_slot_types,
+                                                   slot_storage, 0);
+                            }
+                            if (slot_types.empty()) continue;
+                            for (const RetainArg& slot : retain_args) {
+                                if (slot.param_index != rp) continue;
+                                for (const RetainArg& src : retain_args) {
+                                    if (src.loan != MIR_INVALID_ID &&
+                                        src.loan == slot.loan) {
+                                        continue;
+                                    }
+                                    if (src.target.root ==
+                                            slot.target.root &&
+                                        src.target.path ==
+                                            slot.target.path &&
+                                        src.target.param_index ==
+                                            slot.target.param_index) {
+                                        continue;
+                                    }
+                                    if (src.type != MIR_INVALID_ID &&
+                                        std::find(slot_types.begin(),
+                                                  slot_types.end(),
+                                                  src.type) ==
+                                            slot_types.end()) {
+                                        continue;
+                                    }
+                                    uint32_t source_end = 0;
+                                    if (!source_is_local(src.target,
+                                                         source_end)) {
+                                        continue;
+                                    }
+                                    if (!slot_outlives(slot.target,
+                                                       source_end)) {
+                                        continue;
+                                    }
+                                    report(result.diagnostics, function,
+                                           function_index, order, lin,
+                                           "SAFE-LIFE-001",
+                                           "storing a reference to a local into caller storage escapes its lifetime");
+                                    reported = true;
+                                    break;
+                                }
+                                if (reported) break;
+                            }
+                        }
                     }
                 }
 

@@ -130,6 +130,20 @@ public func clipboard_run() : bool { unsafe {
         }
     }
 
+    // Malformed CF_UNICODETEXT without a NUL terminator inside GlobalSize
+    // units must be reported as not-found (units+1) so get_clipboard rejects it
+    // instead of reading one extra UTF-16 unit past the handle.
+    if(ok) {
+        var no_nul : [2]u16
+        no_nul[0] = 65u16
+        no_nul[1] = 66u16
+        if(window::raw::win_clipboard_utf16_len(&raw mut no_nul[0], 2u) != 3u) { ok = fail("no-nul-len") }
+        var term : [2]u16
+        term[0] = 65u16
+        term[1] = 0u16
+        if(window::raw::win_clipboard_utf16_len(&raw mut term[0], 2u) != 1u) { ok = fail("nul-len") }
+    }
+
     // Restore prior clipboard content when this run changed it.
     if(had_original) {
         var _r = set_text(original_text.to_view())

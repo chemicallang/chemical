@@ -210,6 +210,7 @@ const GDK_ACTION_COPY = 2
 @extern public unsafe func gtk_widget_destroy(widget : *mut GtkWidget)
 @extern public unsafe func gtk_widget_get_window(widget : *mut GtkWidget) : *mut GdkWindow
 @extern public unsafe func gtk_widget_add_events(widget : *mut GtkWidget, events : int)
+@extern public unsafe func gtk_widget_get_scale_factor(widget : *mut GtkWidget) : int
 
 @extern public unsafe func g_signal_connect_data(instance : *mut void, signal : *char, handler : *mut void, data : *mut void, destroy_data : *mut void, connect_flags : int) : u64
 @extern public unsafe func g_idle_add(function : *mut void, data : *mut void) : u32
@@ -507,7 +508,11 @@ func linux_on_size_allocate(widget : *mut GtkWidget, alloc : *mut GtkAllocation,
         unsafe {
         var ctx = window_ctx_get(widget)
         if(ctx != null && ctx.resize_cb != null) {
-            ctx.resize_cb(ctx.user_data, alloc.width, alloc.height)
+            // GtkAllocation is in logical pixels; the resize callback contract
+            // reports physical client pixels like the Win32 backend.
+            var scale = unsafe(gtk_widget_get_scale_factor(widget))
+            if(scale <= 0) { scale = 1 }
+            ctx.resize_cb(ctx.user_data, alloc.width * scale, alloc.height * scale)
         }
 
         }
@@ -574,12 +579,15 @@ func deliver_key_event(ctx : *mut WindowCtx, kind : int, event : *mut GdkEventKe
         ctx.event_cb(ctx.user_data, &raw mut ev)
         // Windows emits EVENT_CHAR for translated text; mirror that contract on
         // GTK so ui hosts can feed TextInput without parsing keyvals themselves.
-        if(kind == EVENT_KEY_DOWN && event.string != null && event.length == 1 && (event.state & 0x4) == 0 && (event.state & 0x8) == 0) {
+        // Include non-ASCII text: key_char stays the historical low byte while
+        // key carries the full Unicode keyval for consumers that need it.
+        if(kind == EVENT_KEY_DOWN && event.string != null && event.length > 0 && (event.state & 0x4) == 0 && (event.state & 0x8) == 0) {
             var ch = unsafe(event.string[0])
-            if((ch as int) >= 32) {
+            if((ch as int) >= 32 || event.length > 1) {
                 var ce = Event.make()
                 ce.kind = EVENT_CHAR
-                ce.key_char = (ch as int) as uchar
+                ce.key = event.keyval as int
+                ce.key_char = (event.keyval & 0xFF) as uchar
                 ce.modifiers = ev.modifiers
                 ctx.event_cb(ctx.user_data, &raw mut ce)
             }

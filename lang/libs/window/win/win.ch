@@ -213,6 +213,7 @@ public comptime const VK_MENU : int = 0x12
 @extern @stdcall @dllimport public func EnableNonClientDpiScaling(hwnd : HWND) : BOOL
 @extern @stdcall @dllimport public func GetDpiForWindow(hwnd : HWND) : UINT
 @extern @stdcall @dllimport public func AdjustWindowRectExForDpi(lpRect : LPRECT, dwStyle : DWORD, bMenu : BOOL, dwExStyle : DWORD, dpi : UINT) : BOOL
+@extern @stdcall @dllimport public unsafe func ScreenToClient(hwnd : HWND, lpPoint : *mut POINT) : BOOL
 
 // NOTE: GetDpiForSystem and SetLayeredWindowAttributes are missing from tcc's
 // bundled user32.def, so they are resolved at runtime via GetProcAddress (the
@@ -223,6 +224,39 @@ public type SetLayeredWindowAttributesFn = (hwnd : HWND, crKey : DWORD, bAlpha :
 var g_user32 : HMODULE = null
 var g_dpi_system_fn : GetDpiForSystemFn = null
 var g_layered_fn : SetLayeredWindowAttributesFn = null
+public type GetDpiForMonitorFn = (hmon : HMONITOR, dpiType : int, dpiX : *mut UINT, dpiY : *mut UINT) => i32
+var g_shcore : HMODULE = null
+var g_shcore_tried : bool = false
+var g_get_dpi_for_monitor_fn : GetDpiForMonitorFn = null
+func win_get_dpi_for_monitor_fn() : GetDpiForMonitorFn {
+        unsafe {
+    if(!g_shcore_tried) {
+        g_shcore_tried = true
+        var sname : [16]ushort
+        widen_to_buf("shcore.dll", &raw mut sname[0], 16)
+        g_shcore = LoadLibraryW(&raw mut sname[0] as LPCWSTR)
+        if(g_shcore != null) {
+            g_get_dpi_for_monitor_fn = GetProcAddress(g_shcore, "GetDpiForMonitor" as *char) as GetDpiForMonitorFn
+        }
+    }
+    return g_get_dpi_for_monitor_fn
+
+        }}
+func win_get_dpi_for_monitor(hmon : HMONITOR) : int {
+        unsafe {
+    if(hmon != null) {
+        var fn = win_get_dpi_for_monitor_fn()
+        if(fn != null) {
+            var dx : UINT = 0u32
+            var dy : UINT = 0u32
+            if(fn(hmon, 0, &raw mut dx, &raw mut dy) == 0 && dx > 0u32) {
+                return dx as int
+            }
+        }
+    }
+    return win_get_dpi_for_system() as int
+
+        }}
 
 func win_user32() : HMODULE {
         unsafe {
@@ -524,6 +558,21 @@ func deliver_char(w : *mut NativeWindow, ch : int) {
     w.event_cb(w.user_data, &raw mut ev)
 
         }}
+// Keep the full UTF-16 code unit in the numeric key field for consumers that
+// need non-ASCII text; key_char remains the historical 8-bit ASCII field.
+func deliver_char_utf16(w : *mut NativeWindow, ch : int) {
+        unsafe {
+    if(w.event_cb == null) {
+        return
+    }
+    var ev = Event.make()
+    ev.kind = EVENT_CHAR
+    ev.key_char = (ch & 0xFF) as uchar
+    ev.key = ch
+    ev.modifiers = current_modifiers()
+    w.event_cb(w.user_data, &raw mut ev)
+
+        }}
 
 func deliver_mouse(w : *mut NativeWindow, kind : int, button : int, lp : LPARAM) {
         unsafe {
@@ -586,12 +635,18 @@ func win_window_proc(hwnd : HWND, msg : UINT, wp : WPARAM, lp : LPARAM) : LRESUL
         }
         WM_GETMINMAXINFO => {
             var lpmmi = lp as *mut MINMAXINFO
+            // Constraint fields are logical (96-dpi) units; MINMAXINFO expects
+            // physical pixels for the window's current monitor DPI.
+            var dpi = GetDpiForWindow(hwnd) as int
+            if(dpi <= 0) { dpi = 96 }
             if(w.max_w > 0 && w.max_h > 0) {
-                lpmmi.ptMaxSize = POINT { x : w.max_w, y : w.max_h }
-                lpmmi.ptMaxTrackSize = POINT { x : w.max_w, y : w.max_h }
+                var max_w_px = (w.max_w * dpi) / 96
+                var max_h_px = (w.max_h * dpi) / 96
+                lpmmi.ptMaxSize = POINT { x : max_w_px, y : max_h_px }
+                lpmmi.ptMaxTrackSize = POINT { x : max_w_px, y : max_h_px }
             }
             if(w.min_w > 0 && w.min_h > 0) {
-                lpmmi.ptMinTrackSize = POINT { x : w.min_w, y : w.min_h }
+                lpmmi.ptMinTrackSize = POINT { x : (w.min_w * dpi) / 96, y : (w.min_h * dpi) / 96 }
             }
         }
         WM_ACTIVATE => {
@@ -622,7 +677,7 @@ func win_window_proc(hwnd : HWND, msg : UINT, wp : WPARAM, lp : LPARAM) : LRESUL
             deliver_key(w, EVENT_KEY_UP, wp as int)
         }
         WM_CHAR => {
-            deliver_char(w, wp as int)
+            deliver_char_utf16(w, wp as int)
         }
         WM_MOUSEMOVE => {
             deliver_mouse(w, EVENT_MOUSE_MOVE, MOUSE_LEFT, lp)
@@ -649,8 +704,17 @@ func win_window_proc(hwnd : HWND, msg : UINT, wp : WPARAM, lp : LPARAM) : LRESUL
             if(w.event_cb != null) {
                 var ev = Event.make()
                 ev.kind = EVENT_MOUSE_WHEEL
-                ev.x = (lp & 0xFFFF) as int
-                ev.y = ((lp as DWORD) >> 16) as int
+                // WM_MOUSEWHEEL lParam carries SCREEN coordinates; window::Event
+                // reports client coordinates like the mouse button/move events.
+                var lpv = lp as i64
+                var sx = lpv & 0xFFFF
+                var sy = (lpv >> 16) & 0xFFFF
+                if(sx >= 32768) { sx = sx - 65536 }
+                if(sy >= 32768) { sy = sy - 65536 }
+                var pt = POINT { x : sx, y : sy }
+                var _ok = ScreenToClient(hwnd, &raw mut pt)
+                ev.x = pt.x
+                ev.y = pt.y
                 ev.scroll_dy = ((wp as DWORD) >> 16) as int // wheel delta
                 ev.modifiers = current_modifiers()
                 w.event_cb(w.user_data, &raw mut ev)
@@ -851,7 +915,9 @@ public unsafe func window_position(w : *mut NativeWindow) : Position {
     if(w.hwnd != null) {
         var rc : RECT
         if(GetWindowRect(w.hwnd, &raw mut rc)) {
-            return Position.make(rc.left, rc.top)
+            var dpi = GetDpiForWindow(w.hwnd) as int
+            if(dpi <= 0) { dpi = 96 }
+            return Position.make((rc.left * 96) / dpi, (rc.top * 96) / dpi)
         }
     }
     return Position.make(w.x, w.y)
@@ -863,7 +929,9 @@ public unsafe func window_set_position(w : *mut NativeWindow, x : int, y : int) 
     w.x = x
     w.y = y
     if(w.hwnd != null) {
-        SetWindowPos(w.hwnd, null, x, y, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE)
+        var dpi = GetDpiForWindow(w.hwnd) as int
+        if(dpi <= 0) { dpi = 96 }
+        SetWindowPos(w.hwnd, null, (x * dpi) / 96, (y * dpi) / 96, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE)
     }
 
         }}
@@ -1111,6 +1179,7 @@ public unsafe func window_scale_factor(w : *mut NativeWindow) : double {
 var g_monitor_count_scratch : int = 0
 var g_monitor_index_scratch : int = 0
 var g_monitor_rect_scratch : RECT = RECT { left : 0, top : 0, right : 0, bottom : 0 }
+var g_monitor_handle_scratch : HMONITOR = null
 
 func win_monitor_enum_proc(hmon : HMONITOR, hdc : HDC, lprc : *mut RECT, data : LPARAM) : BOOL {
         unsafe {
@@ -1119,6 +1188,7 @@ func win_monitor_enum_proc(hmon : HMONITOR, hdc : HDC, lprc : *mut RECT, data : 
     GetMonitorInfoW(hmon, &raw mut mi)
     if(g_monitor_index_scratch == g_monitor_count_scratch) {
         g_monitor_rect_scratch = mi.rcMonitor
+        g_monitor_handle_scratch = hmon
     }
     g_monitor_count_scratch += 1
     return 1
@@ -1135,6 +1205,8 @@ public func window_monitor_bounds(index : int) : Rect {
         unsafe {
     g_monitor_count_scratch = 0
     g_monitor_index_scratch = index
+    g_monitor_rect_scratch = RECT { left : 0, top : 0, right : 0, bottom : 0 }
+    g_monitor_handle_scratch = null
     EnumDisplayMonitors(null, null, win_monitor_enum_proc, 0)
     return Rect.make(
         g_monitor_rect_scratch.left,
@@ -1147,7 +1219,14 @@ public func window_monitor_bounds(index : int) : Rect {
 
 public func window_monitor_scale(index : int) : double {
         unsafe {
-    return (win_get_dpi_for_system() as double) / 96.0
+    g_monitor_count_scratch = 0
+    g_monitor_index_scratch = index
+    g_monitor_rect_scratch = RECT { left : 0, top : 0, right : 0, bottom : 0 }
+    g_monitor_handle_scratch = null
+    EnumDisplayMonitors(null, null, win_monitor_enum_proc, 0)
+    var dpi = win_get_dpi_for_monitor(g_monitor_handle_scratch)
+    if(dpi <= 0) { dpi = 96 }
+    return (dpi as double) / 96.0
 
         }}
 
@@ -1271,7 +1350,7 @@ func win_clipboard_open_retry() : bool {
     }
 }
 
-func win_clipboard_utf16_len(wide : *u16, available_units : size_t) : size_t {
+public func win_clipboard_utf16_len(wide : *u16, available_units : size_t) : size_t {
     unsafe {
         if(wide == null) { return 0u }
         var i : size_t = 0u
@@ -1339,7 +1418,10 @@ public func window_get_clipboard() : Option<string> {
             }
             var len = win_clipboard_utf16_len(p_wide, units)
             var out = Option.None<string>()
-            if(len <= CLIP_MAX_UTF16_UNITS) {
+            // Require an in-bounds NUL terminator (len < units); the helper
+            // returns units+1 when none was found so a malformed handle can
+            // never make wide_to_utf8 read past GlobalSize memory.
+            if(len < units && len <= CLIP_MAX_UTF16_UNITS) {
                 out = win_clipboard_wide_to_utf8(p_wide, len)
             }
             GlobalUnlock(h_data)

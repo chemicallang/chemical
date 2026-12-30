@@ -5242,6 +5242,41 @@ static void collect_reference_types(BaseType* type, std::vector<ReferenceType*>&
 // declaration validation does not reject it.
 static constexpr chem::string_view kElidedLifetime("elided");
 
+/**
+ * A concrete variant return that carries borrows in its payload gets the full
+ * inferred parameter union (variant payloads can alias any input). Generic
+ * wrapper variants such as `Option<&T>` whose master declaration stores only
+ * a bare type parameter keep the legacy receiver-origin method elision rule;
+ * a generic variant with a fixed reference payload still gets the union.
+ */
+static bool variant_decl_uses_full_inferred_origin(VariantDefinition* vd) {
+    if (vd == nullptr) return false;
+    if (vd->generic_parent == nullptr ||
+        vd->generic_parent->kind() != ASTNodeKind::GenericVariantDecl) {
+        return true;
+    }
+    VariantDefinition* body =
+        vd->generic_parent->as_gen_variant_decl_unsafe()->master_impl;
+    if (body == nullptr) body = vd;
+    for (BaseDefMember* member : body->variables()) {
+        if (member == nullptr ||
+            member->kind() != ASTNodeKind::VariantMember) {
+            continue;
+        }
+        auto* variant = member->as_variant_member_unsafe();
+        if (variant == nullptr) continue;
+        for (auto& entry : variant->values) {
+            auto* param = entry.second;
+            if (param != nullptr &&
+                origin_type_carries_borrow(
+                    const_cast<BaseType*>(param->type.getType()))) {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
 void apply_signature_lifetime_elision(FunctionDeclaration* decl, ASTDiagnoser& diagnoser) {
     std::vector<ReferenceType*> params;
     for (auto* param : decl->params) {
@@ -5320,7 +5355,19 @@ void apply_signature_lifetime_elision(FunctionDeclaration* decl, ASTDiagnoser& d
                 (return_type != nullptr &&
                  return_type->kind() == BaseTypeKind::Reference) ||
                 (rtc != nullptr && rtc->kind() == BaseTypeKind::Reference);
-            if (!direct_ref) {
+            // A variant payload can carry borrows from any parameter, not just
+            // the receiver. Only ExplicitFrom enforces a return-mask subset at
+            // MIR check time, so do not silently narrow an inferred variant
+            // return to `&self`; keep the full conservative union instead.
+            ASTNode* return_node =
+                rtc != nullptr ? rtc->get_direct_linked_canonical_node()
+                               : nullptr;
+            const bool variant_return =
+                return_node != nullptr &&
+                return_node->kind() == ASTNodeKind::VariantDecl &&
+                variant_decl_uses_full_inferred_origin(
+                    return_node->as_variant_def_unsafe());
+            if (!direct_ref && !variant_return) {
                 decl->return_origin.source_param_indices.clear();
                 if (std::find(borrow_param_indices.begin(),
                               borrow_param_indices.end(),
@@ -7298,6 +7345,45 @@ static void verify_trusted_wrapper_contract(TypeVerifier& verifier,
 }
 
 void TypeVerifier::VisitFunctionDecl(FunctionDeclaration *decl) {
+    {
+        // Parse-time @from validation deferred unresolved user container
+        // names (their linked declaration is only available after symbol
+        // resolution). Validate those carry checks now, including variant
+        // payload traversal, before lifetime elision consumes the metadata.
+        auto& origin = decl->return_origin;
+        if (origin.from_annotation &&
+            origin.kind == ReturnOriginKind::ExplicitFrom &&
+            !origin.resolved) {
+            BaseType* return_type = decl->returnType
+                ? const_cast<BaseType*>(decl->returnType.getType())
+                : nullptr;
+            if (!origin_type_carries_borrow(return_type)) {
+                diagnoser.error(decl->get_location())
+                    .with_code("SAFE-ORIGIN-006")
+                    << "@from requires a function whose return type carries a "
+                       "reference or borrow origin";
+                origin.source_param_indices.clear();
+                origin.includes_static = false;
+                origin.resolved = true;
+            } else {
+                for (uint32_t index : origin.source_param_indices) {
+                    FunctionParam* param = index < decl->params.size()
+                        ? decl->params[index] : nullptr;
+                    BaseType* param_type = param && param->type
+                        ? const_cast<BaseType*>(param->type.getType())
+                        : nullptr;
+                    if (param_type != nullptr &&
+                        !origin_type_carries_borrow(param_type)) {
+                        diagnoser.error(decl->get_location())
+                            .with_code("SAFE-ORIGIN-007")
+                            << "@from parameter '" << param->name_view()
+                            << "' does not carry a reference or borrow origin";
+                    }
+                }
+                origin.resolved = true;
+            }
+        }
+    }
     apply_signature_lifetime_elision(decl, diagnoser);
     if(decl->where_clause) {
         for(const auto& bound : decl->where_clause->lifetime_bounds) {

@@ -81,3 +81,36 @@ func origin_mask_from_multi_union_return(env : &mut TestEnv) {
         env.error("@from(x, y) multi-origin union test did not compile/run")
     }
 }
+
+@test
+func origin_mask_from_variant_payload_return(env : &mut TestEnv) {
+    safety_init_work_dir()
+    var ch = "variant V { Present(r : &mut int); Absent() }\n@from(x)\nfunc pick(x : &mut int, y : &mut int) : V { return V.Present(x) }\npublic func main() : int {\n    var a = 41\n    var b = 42\n    var v = pick(&mut a, &mut b)\n    if(v is V.Present) {\n        var Present(r) = v else return 1\n        var q = &mut b\n        *q = 9\n        *r = 7\n        if(a != 7 || b != 9) { return 2 }\n    } else { return 3 }\n    return 0\n}\n"
+    var out = string()
+    var rc = safety_compile_and_run(env, "origin_mask_variant_from_payload", ch, &mut out)
+    if(rc != 0) {
+        env.error("@from(x) variant payload return did not compile/run")
+    }
+}
+
+@test
+func origin_mask_inferred_variant_payload_return(env : &mut TestEnv) {
+    safety_init_work_dir()
+    var ch = "variant V { Present(r : &mut int); Absent() }\nfunc pick(x : &mut int) : V { return V.Present(x) }\npublic func main() : int {\n    var a = 33\n    var v = pick(&mut a)\n    if(v is V.Present) {\n        var Present(r) = v else return 1\n        if(*r != 33) { return 2 }\n    } else { return 3 }\n    return 0\n}\n"
+    var out = string()
+    var rc = safety_compile_and_run(env, "origin_mask_inferred_variant_payload", ch, &mut out)
+    if(rc != 0) {
+        env.error("inferred variant payload return did not compile/run")
+    }
+}
+
+@test
+func origin_mask_variant_legacy_lifetime(env : &mut TestEnv) {
+    safety_init_work_dir()
+    var ch = "variant VLegacy<'a> { Present(r : &'a mut int); Absent() }\nfunc <'a> pick_legacy(x : &'a mut int, y : &'a mut int) : VLegacy<'a> { return VLegacy.Present(x) }\npublic func main() : int {\n    var c = 7\n    var d = 8\n    var lv = pick_legacy(&mut c, &mut d)\n    if(lv is VLegacy.Present) {\n        var Present(lr) = lv else return 1\n        if(*lr != 7) { return 2 }\n    } else { return 3 }\n    return 0\n}\n"
+    var out = string()
+    var rc = safety_compile_and_run(env, "origin_mask_variant_legacy", ch, &mut out)
+    if(rc != 0) {
+        env.error("legacy lifetime variant return is no longer accepted")
+    }
+}

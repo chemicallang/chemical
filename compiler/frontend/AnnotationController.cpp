@@ -7,6 +7,7 @@
 #include "ast/structures/StructMember.h"
 #include "ast/structures/InterfaceDefinition.h"
 #include "ast/structures/VariantDefinition.h"
+#include "ast/structures/VariantMember.h"
 #include "ast/structures/UnionDef.h"
 #include "ast/statements/VarInit.h"
 #include "ast/statements/Typealias.h"
@@ -633,14 +634,28 @@ static bool origin_type_carries_borrow_impl(
                         return true;
                     }
                     for (BaseDefMember* member : container->variables()) {
-                        if (member != nullptr &&
-                            member->kind() == ASTNodeKind::StructMember) {
+                        if (member == nullptr) continue;
+                        if (member->kind() == ASTNodeKind::StructMember) {
                             auto* field = member->as_struct_member_unsafe();
                             if (field != nullptr &&
                                 origin_type_carries_borrow_impl(
                                     const_cast<BaseType*>(field->type.getType()),
                                     types, containers, depth + 1)) {
                                 return true;
+                            }
+                        } else if (member->kind() == ASTNodeKind::VariantMember) {
+                            auto* variant = member->as_variant_member_unsafe();
+                            if (variant != nullptr) {
+                                for (auto& entry : variant->values) {
+                                    auto* param = entry.second;
+                                    if (param != nullptr &&
+                                        origin_type_carries_borrow_impl(
+                                            const_cast<BaseType*>(
+                                                param->type.getType()),
+                                            types, containers, depth + 1)) {
+                                        return true;
+                                    }
+                                }
                             }
                         }
                     }
@@ -696,14 +711,28 @@ static bool origin_type_carries_borrow_impl(
                         return true;
                     }
                     for (BaseDefMember* member : container->variables()) {
-                        if (member != nullptr &&
-                            member->kind() == ASTNodeKind::StructMember) {
+                        if (member == nullptr) continue;
+                        if (member->kind() == ASTNodeKind::StructMember) {
                             auto* field = member->as_struct_member_unsafe();
                             if (field != nullptr &&
                                 origin_type_carries_borrow_impl(
                                     const_cast<BaseType*>(field->type.getType()),
                                     types, containers, depth + 1)) {
                                 return true;
+                            }
+                        } else if (member->kind() == ASTNodeKind::VariantMember) {
+                            auto* variant = member->as_variant_member_unsafe();
+                            if (variant != nullptr) {
+                                for (auto& entry : variant->values) {
+                                    auto* param = entry.second;
+                                    if (param != nullptr &&
+                                        origin_type_carries_borrow_impl(
+                                            const_cast<BaseType*>(
+                                                param->type.getType()),
+                                            types, containers, depth + 1)) {
+                                        return true;
+                                    }
+                                }
                             }
                         }
                     }
@@ -820,6 +849,85 @@ bool origin_type_has_written_lifetime(BaseType* type) {
     return origin_type_has_written_lifetime_impl(type, types, 0);
 }
 
+// Parse-time type names are unresolved (`NamedLinkedType::linked == nullptr`)
+// until symbol resolution. Return-origin validation for @from may therefore be
+// indeterminate when a return or source-parameter type only names a user
+// container whose borrow-carrying fields are not visible yet. In that case the
+// frontend defers the type-carry check to TypeVerify after linking, where the
+// same traversal (including variant payloads) can resolve the declaration.
+// Primitives, pointers, and already-resolved types remain decided at parse.
+static bool origin_type_has_unresolved_named_impl(
+        BaseType* type,
+        std::unordered_set<BaseType*>& types,
+        unsigned depth) {
+    if (type == nullptr || depth > 16) return false;
+    if (!types.insert(type).second) return false;
+    switch (type->kind()) {
+        case BaseTypeKind::Reference:
+        case BaseTypeKind::Pointer:
+            return false;
+        case BaseTypeKind::Array:
+            return origin_type_has_unresolved_named_impl(
+                    const_cast<BaseType*>(
+                        type->as_array_type_unsafe()->elem_type.getType()),
+                    types, depth + 1);
+        case BaseTypeKind::Generic: {
+            auto* gen = type->as_generic_type_unsafe();
+            for (chem::string_view lifetime : gen->lifetime_args) {
+                if (!lifetime.empty()) return false;
+            }
+            if (origin_borrow_view_name(gen->referenced != nullptr
+                                            ? generic_referenced_name(gen)
+                                            : chem::string_view())) {
+                return false;
+            }
+            for (auto& arg : gen->types) {
+                if (origin_type_has_unresolved_named_impl(
+                        const_cast<BaseType*>(arg.getType()), types,
+                        depth + 1)) {
+                    return true;
+                }
+            }
+            if (gen->referenced != nullptr &&
+                gen->referenced->linked == nullptr) {
+                return true;
+            }
+            return false;
+        }
+        case BaseTypeKind::Linked: {
+            auto* linked_type = type->as_linked_type_unsafe();
+            if (linked_type->linked != nullptr) return false;
+            chem::string_view written_name;
+            if (linked_type->is_named()) {
+                written_name = static_cast<NamedLinkedType*>(linked_type)
+                                   ->debug_link_name();
+            } else if (linked_type->is_value()) {
+                auto* value_type = static_cast<LinkedValueType*>(linked_type);
+                Value* value = value_type->value;
+                if (value != nullptr && value->val_kind() == ValueKind::AccessChain) {
+                    auto& parts = value->as_access_chain_unsafe()->values;
+                    if (!parts.empty() && parts.back() != nullptr &&
+                        parts.back()->val_kind() == ValueKind::Identifier) {
+                        written_name = parts.back()->as_identifier_unsafe()->value;
+                    }
+                } else if (value != nullptr &&
+                           value->val_kind() == ValueKind::Identifier) {
+                    written_name = value->as_identifier_unsafe()->value;
+                }
+            }
+            if (origin_borrow_view_name(written_name)) return false;
+            return true;
+        }
+        default:
+            return false;
+    }
+}
+
+static bool origin_type_has_unresolved_named(BaseType* type) {
+    std::unordered_set<BaseType*> types;
+    return origin_type_has_unresolved_named_impl(type, types, 0);
+}
+
 static bool extract_from_argument_name(Value* arg, chem::string_view& name) {
     if (arg == nullptr) return false;
     Value* value = arg;
@@ -900,13 +1008,19 @@ void resolve_function_origin_metadata(Parser* parser, FunctionDeclaration* decl)
         meta.raw_from_args.clear();
         return;
     }
-    if (!origin_type_carries_borrow(
-            const_cast<BaseType*>(decl->returnType.getType()))) {
-        parser->error(decl->get_location()).with_code("SAFE-ORIGIN-006")
-            << "@from requires a function whose return type carries a "
-               "reference or borrow origin";
-        meta.raw_from_args.clear();
-        return;
+    bool deferred_type_check = false;
+    BaseType* return_type =
+        const_cast<BaseType*>(decl->returnType.getType());
+    if (!origin_type_carries_borrow(return_type)) {
+        if (origin_type_has_unresolved_named(return_type)) {
+            deferred_type_check = true;
+        } else {
+            parser->error(decl->get_location()).with_code("SAFE-ORIGIN-006")
+                << "@from requires a function whose return type carries a "
+                   "reference or borrow origin";
+            meta.raw_from_args.clear();
+            return;
+        }
     }
 
     bool had_error = false;
@@ -937,13 +1051,18 @@ void resolve_function_origin_metadata(Parser* parser, FunctionDeclaration* decl)
             continue;
         }
         FunctionParam* param = decl->params[static_cast<size_t>(found)];
-        if (!origin_type_carries_borrow(
-                const_cast<BaseType*>(param->type.getType()))) {
-            parser->error(decl->get_location()).with_code("SAFE-ORIGIN-007")
-                << "@from parameter '" << raw
-                << "' does not carry a reference or borrow origin";
-            had_error = true;
-            continue;
+        BaseType* param_type =
+            const_cast<BaseType*>(param->type.getType());
+        if (!origin_type_carries_borrow(param_type)) {
+            if (origin_type_has_unresolved_named(param_type)) {
+                deferred_type_check = true;
+            } else {
+                parser->error(decl->get_location()).with_code("SAFE-ORIGIN-007")
+                    << "@from parameter '" << raw
+                    << "' does not carry a reference or borrow origin";
+                had_error = true;
+                continue;
+            }
         }
         const uint32_t index = static_cast<uint32_t>(found);
         if (std::find(indices.begin(), indices.end(), index) != indices.end()) {
@@ -963,6 +1082,10 @@ void resolve_function_origin_metadata(Parser* parser, FunctionDeclaration* decl)
             << "@from requires at least one source parameter name or 'static'";
     }
     meta.raw_from_args.clear();
+    if (deferred_type_check && !had_error) {
+        // TypeVerify runs the resolved check (and sets resolved = true).
+        meta.resolved = false;
+    }
 }
 
 // -------- A1.27 trusted wrapper audit / escape summaries --------

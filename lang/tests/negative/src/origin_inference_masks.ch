@@ -57,3 +57,31 @@ func neg_origin_mask_explicit_ambiguity_unchanged(env : &mut TestEnv) {
     var ch = "func <'a, 'b> bad(x : &'a int, y : &'b int) : &int { return x }\npublic func main() : int { return 0 }\n"
     expect_compile_error(env, "origin_mask_ambiguity_unchanged", ch, "missing lifetime specifier")
 }
+
+@test
+func neg_origin_mask_variant_from_unlisted(env : &mut TestEnv) {
+    unsafe { mkdir(NEG_WORK_DIR, 0o777 as uint) }
+    var ch = "variant V { Present(r : &mut int); Absent() }\n@from(x)\nfunc bad(x : &mut int, y : &mut int) : V { return V.Present(y) }\npublic func main() : int { return 0 }\n"
+    expect_compile_error(env, "origin_mask_variant_from_unlisted", ch, "error[SAFE-ORIGIN-009]")
+}
+
+@test
+func neg_origin_mask_variant_from_local_escape(env : &mut TestEnv) {
+    unsafe { mkdir(NEG_WORK_DIR, 0o777 as uint) }
+    var ch = "variant V { Present(r : &mut int); Absent() }\n@from(x)\nfunc bad(x : &mut int, y : &mut int) : V { var local = 5; return V.Present(&mut local) }\npublic func main() : int { return 0 }\n"
+    expect_compile_error(env, "origin_mask_variant_from_local_escape", ch, "SAFE-LIFE-001")
+}
+
+@test
+func neg_origin_mask_inferred_variant_narrow_conflict(env : &mut TestEnv) {
+    unsafe { mkdir(NEG_WORK_DIR, 0o777 as uint) }
+    var ch = "variant V { Present(r : &mut int); Absent() }\nstruct Holder {\n    var x : int\n    func wrap(&mut self, other : &mut int) : V { return V.Present(other) }\n}\npublic func main() : int {\n    var h = Holder { x : 1 }\n    var b = 2\n    var v = h.wrap(&mut b)\n    var q = &mut b\n    *q = 7\n    if(v is V.Present) { var Present(r) = v else return 1; return *r }\n    return 0\n}\n"
+    expect_compile_error(env, "origin_mask_inferred_variant_conflict", ch, "SAFE-BORROW-001")
+}
+
+@test
+func neg_origin_mask_named_non_borrow_return(env : &mut TestEnv) {
+    unsafe { mkdir(NEG_WORK_DIR, 0o777 as uint) }
+    var ch = "struct Plain { var value : int }\n@from(x)\nfunc bad(x : &int, y : &int) : Plain { return Plain { value : 0 } }\npublic func main() : int { return 0 }\n"
+    expect_compile_error(env, "origin_mask_named_non_borrow_return", ch, "SAFE-ORIGIN-006")
+}

@@ -913,6 +913,7 @@ if(NOT MSVC)
             compiler/mir/MIRRangeAnalysis.cpp
             compiler/mir/MIRRangeReport.cpp
             compiler/mir/MIRAliasFacts.cpp
+            compiler/mir/MIRBorrowCheck.cpp
             compiler/mir/MIRLinearCheck.cpp
             compiler/mir/MIRParallel.cpp
             compiler/mir/MIRCheckElision.cpp

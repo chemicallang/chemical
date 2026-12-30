@@ -155,6 +155,28 @@ func scope_shared_sync_reads_and_disjoint_mutable_workers(env : &mut TestEnv) {
 var scope_drop_count : int = 0;
 var scope_drop_sum : int = 0;
 
+struct ScopeFieldPair {
+    var a : int
+    var b : int
+}
+
+struct ScopeNestedInner {
+    var x : int
+}
+
+struct ScopeNestedOuter {
+    var inner : ScopeNestedInner
+    var other : int
+}
+
+struct ScopeMethodPair {
+    var a : int
+    var b : int
+    func touch(&mut self) {
+        self.a = self.a + 1
+    }
+}
+
 struct ScopeDropTracked {
     var id : int
     @delete func delete(&mut self) {
@@ -370,5 +392,102 @@ func scope_body_local_joined_before_lexical_exit(env : &mut TestEnv) {
     })
     if(result != 6) {
         env.error("body-local captured by a joined worker was rejected or lost its value")
+    }
+}
+
+@test
+func scope_disjoint_fields_typed_helper(env : &mut TestEnv) {
+    var pair = ScopeFieldPair { a : 1, b : 2 }
+    std::concurrency.scope(|&mut pair|(s : &mut std::concurrency.Scope) => {
+        std::concurrency.scoped_spawn_closure_mut(s, ||(v : &mut int) => {
+            *v = *v + 1
+        }, &mut pair.a)
+        pair.b = pair.b + 2
+    })
+    if(pair.a != 2 || pair.b != 4) {
+        env.error("disjoint mutable struct fields via typed helper conflicted or lost updates")
+    }
+}
+
+@test
+func scope_shared_field_worker_disjoint_mutable_sibling(env : &mut TestEnv) {
+    var pair = ScopeFieldPair { a : 5, b : 0 }
+    var seen = 0
+    std::concurrency.scope(|&mut pair, &mut seen|(s : &mut std::concurrency.Scope) => {
+        std::concurrency.scoped_spawn_closure_value(s, |&mut seen|(v : &int) => {
+            *seen = *v
+        }, &pair.a)
+        pair.b = 7
+    })
+    if(pair.b != 7 || seen != 5) {
+        env.error("shared field worker should not conflict with a mutable sibling field")
+    }
+}
+
+@test
+func scope_nested_field_disjoint_sibling(env : &mut TestEnv) {
+    var outer = ScopeNestedOuter { inner : ScopeNestedInner { x : 10 }, other : 0 }
+    std::concurrency.scope(|&mut outer|(s : &mut std::concurrency.Scope) => {
+        std::concurrency.scoped_spawn_closure_mut(s, ||(v : &mut int) => {
+            *v = *v + 3
+        }, &mut outer.inner.x)
+        outer.other = 9
+    })
+    if(outer.inner.x != 13 || outer.other != 9) {
+        env.error("nested field access should remain disjoint from sibling field")
+    }
+}
+
+@test
+func scope_task_bare_handle_move_chains_release(env : &mut TestEnv) {
+    var x = 0
+    std::concurrency.scope(|&mut x|(s : &mut std::concurrency.Scope) => {
+        var t = std::concurrency.scoped_spawn_closure_value_in(s, |&mut x|() => {
+            *x = *x + 1
+            return 5
+        })
+        var u = t
+        var v = u
+        var got = v.join()
+        *x = *x + 10
+        if(got != 5) { *x = -1 }
+    })
+    if(x != 11) {
+        env.error("bare handle move chain did not release the worker at v.join()")
+    }
+
+    var y = 0
+    std::concurrency.scope(|&mut y|(s : &mut std::concurrency.Scope) => {
+        var t = std::concurrency.scoped_spawn_closure_value_in(s, |&mut y|() => {
+            *y = *y + 2
+            return 6
+        })
+        var w : std::concurrency.ScopedTask<int>
+        w = t
+        var got = w.join()
+        *y = *y + 20
+        if(got != 6) { *y = -1 }
+    })
+    if(y != 22) {
+        env.error("bare handle assignment move did not release the worker at w.join()")
+    }
+}
+
+@test
+func scope_primary_if_condition_join_releases(env : &mut TestEnv) {
+    var x = 0
+    std::concurrency.scope(|&mut x|(s : &mut std::concurrency.Scope) => {
+        var t = std::concurrency.scoped_spawn_closure_value_in(s, |&mut x|() => {
+            *x = *x + 1
+            return 4
+        })
+        if(t.join() == 4) {
+            *x = *x + 10
+        } else {
+            *x = -1
+        }
+    })
+    if(x != 11) {
+        env.error("join in primary if condition should release the worker")
     }
 }

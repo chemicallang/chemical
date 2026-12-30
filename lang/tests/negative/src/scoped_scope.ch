@@ -196,3 +196,49 @@ func neg_scoped_escaped_handles_and_body_local_rejected(env : &mut TestEnv) {
     var local_unjoined = "public func main() : int {\n    var result = 0\n    std::concurrency.scope(|&mut result|(s : &mut std::concurrency.Scope) => {\n        var local = 0\n        var t = s.spawn(|&mut local|() => { *local = *local + 1 })\n        local = local + 1\n        *result = local\n    })\n    return result\n}\n"
     expect_compile_error_with_mod(env, "scoped_body_local_unjoined_handle", local_unjoined, "SAFE-SCOPED-003", NEG_MOD_STD_CORE)
 }
+
+@test
+func neg_scoped_field_aliasing_rejected(env : &mut TestEnv) {
+    unsafe { mkdir(NEG_WORK_DIR, 0o777 as uint) }
+
+    // Whole &mut struct capture conflicts with a field access by the body.
+    var whole_root = "struct Pair { var a : int; var b : int }\npublic func main() : int {\n    var st = Pair { a : 0, b : 0 }\n    std::concurrency.scope(|&mut st|(s : &mut std::concurrency.Scope) => {\n        s.spawn(|&mut st|() => { st.a = st.a + 1 })\n        st.a = st.a + 2\n    })\n    return st.a\n}\n"
+    expect_compile_error_with_mod(env, "scoped_whole_vs_field", whole_root, "SAFE-SCOPED-002", NEG_MOD_STD_CORE)
+
+    // Parent field access conflicts with a nested child field access.
+    var prefix_field = "struct Inner { var x : int }\nstruct Outer { var inner : Inner }\npublic func main() : int {\n    var st = Outer { inner : Inner { x : 0 } }\n    std::concurrency.scope(|&mut st|(s : &mut std::concurrency.Scope) => {\n        std::concurrency.scoped_spawn_closure_mut(s, ||(v : &mut int) => { *v = *v + 1 }, &mut st.inner.x)\n        st.inner = Inner { x : 3 }\n    })\n    return st.inner.x\n}\n"
+    expect_compile_error_with_mod(env, "scoped_field_prefix_conflict", prefix_field, "SAFE-SCOPED-002", NEG_MOD_STD_CORE)
+
+    // Unknown array indices both wildcard the whole array root.
+    var unknown_index = "public func main() : int {\n    var arr : [4]int = [0, 0, 0, 0]\n    std::concurrency.scope(|&mut arr|(s : &mut std::concurrency.Scope) => {\n        var i = 0\n        var j = 1\n        std::concurrency.scoped_spawn_closure_mut(s, ||(v : &mut int) => { *v = *v + 1 }, &mut arr[i])\n        arr[j] = arr[j] + 1\n    })\n    return arr[0]\n}\n"
+    expect_compile_error_with_mod(env, "scoped_unknown_index_conflict", unknown_index, "SAFE-SCOPED-002", NEG_MOD_STD_CORE)
+
+    // Mutable field capture conflicts with a body read of that same field.
+    var mut_vs_read = "struct Pair { var a : int; var b : int }\npublic func main() : int {\n    var st = Pair { a : 0, b : 0 }\n    std::concurrency.scope(|&mut st|(s : &mut std::concurrency.Scope) => {\n        std::concurrency.scoped_spawn_closure_mut(s, ||(v : &mut int) => { *v = *v + 1 }, &mut st.a)\n        var z = st.a\n        if(z < 0) { st.b = 1 }\n    })\n    return st.a\n}\n"
+    expect_compile_error_with_mod(env, "scoped_mut_vs_read_field", mut_vs_read, "SAFE-SCOPED-002", NEG_MOD_STD_CORE)
+
+    // A method call on the receiver is an unknown side effect on its whole subtree.
+    var method_call = "struct Pair {\n    var a : int\n    var b : int\n    func touch(&mut self) { self.a = self.a + 1 }\n}\npublic func main() : int {\n    var st = Pair { a : 0, b : 0 }\n    std::concurrency.scope(|&mut st|(s : &mut std::concurrency.Scope) => {\n        std::concurrency.scoped_spawn_closure_mut(s, ||(v : &mut int) => { *v = *v + 1 }, &mut st.a)\n        st.touch()\n    })\n    return st.a\n}\n"
+    expect_compile_error_with_mod(env, "scoped_method_call_whole_receiver", method_call, "SAFE-SCOPED-002", NEG_MOD_STD_CORE)
+}
+
+@test
+func neg_scoped_handle_moves_keep_join_ordering(env : &mut TestEnv) {
+    unsafe { mkdir(NEG_WORK_DIR, 0o777 as uint) }
+
+    // A join on the stale moved-from source must not release the moved handle.
+    var stale_join = "public func main() : int {\n    var x = 0\n    std::concurrency.scope(|&mut x|(s : &mut std::concurrency.Scope) => {\n        var t = s.spawn(|&mut x|() => { *x = *x + 1 })\n        var u = t\n        t.join()\n        *x = *x + 1\n    })\n    return x\n}\n"
+    expect_compile_error_with_mod(env, "scoped_stale_source_join", stale_join, "SAFE-SCOPED-002", NEG_MOD_STD_CORE)
+
+    // Copying a handle from a moved-from source must not permit a double join release.
+    var double_copy = "public func main() : int {\n    var x = 0\n    std::concurrency.scope(|&mut x|(s : &mut std::concurrency.Scope) => {\n        var t = s.spawn(|&mut x|() => { *x = *x + 1 })\n        var u = t\n        var v = t\n        u.join()\n        v.join()\n        *x = *x + 1\n    })\n    return x\n}\n"
+    expect_compile_error_with_mod(env, "scoped_double_move_copy", double_copy, "SAFE-SCOPED-002", NEG_MOD_STD_CORE)
+
+    // Overwriting a live handle detaches the old task, which stays live.
+    var overwrite_live = "public func main() : int {\n    var x = 0\n    var y = 0\n    std::concurrency.scope(|&mut x, &mut y|(s : &mut std::concurrency.Scope) => {\n        var t1 = s.spawn(|&mut x|() => { *x = *x + 1 })\n        var t2 = s.spawn(|&mut y|() => { *y = *y + 1 })\n        var u = t1\n        u = t2\n        u.join()\n        *x = *x + 1\n    })\n    return x + y\n}\n"
+    expect_compile_error_with_mod(env, "scoped_overwrite_old_task_live", overwrite_live, "SAFE-SCOPED-002", NEG_MOD_STD_CORE)
+
+    // A join in the short-circuit part of an if condition is not definitely executed.
+    var short_circuit = "func flag() : bool { return false }\npublic func main() : int {\n    var x = 0\n    std::concurrency.scope(|&mut x|(s : &mut std::concurrency.Scope) => {\n        var t = std::concurrency.scoped_spawn_closure_value_in(s, |&mut x|() => { *x = *x + 1; return 3 })\n        if(t.join() == 3 && flag()) { } else { }\n        *x = *x + 1\n    })\n    return x\n}\n"
+    expect_compile_error_with_mod(env, "scoped_short_circuit_join", short_circuit, "SAFE-SCOPED-002", NEG_MOD_STD_CORE)
+}

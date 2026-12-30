@@ -59,6 +59,7 @@
 #include "ast/statements/SwitchStatement.h"
 #include "ast/structures/Scope.h"
 #include "ast/structures/StructDefinition.h"
+#include "ast/structures/StructMember.h"
 #include "ast/structures/WhileLoop.h"
 #include "ast/types/ArrayType.h"
 #include "ast/types/CapturingFunctionType.h"
@@ -103,6 +104,19 @@ static Value* unwrap_direct_value(Value* value) {
         }
     }
     return value;
+}
+
+static VariableIdentifier* bare_identifier(Value* value) {
+    for (unsigned depth = 0; depth < 8 && value != nullptr; ++depth) {
+        if (value->val_kind() == ValueKind::Identifier) {
+            return value->as_identifier_unsafe();
+        }
+        if (value->val_kind() != ValueKind::AccessChain) return nullptr;
+        auto* chain = value->as_access_chain_unsafe();
+        if (chain->values.size() != 1) return nullptr;
+        value = chain->values[0];
+    }
+    return nullptr;
 }
 
 static std::string node_name(ASTNode* node) {
@@ -187,15 +201,75 @@ static bool type_contains_borrow(BaseType* type) {
     return type_contains_borrow(type, visiting);
 }
 
-static ASTNode* root_of_place_value(Value* value, unsigned depth);
+struct FieldKey {
+    StructMember* member = nullptr;
 
-static ASTNode* resolve_root(ASTNode* node, unsigned depth = 0) {
-    if (node == nullptr || depth > 16) return nullptr;
+    bool operator==(const FieldKey& other) const {
+        return member == other.member;
+    }
+};
+
+struct Place {
+    ASTNode* root = nullptr;
+    std::vector<FieldKey> path;
+    bool wildcard = false;
+
+    bool valid() const { return root != nullptr; }
+};
+
+static bool same_path(const Place& a, const Place& b) {
+    if (a.path.size() != b.path.size()) return false;
+    for (size_t i = 0; i < a.path.size(); ++i) {
+        if (a.path[i].member != b.path[i].member) return false;
+    }
+    return true;
+}
+
+static bool path_prefix(const std::vector<FieldKey>& prefix,
+                        const std::vector<FieldKey>& full) {
+    if (prefix.size() > full.size()) return false;
+    for (size_t i = 0; i < prefix.size(); ++i) {
+        if (prefix[i].member != full[i].member) return false;
+    }
+    return true;
+}
+
+static bool places_overlap(const Place& a, const Place& b) {
+    if (a.root == nullptr || b.root == nullptr || a.root != b.root) {
+        return false;
+    }
+    if (a.path.empty() || b.path.empty()) return true;
+    return path_prefix(a.path, b.path) || path_prefix(b.path, a.path);
+}
+
+static bool is_pointer_or_reference_type(BaseType* type) {
+    if (type == nullptr) return false;
+    BaseType* canonical = type->canonical();
+    if (canonical == nullptr) return false;
+    return canonical->kind() == BaseTypeKind::Reference ||
+           canonical->kind() == BaseTypeKind::Pointer;
+}
+
+static bool is_concrete_struct_member(StructMember* member) {
+    if (member == nullptr) return false;
+    ASTNode* parent = member->parent();
+    if (parent == nullptr) return false;
+    switch (parent->kind()) {
+        case ASTNodeKind::StructDecl:
+        case ASTNodeKind::GenericStructDecl:
+        case ASTNodeKind::UnnamedStruct:
+            return true;
+        default:
+            return false;
+    }
+}
+
+static Place resolve_place_value(Value* value, unsigned depth);
+
+static Place resolve_place_node(ASTNode* node, unsigned depth) {
+    if (node == nullptr || depth > 24) return Place{};
     if (node->kind() == ASTNodeKind::CapturedVariable) {
         auto* cap = node->as_captured_var_unsafe();
-        // A by-reference capture aliases the outer place. An owned by-value
-        // capture is a distinct closure field; accesses to it do not alias the
-        // enclosing variable, so it has no outer place root.
         bool aliases_outer = cap->capture_by_ref;
         if (!aliases_outer) {
             BaseType* type = cap->known_type();
@@ -206,65 +280,222 @@ static ASTNode* resolve_root(ASTNode* node, unsigned depth = 0) {
                 if (!aliases_outer) aliases_outer = type_contains_borrow(type);
             }
         }
-        if (!aliases_outer) return nullptr;
-        ASTNode* linked = cap->linked;
-        if (linked == nullptr) return nullptr;
-        return resolve_root(linked, depth + 1);
+        if (!aliases_outer || cap->linked == nullptr) return Place{};
+        return resolve_place_node(cap->linked, depth + 1);
     }
-    if (node->kind() == ASTNodeKind::UnresolvedDecl) return nullptr;
+    if (node->kind() == ASTNodeKind::UnresolvedDecl) return Place{};
     if (node->kind() == ASTNodeKind::VarInitStmt) {
         auto* init = node->as_var_init_unsafe();
-        BaseType* type = init->known_type();
-        if (type != nullptr) {
-            BaseType* canonical = type->canonical();
-            if (canonical != nullptr &&
-                (canonical->kind() == BaseTypeKind::Reference ||
-                 canonical->kind() == BaseTypeKind::Pointer)) {
-                ASTNode* alias = root_of_place_value(init->value, depth + 1);
-                if (alias != nullptr && alias != node) {
-                    ASTNode* resolved = resolve_root(alias, depth + 1);
-                    if (resolved != nullptr) return resolved;
-                }
+        if (is_pointer_or_reference_type(init->known_type())) {
+            const bool safe_alias =
+                !init->attrs.has_assignment && !init->attrs.has_address_taken;
+            Place initializer = init->value
+                ? resolve_place_value(init->value, depth + 1)
+                : Place{};
+            if (initializer.root == init) {
+                return Place{init, {}, true};
             }
+            if (initializer.valid()) {
+                if (safe_alias) return initializer;
+                initializer.path.clear();
+                initializer.wildcard = true;
+                return initializer;
+            }
+            return Place{init, {}, true};
         }
-        return node;
+        return Place{node, {}, false};
     }
-    return node;
+    if (node->kind() == ASTNodeKind::FunctionParam) {
+        return Place{node, {}, false};
+    }
+    return Place{};
 }
 
-static ASTNode* root_of_place_value(Value* value, unsigned depth) {
-    if (value == nullptr || depth > 16) return nullptr;
-    value = unwrap_direct_value(value);
-    if (value == nullptr) return nullptr;
-    switch (value->val_kind()) {
-        case ValueKind::Identifier: {
-            auto* id = value->as_identifier_unsafe();
-            return resolve_root(id->linked, depth + 1);
+static Place resolve_access_chain(AccessChain* chain, unsigned depth) {
+    if (chain == nullptr || chain->values.empty()) return Place{};
+    Place current = resolve_place_value(chain->values[0], depth + 1);
+    if (!current.valid()) return Place{};
+    if (current.wildcard && current.path.empty()) return current;
+    for (size_t i = 1; i < chain->values.size(); ++i) {
+        Value* element = chain->values[i];
+        if (element == nullptr || element->val_kind() != ValueKind::Identifier) {
+            current.path.clear();
+            current.wildcard = true;
+            return current;
         }
-        case ValueKind::DereferenceValue:
-            return root_of_place_value(
-                value->as_dereference_value_unsafe()->getValue(), depth + 1);
+        auto* id = element->as_identifier_unsafe();
+        ASTNode* linked = id->linked;
+        if (linked != nullptr && linked->kind() == ASTNodeKind::StructMember) {
+            auto* member = linked->as_struct_member_unsafe();
+            if (!is_concrete_struct_member(member) || current.wildcard) {
+                current.path.clear();
+                current.wildcard = true;
+                return current;
+            }
+            current.path.push_back(FieldKey{member});
+            continue;
+        }
+        if (linked != nullptr && linked->kind() == ASTNodeKind::FunctionDecl) {
+            if (i + 1 == chain->values.size()) {
+                current.wildcard = true;
+                return current;
+            }
+            current.path.clear();
+            current.wildcard = true;
+            return current;
+        }
+        current.path.clear();
+        current.wildcard = true;
+        return current;
+    }
+    return current;
+}
+
+static Place resolve_place_value(Value* value, unsigned depth) {
+    if (value == nullptr || depth > 24) return Place{};
+    switch (value->val_kind()) {
+        case ValueKind::UnsafeValue:
+            return resolve_place_value(
+                static_cast<UnsafeValue*>(value)->getValue(), depth + 1);
+        case ValueKind::CastedValue: {
+            auto* casted = value->as_casted_value_unsafe();
+            BaseType* result_type = casted->getType();
+            BaseType* inner_type =
+                casted->value ? casted->value->getType() : nullptr;
+            Place inner = resolve_place_value(casted->value, depth + 1);
+            if (inner.valid() &&
+                (is_pointer_or_reference_type(result_type) ||
+                 is_pointer_or_reference_type(inner_type))) {
+                inner.path.clear();
+                inner.wildcard = true;
+            }
+            return inner;
+        }
+        case ValueKind::Identifier:
+            return resolve_place_node(
+                value->as_identifier_unsafe()->linked, depth + 1);
+        case ValueKind::AccessChain:
+            return resolve_access_chain(value->as_access_chain_unsafe(),
+                                        depth + 1);
         case ValueKind::ReferenceOfValue:
-            return root_of_place_value(
+            return resolve_place_value(
                 value->as_reference_of_value_unsafe()->value, depth + 1);
         case ValueKind::AddrOfValue:
-            return root_of_place_value(
+            return resolve_place_value(
                 value->as_addr_of_value_unsafe()->value, depth + 1);
-        case ValueKind::AccessChain: {
-            auto* chain = value->as_access_chain_unsafe();
-            if (chain->values.empty()) return nullptr;
-            return root_of_place_value(chain->values[0], depth + 1);
-        }
-        case ValueKind::IndexOperator:
-            return root_of_place_value(
+        case ValueKind::DereferenceValue:
+            return resolve_place_value(
+                value->as_dereference_value_unsafe()->getValue(), depth + 1);
+        case ValueKind::IndexOperator: {
+            Place parent = resolve_place_value(
                 value->as_index_op_unsafe()->parent_val, depth + 1);
+            if (parent.valid()) {
+                parent.path.clear();
+                parent.wildcard = true;
+            }
+            return parent;
+        }
+        case ValueKind::Expression: {
+            auto* expr = value->as_expression_unsafe();
+            if (!is_pointer_or_reference_type(expr->getType()) &&
+                !is_pointer_or_reference_type(
+                    expr->firstValue ? expr->firstValue->getType() : nullptr) &&
+                !is_pointer_or_reference_type(
+                    expr->secondValue ? expr->secondValue->getType() : nullptr)) {
+                return Place{};
+            }
+            Place place = resolve_place_value(expr->firstValue, depth + 1);
+            if (!place.valid()) {
+                place = resolve_place_value(expr->secondValue, depth + 1);
+            }
+            if (place.valid()) {
+                place.path.clear();
+                place.wildcard = true;
+            }
+            return place;
+        }
         default:
-            return nullptr;
+            return Place{};
     }
 }
 
-static ASTNode* root_of_place_value(Value* value) {
-    return root_of_place_value(value, 0);
+static Place resolve_place_value(Value* value) {
+    return resolve_place_value(value, 0);
+}
+
+static bool place_value_is_mutable(Value* value, unsigned depth = 0) {
+    if (value == nullptr || depth > 16) return false;
+    switch (value->val_kind()) {
+        case ValueKind::UnsafeValue:
+            return place_value_is_mutable(
+                static_cast<UnsafeValue*>(value)->getValue(), depth + 1);
+        case ValueKind::Identifier:
+            return is_mutable_reference_type(value->getType());
+        case ValueKind::AccessChain: {
+            auto* chain = value->as_access_chain_unsafe();
+            if (is_mutable_reference_type(value->getType())) return true;
+            if (!chain->values.empty() &&
+                place_value_is_mutable(chain->values[0], depth + 1)) {
+                return true;
+            }
+            if (!chain->values.empty()) {
+                Value* last = chain->values.back();
+                if (last != nullptr &&
+                    last->val_kind() == ValueKind::Identifier) {
+                    ASTNode* linked = last->as_identifier_unsafe()->linked;
+                    if (linked != nullptr &&
+                        linked->kind() == ASTNodeKind::FunctionDecl) {
+                        return true;
+                    }
+                }
+            }
+            return false;
+        }
+        case ValueKind::ReferenceOfValue:
+            return value->as_reference_of_value_unsafe()->is_mutable;
+        case ValueKind::AddrOfValue:
+            return value->as_addr_of_value_unsafe()->is_mutable;
+        case ValueKind::DereferenceValue: {
+            Value* inner = value->as_dereference_value_unsafe()->getValue();
+            return is_mutable_reference_type(inner ? inner->getType() : nullptr) ||
+                   place_value_is_mutable(inner, depth + 1);
+        }
+        case ValueKind::CastedValue: {
+            auto* casted = value->as_casted_value_unsafe();
+            return is_mutable_reference_type(casted->getType()) ||
+                   place_value_is_mutable(casted->value, depth + 1);
+        }
+        case ValueKind::IndexOperator: {
+            auto* index = value->as_index_op_unsafe();
+            return is_mutable_reference_type(value->getType()) ||
+                   place_value_is_mutable(index->parent_val, depth + 1);
+        }
+        case ValueKind::Expression: {
+            auto* expr = value->as_expression_unsafe();
+            return is_mutable_reference_type(expr->getType()) ||
+                   place_value_is_mutable(expr->firstValue, depth + 1) ||
+                   place_value_is_mutable(expr->secondValue, depth + 1);
+        }
+        default:
+            return is_mutable_reference_type(value->getType());
+    }
+}
+
+static bool is_place_syntax(Value* value) {
+    if (value == nullptr) return false;
+    switch (value->val_kind()) {
+        case ValueKind::Identifier:
+        case ValueKind::AccessChain:
+        case ValueKind::IndexOperator:
+        case ValueKind::DereferenceValue:
+        case ValueKind::ReferenceOfValue:
+        case ValueKind::AddrOfValue:
+        case ValueKind::UnsafeValue:
+        case ValueKind::CastedValue:
+            return true;
+        default:
+            return false;
+    }
 }
 
 static LambdaFunction* resolve_direct_lambda(Value* value) {
@@ -392,6 +623,17 @@ static bool type_is_scoped_task(BaseType* type) {
         break;
     }
     return false;
+}
+
+static bool type_is_owned_scoped_task(BaseType* type) {
+    if (type == nullptr) return false;
+    BaseType* canonical = type->canonical();
+    if (canonical == nullptr) canonical = type;
+    if (canonical->kind() == BaseTypeKind::Reference ||
+        canonical->kind() == BaseTypeKind::Pointer) {
+        return false;
+    }
+    return type_is_scoped_task(canonical);
 }
 
 enum class ScopedCallKind : uint8_t {
@@ -556,7 +798,7 @@ struct ParamUseInfo {
 };
 
 struct AccessEvent {
-    ASTNode* root = nullptr;
+    Place place;
     bool mutable_access = false;
     SourceLocation location = SourceLocation(0);
     std::string name;
@@ -564,7 +806,7 @@ struct AccessEvent {
 };
 
 struct Loan {
-    ASTNode* root = nullptr;
+    Place place;
     bool mutable_access = false;
     bool borrowed = false;
     SourceLocation location = SourceLocation(0);
@@ -607,6 +849,7 @@ struct ScopeRegion {
     std::vector<std::unique_ptr<TaskState>> tasks;
     std::unordered_map<ASTNode*, LocalLifetime> body_locals;
     std::unordered_map<ASTNode*, TaskState*> handles;
+    std::unordered_map<ASTNode*, TaskState*> moved_handles;
     std::unordered_map<Value*, TaskState*> spawn_calls;
 };
 
@@ -678,53 +921,214 @@ public:
         return nullptr;
     }
 
+    TaskState* find_moved_handle(ASTNode* node) {
+        if (node == nullptr) return nullptr;
+        for (auto it = regions.rbegin(); it != regions.rend(); ++it) {
+            auto found = (*it)->moved_handles.find(node);
+            if (found != (*it)->moved_handles.end()) return found->second;
+        }
+        return nullptr;
+    }
+
     void mark_task_escaped(TaskState* task) {
         if (task == nullptr || task->joined) return;
         task->escaped = true;
     }
 
-    void add_access(Participant* participant, ASTNode* root, bool mutable_access,
-                    SourceLocation location, const std::string& name) {
-        if (participant == nullptr || root == nullptr || !is_tracked_root(root)) {
+    bool is_owned_task_local(ASTNode* node) {
+        if (node == nullptr || node->kind() != ASTNodeKind::VarInitStmt) {
+            return false;
+        }
+        auto* init = node->as_var_init_unsafe();
+        return type_is_owned_scoped_task(init->known_type());
+    }
+
+    bool try_bind_handle_move(ASTNode* src, ASTNode* dst) {
+        if (src == nullptr || dst == nullptr || src == dst || regions.empty()) {
+            return false;
+        }
+        ScopeRegion* region = regions.back();
+        auto source = region->handles.find(src);
+        if (source == region->handles.end() || source->second == nullptr ||
+            source->second->owner != region) {
+            auto stale = region->moved_handles.find(src);
+            if (stale != region->moved_handles.end()) {
+                mark_task_escaped(stale->second);
+            }
+            return false;
+        }
+        TaskState* task = source->second;
+        region->handles.erase(source);
+        region->moved_handles[src] = task;
+        region->moved_handles.erase(dst);
+        auto existing = region->handles.find(dst);
+        if (existing != region->handles.end()) {
+            if (existing->second != nullptr && existing->second != task) {
+                existing->second->handle = nullptr;
+            }
+            region->handles.erase(existing);
+        }
+        region->handles[dst] = task;
+        task->handle = dst;
+        return true;
+    }
+
+    void escape_handle_in_place(Value* value, unsigned depth = 0) {
+        if (value == nullptr || depth > 16) return;
+        switch (value->val_kind()) {
+            case ValueKind::Identifier: {
+                auto* id = value->as_identifier_unsafe();
+                TaskState* task = find_handle_task(id->linked);
+                Place place = resolve_place_value(id);
+                if (task == nullptr && place.valid()) {
+                    task = find_handle_task(place.root);
+                }
+                if (task == nullptr) {
+                    task = find_moved_handle(id->linked);
+                    if (task == nullptr && place.valid()) {
+                        task = find_moved_handle(place.root);
+                    }
+                }
+                if (task != nullptr) mark_task_escaped(task);
+                return;
+            }
+            case ValueKind::AccessChain: {
+                auto* chain = value->as_access_chain_unsafe();
+                if (!chain->values.empty()) {
+                    escape_handle_in_place(chain->values[0], depth + 1);
+                }
+                return;
+            }
+            case ValueKind::IndexOperator:
+                escape_handle_in_place(
+                    value->as_index_op_unsafe()->parent_val, depth + 1);
+                return;
+            case ValueKind::DereferenceValue:
+                escape_handle_in_place(
+                    value->as_dereference_value_unsafe()->getValue(), depth + 1);
+                return;
+            case ValueKind::ReferenceOfValue:
+                escape_handle_in_place(
+                    value->as_reference_of_value_unsafe()->value, depth + 1);
+                return;
+            case ValueKind::AddrOfValue:
+                escape_handle_in_place(
+                    value->as_addr_of_value_unsafe()->value, depth + 1);
+                return;
+            case ValueKind::UnsafeValue:
+                escape_handle_in_place(
+                    static_cast<UnsafeValue*>(value)->getValue(), depth + 1);
+                return;
+            case ValueKind::CastedValue:
+                escape_handle_in_place(
+                    value->as_casted_value_unsafe()->value, depth + 1);
+                return;
+            default:
+                return;
+        }
+    }
+
+    void visit_place_subexpressions(Value* value, unsigned depth = 0) {
+        if (value == nullptr || depth > 16) return;
+        switch (value->val_kind()) {
+            case ValueKind::Identifier:
+                return;
+            case ValueKind::AccessChain: {
+                auto* chain = value->as_access_chain_unsafe();
+                for (Value* element : chain->values) {
+                    if (element == nullptr ||
+                        element->val_kind() == ValueKind::Identifier) {
+                        continue;
+                    }
+                    if (element->val_kind() == ValueKind::IndexOperator) {
+                        auto* index = element->as_index_op_unsafe();
+                        if (index->idx != nullptr) visit_it(index->idx);
+                        continue;
+                    }
+                    if (is_place_syntax(element)) {
+                        visit_place_subexpressions(element, depth + 1);
+                    } else {
+                        visit_it(element);
+                    }
+                }
+                return;
+            }
+            case ValueKind::IndexOperator: {
+                auto* index = value->as_index_op_unsafe();
+                if (index->idx != nullptr) visit_it(index->idx);
+                visit_place_subexpressions(index->parent_val, depth + 1);
+                return;
+            }
+            case ValueKind::DereferenceValue:
+                visit_place_subexpressions(
+                    value->as_dereference_value_unsafe()->getValue(), depth + 1);
+                return;
+            case ValueKind::ReferenceOfValue:
+                visit_place_subexpressions(
+                    value->as_reference_of_value_unsafe()->value, depth + 1);
+                return;
+            case ValueKind::AddrOfValue:
+                visit_place_subexpressions(
+                    value->as_addr_of_value_unsafe()->value, depth + 1);
+                return;
+            case ValueKind::UnsafeValue:
+                visit_place_subexpressions(
+                    static_cast<UnsafeValue*>(value)->getValue(), depth + 1);
+                return;
+            case ValueKind::CastedValue:
+                visit_place_subexpressions(
+                    value->as_casted_value_unsafe()->value, depth + 1);
+                return;
+            default:
+                visit_it(value);
+                return;
+        }
+    }
+
+    void add_access(Participant* participant, const Place& place,
+                    bool mutable_access, SourceLocation location,
+                    const std::string& name) {
+        if (participant == nullptr || !place.valid() ||
+            !is_tracked_root(place.root)) {
             return;
         }
         uint64_t order = bump_order();
         participant->accesses.push_back(
-            AccessEvent{root, mutable_access, location, name, order});
+            AccessEvent{place, mutable_access, location, name, order});
     }
 
-    void add_loan(Participant* participant, ASTNode* root, bool mutable_access,
-                  bool borrowed, SourceLocation location, const std::string& name) {
-        if (participant == nullptr || root == nullptr || !is_tracked_root(root)) {
+    void add_loan(Participant* participant, const Place& place,
+                  bool mutable_access, bool borrowed, SourceLocation location,
+                  const std::string& name) {
+        if (participant == nullptr || !place.valid() ||
+            !is_tracked_root(place.root)) {
             return;
         }
         participant->loans.push_back(
-            Loan{root, mutable_access, borrowed, location, name});
+            Loan{place, mutable_access, borrowed, location, name});
         uint64_t order = bump_order();
         participant->accesses.push_back(
-            AccessEvent{root, mutable_access, location, name, order});
+            AccessEvent{place, mutable_access, location, name, order});
     }
 
     void record_place_access(Value* value, bool force_mutable,
                              SourceLocation fallback_location) {
-        ASTNode* root = root_of_place_value(value);
-        if (root == nullptr) return;
-        bool mutable_access = force_mutable;
-        if (!mutable_access) {
-            BaseType* type = value ? value->getType() : nullptr;
-            mutable_access = is_mutable_reference_type(type);
-        }
-        std::string name = node_name(root);
-        if (name.empty() && value != nullptr && value->val_kind() == ValueKind::Identifier) {
+        Place place = resolve_place_value(value);
+        if (!place.valid()) return;
+        bool mutable_access =
+            force_mutable || place_value_is_mutable(value);
+        std::string name = node_name(place.root);
+        if (name.empty() && value != nullptr &&
+            value->val_kind() == ValueKind::Identifier) {
             const auto raw = value->as_identifier_unsafe()->value;
             name.assign(raw.data(), raw.size());
         }
-        add_access(current_participant, root, mutable_access,
+        add_access(current_participant, place, mutable_access,
                    value ? value->encoded_location() : fallback_location, name);
     }
 
     struct CombinedAccess {
-        ASTNode* root;
+        Place place;
         bool mutable_access;
         SourceLocation location;
         std::string name;
@@ -733,17 +1137,24 @@ public:
     static std::vector<CombinedAccess> combine_accesses(
             const std::vector<AccessEvent>& events) {
         std::vector<CombinedAccess> out;
-        std::unordered_map<ASTNode*, size_t> index;
         for (const auto& event : events) {
-            if (event.root == nullptr) continue;
-            auto found = index.find(event.root);
-            if (found == index.end()) {
-                index[event.root] = out.size();
+            if (!event.place.valid()) continue;
+            bool merged = false;
+            for (auto& existing : out) {
+                if (existing.place.root == event.place.root &&
+                    same_path(existing.place, event.place)) {
+                    existing.mutable_access =
+                        existing.mutable_access || event.mutable_access;
+                    existing.place.wildcard =
+                        existing.place.wildcard || event.place.wildcard;
+                    merged = true;
+                    break;
+                }
+            }
+            if (!merged) {
                 out.push_back(CombinedAccess{
-                    event.root, event.mutable_access, event.location, event.name});
-            } else {
-                out[found->second].mutable_access =
-                    out[found->second].mutable_access || event.mutable_access;
+                    event.place, event.mutable_access, event.location,
+                    event.name});
             }
         }
         return out;
@@ -754,12 +1165,10 @@ public:
             for (size_t j = i + 1; j < worker.loans.size(); ++j) {
                 const Loan& a = worker.loans[i];
                 const Loan& b = worker.loans[j];
-                if (a.root == nullptr || b.root == nullptr || a.root != b.root) {
-                    continue;
-                }
+                if (!places_overlap(a.place, b.place)) continue;
                 if (!a.mutable_access && !b.mutable_access) continue;
                 const std::string name = !b.name.empty() ? b.name
-                                       : (!a.name.empty() ? a.name : node_name(a.root));
+                    : (!a.name.empty() ? a.name : node_name(a.place.root));
                 report(b.location, "SAFE-SCOPED-002",
                        "a mutable capture of '" + name +
                        "' aliases another access in the same locked scope; "
@@ -807,8 +1216,8 @@ public:
             TaskState& task = *task_ptr;
             Participant& worker = *task.worker;
             for (const Loan& loan : worker.loans) {
-                if (!loan.borrowed || loan.root == nullptr) continue;
-                auto local_it = region.body_locals.find(loan.root);
+                if (!loan.borrowed || !loan.place.valid()) continue;
+                auto local_it = region.body_locals.find(loan.place.root);
                 if (local_it == region.body_locals.end()) continue;
                 const LocalLifetime& local = local_it->second;
                 const bool safe = task.joined && !task.escaped && !task.unjoinable &&
@@ -817,7 +1226,7 @@ public:
                                   task.end_order < local.end_order;
                 if (safe) continue;
                 const std::string name = !loan.name.empty() ? loan.name
-                                                           : node_name(loan.root);
+                                                           : node_name(loan.place.root);
                 report(loan.location, "SAFE-SCOPED-003",
                        "a scoped worker cannot retain a borrow of '" + name +
                        "', which is declared inside the scope body, past that "
@@ -836,7 +1245,7 @@ public:
             for (const Loan& loan : task.worker->loans) {
                 if (!loan.mutable_access) continue;
                 const std::string name = !loan.name.empty() ? loan.name
-                                                            : node_name(loan.root);
+                                                            : node_name(loan.place.root);
                 report(task.spawn_location, "SAFE-SCOPED-002",
                        "a mutable capture of '" + name +
                        "' from a loop-spawned scoped worker may overlap another "
@@ -871,13 +1280,13 @@ public:
                     b_task.spawn_order < a_task.end_order;
                 if (!overlap) continue;
                 for (const CombinedAccess& a : task_combined[i]) {
-                    if (a.root == nullptr) continue;
+                    if (!a.place.valid()) continue;
                     for (const CombinedAccess& b : task_combined[j]) {
-                        if (a.root != b.root) continue;
+                        if (!places_overlap(a.place, b.place)) continue;
                         if (!a.mutable_access && !b.mutable_access) continue;
                         const std::string name = !b.name.empty() ? b.name
                                                : (!a.name.empty() ? a.name
-                                                                  : node_name(a.root));
+                                                                  : node_name(a.place.root));
                         report(b.location, "SAFE-SCOPED-002",
                                "a mutable capture of '" + name +
                                "' aliases another live scoped worker in the same "
@@ -895,28 +1304,40 @@ public:
         for (size_t i = 0; i < task_count; ++i) {
             if (!region.tasks[i]) continue;
             const TaskState& task = *region.tasks[i];
-            std::unordered_map<ASTNode*, const CombinedAccess*> by_root;
+            std::unordered_map<ASTNode*, std::vector<const CombinedAccess*>> by_root;
             for (const CombinedAccess& access : task_combined[i]) {
-                if (access.root != nullptr) by_root[access.root] = &access;
+                if (access.place.valid()) {
+                    by_root[access.place.root].push_back(&access);
+                }
             }
             std::unordered_set<ASTNode*> reported_roots;
             for (const AccessEvent& body_event : region.body_part.accesses) {
-                if (body_event.root == nullptr) continue;
+                if (!body_event.place.valid()) continue;
                 if (body_event.order < task.spawn_order ||
                     body_event.order >= task.end_order) {
                     continue;
                 }
-                auto found = by_root.find(body_event.root);
+                auto found = by_root.find(body_event.place.root);
                 if (found == by_root.end()) continue;
-                const CombinedAccess& worker_access = *found->second;
-                if (!body_event.mutable_access && !worker_access.mutable_access) {
-                    continue;
+                const CombinedAccess* worker_access_ptr = nullptr;
+                for (const CombinedAccess* candidate : found->second) {
+                    if (!places_overlap(body_event.place, candidate->place)) {
+                        continue;
+                    }
+                    if (!body_event.mutable_access &&
+                        !candidate->mutable_access) {
+                        continue;
+                    }
+                    worker_access_ptr = candidate;
+                    break;
                 }
-                if (!reported_roots.insert(body_event.root).second) continue;
+                if (worker_access_ptr == nullptr) continue;
+                const CombinedAccess& worker_access = *worker_access_ptr;
+                if (!reported_roots.insert(body_event.place.root).second) continue;
                 const std::string name = !worker_access.name.empty()
                     ? worker_access.name
                     : (!body_event.name.empty() ? body_event.name
-                                                : node_name(body_event.root));
+                                                : node_name(body_event.place.root));
                 const std::string message =
                     body_event.mutable_access
                         ? "a scope-body access to '" + name +
@@ -1011,8 +1432,23 @@ public:
             SourceLocation loc = cap->encoded_location();
             const std::string cap_name(cap->name.data(), cap->name.size());
             ASTNode* raw_linked = cap->linked;
-            ASTNode* root = resolve_root(raw_linked);
-            if (root == nullptr || !is_tracked_root(root)) {
+            Place capture_place = resolve_place_node(raw_linked, 0);
+            TaskState* captured_task = find_handle_task(raw_linked);
+            if (captured_task == nullptr && capture_place.valid()) {
+                captured_task = find_handle_task(capture_place.root);
+            }
+            if (captured_task == nullptr) {
+                captured_task = find_moved_handle(raw_linked);
+                if (captured_task == nullptr && capture_place.valid()) {
+                    captured_task = find_moved_handle(capture_place.root);
+                }
+            }
+            if (captured_task != nullptr) {
+                mark_task_escaped(captured_task);
+                continue;
+            }
+            if (!capture_place.valid() ||
+                !is_tracked_root(capture_place.root)) {
                 report(loc, "SAFE-SCOPED-004",
                        "cannot prove the capture provenance of this scoped callback; "
                        "pass a directly written lambda (erased/indirect callbacks are "
@@ -1020,6 +1456,8 @@ public:
                 has_unknown = true;
                 continue;
             }
+            capture_place.path.clear();
+            capture_place.wildcard = true;
             bool borrowed = cap->capture_by_ref;
             bool mutable_access = cap->refType.is_mutable;
             if (!borrowed) {
@@ -1042,21 +1480,23 @@ public:
                 // is not an alias of the caller's place.
                 continue;
             }
-            add_loan(worker.get(), root, mutable_access, borrowed, loc, cap_name);
+            add_loan(worker.get(), capture_place, mutable_access, borrowed,
+                     loc, cap_name);
         }
 
         if (value_arg != nullptr && value_mode != ValueArgMode::None) {
-            ASTNode* value_root = root_of_place_value(value_arg);
+            Place value_place = resolve_place_value(value_arg);
             SourceLocation loc = value_arg->encoded_location();
-            if (value_root == nullptr || !is_tracked_root(value_root)) {
+            if (!value_place.valid() ||
+                !is_tracked_root(value_place.root)) {
                 report(loc, "SAFE-SCOPED-004",
                        "cannot prove the capture provenance of this scoped helper "
                        "argument; pass a direct place expression so the aliased root "
                        "is known");
                 has_unknown = true;
             } else {
-                std::string name = node_name(value_root);
-                add_loan(worker.get(), value_root,
+                std::string name = node_name(value_place.root);
+                add_loan(worker.get(), value_place,
                          value_mode == ValueArgMode::Mutable, true, loc, name);
             }
         }
@@ -1208,16 +1648,17 @@ public:
                 lambda, value_arg, info.value_mode, had_unknown);
         } else if (value_arg != nullptr && info.value_mode != ValueArgMode::None) {
             worker = std::make_unique<Participant>();
-            ASTNode* value_root = root_of_place_value(value_arg);
-            if (value_root == nullptr || !is_tracked_root(value_root)) {
+            Place value_place = resolve_place_value(value_arg);
+            if (!value_place.valid() ||
+                !is_tracked_root(value_place.root)) {
                 report(value_arg->encoded_location(), "SAFE-SCOPED-004",
                        "cannot prove the capture provenance of this scoped helper "
                        "argument; pass a direct place expression so the aliased root "
                        "is known");
                 had_unknown = true;
             } else {
-                std::string name = node_name(value_root);
-                add_loan(worker.get(), value_root,
+                std::string name = node_name(value_place.root);
+                add_loan(worker.get(), value_place,
                          info.value_mode == ValueArgMode::Mutable, true,
                          value_arg->encoded_location(), name);
             }
@@ -1249,14 +1690,14 @@ public:
             if (current_participant != nullptr) {
                 if (!regions.empty() && current_participant != &regions.back()->body_part) {
                     for (const Loan& loan : worker->loans) {
-                        if (!loan.borrowed || loan.root == nullptr) continue;
+                        if (!loan.borrowed || !loan.place.valid()) continue;
                         for (ScopeRegion* region : regions) {
-                            if (region->body_locals.find(loan.root) ==
+                            if (region->body_locals.find(loan.place.root) ==
                                 region->body_locals.end()) {
                                 continue;
                             }
                             const std::string name = !loan.name.empty()
-                                ? loan.name : node_name(loan.root);
+                                ? loan.name : node_name(loan.place.root);
                             report(loan.location, "SAFE-SCOPED-003",
                                    "a scoped worker cannot retain a borrow of '" +
                                    name + "', which is declared inside the scope "
@@ -1378,8 +1819,21 @@ public:
             ASTNode* linked = recv_core->as_identifier_unsafe()->linked;
             task = find_handle_task(linked);
             if (task == nullptr) {
-                ASTNode* root = resolve_root(linked);
-                task = find_handle_task(root);
+                Place receiver_place = resolve_place_node(linked, 0);
+                if (receiver_place.valid()) {
+                    task = find_handle_task(receiver_place.root);
+                    if (task != nullptr) mark_task_escaped(task);
+                }
+            }
+            if (task == nullptr) {
+                task = find_moved_handle(linked);
+                if (task == nullptr) {
+                    Place receiver_place = resolve_place_node(linked, 0);
+                    if (receiver_place.valid()) {
+                        task = find_moved_handle(receiver_place.root);
+                    }
+                }
+                if (task != nullptr) mark_task_escaped(task);
             }
             if (task != nullptr) {
                 handled_receiver = true;
@@ -1437,63 +1891,124 @@ public:
     void VisitVariableIdentifier(VariableIdentifier* id) {
         if (id == nullptr) return;
         ASTNode* linked = id->linked;
-        ASTNode* root = resolve_root(linked);
+        Place place = resolve_place_value(id);
         TaskState* handle_task = find_handle_task(linked);
-        if (handle_task == nullptr && root != linked) {
-            handle_task = find_handle_task(root);
+        if (handle_task == nullptr && place.valid()) {
+            handle_task = find_handle_task(place.root);
         }
         if (handle_task != nullptr) {
             mark_task_escaped(handle_task);
             return;
         }
+        TaskState* moved_task = find_moved_handle(linked);
+        if (moved_task == nullptr && place.valid()) {
+            moved_task = find_moved_handle(place.root);
+        }
+        if (moved_task != nullptr) {
+            mark_task_escaped(moved_task);
+            return;
+        }
+        if (current_participant != nullptr && place.valid() &&
+            is_tracked_root(place.root)) {
+            bool mutable_access = place_value_is_mutable(id);
+            std::string name = node_name(place.root);
+            if (name.empty()) name.assign(id->value.data(), id->value.size());
+            add_access(current_participant, place, mutable_access,
+                       id->encoded_location(), name);
+        }
+    }
+
+    void VisitAccessChain(AccessChain* chain) {
+        if (chain == nullptr) return;
+        if (!chain->values.empty()) {
+            escape_handle_in_place(chain->values[0]);
+        }
         if (current_participant != nullptr) {
-            if (root != nullptr && is_tracked_root(root)) {
-                bool mutable_access = is_mutable_reference_type(id->getType());
-                std::string name = node_name(root);
-                if (name.empty()) name.assign(id->value.data(), id->value.size());
-                add_access(current_participant, root, mutable_access,
-                           id->encoded_location(), name);
+            record_place_access(chain, false, chain->encoded_location());
+        }
+        for (size_t i = 0; i < chain->values.size(); ++i) {
+            Value* element = chain->values[i];
+            if (element == nullptr ||
+                element->val_kind() == ValueKind::Identifier) {
+                continue;
+            }
+            if (element->val_kind() == ValueKind::IndexOperator) {
+                auto* index = element->as_index_op_unsafe();
+                if (index->idx != nullptr) visit_it(index->idx);
+                continue;
+            }
+            if (i == 0 || !is_place_syntax(element)) {
+                visit_it(element);
+            } else {
+                visit_place_subexpressions(element);
             }
         }
     }
 
-    void VisitAssignmentStmt(AssignStatement* assign) {
-        if (assign != nullptr && assign->lhs != nullptr) {
-            record_place_access(assign->lhs, true, assign->encoded_location());
+    void VisitIndexOperator(IndexOperator* value) {
+        if (value == nullptr) return;
+        escape_handle_in_place(value->parent_val);
+        if (current_participant != nullptr) {
+            record_place_access(value, false, value->encoded_location());
         }
-        RecursiveVisitor<Analyzer>::VisitAssignmentStmt(assign);
+        visit_place_subexpressions(value->parent_val);
+        if (value->idx != nullptr) visit_it(value->idx);
+    }
+
+    bool try_handle_move_assignment(AssignStatement* assign) {
+        if (assign == nullptr || assign->assOp != Operation::Assignment) {
+            return false;
+        }
+        VariableIdentifier* dst_id = bare_identifier(assign->lhs);
+        VariableIdentifier* src_id = bare_identifier(assign->value);
+        if (dst_id == nullptr || src_id == nullptr) return false;
+        ASTNode* dst = dst_id->linked;
+        ASTNode* src = src_id->linked;
+        if (!is_owned_task_local(dst)) return false;
+        return try_bind_handle_move(src, dst);
+    }
+
+    void VisitAssignmentStmt(AssignStatement* assign) {
+        if (assign == nullptr) return;
+        if (try_handle_move_assignment(assign)) return;
+        if (assign->lhs != nullptr) {
+            record_place_access(assign->lhs, true, assign->encoded_location());
+            escape_handle_in_place(assign->lhs);
+            visit_place_subexpressions(assign->lhs);
+        }
+        if (assign->value != nullptr) visit_it(assign->value);
     }
 
     void VisitIncDecNode(IncDecNode* node) {
-        if (node != nullptr) {
-            record_place_access(node->value.getValue(), true,
-                                node->encoded_location());
-        }
-        RecursiveVisitor<Analyzer>::VisitIncDecNode(node);
+        if (node == nullptr) return;
+        Value* target = node->value.getValue();
+        record_place_access(target, true, node->encoded_location());
+        escape_handle_in_place(target);
+        visit_place_subexpressions(target);
     }
 
     void VisitIncDecValue(IncDecValue* value) {
-        if (value != nullptr) {
-            record_place_access(value->getValue(), true,
-                                value->encoded_location());
-        }
-        RecursiveVisitor<Analyzer>::VisitIncDecValue(value);
+        if (value == nullptr) return;
+        Value* target = value->getValue();
+        record_place_access(target, true, value->encoded_location());
+        escape_handle_in_place(target);
+        visit_place_subexpressions(target);
     }
 
     void VisitReferenceOfValue(ReferenceOfValue* value) {
-        if (value != nullptr) {
-            record_place_access(value->value, value->is_mutable,
-                                value->encoded_location());
-        }
-        RecursiveVisitor<Analyzer>::VisitReferenceOfValue(value);
+        if (value == nullptr) return;
+        record_place_access(value->value, value->is_mutable,
+                            value->encoded_location());
+        escape_handle_in_place(value->value);
+        visit_place_subexpressions(value->value);
     }
 
     void VisitAddrOfValue(AddrOfValue* value) {
-        if (value != nullptr) {
-            record_place_access(value->value, value->is_mutable,
-                                value->encoded_location());
-        }
-        RecursiveVisitor<Analyzer>::VisitAddrOfValue(value);
+        if (value == nullptr) return;
+        record_place_access(value->value, value->is_mutable,
+                            value->encoded_location());
+        escape_handle_in_place(value->value);
+        visit_place_subexpressions(value->value);
     }
 
     void mark_scope_frame_end() {
@@ -1547,7 +2062,13 @@ public:
         if (init->type) {
             visit_it(init->type);
         }
-        if (init->value) {
+        bool moved = false;
+        VariableIdentifier* move_src = bare_identifier(init->value);
+        if (move_src != nullptr &&
+            type_is_owned_scoped_task(init->known_type())) {
+            moved = try_bind_handle_move(move_src->linked, init);
+        }
+        if (!moved && init->value != nullptr) {
             visit_it(init->value);
         }
         TaskState* task = spawn_result_for_value(init->value);
@@ -1563,15 +2084,26 @@ public:
         if (current_participant != nullptr) {
             for (CapturedVariable* cap : lambda->captureList) {
                 if (cap == nullptr) continue;
-                ASTNode* root = resolve_root(cap->linked);
-                if (find_handle_task(cap->linked) != nullptr ||
-                    (root != nullptr && find_handle_task(root) != nullptr)) {
-                    mark_task_escaped(find_handle_task(cap->linked) != nullptr
-                        ? find_handle_task(cap->linked)
-                        : find_handle_task(root));
+                Place cap_place = resolve_place_node(cap->linked, 0);
+                TaskState* cap_task = find_handle_task(cap->linked);
+                if (cap_task == nullptr && cap_place.valid()) {
+                    cap_task = find_handle_task(cap_place.root);
+                }
+                if (cap_task == nullptr) {
+                    cap_task = find_moved_handle(cap->linked);
+                    if (cap_task == nullptr && cap_place.valid()) {
+                        cap_task = find_moved_handle(cap_place.root);
+                    }
+                }
+                if (cap_task != nullptr) {
+                    mark_task_escaped(cap_task);
                     continue;
                 }
-                if (root == nullptr || !is_tracked_root(root)) continue;
+                if (!cap_place.valid() || !is_tracked_root(cap_place.root)) {
+                    continue;
+                }
+                cap_place.path.clear();
+                cap_place.wildcard = true;
                 bool borrowed = cap->capture_by_ref;
                 bool mutable_access = cap->refType.is_mutable;
                 if (!borrowed) {
@@ -1591,7 +2123,7 @@ public:
                 }
                 if (!borrowed) continue;
                 const std::string cap_name(cap->name.data(), cap->name.size());
-                add_access(current_participant, root, mutable_access,
+                add_access(current_participant, cap_place, mutable_access,
                            cap->encoded_location(), cap_name);
             }
         }
@@ -1605,10 +2137,30 @@ public:
         restore_context(saved);
     }
 
+    void VisitExpression(Expression* expr) {
+        if (expr == nullptr) return;
+        if (expr->operation == Operation::LogicalAND ||
+            expr->operation == Operation::LogicalOR) {
+            push_control(false);
+            visit_it(expr->firstValue);
+            visit_it(expr->secondValue);
+            pop_control(false);
+            return;
+        }
+        if (expr->operation == Operation::Conditional) {
+            visit_it(expr->firstValue);
+            push_control(false);
+            visit_it(expr->secondValue);
+            pop_control(false);
+            return;
+        }
+        RecursiveVisitor<Analyzer>::VisitExpression(expr);
+    }
+
     void VisitIfStmt(IfStatement* stmt) {
         if (stmt == nullptr) return;
-        push_control(false);
         visit_it(stmt->condition);
+        push_control(false);
         visit_it(stmt->ifBody);
         for (auto& elif : stmt->elseIfs) {
             visit_it(elif.first);

@@ -914,6 +914,7 @@ if(NOT MSVC)
             compiler/mir/MIRRangeReport.cpp
             compiler/mir/MIRAliasFacts.cpp
             compiler/mir/MIRLinearCheck.cpp
+            compiler/mir/MIRMoveCheck.cpp
             compiler/mir/MIRParallel.cpp
             compiler/mir/MIRCheckElision.cpp
             # Vtable layout/record construction runs during declaration

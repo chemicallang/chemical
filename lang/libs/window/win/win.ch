@@ -123,6 +123,7 @@ public comptime const DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2 : *mut void = -
 
 // window messages
 public comptime const WM_NCCREATE : UINT = 0x0081 as UINT
+public comptime const WM_NCDESTROY : UINT = 0x0082 as UINT
 public comptime const WM_SIZE : UINT = 0x0005 as UINT
 public comptime const WM_COMMAND : UINT = 0x0111 as UINT
 public comptime const WM_DESTROY : UINT = 0x0002 as UINT
@@ -525,7 +526,60 @@ func cursor_for_kind(kind : int) : HCURSOR {
 // window procedure
 // ===========================================================================
 
-func deliver_key(w : *mut NativeWindow, kind : int, key : int) {
+@direct_init
+struct WindowCtx {
+    var hwnd : HWND
+    var user_data : *mut void
+    var resize_cb : ResizeCallback
+    var close_cb : CloseCallback
+    var focus_cb : FocusCallback
+    var event_cb : EventCallback
+    var raw_key_cb : RawKeyCallback
+    var drop_cb : DropCallback
+    var command_cb : CommandCallback
+    var min_w : int
+    var min_h : int
+    var max_w : int
+    var max_h : int
+    var cursor : int
+
+    @make
+    func make() : WindowCtx {
+        return WindowCtx {
+            hwnd : null, user_data : null,
+            resize_cb : null, close_cb : null, focus_cb : null, event_cb : null,
+            raw_key_cb : null, drop_cb : null, command_cb : null,
+            min_w : 0, min_h : 0, max_w : 0, max_h : 0, cursor : CURSOR_ARROW
+        }
+    }
+}
+
+func window_ctx_sync(w : *mut NativeWindow) {
+        unsafe {
+    if(w == null || w.hwnd == null) {
+        return
+    }
+    var ctx = GetWindowLongPtrW(w.hwnd, GWLP_USERDATA) as *mut WindowCtx
+    if(ctx == null) {
+        return
+    }
+    ctx.user_data = w.user_data
+    ctx.resize_cb = w.resize_cb
+    ctx.close_cb = w.close_cb
+    ctx.focus_cb = w.focus_cb
+    ctx.event_cb = w.event_cb
+    ctx.raw_key_cb = w.raw_key_cb
+    ctx.drop_cb = w.drop_cb
+    ctx.command_cb = w.command_cb
+    ctx.min_w = w.min_w
+    ctx.min_h = w.min_h
+    ctx.max_w = w.max_w
+    ctx.max_h = w.max_h
+    ctx.cursor = w.cursor
+
+        }}
+
+func deliver_key(w : *mut WindowCtx, kind : int, key : int) {
         unsafe {
     // P3.5 raw-key hook. The Win32 host does not yet expose the native MSG
     // pointer (Windows IME remains P3.3), so raw is null; a handler that
@@ -546,7 +600,7 @@ func deliver_key(w : *mut NativeWindow, kind : int, key : int) {
 
         }}
 
-func deliver_char(w : *mut NativeWindow, ch : int) {
+func deliver_char(w : *mut WindowCtx, ch : int) {
         unsafe {
     if(w.event_cb == null) {
         return
@@ -560,7 +614,7 @@ func deliver_char(w : *mut NativeWindow, ch : int) {
         }}
 // Keep the full UTF-16 code unit in the numeric key field for consumers that
 // need non-ASCII text; key_char remains the historical 8-bit ASCII field.
-func deliver_char_utf16(w : *mut NativeWindow, ch : int) {
+func deliver_char_utf16(w : *mut WindowCtx, ch : int) {
         unsafe {
     if(w.event_cb == null) {
         return
@@ -574,7 +628,7 @@ func deliver_char_utf16(w : *mut NativeWindow, ch : int) {
 
         }}
 
-func deliver_mouse(w : *mut NativeWindow, kind : int, button : int, lp : LPARAM) {
+func deliver_mouse(w : *mut WindowCtx, kind : int, button : int, lp : LPARAM) {
         unsafe {
     if(w.event_cb == null) {
         return
@@ -598,37 +652,43 @@ var g_msg_loop_active : bool = false
 
 func win_window_proc(hwnd : HWND, msg : UINT, wp : WPARAM, lp : LPARAM) : LRESULT {
         unsafe {
-    var w = GetWindowLongPtrW(hwnd, GWLP_USERDATA) as *mut NativeWindow
+    var ctx = GetWindowLongPtrW(hwnd, GWLP_USERDATA) as *mut WindowCtx
     if(msg == WM_NCCREATE) {
         var cs = lp as *mut CREATESTRUCTW
-        w = cs.lpCreateParams as *mut NativeWindow
-        w.hwnd = hwnd
-        SetWindowLongPtrW(hwnd, GWLP_USERDATA, w as LONG_PTR)
+        ctx = cs.lpCreateParams as *mut WindowCtx
+        if(ctx != null) {
+            ctx.hwnd = hwnd
+            SetWindowLongPtrW(hwnd, GWLP_USERDATA, ctx as LONG_PTR)
+        }
         EnableNonClientDpiScaling(hwnd)
         DragAcceptFiles(hwnd, 1)
         return 1
     }
-    if(w == null) {
+    if(msg == WM_NCDESTROY) {
+        if(ctx != null) {
+            SetWindowLongPtrW(hwnd, GWLP_USERDATA, 0)
+            delete ctx
+        }
+        return DefWindowProcW(hwnd, msg, wp, lp)
+    }
+    if(ctx == null) {
         return DefWindowProcW(hwnd, msg, wp, lp)
     }
     switch(msg) {
         WM_SIZE => {
             var cw = ((lp as DWORD) & (0xFFFF as DWORD)) as int
             var ch = (((lp as DWORD) >> 16) & (0xFFFF as DWORD)) as int
-            if(w.resize_cb != null) {
-                w.resize_cb(w.user_data, cw, ch)
+            if(ctx.resize_cb != null) {
+                ctx.resize_cb(ctx.user_data, cw, ch)
             }
         }
         WM_CLOSE => {
-            if(w.close_cb != null) {
-                w.close_cb(w.user_data)
+            if(ctx.close_cb != null) {
+                ctx.close_cb(ctx.user_data)
             }
             DestroyWindow(hwnd)
         }
         WM_DESTROY => {
-            w.created = false
-            w.hwnd = null
-            SetWindowLongPtrW(hwnd, GWLP_USERDATA, 0)
             if(g_msg_loop_active) {
                 PostQuitMessage(0)
             }
@@ -639,20 +699,20 @@ func win_window_proc(hwnd : HWND, msg : UINT, wp : WPARAM, lp : LPARAM) : LRESUL
             // physical pixels for the window's current monitor DPI.
             var dpi = GetDpiForWindow(hwnd) as int
             if(dpi <= 0) { dpi = 96 }
-            if(w.max_w > 0 && w.max_h > 0) {
-                var max_w_px = (w.max_w * dpi) / 96
-                var max_h_px = (w.max_h * dpi) / 96
+            if(ctx.max_w > 0 && ctx.max_h > 0) {
+                var max_w_px = (ctx.max_w * dpi) / 96
+                var max_h_px = (ctx.max_h * dpi) / 96
                 lpmmi.ptMaxSize = POINT { x : max_w_px, y : max_h_px }
                 lpmmi.ptMaxTrackSize = POINT { x : max_w_px, y : max_h_px }
             }
-            if(w.min_w > 0 && w.min_h > 0) {
-                lpmmi.ptMinTrackSize = POINT { x : (w.min_w * dpi) / 96, y : (w.min_h * dpi) / 96 }
+            if(ctx.min_w > 0 && ctx.min_h > 0) {
+                lpmmi.ptMinTrackSize = POINT { x : (ctx.min_w * dpi) / 96, y : (ctx.min_h * dpi) / 96 }
             }
         }
         WM_ACTIVATE => {
             var wplow = (wp as DWORD) & (0xFFFF as DWORD)
-            if(w.focus_cb != null) {
-                w.focus_cb(w.user_data, wplow != 0)
+            if(ctx.focus_cb != null) {
+                ctx.focus_cb(ctx.user_data, wplow != 0)
             }
         }
         WM_COMMAND => {
@@ -660,48 +720,48 @@ func win_window_proc(hwnd : HWND, msg : UINT, wp : WPARAM, lp : LPARAM) : LRESUL
             // e.g. BN_CLICKED for buttons / menu selection). Buttons also send
             // BN_SETFOCUS/BN_KILLFOCUS notifications on mere focus changes —
             // filtering on the hiword prevents those from firing the callback.
-            if(w.command_cb != null && (((wp as DWORD) >> 16) & (0xFFFF as DWORD)) == 0) {
+            if(ctx.command_cb != null && (((wp as DWORD) >> 16) & (0xFFFF as DWORD)) == 0) {
                 var id = (wp as DWORD) & (0xFFFF as DWORD)
-                w.command_cb(w.user_data, id as int)
+                ctx.command_cb(ctx.user_data, id as int)
             }
         }
         WM_SETCURSOR => {
-            var cursor = cursor_for_kind(w.cursor)
+            var cursor = cursor_for_kind(ctx.cursor)
             SetCursor(cursor)
             return 1
         }
         WM_KEYDOWN => {
-            deliver_key(w, EVENT_KEY_DOWN, wp as int)
+            deliver_key(ctx, EVENT_KEY_DOWN, wp as int)
         }
         WM_KEYUP => {
-            deliver_key(w, EVENT_KEY_UP, wp as int)
+            deliver_key(ctx, EVENT_KEY_UP, wp as int)
         }
         WM_CHAR => {
-            deliver_char_utf16(w, wp as int)
+            deliver_char_utf16(ctx, wp as int)
         }
         WM_MOUSEMOVE => {
-            deliver_mouse(w, EVENT_MOUSE_MOVE, MOUSE_LEFT, lp)
+            deliver_mouse(ctx, EVENT_MOUSE_MOVE, MOUSE_LEFT, lp)
         }
         WM_LBUTTONDOWN => {
-            deliver_mouse(w, EVENT_MOUSE_DOWN, MOUSE_LEFT, lp)
+            deliver_mouse(ctx, EVENT_MOUSE_DOWN, MOUSE_LEFT, lp)
         }
         WM_LBUTTONUP => {
-            deliver_mouse(w, EVENT_MOUSE_UP, MOUSE_LEFT, lp)
+            deliver_mouse(ctx, EVENT_MOUSE_UP, MOUSE_LEFT, lp)
         }
         WM_RBUTTONDOWN => {
-            deliver_mouse(w, EVENT_MOUSE_DOWN, MOUSE_RIGHT, lp)
+            deliver_mouse(ctx, EVENT_MOUSE_DOWN, MOUSE_RIGHT, lp)
         }
         WM_RBUTTONUP => {
-            deliver_mouse(w, EVENT_MOUSE_UP, MOUSE_RIGHT, lp)
+            deliver_mouse(ctx, EVENT_MOUSE_UP, MOUSE_RIGHT, lp)
         }
         WM_MBUTTONDOWN => {
-            deliver_mouse(w, EVENT_MOUSE_DOWN, MOUSE_MIDDLE, lp)
+            deliver_mouse(ctx, EVENT_MOUSE_DOWN, MOUSE_MIDDLE, lp)
         }
         WM_MBUTTONUP => {
-            deliver_mouse(w, EVENT_MOUSE_UP, MOUSE_MIDDLE, lp)
+            deliver_mouse(ctx, EVENT_MOUSE_UP, MOUSE_MIDDLE, lp)
         }
         WM_MOUSEWHEEL => {
-            if(w.event_cb != null) {
+            if(ctx.event_cb != null) {
                 var ev = Event.make()
                 ev.kind = EVENT_MOUSE_WHEEL
                 // WM_MOUSEWHEEL lParam carries SCREEN coordinates; window::Event
@@ -717,11 +777,11 @@ func win_window_proc(hwnd : HWND, msg : UINT, wp : WPARAM, lp : LPARAM) : LRESUL
                 ev.y = pt.y
                 ev.scroll_dy = ((wp as DWORD) >> 16) as int // wheel delta
                 ev.modifiers = current_modifiers()
-                w.event_cb(w.user_data, &raw mut ev)
+                ctx.event_cb(ctx.user_data, &raw mut ev)
             }
         }
         WM_DROPFILES => {
-            if(w.drop_cb != null) {
+            if(ctx.drop_cb != null) {
                 var hdrop = wp as HANDLE
                 var count = DragQueryFileW(hdrop, 0xFFFFFFFF as UINT, null, 0)
                 if(count > 0) {
@@ -730,7 +790,7 @@ func win_window_proc(hwnd : HWND, msg : UINT, wp : WPARAM, lp : LPARAM) : LRESUL
                     if(n > 0) {
                         var utf8_buf : [2048]char
                         wide_to_utf8(&raw buf[0], &raw mut utf8_buf[0], 2048)
-                        w.drop_cb(w.user_data, &raw utf8_buf[0])
+                        ctx.drop_cb(ctx.user_data, &raw mut utf8_buf[0])
                     }
                 }
                 DragFinish(hdrop)
@@ -784,6 +844,25 @@ public unsafe func window_create(w : *mut NativeWindow) : std::Result<std::Unit,
     var title_buf : [512]ushort
     widen_to_buf(w.title.data(), &raw mut title_buf[0], 512)
 
+    var ctx = new WindowCtx
+    if(ctx == null) {
+        return std.Result.Err(WindowError.CreateFailed(string("window context allocation failed")))
+    }
+    *ctx = WindowCtx.make()
+    ctx.user_data = w.user_data
+    ctx.resize_cb = w.resize_cb
+    ctx.close_cb = w.close_cb
+    ctx.focus_cb = w.focus_cb
+    ctx.event_cb = w.event_cb
+    ctx.raw_key_cb = w.raw_key_cb
+    ctx.drop_cb = w.drop_cb
+    ctx.command_cb = w.command_cb
+    ctx.min_w = w.min_w
+    ctx.min_h = w.min_h
+    ctx.max_w = w.max_w
+    ctx.max_h = w.max_h
+    ctx.cursor = w.cursor
+
     w.hwnd = CreateWindowExW(
         0,
         &raw wc_class_name[0],
@@ -796,7 +875,7 @@ public unsafe func window_create(w : *mut NativeWindow) : std::Result<std::Unit,
         null,
         null,
         hInstance,
-        w as *mut void
+        ctx as *mut void
     )
     if(w.hwnd == null) {
         return std.Result.Err(WindowError.CreateFailed(string("CreateWindowExW failed")))
@@ -954,6 +1033,7 @@ public unsafe func window_set_min_size(w : *mut NativeWindow, width : int, heigh
         unsafe {
     w.min_w = width
     w.min_h = height
+    window_ctx_sync(w)
     // the constraint is applied by WM_GETMINMAXINFO on the next resize
 
         }}
@@ -962,6 +1042,7 @@ public unsafe func window_set_max_size(w : *mut NativeWindow, width : int, heigh
         unsafe {
     w.max_w = width
     w.max_h = height
+    window_ctx_sync(w)
     // the constraint is applied by WM_GETMINMAXINFO on the next resize
 
         }}
@@ -1077,6 +1158,7 @@ public unsafe func window_close(w : *mut NativeWindow) {
 public unsafe func window_set_cursor(w : *mut NativeWindow, cursor : int) {
         unsafe {
     w.cursor = cursor
+    window_ctx_sync(w)
     SetCursor(cursor_for_kind(cursor))
 
         }}
@@ -1235,48 +1317,56 @@ public func window_monitor_scale(index : int) : double {
 public unsafe func window_set_user_data(w : *mut NativeWindow, data : *mut void) {
         unsafe {
     w.user_data = data
+    window_ctx_sync(w)
 
         }}
 
 public unsafe func window_set_resize_callback(w : *mut NativeWindow, cb : ResizeCallback) {
         unsafe {
     w.resize_cb = cb
+    window_ctx_sync(w)
 
         }}
 
 public unsafe func window_set_close_callback(w : *mut NativeWindow, cb : CloseCallback) {
         unsafe {
     w.close_cb = cb
+    window_ctx_sync(w)
 
         }}
 
 public unsafe func window_set_focus_callback(w : *mut NativeWindow, cb : FocusCallback) {
         unsafe {
     w.focus_cb = cb
+    window_ctx_sync(w)
 
         }}
 
 public unsafe func window_set_event_callback(w : *mut NativeWindow, cb : EventCallback) {
         unsafe {
     w.event_cb = cb
+    window_ctx_sync(w)
 
         }}
 
 public unsafe func window_set_raw_key_callback(w : *mut NativeWindow, cb : RawKeyCallback) {
         unsafe {
     w.raw_key_cb = cb
+    window_ctx_sync(w)
 
         }}
 
 public unsafe func window_set_drop_callback(w : *mut NativeWindow, cb : DropCallback) {
         unsafe {
     w.drop_cb = cb
+    window_ctx_sync(w)
 
         }}
 
 public unsafe func window_set_command_callback(w : *mut NativeWindow, cb : CommandCallback) {
         unsafe {
     w.command_cb = cb
+    window_ctx_sync(w)
 
         }}
 

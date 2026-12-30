@@ -2440,7 +2440,6 @@ func win32_subclass_proc(hwnd : window::HWND, msg : UINT, wp : WPARAM, lp : LPAR
                     ew.nw.hwnd = null
                     ew.nw.created = false
                 }
-                var _u = SetWindowLongPtrW(hwnd, window::GWLP_USERDATA, 0)
                 return 0
             }
             if(msg == (0x0010 as UINT)) { // WM_CLOSE: app-visible close request, not loop quit

@@ -1859,13 +1859,12 @@ func wv_init(wv : *mut NativeWebView, debug : int) : int {
 public unsafe func webview_rebind(wv : *mut NativeWebView) {
         unsafe {
     if(!wv.initialized) { return }
-    // Re-store the Window pointer on the top-level HWND so that
-    // win_window_proc reads the correct Window (and its resize/focus callbacks
-    // get the correct user_data).
-    if(wv.win.hwnd != null) {
-        SetWindowLongPtrW(wv.win.hwnd, GWLP_USERDATA, &raw mut wv.win as LONG_PTR)
-    }
+    // The window library keeps a stable heap WindowCtx in GWLP_USERDATA, so
+    // only refresh the callback context instead of replacing it with a
+    // relocatable NativeWindow pointer.
     window::raw::window_set_user_data(&raw mut wv.win, wv as *mut void)
+    window::raw::window_set_resize_callback(&raw mut wv.win, wv_win_resize_cb)
+    window::raw::window_set_focus_callback(&raw mut wv.win, wv_win_focus_cb)
     // Re-store the NativeWebView pointer on the widget HWND so that
     // wv_widget_proc reads the correct NativeWebView.
     if(wv.widget != null) {

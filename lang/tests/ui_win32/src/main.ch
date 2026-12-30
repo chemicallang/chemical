@@ -478,6 +478,7 @@ public func main(argc : int, argv : **char) : int {
     if(!win32_tests::presenter_checks()) { return 1 }
     if(!win32_clipboard_tests::clipboard_run()) { return 1 }
     if(!win32_tests::headless_path_check()) { return 1 }
+    if(!win32_window_ctx_tests::run()) { return 1 }
     if(!win32_tests::empty_damage_accounting()) { return 1 }
     if(!win32_tests::smoke_click_key()) { return 1 }
     if(!win32_tests::smoke_window_close()) { return 1 }

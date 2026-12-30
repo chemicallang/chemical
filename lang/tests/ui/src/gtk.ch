@@ -1306,6 +1306,7 @@ impl Application for MultiWindowApp {
         b.command(btn, CommandId.make(777u32))
         b.focusable(btn, 0i32)
         b.test_id(btn, "mw-button")
+        b.animate(btn, AnimProperty.Opacity, 0.5f, Duration { ms : 5000.0f }, Easing.Linear)
         b.child(root, btn)
         return Result.Ok<NodeId,UiError>(root)
     }

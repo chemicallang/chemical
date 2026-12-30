@@ -515,6 +515,9 @@ public struct Style {
         if((overlay_data.set_mask & (1u64 << 12u64)) != 0u64) { merged.f_background = overlay_data.f_background; merged.set_mask = merged.set_mask | (1u64 << 12u64) }
         if((overlay_data.set_mask & (1u64 << 13u64)) != 0u64) { merged.f_foreground = overlay_data.f_foreground; merged.set_mask = merged.set_mask | (1u64 << 13u64) }
         if((overlay_data.set_mask & (1u64 << 14u64)) != 0u64) { merged.f_border = overlay_data.f_border; merged.set_mask = merged.set_mask | (1u64 << 14u64) }
+        if((overlay_data.set_mask & (1u64 << 45u64)) != 0u64) { merged.f_bg_raw = overlay_data.f_bg_raw; merged.set_mask = merged.set_mask | (1u64 << 45u64) }
+        if((overlay_data.set_mask & (1u64 << 46u64)) != 0u64) { merged.f_fg_raw = overlay_data.f_fg_raw; merged.set_mask = merged.set_mask | (1u64 << 46u64) }
+        if((overlay_data.set_mask & (1u64 << 47u64)) != 0u64) { merged.f_border_raw = overlay_data.f_border_raw; merged.set_mask = merged.set_mask | (1u64 << 47u64) }
         if((overlay_data.set_mask & (1u64 << 15u64)) != 0u64) { merged.f_radius = overlay_data.f_radius; merged.set_mask = merged.set_mask | (1u64 << 15u64) }
         if((overlay_data.set_mask & (1u64 << 16u64)) != 0u64) { merged.f_shadow = overlay_data.f_shadow; merged.set_mask = merged.set_mask | (1u64 << 16u64) }
         if((overlay_data.set_mask & (1u64 << 17u64)) != 0u64) { merged.f_opacity = overlay_data.f_opacity; merged.set_mask = merged.set_mask | (1u64 << 17u64) }

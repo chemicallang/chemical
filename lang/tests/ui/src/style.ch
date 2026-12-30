@@ -5,6 +5,8 @@ using std::string_view;
 using ui_internal::style_resolve;
 using ui_internal::style_resolve_state;
 using ui_internal::style_id;
+using ui_internal::new_view_builder;
+using ui_internal::view_style_mask;
 using ui_internal::style_store_size;
 using ui_internal::style_store_reset;
 using ui_internal::style_store_overflow;
@@ -167,6 +169,35 @@ func check_merge() : bool {
     if(!close(c.padding.left, 6.0f) || !close(c.gap, 6.0f)) { return fail("compact-resolve") }
     return true
 }
+func check_raw_color_merge() : bool {
+    var t = Theme.light()
+    var base = Style.new().background(ColorToken.SurfaceRaised).foreground(ColorToken.OnSurface).border(Border { width : 1.0f, color : ColorToken.Border })
+    var bg = Color.rgba(11u8, 122u8, 233u8, 255u8)
+    var fg = Color.rgba(244u8, 133u8, 22u8, 255u8)
+    var border_raw = Color.rgba(7u8, 188u8, 99u8, 255u8)
+    var raw_overlay = Style.new().background_color(bg).foreground_color(fg).border_color(border_raw)
+
+    // This is the same Style.merge entry used by TextInputProps.field_style at
+    // lang/libs/ui_kit/src/component.ch:1001.
+    var merged = base.merge(raw_overlay)
+    var r = style_resolve(merged, &t)
+    if(!expect_color("raw-merge-bg", r.background, bg) || !expect_color("raw-merge-fg", r.foreground, fg) || !expect_color("raw-merge-text", r.text_color, fg) || !expect_color("raw-merge-border", r.border_color, border_raw)) { return false }
+    if(!expect_color("raw-merge-border-top", r.border_top_color, border_raw) || !expect_color("raw-merge-border-right", r.border_right_color, border_raw) || !expect_color("raw-merge-border-bottom", r.border_bottom_color, border_raw) || !expect_color("raw-merge-border-left", r.border_left_color, border_raw)) { return false }
+    if(!close(r.border_width, 1.0f)) { return fail("raw-merge-border-width") }
+    var mask_builder = new_view_builder(16u32, 100.0f, 100.0f)
+    var merged_node = mask_builder.text(key("raw-color-merge"), "x", merged)
+    var merged_mask = view_style_mask(&mask_builder, merged_node)
+    if((merged_mask & (1u64 << 45u64)) == 0u64 || (merged_mask & (1u64 << 46u64)) == 0u64 || (merged_mask & (1u64 << 47u64)) == 0u64) { return fail("raw-merge-mask") }
+
+    // An overlay without raw colors must leave the base token colors and raw bits untouched.
+    var plain = base.merge(Style.new().gap(Space.SM))
+    var p = style_resolve(plain, &t)
+    if(!expect_color("raw-merge-plain-bg", p.background, t.color(ColorToken.SurfaceRaised)) || !expect_color("raw-merge-plain-fg", p.foreground, t.color(ColorToken.OnSurface)) || !expect_color("raw-merge-plain-border", p.border_color, t.color(ColorToken.Border))) { return false }
+    var plain_node = mask_builder.text(key("raw-color-plain"), "x", plain)
+    var plain_mask = view_style_mask(&mask_builder, plain_node)
+    if((plain_mask & ((1u64 << 45u64) | (1u64 << 46u64) | (1u64 << 47u64))) != 0u64) { return fail("raw-merge-plain-mask") }
+    return true
+}
 func check_state() : bool {
     var t = Theme.light()
     var base = Style.new().background(ColorToken.Surface).opacity(0.8f)
@@ -242,6 +273,7 @@ func check_additive() : bool {
 }
 public func run_style() : bool {
     if(!check_merge()) { return false }
+    if(!check_raw_color_merge()) { return false }
     if(!check_state()) { return false }
     if(!check_default_and_compact()) { return false }
     if(!check_intern_bound()) { return false }

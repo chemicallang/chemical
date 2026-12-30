@@ -265,3 +265,110 @@ func scope_spawn_mut_helper_updates_borrowed_value(env : &mut TestEnv) {
         env.error("spawn_mut typed helper did not update borrowed value before return")
     }
 }
+
+@test
+func scope_method_spawn_join_releases_capture(env : &mut TestEnv) {
+    var x = 0
+    std::concurrency.scope(|&mut x|(s : &mut std::concurrency.Scope) => {
+        var t = s.spawn(|&mut x|() => { *x = *x + 1 })
+        t.join()
+        *x = *x + 10
+    })
+    if(x != 11) {
+        env.error("method spawn/join did not release the worker capture before body mutation")
+    }
+    var y = 0
+    std::concurrency.scope(|&mut y|(s : &mut std::concurrency.Scope) => {
+        s.spawn(|&mut y|() => { *y = *y + 1 }).join()
+        *y = *y + 10
+    })
+    if(y != 11) {
+        env.error("temporary spawn/join chain did not release the worker capture")
+    }
+}
+
+@test
+func scope_typed_and_generic_join_releases_captures(env : &mut TestEnv) {
+    var b = 0
+    var result = 0
+    std::concurrency.scope(|&mut b, &mut result|(s : &mut std::concurrency.Scope) => {
+        var t = std::concurrency.scoped_spawn_closure_mut(s, ||(v : &mut int) => {
+            *v = *v + 2
+        }, b)
+        t.join()
+        *b = *b + 3
+        *result = std::concurrency.scoped_spawn_closure_value_in(s, ||() => {
+            return 9
+        }).join()
+        *result = *result + 1
+    })
+    if(b != 5 || result != 10) {
+        env.error("typed/generic scoped helper join did not release captured values")
+    }
+}
+
+@test
+func scope_sequential_joined_tasks_reuse_mutable_root(env : &mut TestEnv) {
+    var x = 0
+    std::concurrency.scope(|&mut x|(s : &mut std::concurrency.Scope) => {
+        var t1 = std::concurrency.scoped_spawn_closure_mut(s, ||(v : &mut int) => {
+            *v = *v + 1
+        }, x)
+        t1.join()
+        var t2 = std::concurrency.scoped_spawn_closure_mut(s, ||(v : &mut int) => {
+            *v = *v + 2
+        }, x)
+        t2.join()
+        *x = *x + 3
+    })
+    if(x != 6) {
+        env.error("sequentially joined tasks did not safely reuse the same mutable root")
+    }
+}
+
+@test
+func scope_shared_reader_join_then_body_mutates(env : &mut TestEnv) {
+    var x = 5
+    var got = 0
+    std::concurrency.scope(|&mut x, &mut got|(s : &mut std::concurrency.Scope) => {
+        var t = std::concurrency.scoped_spawn_closure_value(s, |&mut got|(v : &int) => {
+            *got = *v
+        }, x)
+        t.join()
+        *x = *x + 1
+    })
+    if(x != 6 || got != 5) {
+        env.error("shared reader join did not release the root before body mutation")
+    }
+}
+
+@test
+func scope_nested_inner_task_join_before_outer_mutation(env : &mut TestEnv) {
+    var value = 0
+    std::concurrency.scope(|&mut value|(outer : &mut std::concurrency.Scope) => {
+        std::concurrency.scope(|&mut value|(inner : &mut std::concurrency.Scope) => {
+            var t = inner.spawn(|&mut value|() => { *value = *value + 1 })
+            t.join()
+            *value = *value + 2
+        })
+        *value = *value + 3
+    })
+    if(value != 6) {
+        env.error("nested inner task join did not release its capture before outer mutation")
+    }
+}
+
+@test
+func scope_body_local_joined_before_lexical_exit(env : &mut TestEnv) {
+    var result = 0
+    std::concurrency.scope(|&mut result|(s : &mut std::concurrency.Scope) => {
+        var local = 0
+        var t = s.spawn(|&mut local|() => { *local = *local + 5 })
+        t.join()
+        local = local + 1
+        *result = local
+    })
+    if(result != 6) {
+        env.error("body-local captured by a joined worker was rejected or lost its value")
+    }
+}

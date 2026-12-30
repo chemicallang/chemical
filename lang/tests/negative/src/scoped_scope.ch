@@ -128,3 +128,71 @@ func neg_scoped_unknown_capture_provenance_rejected(env : &mut TestEnv) {
     var erased = "func spawn_it(f : std::send_function<() => void>) {\n    std::thread.scoped_spawn_closure(f)\n}\npublic func main() : int {\n    var n = 1\n    spawn_it(|n|() => { var v = n })\n    return 0\n}\n"
     expect_compile_error_with_mod(env, "scoped_erased_callback_param", erased, "SAFE-SCOPED-004", NEG_MOD_STD_CORE)
 }
+
+@test
+func neg_scoped_join_ordering_and_control_flow_rejected(env : &mut TestEnv) {
+    unsafe { mkdir(NEG_WORK_DIR, 0o777 as uint) }
+
+    // A join in one branch is not definitely executed, so it does not release
+    // the task before the later body mutation.
+    var cond_join = "func read_flag() : bool { return false }\npublic func main() : int {\n    var x = 0\n    std::concurrency.scope(|&mut x|(s : &mut std::concurrency.Scope) => {\n        var t = s.spawn(|&mut x|() => { *x = *x + 1 })\n        if(read_flag()) { t.join() } else { }\n        *x = *x + 1\n    })\n    return x\n}\n"
+    expect_compile_error_with_mod(env, "scoped_cond_join_not_release", cond_join, "SAFE-SCOPED-002", NEG_MOD_STD_CORE)
+
+    // A join inside a loop is not a single unconditional release point.
+    var loop_join = "public func main() : int {\n    var x = 0\n    std::concurrency.scope(|&mut x|(s : &mut std::concurrency.Scope) => {\n        var t = s.spawn(|&mut x|() => { *x = *x + 1 })\n        var i = 0\n        while(i < 1) {\n            t.join()\n            i = i + 1\n        }\n        *x = *x + 1\n    })\n    return x\n}\n"
+    expect_compile_error_with_mod(env, "scoped_loop_join_not_release", loop_join, "SAFE-SCOPED-002", NEG_MOD_STD_CORE)
+
+    // The conflicting body access is evaluated before the join in the same
+    // statement, so the task is still live at that access.
+    var order = "public func main() : int {\n    var x = 0\n    std::concurrency.scope(|&mut x|(s : &mut std::concurrency.Scope) => {\n        var t = std::concurrency.scoped_spawn_closure_value_in(s, |&mut x|() => {\n            *x = *x + 1\n            return 5\n        })\n        *x = t.join()\n    })\n    return x\n}\n"
+    expect_compile_error_with_mod(env, "scoped_join_after_access", order, "SAFE-SCOPED-002", NEG_MOD_STD_CORE)
+}
+
+@test
+func neg_scoped_live_worker_and_control_spawns_rejected(env : &mut TestEnv) {
+    unsafe { mkdir(NEG_WORK_DIR, 0o777 as uint) }
+
+    // Joining the first task does not release a second overlapping worker.
+    var second_live = "public func main() : int {\n    var x = 0\n    std::concurrency.scope(|&mut x|(s : &mut std::concurrency.Scope) => {\n        var t1 = s.spawn(|&mut x|() => { *x = *x + 1 })\n        var t2 = s.spawn(|&mut x|() => { *x = *x + 2 })\n        t1.join()\n        *x = *x + 3\n        t2.join()\n    })\n    return x\n}\n"
+    expect_compile_error_with_mod(env, "scoped_second_live_worker", second_live, "SAFE-SCOPED-002", NEG_MOD_STD_CORE)
+
+    // A worker spawned in a loop may have multiple live instances on the same
+    // mutable root.
+    var loop_spawn = "public func main() : int {\n    var x = 0\n    std::concurrency.scope(|&mut x|(s : &mut std::concurrency.Scope) => {\n        var i = 0\n        while(i < 2) {\n            s.spawn(|&mut x|() => { *x = *x + 1 })\n            i = i + 1\n        }\n    })\n    return x\n}\n"
+    expect_compile_error_with_mod(env, "scoped_loop_spawn_unjoined", loop_spawn, "SAFE-SCOPED-002", NEG_MOD_STD_CORE)
+
+    // A worker spawned in a branch is conservatively live until scope exit.
+    var if_spawn = "func read_flag() : bool { return false }\npublic func main() : int {\n    var x = 0\n    std::concurrency.scope(|&mut x|(s : &mut std::concurrency.Scope) => {\n        if(read_flag()) {\n            s.spawn(|&mut x|() => { *x = *x + 1 })\n        } else { }\n        *x = *x + 1\n    })\n    return x\n}\n"
+    expect_compile_error_with_mod(env, "scoped_if_spawn_unjoined", if_spawn, "SAFE-SCOPED-002", NEG_MOD_STD_CORE)
+}
+
+@test
+func neg_scoped_escaped_handles_and_body_local_rejected(env : &mut TestEnv) {
+    unsafe { mkdir(NEG_WORK_DIR, 0o777 as uint) }
+
+    // Moving/dropping the handle into another local leaves the worker live to
+    // scope exit.
+    var dropped = "public func main() : int {\n    var x = 0\n    std::concurrency.scope(|&mut x|(s : &mut std::concurrency.Scope) => {\n        var t = s.spawn(|&mut x|() => { *x = *x + 1 })\n        var dropped_task = t\n        *x = *x + 1\n    })\n    return x\n}\n"
+    expect_compile_error_with_mod(env, "scoped_dropped_handle", dropped, "SAFE-SCOPED-002", NEG_MOD_STD_CORE)
+
+    // Address-taking/aliasing the handle prevents direct join modeling.
+    var aliased = "public func main() : int {\n    var x = 0\n    std::concurrency.scope(|&mut x|(s : &mut std::concurrency.Scope) => {\n        var t = s.spawn(|&mut x|() => { *x = *x + 1 })\n        var u = &mut t\n        u.join()\n        *x = *x + 1\n    })\n    return x\n}\n"
+    expect_compile_error_with_mod(env, "scoped_aliased_handle", aliased, "SAFE-SCOPED-002", NEG_MOD_STD_CORE)
+
+    // Storing the handle in another local aggregate keeps the task live.
+    var stored = "public func main() : int {\n    var x = 0\n    std::concurrency.scope(|&mut x|(s : &mut std::concurrency.Scope) => {\n        var t = s.spawn(|&mut x|() => { *x = *x + 1 })\n        var saved = std::Option.None<std::concurrency.ScopedTask<std::Unit>>()\n        saved = std::Option.Some<std::concurrency.ScopedTask<std::Unit>>(t)\n        *x = *x + 1\n    })\n    return x\n}\n"
+    expect_compile_error_with_mod(env, "scoped_stored_handle", stored, "SAFE-SCOPED-002", NEG_MOD_STD_CORE)
+
+    // Joins inside helper functions are not modeled.
+    var helper_join = "func join_it(t : &mut std::concurrency.ScopedTask<std::Unit>) {\n    t.join()\n}\npublic func main() : int {\n    var x = 0\n    std::concurrency.scope(|&mut x|(s : &mut std::concurrency.Scope) => {\n        var t = s.spawn(|&mut x|() => { *x = *x + 1 })\n        join_it(&mut t)\n        *x = *x + 1\n    })\n    return x\n}\n"
+    expect_compile_error_with_mod(env, "scoped_helper_join_not_modeled", helper_join, "SAFE-SCOPED-002", NEG_MOD_STD_CORE)
+
+    // Escaping a handle whose worker borrows a body local does not count as a
+    // join before the local's lifetime ends.
+    var local_escaped = "func join_it(t : &mut std::concurrency.ScopedTask<std::Unit>) {\n    t.join()\n}\npublic func main() : int {\n    var result = 0\n    std::concurrency.scope(|&mut result|(s : &mut std::concurrency.Scope) => {\n        var local = 0\n        var t = s.spawn(|&mut local|() => { *local = *local + 1 })\n        join_it(&mut t)\n        local = local + 1\n        *result = local\n    })\n    return result\n}\n"
+    expect_compile_error_with_mod(env, "scoped_body_local_escaped", local_escaped, "SAFE-SCOPED-003", NEG_MOD_STD_CORE)
+
+    // An unjoined worker borrowing a body local outlives that local.
+    var local_unjoined = "public func main() : int {\n    var result = 0\n    std::concurrency.scope(|&mut result|(s : &mut std::concurrency.Scope) => {\n        var local = 0\n        var t = s.spawn(|&mut local|() => { *local = *local + 1 })\n        local = local + 1\n        *result = local\n    })\n    return result\n}\n"
+    expect_compile_error_with_mod(env, "scoped_body_local_unjoined_handle", local_unjoined, "SAFE-SCOPED-003", NEG_MOD_STD_CORE)
+}

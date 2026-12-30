@@ -785,10 +785,111 @@ func button_style_checks() : bool {
     return ok
 }
 
+// Per-button explicit Color / border / elevation overrides (ui_kit ButtonStyle
+// batch J). This is the root-cause mechanism behind the material3 elevated /
+// filled-tonal / exact-outlined variants: one button supplies raw container +
+// content + border Colors, an explicit border width and a Low elevation shadow,
+// and a second supplies a transparent container with explicit content/border
+// (the exact-outlined combination). The Colors below are arbitrary test
+// fixtures, NOT a brand/MD3 palette - core stays palette-agnostic and the
+// external design system passes its own scheme colors. Default rendering is
+// separately covered by button_style_checks and its unchanged golden.
+@direct_init
+public struct ButtonColorApp { var none : u8 }
+impl Application for ButtonColorApp {
+    public func on_start(&mut self, frame : &FrameInfo, ctx : &mut UiCtx) : Result<Unit,UiError> { return Result.Ok<Unit,UiError>(Unit{}) }
+    public func view(&self, frame : &FrameInfo, b : &mut ViewBuilder) : Result<NodeId,UiError> {
+        var root = ui_internal::view_root(b)
+        b.style(root, Style.new().width(Dim.Fill()).height(Dim.Fill()).background(ColorToken.Surface))
+        var row = b.row(key("bc_row"), Style.new().width(Dim.Fill()).padding_all(Space.LG).gap(Space.LG).align_items(Align.Center).justify(Justify.Start))
+        b.child(root, row)
+        // Distinct stable numeric ids (903/904) keep the derived btn_label child
+        // keys globally unique, same reason as the 901/902 buttons above.
+        var full_ov = ButtonStyle.make(Radius.Full, 40.0f, 24.0f)
+        full_ov.bg = Option.Some<Color>(Color.rgba(205u8, 232u8, 255u8, 255u8))
+        full_ov.fg = Option.Some<Color>(Color.rgba(12u8, 38u8, 74u8, 255u8))
+        full_ov.border_color = Option.Some<Color>(Color.rgba(28u8, 108u8, 214u8, 255u8))
+        full_ov.border_width = Option.Some<float>(2.0f)
+        full_ov.elevation = Option.Some<Elevation>(Elevation.Low)
+        var fk = key_of("bc_full", 903u64)
+        var fbtn = button_styled(b, fk, ButtonProps.make("Tonal", CommandId.make(903u32), ButtonVariant.Secondary, ControlSize.Md, 0u32, false, false, "bc-full"), full_ov)
+        b.child(row, fbtn)
+        var out_ov = ButtonStyle.make(Radius.Full, 40.0f, 24.0f)
+        // Transparent container (alpha 0) + explicit content/border colors: the
+        // exact-outlined mechanism without remapping SurfaceRaised/OnSurface/Border.
+        out_ov.bg = Option.Some<Color>(Color.rgba(0u8, 0u8, 0u8, 0u8))
+        out_ov.fg = Option.Some<Color>(Color.rgba(96u8, 64u8, 190u8, 255u8))
+        out_ov.border_color = Option.Some<Color>(Color.rgba(121u8, 116u8, 126u8, 255u8))
+        out_ov.border_width = Option.Some<float>(1.0f)
+        var okey = key_of("bc_outline", 904u64)
+        var obtn = button_styled(b, okey, ButtonProps.make("Outline", CommandId.make(904u32), ButtonVariant.Outline, ControlSize.Md, 0u32, false, false, "bc-outline"), out_ov)
+        b.child(row, obtn)
+        return Result.Ok<NodeId,UiError>(root)
+    }
+    public func update(&mut self, ev : &UiEvent, ctx : &mut UiCtx) : Result<Unit,UiError> { return Result.Ok<Unit,UiError>(Unit{}) }
+    public func paint(&self, frame : &FrameInfo, canvas : CanvasPaint, p : &mut Painter) : Result<Unit,UiError> { return Result.Ok<Unit,UiError>(Unit{}) }
+    public func on_close(&mut self, frame : &FrameInfo, ctx : &mut UiCtx) : CloseAction { return CloseAction.Allow }
+}
+func button_color_checks() : bool {
+    var app = ButtonColorApp{ none : 0u8 }
+    var h_r = make_harness(&mut app, options())
+    if(h_r is Result.Err) { return fail("bc-new") }
+    var Ok(h) = h_r else return false
+    var ok = true
+    var st = h.settle()
+    if(st is Result.Err) { h.close(); return fail("bc-settle") }
+    var fr = h.frame()
+    if(fr is Result.Err) { h.close(); return fail("bc-frame") }
+
+    var f_o = h.find_test_id("bc-full")
+    var o_o = h.find_test_id("bc-outline")
+    if(f_o is Option.None || o_o is Option.None) { h.close(); return fail("bc-find") }
+    var Some(fn) = f_o else return false
+    var Some(on) = o_o else return false
+    var fbr = h.bounds(fn)
+    var obr = h.bounds(on)
+    if(fbr is Option.None || obr is Option.None) { h.close(); return fail("bc-bounds") }
+    var Some(frect) = fbr else return false
+    var Some(orect) = obr else return false
+
+    // Both are explicit 40-high pills; widths are positive and comfortably
+    // above the label-only minimum, so a zero-size/clip regression is caught.
+    ok = check("bc-full-h", bs_close(frect.h, 40.0f)) && ok
+    ok = check("bc-outline-h", bs_close(orect.h, 40.0f)) && ok
+    ok = check("bc-full-w", frect.w > 60.0f) && ok
+    ok = check("bc-outline-w", orect.w > 60.0f) && ok
+
+    var s1 = ComponentSpec.make().with_test_id("bc-full").with_role(Role.Button).with_name("Tonal")
+    ok = check("bc-sem-full", h.assert_semantics(&s1) is Result.Ok) && ok
+    var s2 = ComponentSpec.make().with_test_id("bc-outline").with_role(Role.Button).with_name("Outline")
+    ok = check("bc-sem-outline", h.assert_semantics(&s2) is Result.Ok) && ok
+
+    ok = check("bc-overflow", h.assert_no_overflow() is Result.Ok) && ok
+    var rep = h.audit()
+    // 36/40-high compact controls may emit the UI-A11Y-006 touch-target warning;
+    // the gate is zero audit ERRORS (same bar as button_style_checks).
+    ok = check("bc-audit", rep.errors == 0u32) && ok
+
+    var upd = false
+    var e = environment::get("CHEMICAL_UI_UPDATE_GOLDENS")
+    if(e is Option.Some) { var Some(v) = e else return false; upd = v.to_view().equals_with_len("1", 1u) }
+    var golden = string("lang/tests/ui/fixtures/uitest/button_color.png")
+    if(upd) {
+        var sh = h.screenshot(golden.to_view())
+        ok = check("bc-golden-update", sh is Result.Ok) && ok
+    } else {
+        var g = h.assert_golden(golden.to_view(), GoldenOptions.make())
+        ok = check("bc-golden", g is Result.Ok) && ok
+    }
+    h.close()
+    return ok
+}
+
 public func run() : bool {
     var ok = true
     ok = command_checks() && ok
     ok = button_style_checks() && ok
+    ok = button_color_checks() && ok
     ok = constructor_checks() && ok
     ok = real_clock_checks() && ok
     ok = golden_mask_checks() && ok

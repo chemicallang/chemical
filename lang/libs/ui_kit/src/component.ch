@@ -582,8 +582,20 @@ public func control_sem(role : Role, label : string_view, disabled : bool, check
     var label_role : TextRole
     var label_role_set : bool
     var label_style : Option<TextStyle>
+    // Additive explicit per-button color/border/elevation overrides. Every one
+    // defaults to None, so a default ButtonStyle changes nothing and button()
+    // renders byte-for-byte as before. Set Some(...) after make() to override the
+    // ButtonVariant token colors for THIS button only. Colors are raw,
+    // palette-agnostic values (use Color.rgba(...)); core defines no MD3/brand
+    // roles and performs no global token remap. `border_width` overrides the
+    // variant border width in logical px; `elevation` reuses Style.shadow.
+    var bg : Option<Color>
+    var fg : Option<Color>
+    var border_color : Option<Color>
+    var border_width : Option<float>
+    var elevation : Option<Elevation>
     @make func make(radius : Radius = Radius.LG, height_px : float = 0.0f, pad_x_px : float = 0.0f, label_height_px : float = 0.0f, label_role : TextRole = TextRole.Label, label_role_set : bool = false) : ButtonStyle {
-        return ButtonStyle{radius:radius,height_px:height_px,pad_x_px:pad_x_px,label_height_px:label_height_px,label_role:label_role,label_role_set:label_role_set,label_style:Option.None<TextStyle>()}
+        return ButtonStyle{radius:radius,height_px:height_px,pad_x_px:pad_x_px,label_height_px:label_height_px,label_role:label_role,label_role_set:label_role_set,label_style:Option.None<TextStyle>(),bg:Option.None<Color>(),fg:Option.None<Color>(),border_color:Option.None<Color>(),border_width:Option.None<float>(),elevation:Option.None<Elevation>()}
     }
 }
 public func button(b : &mut ViewBuilder, key : Key, props : ButtonProps) : NodeId {
@@ -609,6 +621,15 @@ public func button_styled(b : &mut ViewBuilder, key : Key, props : ButtonProps, 
         st=st.padding_all(pad_s)
     }
     st=st.gap(Space.XS).align_items(Align.Center).justify(Justify.Center).background(button_bg(props.variant)).foreground(button_fg(props.variant)).border(button_border(props.variant)).radius(rad)
+    // Additive per-button explicit color/border/elevation overrides. Each arm is
+    // a no-op when its Option is None, so the default chain above is unchanged.
+    // Raw Colors/numbers/Elevation are caller-supplied (palette-agnostic); no
+    // core token roles are added and no global theme token is remapped.
+    switch(ov.bg){Some(c)=>{st=st.background_color(c)}None()=>{}}
+    switch(ov.fg){Some(c)=>{st=st.foreground_color(c)}None()=>{}}
+    switch(ov.border_width){Some(w)=>{var vb=button_border(props.variant);st=st.border(Border{width:w,color:vb.color})}None()=>{}}
+    switch(ov.border_color){Some(c)=>{st=st.border_color(c)}None()=>{}}
+    switch(ov.elevation){Some(e)=>{st=st.shadow(e)}None()=>{}}
     var n=b.row(key,st)
     if(props.icon!=0u32){var i=icon(b,key_of("btn_icon",key.id()),IconProps.make(IconId.make(props.icon),"",icon_space_for_box(box_h),button_fg(props.variant)));b.child(n,i)}
     var text=props.label
@@ -624,6 +645,9 @@ public func button_styled(b : &mut ViewBuilder, key : Key, props : ButtonProps, 
     // Optional fully-resolved label style (size/weight/tracking/...). None keeps
     // the theme role above; Style.text_style replaces the resolved role style.
     switch(ov.label_style){Some(lst)=>{tst=tst.text_style(lst)}None()=>{}}
+    // Optional explicit content/label color override (same raw Color as the
+    // container foreground above); None keeps the variant token foreground.
+    switch(ov.fg){Some(c)=>{tst=tst.foreground_color(c)}None()=>{}}
     // The design uses a 6px icon/text gap; Space has no 6px step, so add the
     // missing 2px as a leading margin on the label.
     if(props.icon!=0u32){tst=tst.margin(Insets{left:2.0f*ts,top:0.0f,right:0.0f,bottom:0.0f})}

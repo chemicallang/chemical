@@ -34,6 +34,15 @@ struct StyleData {
     internal var f_border_left : Border
     internal var f_radius : Radius
     internal var f_shadow : Elevation
+    // Additive explicit raw-color overrides. When the matching set-mask bit
+    // (45 = background raw, 46 = foreground raw, 47 = border raw) is set,
+    // resolve uses these Colors instead of the token theme lookup. They are
+    // plain caller-supplied values (no core palette / MD3 roles); unset keeps
+    // the exact historical token path. Defaults are zero Colors with the bits
+    // clear, so default-constructed/interning-equal styles are unchanged.
+    internal var f_bg_raw : Color
+    internal var f_fg_raw : Color
+    internal var f_border_raw : Color
     internal var f_opacity : float
     internal var f_clip : bool
     internal var f_overflow : Overflow
@@ -59,7 +68,7 @@ struct StyleData {
 }
 func make_default_style_data() : StyleData {
     return StyleData {
-        f_padding : Insets.zero(), f_padding_space : Space.None, f_padding_from_space : false, f_gap : Space.None, f_width : Dim.Auto(), f_height : Dim.Auto(), f_min_width : 0.0f, f_max_width : 0.0f, f_min_height : 0.0f, f_margin : Insets.zero(), f_background_gradient : GradientBackground.none(), f_grow : 0.0f, f_shrink : 0.0f, f_basis : Dim.Auto(), f_align_items : Align.Start, f_justify : Justify.Start, f_align_self : Align.Start, f_background : ColorToken.Transparent, f_foreground : ColorToken.OnSurface, f_border : Border { width : 0.0f, color : ColorToken.Transparent }, f_border_top : Border { width : 0.0f, color : ColorToken.Transparent }, f_border_right : Border { width : 0.0f, color : ColorToken.Transparent }, f_border_bottom : Border { width : 0.0f, color : ColorToken.Transparent }, f_border_left : Border { width : 0.0f, color : ColorToken.Transparent }, f_radius : Radius.None, f_shadow : Elevation.None, f_opacity : 1.0f, f_clip : false, f_overflow : Overflow.Visible, f_text : TextRole.Body, f_weight : FontWeight.Regular, f_cursor : Cursor.Arrow, f_z : 0i32, f_aspect : 0.0f, f_position : Position.Relative(), f_inset : Insets.zero(), f_grid_col : 0u16, f_grid_col_span : 1u16, f_grid_row : 0u16, f_grid_row_span : 1u16, f_direction : Direction.Auto,
+        f_padding : Insets.zero(), f_padding_space : Space.None, f_padding_from_space : false, f_gap : Space.None, f_width : Dim.Auto(), f_height : Dim.Auto(), f_min_width : 0.0f, f_max_width : 0.0f, f_min_height : 0.0f, f_margin : Insets.zero(), f_background_gradient : GradientBackground.none(), f_grow : 0.0f, f_shrink : 0.0f, f_basis : Dim.Auto(), f_align_items : Align.Start, f_justify : Justify.Start, f_align_self : Align.Start, f_background : ColorToken.Transparent, f_foreground : ColorToken.OnSurface, f_border : Border { width : 0.0f, color : ColorToken.Transparent }, f_border_top : Border { width : 0.0f, color : ColorToken.Transparent }, f_border_right : Border { width : 0.0f, color : ColorToken.Transparent }, f_border_bottom : Border { width : 0.0f, color : ColorToken.Transparent }, f_border_left : Border { width : 0.0f, color : ColorToken.Transparent }, f_radius : Radius.None, f_shadow : Elevation.None, f_bg_raw : Color { r : 0u8, g : 0u8, b : 0u8, a : 0u8 }, f_fg_raw : Color { r : 0u8, g : 0u8, b : 0u8, a : 0u8 }, f_border_raw : Color { r : 0u8, g : 0u8, b : 0u8, a : 0u8 }, f_opacity : 1.0f, f_clip : false, f_overflow : Overflow.Visible, f_text : TextRole.Body, f_weight : FontWeight.Regular, f_cursor : Cursor.Arrow, f_z : 0i32, f_aspect : 0.0f, f_position : Position.Relative(), f_inset : Insets.zero(), f_grid_col : 0u16, f_grid_col_span : 1u16, f_grid_row : 0u16, f_grid_row_span : 1u16, f_direction : Direction.Auto,
         f_text_style : TextStyle { family : FontFamily.Ui, family_name : "", size : 14.0f, weight : FontWeight.Regular, italic : false, line_height : 20.0f / 14.0f, letter_spacing : 0.0f, features : TextFeatures { ligatures : false, tabular_numbers : false, slashed_zero : false, stylistic_set : 0u8, raw_tags : zeroed<[0]u32>() }, tab_size : 4u8 },
         f_text_align : TextAlign.Start, f_wrap : WrapMode.NoWrap, f_max_lines : 0u16, f_text_overflow : TextOverflow.Clip, f_tab_size : 4u8, set_mask : 0u64
     }
@@ -99,6 +108,9 @@ func style_data_equal(a : &StyleData, b : &StyleData) : bool { return (a.set_mas
            (a.f_border_left.width == b.f_border_left.width && a.f_border_left.color == b.f_border_left.color) &&
            a.f_radius == b.f_radius &&
            a.f_shadow == b.f_shadow &&
+           (a.f_bg_raw.r == b.f_bg_raw.r && a.f_bg_raw.g == b.f_bg_raw.g && a.f_bg_raw.b == b.f_bg_raw.b && a.f_bg_raw.a == b.f_bg_raw.a) &&
+           (a.f_fg_raw.r == b.f_fg_raw.r && a.f_fg_raw.g == b.f_fg_raw.g && a.f_fg_raw.b == b.f_fg_raw.b && a.f_fg_raw.a == b.f_fg_raw.a) &&
+           (a.f_border_raw.r == b.f_border_raw.r && a.f_border_raw.g == b.f_border_raw.g && a.f_border_raw.b == b.f_border_raw.b && a.f_border_raw.a == b.f_border_raw.a) &&
            a.f_opacity == b.f_opacity &&
            a.f_clip == b.f_clip &&
            a.f_overflow == b.f_overflow &&
@@ -312,6 +324,31 @@ public struct Style {
         var d = style_data(self.id)
         d.f_shadow = e
         d.set_mask = d.set_mask | (1u64 << 16u64)
+        return style_intern(d)
+    }
+
+    // Additive explicit-color overrides. These record a concrete caller-supplied
+    // Color on top of the token-based background/foreground/border without adding
+    // ColorToken slots or remapping shared theme tokens. They are fully opt-in:
+    // the matching mask bit (45/46/47) is set only when called, so styles that
+    // never use them resolve exactly as before. The raw color wins at resolve
+    // time over the token lookup for that one style/node only.
+    public func background_color(&self, c : Color) : Style {
+        var d = style_data(self.id)
+        d.f_bg_raw = c
+        d.set_mask = d.set_mask | (1u64 << 45u64)
+        return style_intern(d)
+    }
+    public func foreground_color(&self, c : Color) : Style {
+        var d = style_data(self.id)
+        d.f_fg_raw = c
+        d.set_mask = d.set_mask | (1u64 << 46u64)
+        return style_intern(d)
+    }
+    public func border_color(&self, c : Color) : Style {
+        var d = style_data(self.id)
+        d.f_border_raw = c
+        d.set_mask = d.set_mask | (1u64 << 47u64)
         return style_intern(d)
     }
 
@@ -626,19 +663,33 @@ public func style_resolve(s : Style, t : &Theme) : ResolvedStyle {
     if((d.set_mask & (1u64 << 21u64)) != 0u64) { text.weight = d.f_weight }
     if((d.set_mask & (1u64 << 37u64)) != 0u64) { text.tab_size = d.f_tab_size }
     var fg = t.color(d.f_foreground)
+    if((d.set_mask & (1u64 << 46u64)) != 0u64) { fg = d.f_fg_raw }
+    var bg = t.color(d.f_background)
+    if((d.set_mask & (1u64 << 45u64)) != 0u64) { bg = d.f_bg_raw }
     var bt = d.f_border; var br = d.f_border; var bb = d.f_border; var bl = d.f_border
     if((d.set_mask & (1u64 << 38u64)) != 0u64) { bt = d.f_border_top }
     if((d.set_mask & (1u64 << 39u64)) != 0u64) { br = d.f_border_right }
     if((d.set_mask & (1u64 << 40u64)) != 0u64) { bb = d.f_border_bottom }
     if((d.set_mask & (1u64 << 41u64)) != 0u64) { bl = d.f_border_left }
+    // Uniform border color: an explicit raw border override (bit 47) wins over
+    // the token lookup. A side that was explicitly overridden keeps its own
+    // token color; every other side shares the uniform color, so a raw uniform
+    // override also reaches the renderer's per-side border paint path.
+    var bc = t.color(d.f_border.color)
+    if((d.set_mask & (1u64 << 47u64)) != 0u64) { bc = d.f_border_raw }
+    var ctop = bc; var cright = bc; var cbottom = bc; var cleft = bc
+    if((d.set_mask & (1u64 << 38u64)) != 0u64) { ctop = t.color(d.f_border_top.color) }
+    if((d.set_mask & (1u64 << 39u64)) != 0u64) { cright = t.color(d.f_border_right.color) }
+    if((d.set_mask & (1u64 << 40u64)) != 0u64) { cbottom = t.color(d.f_border_bottom.color) }
+    if((d.set_mask & (1u64 << 41u64)) != 0u64) { cleft = t.color(d.f_border_left.color) }
     return ResolvedStyle {
-        background : t.color(d.f_background), foreground : fg,
+        background : bg, foreground : fg,
         padding : padding, gap : t.space(d.f_gap), radius : t.radius(d.f_radius),
-        border_width : d.f_border.width, border_color : t.color(d.f_border.color),
+        border_width : d.f_border.width, border_color : bc,
         border_top_width : bt.width, border_right_width : br.width,
         border_bottom_width : bb.width, border_left_width : bl.width,
-        border_top_color : t.color(bt.color), border_right_color : t.color(br.color),
-        border_bottom_color : t.color(bb.color), border_left_color : t.color(bl.color),
+        border_top_color : ctop, border_right_color : cright,
+        border_bottom_color : cbottom, border_left_color : cleft,
         shadow : t.elevation(d.f_shadow), opacity : d.f_opacity,
         text : text, text_color : fg, text_role : d.f_text, text_weight : text.weight,
         width : d.f_width, height : d.f_height, min_width : d.f_min_width,

@@ -832,8 +832,8 @@ public unsafe func win32_host_render(host : *mut Win32Host) : bool {
             hp.started = true
             hp.windows_dirty = true
         }
-        if(hp.renders > 0u32) { win32_host_dispatch_pending(hp) }
         win32_host_bind_ctx_window(hp, &raw mut hp.state, hp.primary)
+        win32_host_dispatch_pending(hp)
         var reported = ui_ctx_reported(&mut hp.ctx)
         if(reported.is_some()) { hp.state.last_error = reported }
         if(ui_ctx_quit(&hp.ctx)) { hp.quit_requested = true }
@@ -1009,7 +1009,6 @@ public unsafe func win32_host_render(host : *mut Win32Host) : bool {
         if(!hp.options.fixed_time && !hp.clock_paused) {
             hp.clock_ms = hp.clock_ms + 16.0 * hp.clock_rate
         }
-        if(hp.pending.size() > 0u32 && hp.renders == 1u32) { win32_host_dispatch_pending(hp) }
         if(ui_ctx_take_frame_request(&mut hp.ctx) && !hp.state.frame_queued) { hp.state.frame_requested = true }
         win32_host_enqueue_requested_frame(hp, &raw mut hp.state, hp.primary)
         hp.state.dirty = hp.state.frame_queued || hp.state.frame_requested || (hp.state.display.anim.active() && !hp.clock_paused)
@@ -1081,6 +1080,15 @@ func win32_host_on_timer(host : *mut Win32Host) {
         if(hp.quit_after_env_ms > 0u32 && !hp.env_quit_done) {
             var elapsed = win32_elapsed(now, hp.start_ms)
             if(elapsed >= hp.quit_after_env_ms as u64) { hp.env_quit_done = true; hp.quit_requested = true }
+        }
+        // Drain queued input (including extra-window events) here instead of
+        // waiting for a primary repaint. Dispatch may mark the window registry
+        // dirty; apply that after dispatch so windows are not mutated while the
+        // pending queue is being walked.
+        if(hp.pending.size() > 0u32) { win32_host_dispatch_pending(hp) }
+        if(hp.windows_dirty && !hp.tearing_down) {
+            win32_host_sync_windows(hp)
+            win32_host_bind_ctx_window(hp, &raw mut hp.state, hp.primary)
         }
         if(hp.pending.size() > 0u32) { hp.state.dirty = true }
         var anim = hp.state.display.anim.active() && !hp.clock_paused

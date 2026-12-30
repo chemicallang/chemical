@@ -28,6 +28,8 @@ public func fail(name : *char) : bool {
 @thread_local @never_destructed var g_mw_w0 : u32 = 0u32
 @thread_local @never_destructed var g_mw_renders_before : u32 = 0u32
 @thread_local @never_destructed var g_mw_primary_presents_before : u32 = 0u32
+@thread_local @never_destructed var g_mw_menu_ok : bool = false
+@thread_local @never_destructed var g_mw_notify_ok : bool = false
 
 func mw_mark(stage : u32) : bool {
     if(g_mw_fail_stage == 0u32) { g_mw_fail_stage = stage }
@@ -101,6 +103,38 @@ impl Application for MultiApp {
                             g_mw_extra_cmds = self.extra_cmds
                             g_mw_extra_cmd_window_ok = self.extra_cmd_window_ok
                         }
+                        // Native shell calls made while handling an extra-window
+                        // event must target that window, not the primary.
+                        var host = ui_native::win32_host_current()
+                        if(host != null) {
+                            var extra_hwnd = unsafe(ui_native::win32_host_active_window_hwnd(host))
+                            if(extra_hwnd != null) {
+                                var items = vector<ui_native::NativeMenuItem>()
+                                items.push(ui_native::NativeMenuItem.item("Extra Menu", CommandId.make(903u32), true, false))
+                                var mr = ui_native::Win32NativeMenu.build(items.as_span())
+                                if(mr is Result.Ok) {
+                                    var Ok(menu) = mr else return Result.Ok<Unit,UiError>(Unit{})
+                                    unsafe { menu.bind_host(host) }
+                                    var _posted = menu.activate_index(0u32)
+                                    menu.close()
+                                }
+                                if(ui_native::win32_notifications_available()) {
+                                    var nr = ui_native::NativeNotification.create("Extra window", "Owned by extra", "info")
+                                    if(nr is Result.Ok) {
+                                        var Ok(nn) = nr else return Result.Ok<Unit,UiError>(Unit{})
+                                        var sr = nn.show()
+                                        if(sr is Result.Ok && nn.owner_hwnd == extra_hwnd) {
+                                            unsafe { g_mw_notify_ok = true }
+                                        }
+                                        nn.close()
+                                    }
+                                } else {
+                                    unsafe { g_mw_notify_ok = true }
+                                }
+                            }
+                        }
+                    } else if(p.id.raw() == 903u32) {
+                        if(ev.window.equals_window(self.second)) { unsafe { g_mw_menu_ok = true } }
                     } else if(p.id.raw() == 901u32) {
                         self.primary_cmds = self.primary_cmds + 1u32
                         unsafe { g_mw_primary_cmds = self.primary_cmds }
@@ -189,6 +223,8 @@ func mw_step_cb(data : *mut void) {
             var es = ui_native::win32_host_extra_size(host, 0u32)
             if((es.width as u32) <= g_mw_w0) { var _f = mw_mark(31u32) }
             if(ui_native::win32_host_extra_renders(host, 0u32) <= g_mw_renders_before) { var _f = mw_mark(32u32) }
+            if(!g_mw_menu_ok) { var _f = mw_mark(34u32) }
+            if(!g_mw_notify_ok) { var _f = mw_mark(35u32) }
             if(!ui_native::win32_host_request_close_window(host, g_mw_second)) { var _f = mw_mark(33u32) }
         } else if(step == 4u32) {
             if(ui_native::win32_host_extra_count(host) != 0u32) { var _f = mw_mark(40u32) }
@@ -224,6 +260,8 @@ public func multiwindow_run() : bool {
         g_mw_w0 = 0u32
         g_mw_renders_before = 0u32
         g_mw_primary_presents_before = 0u32
+        g_mw_menu_ok = false
+        g_mw_notify_ok = false
     }
     var app = MultiApp {
         primary : zeroed<WindowId>(), second : zeroed<WindowId>(), opened : false,

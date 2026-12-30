@@ -278,7 +278,8 @@ public struct Win32NativeMenu {
     public unsafe func bind_host(&mut self, host : *mut Win32Host) {
         unsafe {
             if(host == null) { return }
-            self.owner = host.hwnd
+            var owner_hwnd = win32_host_active_window_hwnd(host)
+            if(owner_hwnd != null) { self.owner = owner_hwnd }
         }
     }
 
@@ -299,8 +300,9 @@ public struct Win32NativeMenu {
     public unsafe func show_at_rect(&mut self, host : *mut Win32Host, rect : Rect) : Result<Unit,UiError> {
         unsafe {
             if(host == null) { return Result.Err<Unit,UiError>(UiError.make(ErrorCode.InvalidArgument, "native menu needs a live Win32 host")) }
-            self.owner = host.hwnd
-            if(self.owner == null) { return Result.Err<Unit,UiError>(UiError.make(ErrorCode.Platform, "Win32 host has no window")) }
+            var owner_hwnd = win32_host_active_window_hwnd(host)
+            if(owner_hwnd == null) { return Result.Err<Unit,UiError>(UiError.make(ErrorCode.Platform, "Win32 host has no window")) }
+            self.owner = owner_hwnd
             var pt = window::POINT { x : rect.x as int32_t, y : rect.y as int32_t }
             var _c = ClientToScreen(self.owner, &raw mut pt)
             return self.show_screen(pt.x as int, pt.y as int)
@@ -986,9 +988,12 @@ public struct NativeNotification {
             var owner : window::HWND = null
             var owns = false
             var hp = win32_host_current()
-            if(hp != null && hp.hwnd != null && IsWindow(hp.hwnd) != 0) {
-                owner = hp.hwnd
-            } else {
+            if(hp != null && hp.hwnd != null) {
+                var active_hwnd = win32_host_active_window_hwnd(hp)
+                if(active_hwnd != null && IsWindow(active_hwnd) != 0) { owner = active_hwnd }
+                else if(IsWindow(hp.hwnd) != 0) { owner = hp.hwnd }
+            }
+            if(owner == null) {
                 owner = win32_notify_create_owner()
                 if(owner == null) {
                     self.last_error.append_view(&string_view("Unsupported: no notification owner window"))

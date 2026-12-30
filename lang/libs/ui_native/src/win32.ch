@@ -736,6 +736,18 @@ public unsafe func win32_host_window_hwnd(host : *mut Win32Host, id : WindowId) 
     unsafe { return win32_host_hwnd_for_command(host, id) }
 }
 
+// HWND of the window currently bound to UiCtx while an app callback runs
+// (primary outside callbacks, or the extra window that produced the event).
+public unsafe func win32_host_active_window_hwnd(host : *mut Win32Host) : window::HWND {
+    unsafe {
+        if(host == null) { return null }
+        var id = host.ctx.window()
+        var h = win32_host_hwnd_for_command(host, id)
+        if(h != null) { return h }
+        return host.hwnd
+    }
+}
+
 func win32_host_enqueue_text_for_window(host : *mut Win32Host, text : string_view, mods : Modifiers, window_id : WindowId) {
     unsafe { win32_host_enqueue_text_window(host, text, mods, window_id) }
 }

@@ -1097,12 +1097,39 @@ public func headless_command_for_key(state : &HeadlessState, k : Key) : Option<C
     }
 }
 @retained
+public func headless_change_command_for_key(state : &HeadlessState, k : Key) : Option<CommandId> {
+    unsafe {
+    var i:u32=0u32
+    while(i<state.builder.node_count_value){
+        var vn=state.builder.node_base+(i as size_t)
+        if(vn.key.equals_key(k)&&vn.meta_index!=VIEW_NONE){
+            var m=state.builder.metas.get_ptr(vn.meta_index as size_t)
+            if(m.change_command.is_valid() && !m.disabled && !(m.has_semantics && (m.semantics.states.disabled || m.semantics.states.busy || m.semantics.states.readonly))){
+                return Option.Some<CommandId>(m.change_command)
+            }
+        }
+        i=i+1u
+    }
+    }
+    return Option.None<CommandId>()
+}
+@retained
 public func headless_control_for_key(state : &HeadlessState, k : Key) : ControlMeta {
     unsafe {
     var i:u32=0u32
     while(i<state.builder.node_count_value){var vn=state.builder.node_base+(i as size_t);if(vn.key.equals_key(k)&&vn.meta_index!=VIEW_NONE){var m=state.builder.metas.get_ptr(vn.meta_index as size_t);return m.control};i=i+1u}
     }
     return ControlMeta.none()
+}
+@retained
+public func headless_text_equal(a : string_view, b : string_view) : bool {
+    if(a.size()!=b.size()){return false}
+    var i:size_t=0u
+    while(i<a.size()){
+        if(unsafe(a.data()[i])!=unsafe(b.data()[i])){return false}
+        i=i+1u
+    }
+    return true
 }
 @retained
 public func headless_slider_clamp(cm : ControlMeta, v : float) : float {
@@ -1144,6 +1171,16 @@ public func <A> headless_dispatch_command(app : &mut A, state : &mut HeadlessSta
     var cm=headless_control_for_key(state,k);var val=cm.value;var has=false
     if(cm.kind==ControlKind.Slider){has=true}
     return headless_emit_command_mods(app,state,ctx,k,CommandPayload{id:cmd,value:val,has_value:has},mods)
+}
+// Text edits carry no payload: the edit buffer is already committed in UiCtx,
+// and the application reads it through ctx.text_state(...) from this command's
+// update, matching the existing controlled text-input synchronization model.
+@retained
+public func <A> headless_dispatch_change_command(app : &mut A, state : &mut HeadlessState, ctx : &mut UiCtx, ev : &UiEvent) : Result<Unit,UiError> where A : Application {
+    var c=headless_change_command_for_key(state,ev.key)
+    if(c is Option.None){return Result.Ok<Unit,UiError>(Unit{})}
+    var Some(cmd)=c else return Result.Ok<Unit,UiError>(Unit{})
+    return headless_emit_command_window(app,state,ctx,ev.key,CommandPayload{id:cmd,value:0.0f,has_value:false},ev.modifiers,ev.window)
 }
 @retained
 public func <A> headless_emit_slider_key(app : &mut A, state : &mut HeadlessState, ctx : &mut UiCtx, k : Key, cm : ControlMeta, code : KeyCode) : Result<bool,UiError> where A : Application {
@@ -1348,15 +1385,33 @@ public func <A> headless_dispatch_event(app : &mut A, state : &mut HeadlessState
                 if(cdr is Result.Err){var Err(e)=cdr else return Result.Err<Unit,UiError>(UiError.make(ErrorCode.Internal,"command key corrupt"));return Result.Err<Unit,UiError>(e)}
             }
         }
+        var edit_before=string()
+        var edit_had_buffer=ctx.edit_active_value
+        if(edit_had_buffer){edit_before.append_view(ctx.edit_value.text.to_view())}
         var _edit_key = ctx.edit_event(&ev)
+        var edit_text_changed=false
+        if(edit_had_buffer && ctx.edit_active_value){edit_text_changed=!headless_text_equal(edit_before.to_view(),ctx.edit_value.text.to_view())}
         var r = headless_call_update(app, state, ctx, &ev)
         if(r is Result.Err) { var Err(e) = r else return Result.Err<Unit,UiError>(UiError.make(ErrorCode.Internal, "key corrupt")); return Result.Err<Unit,UiError>(e) }
+        if(edit_text_changed) {
+            var cr=headless_dispatch_change_command(app,state,ctx,&ev)
+            if(cr is Result.Err){var Err(e)=cr else return Result.Err<Unit,UiError>(UiError.make(ErrorCode.Internal,"change command corrupt"));return Result.Err<Unit,UiError>(e)}
+        }
     } else if(ev.kind == EventKind.TextInput) {
         var fk = headless_option_key(state.focus_key, zeroed<Key>())
         ev.key = fk
+        var edit_before=string()
+        var edit_had_buffer=ctx.edit_active_value
+        if(edit_had_buffer){edit_before.append_view(ctx.edit_value.text.to_view())}
         var _edit_text = ctx.edit_event(&ev)
+        var edit_text_changed=false
+        if(edit_had_buffer && ctx.edit_active_value){edit_text_changed=!headless_text_equal(edit_before.to_view(),ctx.edit_value.text.to_view())}
         var r = headless_call_update(app, state, ctx, &ev)
         if(r is Result.Err) { var Err(e) = r else return Result.Err<Unit,UiError>(UiError.make(ErrorCode.Internal, "text corrupt")); return Result.Err<Unit,UiError>(e) }
+        if(edit_text_changed) {
+            var cr=headless_dispatch_change_command(app,state,ctx,&ev)
+            if(cr is Result.Err){var Err(e)=cr else return Result.Err<Unit,UiError>(UiError.make(ErrorCode.Internal,"change command corrupt"));return Result.Err<Unit,UiError>(e)}
+        }
     } else {
         var r = headless_call_update(app, state, ctx, &ev)
         if(r is Result.Err) { var Err(e) = r else return Result.Err<Unit,UiError>(UiError.make(ErrorCode.Internal, "event corrupt")); return Result.Err<Unit,UiError>(e) }

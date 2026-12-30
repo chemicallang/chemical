@@ -1040,7 +1040,7 @@ func text_field(b : &mut ViewBuilder, key : Key, props : TextInputProps, rows : 
     if(props.show_count) { var cr=b.row(key_of("count_row",key.id()),Style.new().width(Dim.Fill()).justify(Justify.End));var ct=text_count_text(props.value,props.max_length);var cn=b.text(key_of("count",key.id()),ct.to_view(),Style.new().height(Dim.Px(18.0f*ts)).text(TextRole.Caption).foreground(ColorToken.OnSurfaceMuted));b.child(cr,cn);b.child(root,cr) }
     if(props.error.size()>0u) { var er=b.text(key_of("error",key.id()),props.error,Style.new().height(Dim.Px(20.0f*ts)).text(TextRole.Caption).foreground(ColorToken.Danger));b.child(root,er);desc_node=er }
     else if(props.hint.size()>0u) { var hi=b.text(key_of("hint",key.id()),props.hint,Style.new().height(Dim.Px(20.0f*ts)).text(TextRole.Caption).foreground(ColorToken.OnSurfaceMuted));b.child(root,hi);desc_node=hi }
-    b.focusable(row,0i32);if(props.disabled){b.disabled(row,true)};if(props.command.is_valid()){b.command(row,props.command)}
+    b.focusable(row,0i32);if(props.disabled){b.disabled(row,true)};if(props.command.is_valid()){b.command(row,props.command)};if(props.change_command.is_valid()){b.change_command(row,props.change_command)}
     b.control_meta(row,text_input_meta(submit_enter,submit_ctrl_enter));control_states(b,row)
     var sem=kit_sem(role,props.label);if(props.label.size()==0u && props.placeholder.size()>0u){sem.label=props.placeholder};sem.description=props.hint;sem.error=props.error;sem.value=shown;sem.states.disabled=props.disabled;sem.states.readonly=props.read_only;sem.states.required=props.required;sem.states.invalid=bad;sem.secure=secure;sem.actions.focus=true;sem.actions.set_value=true
     if(label_node.is_valid()){sem.labelled_by=Option.Some<NodeId>(label_node)}

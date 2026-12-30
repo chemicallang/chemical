@@ -59,6 +59,11 @@ public struct NodeMeta {
     var tab_index : i32
     var command : CommandId
     var has_command : bool
+    // Secondary command emitted by an edit-commit path (for example text
+    // changes). It is deliberately separate from `command`, which remains the
+    // primary activate/submit command and is dispatched by pointer/keyboard
+    // activation.
+    var change_command : CommandId
     var grid_col : u16
     var grid_row : u16
     var grid_col_span : u16
@@ -144,6 +149,7 @@ func empty_meta() : NodeMeta {
         overlay_clamp : false, overlay_flip : false, focus_trap : false,
         component_root : zeroed<NodeId>(), slot_name : "", test_id : "",
         focusable : false, tab_index : 0i32, command : CommandId.zero(), has_command : false,
+        change_command : CommandId.zero(),
         grid_col : 0u16, grid_row : 0u16, grid_col_span : 1u16, grid_row_span : 1u16,
         has_grid_cell : false, transform : Transform2D.identity(), has_transform : false,
         anim_prop : AnimProperty.Opacity, anim_to : 0.0f, anim_spec : empty_spec(),
@@ -693,6 +699,10 @@ public struct ViewBuilder {
     public func command(&mut self, node : NodeId, cmd : CommandId) {
         var mp = self.meta_for(node)
         if(mp != null) { unsafe { mp.command = cmd; mp.has_command = true } } else { self.record(ErrorCode.StaleNode) }
+    }
+    public func change_command(&mut self, node : NodeId, cmd : CommandId) {
+        var mp = self.meta_for(node)
+        if(mp != null) { unsafe { mp.change_command = cmd } } else { self.record(ErrorCode.StaleNode) }
     }
     public func control_meta(&mut self, node : NodeId, meta : ControlMeta) {
         var mp = self.meta_for(node)

@@ -50,6 +50,8 @@ public struct TextInputApp {
     var commands : u32
     var submits : u32
     var clears : u32
+    var changes : u32
+    var change_value : string
     var focus : u8
     var read_only : bool
     var disabled : bool
@@ -111,6 +113,23 @@ impl Application for TextInputApp {
             switch(ev.payload){Command(p)=>{
                 var id=p.id.raw()
                 if(id==10u32||id==20u32){self.submits=self.submits+1u32}
+                else if(id==11u32){
+                    self.changes=self.changes+1u32
+                    var cv_state=ctx.text_state(text_input_edit_key(k_name()))
+                    if(cv_state is Option.Some){
+                        var Some(cv)=cv_state else return Result.Ok<Unit,UiError>(Unit{})
+                        self.change_value=string(cv.text)
+                        self.name=string(cv.text)
+                    }
+                }
+                else if(id==21u32){
+                    self.changes=self.changes+1u32
+                    var nv_state=ctx.text_state(text_input_edit_key(k_notes()))
+                    if(nv_state is Option.Some){
+                        var Some(nv)=nv_state else return Result.Ok<Unit,UiError>(Unit{})
+                        self.notes=string(nv.text)
+                    }
+                }
                 else if(id==12u32){self.name=string();var _=ctx.begin_edit(text_input_edit_key(k_name()),"",false,self.read_only,self.max_len);self.clears=self.clears+1u32}
                 else if(id==30u32){self.search=string();var _=ctx.begin_edit(text_input_edit_key(k_search()),"",false,self.read_only,0u32);self.clears=self.clears+1u32}
             }default=>{}}
@@ -121,7 +140,7 @@ impl Application for TextInputApp {
     public func on_close(&mut self, frame:&FrameInfo, ctx:&mut UiCtx) : CloseAction { return CloseAction.Allow }
 }
 func base_app() : TextInputApp {
-    return TextInputApp{name:string("abc"),notes:string("a\nb"),search:string("chem"),password:string("hunter2"),number:string("42"),commands:0u32,submits:0u32,clears:0u32,focus:1u8,read_only:false,disabled:false,ime:false,select:false,max_len:8u32}
+    return TextInputApp{name:string("abc"),notes:string("a\nb"),search:string("chem"),password:string("hunter2"),number:string("42"),commands:0u32,submits:0u32,clears:0u32,changes:0u32,change_value:string(""),focus:1u8,read_only:false,disabled:false,ime:false,select:false,max_len:8u32}
 }
 func opts() : Options {
     var o=Options.make();o.width=360;o.height=420;o.headless=true;o.fixed_time=true;o.max_frames=3u32;o.scale=1.0f;o.font_file="lang/tests/ui/assets/fonts/LiberationSans-Regular.ttf";return o
@@ -181,6 +200,26 @@ func submit_clear_checks() : bool {
     var ro=base_app();ro.read_only=true;headless_input_reset();headless_input_text("X");if(!run_app(&mut ro)){return ifail("readonly-run")};if(ro.name.size()!=3u){return ifail("readonly-change")}
     return true
 }
+func change_command_checks() : bool {
+    var one=base_app();headless_input_reset();headless_input_text("X");if(!run_app(&mut one)){return ifail("change-run")}
+    if(one.changes!=1u32||one.commands!=1u32){return ifail("change-once")}
+    if(!same(one.change_value.to_view(),"abcX")||!same(one.name.to_view(),"abcX")){return ifail("change-value")}
+
+    var focus_only=base_app();headless_input_reset();if(!run_app(&mut focus_only)){return ifail("change-focus-run")}
+    if(focus_only.changes!=0u32||focus_only.commands!=0u32){return ifail("change-focus-only")}
+
+    var move=base_app();headless_input_reset();headless_input_key(EventKind.KeyDown,KeyCode.Left,Modifiers{shift:false,ctrl:false,alt:false,meta:false,caps:false},false,"");if(!run_app(&mut move)){return ifail("change-move-run")}
+    if(move.changes!=0u32||!same(move.name.to_view(),"abc")){return ifail("change-unchanged-key")}
+
+    var multi=base_app();headless_input_reset();headless_input_text("X");headless_input_text("Y");if(!run_app(&mut multi)){return ifail("change-multi-run")}
+    if(multi.changes!=2u32||multi.commands!=2u32){return ifail("change-per-edit")}
+    if(!same(multi.change_value.to_view(),"abcXY")||!same(multi.name.to_view(),"abcXY")){return ifail("change-multi-value")}
+
+    var area=base_app();area.focus=2u8;headless_input_reset();headless_input_text("Z");if(!run_app(&mut area)){return ifail("change-area-run")}
+    if(area.changes!=1u32||area.commands!=1u32){return ifail("change-area-once")}
+    if(!same(area.notes.to_view(),"a\nbZ")){return ifail("change-area-value")}
+    return true
+}
 func textarea_checks() : bool {
     var app=base_app();app.focus=2u8;headless_input_reset();headless_input_text("\nZ");if(!run_app(&mut app)){return ifail("textarea-run")};if(!same(app.notes.to_view(),"a\nb\nZ")){return ifail("textarea-newline")}
     var b=ui_internal::new_view_builder(64u32,360.0f,420.0f);var root=ui_internal::view_root(&b);var n=text_area(&mut b,k_notes(),notes_props(base_app()),3u32);b.child(root,n);var fld=ui_internal::view_child_at(&b,n,1u32);var Some(fldn)=fld else return ifail("textarea-field");var cn=ui_internal::view_child_at(&b,fldn,0u32);var Some(cnn)=cn else return ifail("textarea-content");var linesn=ui_internal::view_child_at(&b,cnn,0u32);var Some(linesnn)=linesn else return ifail("textarea-lines");var vn=ui_internal::view_child_at(&b,linesnn,0u32);var Some(vnn)=vn else return ifail("textarea-value-node");var t=ui_internal::view_text(&b,vnn);var Some(tv)=t else return ifail("textarea-missing");if(!same(tv,"a")){return ifail("textarea-text")}
@@ -193,6 +232,7 @@ func max_checks() : bool {
 public func run() : bool {
     if(!input_builder_checks()){return false}
     if(!typing_checks()){return false}
+    if(!change_command_checks()){return false}
     if(!submit_clear_checks()){return false}
     if(!textarea_checks()){return false}
     if(!max_checks()){return false}

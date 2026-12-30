@@ -56,16 +56,60 @@ static bool test_arena() {
     CHECK(b != nullptr);
     CHECK(reinterpret_cast<uintptr_t>(b) % 16 == 0);
     CHECK(arena.bytes_used() >= 80);
+    CHECK(arena.capacity() == 1024);
 
     // many small allocations reuse the inline chunk
     for (int i = 0; i < 1000; ++i) {
         CHECK(arena.allocate(8) != nullptr);
     }
     size_t used = arena.bytes_used();
+    CHECK(arena.capacity() > 1024);
     arena.reset();
     CHECK(arena.bytes_used() == 0);
-    CHECK(arena.capacity() > 0);
+    CHECK(arena.capacity() == 1024); // extra chunks were retired
+    // The first chunk is reused at the same address after reset.
+    CHECK(arena.allocate(16) == a);
+    arena.reset();
     (void) used;
+
+    // Reset/regrow must not orphan chunks or grow capacity across cycles.
+    const size_t baseline_cap = arena.capacity();
+    void* first_large = arena.allocate(4096);
+    CHECK(first_large != nullptr);
+    const size_t grown_cap = arena.capacity();
+    CHECK(grown_cap > baseline_cap);
+    for (int i = 0; i < 100; ++i) {
+        arena.reset();
+        CHECK(arena.bytes_used() == 0);
+        CHECK(arena.capacity() == baseline_cap);
+        void* p = arena.allocate(4096);
+        CHECK(p != nullptr);
+        CHECK(arena.capacity() == grown_cap);
+    }
+
+    // A single allocation much larger than the inline chunk works, and reset
+    // returns the arena to just the inline capacity.
+    arena.reset();
+    void* huge = arena.allocate(1u << 20);
+    CHECK(huge != nullptr);
+    CHECK(reinterpret_cast<uintptr_t>(huge) % MIR_DEFAULT_ALIGN == 0);
+    CHECK(arena.bytes_used() >= (1u << 20));
+    CHECK(arena.capacity() >= (1u << 20));
+    arena.reset();
+    CHECK(arena.bytes_used() == 0);
+    CHECK(arena.capacity() == baseline_cap);
+    CHECK(arena.allocate(1u << 20) != nullptr);
+    arena.reset();
+
+    // Large alignment padding on a grown chunk must still fit.
+    void* aligned = arena.allocate(64, 4096);
+    CHECK(aligned != nullptr);
+    CHECK(reinterpret_cast<uintptr_t>(aligned) % 4096 == 0);
+    static_cast<char*>(aligned)[0] = 'x';
+    static_cast<char*>(aligned)[63] = 'y';
+    CHECK(static_cast<char*>(aligned)[0] == 'x');
+    CHECK(static_cast<char*>(aligned)[63] == 'y');
+    arena.reset();
     return true;
 }
 

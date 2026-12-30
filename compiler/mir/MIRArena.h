@@ -18,8 +18,9 @@ namespace mir {
  * A small thread-owned bump allocator.
  *
  * The first chunk is allocated inline (one heap allocation for the whole
- * arena), so small functions never grow the chunk list. `reset()` rewinds all
- * chunks so the same arena can be reused for the next function.
+ * arena), so small functions never grow the chunk list. `reset()` frees every
+ * chunk after the first and rewinds the first chunk so the same arena can be
+ * reused for the next function without retaining or orphaning extra chunks.
  */
 class MIRArena {
 public:
@@ -51,7 +52,10 @@ public:
         return new (mem) T(std::forward<Args>(args)...);
     }
 
-    /** Rewind every chunk to empty and make the first chunk current again. */
+    /**
+     * Free every chunk after the first, rewind the first chunk to empty and
+     * make it current again. Capacity drops back to the first chunk's capacity.
+     */
     void reset();
 
     size_t bytes_used() const { return used_total_; }

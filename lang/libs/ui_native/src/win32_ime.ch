@@ -123,7 +123,7 @@ public struct Win32ImeBridge {
     var committed_count : u32
     var preedits_count : u32
     var filtered_count : u32
-    var echo_utf16 : [64]u16
+    var echo_utf16 : vector<u16>
     var echo_len : u32
     var echo_pos : u32
     var echo_pending : bool
@@ -136,7 +136,7 @@ public struct Win32ImeBridge {
             events : 0u32, preedit_generation_value : 0u32, preedit_events_value : 0u32,
             applied_preedit_events : 0u32, committed_count : 0u32,
             preedits_count : 0u32, filtered_count : 0u32,
-            echo_utf16 : zeroed<[64]u16>(), echo_len : 0u32, echo_pos : 0u32,
+            echo_utf16 : vector<u16>(), echo_len : 0u32, echo_pos : 0u32,
             echo_pending : false
         }
     }
@@ -269,23 +269,27 @@ public struct Win32ImeBridge {
         self.events = self.events + 1u32
         // Remember the committed UTF-16 code units so the Imm32 WM_IME_CHAR
         // echo of the same result is filtered once instead of doubled.
+        self.echo_utf16.clear()
         self.echo_len = 0u32
         self.echo_pos = 0u32
         self.echo_pending = false
         unsafe {
             if(text.size() > 0u) {
-                var wbuf : [64]ushort
-                var n = MultiByteToWideChar(65001u32, 0u32, text.data(), text.size() as int, &raw mut wbuf[0], 64)
-                if(n > 0) {
-                    var m = n
-                    if(m > 64) { m = 64 }
-                    var i : int = 0
-                    while(i < m) {
-                        self.echo_utf16[i as size_t] = wbuf[i as size_t]
-                        i = i + 1
+                // Query the full UTF-16 length first; a fixed 64-unit buffer
+                // would reject every longer commit and let its WM_IME_CHAR echo
+                // insert the text a second time.
+                var units = MultiByteToWideChar(65001u32, 0u32, text.data(), text.size() as int, null, 0)
+                if(units > 0) {
+                    self.echo_utf16.resize(units as size_t)
+                    var n = MultiByteToWideChar(65001u32, 0u32, text.data(), text.size() as int,
+                        self.echo_utf16.mutable_data() as *mut ushort, units)
+                    if(n == units) {
+                        self.echo_len = n as u32
+                        self.echo_pos = 0u32
+                        self.echo_pending = true
+                    } else {
+                        self.echo_utf16.clear()
                     }
-                    self.echo_len = m as u32
-                    self.echo_pending = true
                 }
             }
         }
@@ -297,9 +301,14 @@ public struct Win32ImeBridge {
         self.has_commit_value = false
         self.active_value = false
         self.cursor_value = 0u32
+        self.echo_utf16.clear()
         self.echo_len = 0u32
         self.echo_pos = 0u32
         self.echo_pending = false
+        // Reset the preedit-event accounting as well as the generation so a
+        // cancelled composition cannot leave pending deltas behind.
+        self.preedit_events_value = 0u32
+        self.applied_preedit_events = 0u32
         if(self.preedit_generation_value < 0xFFFFFFFFu32) {
             self.preedit_generation_value = self.preedit_generation_value + 1u32
         }
@@ -333,7 +342,7 @@ public struct Win32ImeBridge {
             self.echo_pending = false
             return false
         }
-        var expected = self.echo_utf16[self.echo_pos as size_t] as u32
+        var expected = unsafe(self.echo_utf16.get_ptr(self.echo_pos as size_t)[0]) as u32
         if(expected == (ch & 0xFFFFu32)) {
             self.echo_pos = self.echo_pos + 1u32
             if(self.echo_pos >= self.echo_len) {

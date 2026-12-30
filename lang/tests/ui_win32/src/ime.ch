@@ -178,6 +178,43 @@ func ime_step_cb(data : *mut void) {
     }
 }
 
+public func ime_long_commit_echo_checked() : bool {
+    var s = string()
+    var i : u32 = 0u32
+    while(i < 96u32) { s.append_view("abé") ; i = i + 1u32 }
+    // >64 UTF-16 code units (2 Latin + 1 'é' = 3 units * 96 = 288 units).
+    var b = ui_native::Win32ImeBridge.empty()
+    b.on_commit(s.to_view())
+    var units : u32 = 0u32
+    var j : size_t = 0u
+    var all_filtered = true
+    // Every non-ASCII 'é' is one UTF-16 code unit; consume its exact unit.
+    var wide = string()
+    var bytes = s.to_view()
+    var k : size_t = 0u
+    while(k < bytes.size()) {
+        var c = unsafe(bytes.data()[k]) as u8
+        var unit : u32 = c as u32
+        if((c & 0x80u8) != 0u8) {
+            unit = 0x00E9u32
+            k = k + 2u
+        } else { k = k + 1u }
+        if(!b.consume_ime_char(unit)) { all_filtered = false; break }
+        units = units + 1u32
+    }
+    if(!all_filtered) { return false }
+    if(units != 288u32) { return false }
+    if(b.filtered() != 288u32) { return false }
+    if(b.consume_ime_char(0x61u32)) { return false }
+    var r = ui_native::Win32ImeBridge.empty()
+    r.on_preedit("ab", 2u32)
+    if(r.preedit_events() == 0u32) { return false }
+    r.reset()
+    if(r.preedit_events() != 0u32) { return false }
+    if(r.preedit().size() != 0u) { return false }
+    return true
+}
+
 public func ime_run() : bool {
     unsafe {
         g_ime_focus_count = 0u32

@@ -428,6 +428,7 @@ public func main(argc : int, argv : **char) : int {
     if(!win32_tests::smoke_click_key()) { return 1 }
     if(!win32_tests::smoke_window_close()) { return 1 }
     if(!win32_mw_tests::multiwindow_run()) { return 1 }
+    if(!win32_ime_tests::ime_long_commit_echo_checked()) { return 1 }
     if(!win32_ime_tests::ime_run()) { return 1 }
     if(!win32_shell_tests::shell_run()) { return 1 }
     if(!win32_text_tests::text_queue_run()) { return 1 }

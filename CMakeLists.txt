@@ -913,13 +913,13 @@ if(NOT MSVC)
             compiler/mir/MIRRangeAnalysis.cpp
             compiler/mir/MIRRangeReport.cpp
             compiler/mir/MIRAliasFacts.cpp
-            compiler/mir/MIRBorrowCheck.cpp
             compiler/mir/MIRLinearCheck.cpp
             compiler/mir/MIRParallel.cpp
             compiler/mir/MIRCheckElision.cpp
             # Capability manifests are opt-in; usual compiles never enter this.
             compiler/typeverify/CapabilityCheck.cpp
             # Cold path/translation-emission helpers.
+            compiler/mir/MIRDeclPrinter.cpp
             preprocess/ImportPathHandler.cpp
             preprocess/2c/TranslationContext.cpp
             preprocess/utils/RepresentationUtils.cpp

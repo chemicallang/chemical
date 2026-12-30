@@ -109,14 +109,16 @@ public func test_router_snapshot_reset_re_cold_renders_identical(env : &mut Test
     var p1 = HtmlPage()
     p1.reset_route_snapshots()
     render_snapshot_app(&mut p1)
-    var cold = p1.getHtml()
+    var cold = std::string(p1.getHtml())
 
     // `reset_route_snapshots` frees the cached bytes and forces a cold render;
-    // the result must still be byte-identical (no use-after-free).
+    // the result must still be byte-identical (no use-after-free). The page
+    // HTML is owned here because mutating a page while a view of it is live is
+    // a borrow conflict.
     p1.reset_route_snapshots()
     var p2 = HtmlPage()
     render_snapshot_app(&mut p2)
-    var cold2 = p2.getHtml()
+    var cold2 = std::string(p2.getHtml())
     if(p2.route_snapshot_misses_count() == 0) {
         env.error("a render after reset should be cold (populate snapshots again)")
     }

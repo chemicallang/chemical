@@ -327,6 +327,41 @@ func view_from_parameter_or_same_scope_ok(env : &mut TestEnv) {
 }
 
 @test
+func neg_string_view_mutation_while_live(env : &mut TestEnv) {
+    unsafe { mkdir(NEG_WORK_DIR, 0o777 as uint) }
+    // A string_view carries only a raw pointer + length. Mutating the owner
+    // while the view is still used can reallocate/free the backing bytes.
+    var ch = "public func main() : int {\n    var s = std::string(\"hello\")\n    var v = s.to_view()\n    s.append('x')\n    return v.size() as int\n}\n"
+    expect_compile_error_with_mod(env, "string_view_mutation_while_live", ch, "SAFE-BORROW-001", NEG_MOD_STD_CORE)
+}
+
+@test
+func neg_vector_mut_span_mutation_while_live(env : &mut TestEnv) {
+    unsafe { mkdir(NEG_WORK_DIR, 0o777 as uint) }
+    // Mut_span is also a raw pointer + length; growing the vector can
+    // invalidate it while the span is still used.
+    var ch = "public func main() : int {\n    var v = std::vector<int>()\n    v.push(1)\n    var sp = v.as_mut_span()\n    v.push(2)\n    return (sp.size() + v.size()) as int\n}\n"
+    expect_compile_error_with_mod(env, "vector_mut_span_mutation_while_live", ch, "SAFE-BORROW-001", NEG_MOD_STD_CORE)
+}
+
+@test
+func neg_string_view_by_value_use_after_mutation(env : &mut TestEnv) {
+    unsafe { mkdir(NEG_WORK_DIR, 0o777 as uint) }
+    // Passing the view by value is still a later use of the borrowed bytes.
+    var ch = "func use_view(v : std::string_view) : int {\n    return v.size() as int\n}\npublic func main() : int {\n    var s = std::string(\"hello\")\n    var v = s.to_view()\n    s.append('x')\n    return use_view(v)\n}\n"
+    expect_compile_error_with_mod(env, "string_view_by_value_use_after_mutation", ch, "SAFE-BORROW-001", NEG_MOD_STD_CORE)
+}
+
+@test
+func view_last_use_before_owner_mutation_ok(env : &mut TestEnv) {
+    unsafe { mkdir(NEG_WORK_DIR, 0o777 as uint) }
+    // Non-lexical borrows: once the view is no longer used, the owner can be
+    // mutated without a false conflict.
+    var ch = "public func main() : int {\n    var s = std::string(\"hello\")\n    var v = s.to_view()\n    const n = v.size() as int\n    s.append('x')\n    return n\n}\n"
+    expect_compile_success_with_mod(env, "view_last_use_ok", ch, NEG_MOD_STD_CORE)
+}
+
+@test
 func neg_future_handle_cannot_be_forged(env : &mut TestEnv) {
     unsafe { mkdir(NEG_WORK_DIR, 0o777 as uint) }
     // The frame/vtable pair is the async runtime's unchecked contract; safe

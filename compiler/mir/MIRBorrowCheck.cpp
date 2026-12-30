@@ -328,6 +328,34 @@ bool is_borrow_view_type(const MIRModule& module, TypeId type) {
            is_future_handle_type(module, type);
 }
 
+/**
+ * A direct by-value borrow view (`string_view`, `span`, `mut_span`, `Chunk`),
+ * not a pointer/reference/container that merely contains one. Borrow-loan
+ * liveness for place operands must not treat `*mut T` or an aggregate holding
+ * a view field as if the wrapper itself were a view: those use ordinary
+ * field/reference loans and doing so causes false conflicts.
+ */
+bool is_direct_borrow_view_type(const MIRModule& module, TypeId type) {
+    if (type == MIR_INVALID_ID || type >= module.types.types.size()) {
+        return false;
+    }
+    const MIRTypeRecord& rec = module.types.types[type];
+    if (rec.kind != MIRTypeKind::Struct && rec.kind != MIRTypeKind::Union) {
+        return false;
+    }
+    const std::string_view name = module.types.name_view(type);
+    if (name.empty() || name.find("DynBox") != std::string_view::npos) {
+        return false;
+    }
+    if (name == "std_stdstr") return true;
+    if (name.find("slice_pair") != std::string_view::npos) return true;
+    if (name.find("span_window") != std::string_view::npos) return true;
+    if (name.find("span_chunk") != std::string_view::npos) return true;
+    return name.find("string_view") != std::string_view::npos ||
+           name.find("span") != std::string_view::npos ||
+           name.find("Chunk") != std::string_view::npos;
+}
+
 /** True when `from` outlives `to` (identity, 'static, elided, or a where edge). */
 bool region_outlives(const MIRRegionSignature& sig, MIRRegionId from,
                      MIRRegionId to) {
@@ -464,6 +492,11 @@ MIRBorrowCheckResult check_function_borrows(const MIRModule& module,
         return (static_cast<uint64_t>(root) << 32) | encoded;
     };
     std::vector<Loan> loans;
+    // Loans created by view/aggregate result rewrites at a Call/Init are
+    // defined at that instruction (like Borrow defines its value loan). They
+    // must be killed in loan liveness so a loop-carried view creation does not
+    // look live across the back edge at the referent's StorageDead.
+    std::vector<uint32_t> loan_defines_inst(function.instructions.size(), MIR_INVALID_ID);
 
     // S4.2b: an aggregate parameter's direct reference fields carry a declared
     // region from the parameter type's lifetime arguments. Seed them as
@@ -985,6 +1018,8 @@ MIRBorrowCheckResult check_function_borrows(const MIRModule& module,
                     break;
                 }
                 if (contains_future_handle_type(
+                        module, function.places[ops[0].id].type) ||
+                    is_direct_borrow_view_type(
                         module, function.places[ops[0].id].type)) {
                     if (const auto pl = place_loans.find(ops[0].id);
                         pl != place_loans.end() && pl->second < loans.size()) {
@@ -1147,6 +1182,17 @@ MIRBorrowCheckResult check_function_borrows(const MIRModule& module,
                 loan.start = lin;
                 loan.end = lin;
                 loan.borrow_lin = lin;
+                // A borrow through a by-value view parameter targets the local
+                // view header only as a provenance proxy; it does not borrow
+                // the header's storage. Mark it caller-owned like the seed loan
+                // for that parameter, otherwise dropping the header at function
+                // exit is misreported as moving while borrowed.
+                if (loan.target.known &&
+                    loan.target.root < function.places.size() &&
+                    is_direct_borrow_view_type(
+                        module, function.places[loan.target.root].type)) {
+                    loan.escaped = true;
+                }
                 const uint32_t idx = static_cast<uint32_t>(loans.size());
                 loans.push_back(std::move(loan));
                 if (inst.result_or_place != MIR_INVALID_ID) {
@@ -1383,8 +1429,10 @@ MIRBorrowCheckResult check_function_borrows(const MIRModule& module,
                 if (ops == nullptr || inst.operand_count < 1 ||
                     ops[0].kind() != MIROperandKind::Place ||
                     ops[0].id >= function.places.size() ||
-                    !contains_future_handle_type(
-                        module, function.places[ops[0].id].type)) {
+                    !(contains_future_handle_type(
+                          module, function.places[ops[0].id].type) ||
+                      is_direct_borrow_view_type(
+                          module, function.places[ops[0].id].type))) {
                     break;
                 }
                 if (const auto pl = place_loans.find(ops[0].id);
@@ -2056,6 +2104,7 @@ MIRBorrowCheckResult check_function_borrows(const MIRModule& module,
                             view_loan = static_cast<uint32_t>(loans.size());
                             view_source = at->second.param_index;
                             loans.push_back(std::move(source));
+                            loan_defines_inst[ref.inst] = view_loan;
                             break;
                         }
                         uint32_t source_loan = MIR_INVALID_ID;
@@ -2097,6 +2146,31 @@ MIRBorrowCheckResult check_function_borrows(const MIRModule& module,
                     inst.result_or_place != MIR_INVALID_ID &&
                     ops[1].id == inst.result_or_place;
                 uint32_t first = sret_result ? 2 : 1;
+                // A view or future handle passed/stored through a Place operand
+                // keeps its source loan live through this call. Update the
+                // forward last-use mark too: conflict filtering uses it to
+                // suppress stale place-loan entries in acyclic functions.
+                for (uint16_t i = 0; i < inst.operand_count; ++i) {
+                    if (ops[i].kind() != MIROperandKind::Place ||
+                        ops[i].id >= function.places.size()) {
+                        continue;
+                    }
+                    const TypeId pt = function.places[ops[i].id].type;
+                    if (!is_future_handle_type(module, pt) &&
+                        !is_direct_borrow_view_type(module, pt)) {
+                        continue;
+                    }
+                    if (const auto pl = place_loans.find(ops[i].id);
+                        pl != place_loans.end() && pl->second < loans.size()) {
+                        loans[pl->second].end = lin;
+                    }
+                    if (const auto pa = place_aliases.find(ops[i].id);
+                        pa != place_aliases.end()) {
+                        for (uint32_t alias : pa->second) {
+                            if (alias < loans.size()) loans[alias].end = lin;
+                        }
+                    }
+                }
                 // S4.5: use the callee's signature. A known callee that does
                 // not return a reference cannot retain it (its own checker
                 // would reject an escape), so the loan ends at the call. A
@@ -3203,6 +3277,7 @@ MIRBorrowCheckResult check_function_borrows(const MIRModule& module,
                                 view_loan = static_cast<uint32_t>(loans.size());
                                 view_source = at->second.param_index;
                                 loans.push_back(std::move(source));
+                                loan_defines_inst[ref.inst] = view_loan;
                                 break;
                             }
                             uint32_t source_loan = MIR_INVALID_ID;
@@ -3899,12 +3974,15 @@ MIRBorrowCheckResult check_function_borrows(const MIRModule& module,
                 if (ops[i].kind() == MIROperandKind::Place &&
                     inst.opcode() == MIROpcode::Call &&
                     ops[i].id < function.places.size() &&
-                    is_future_handle_type(module,
-                                          function.places[ops[i].id].type)) {
+                    (is_future_handle_type(module,
+                                           function.places[ops[i].id].type) ||
+                     is_direct_borrow_view_type(
+                         module, function.places[ops[i].id].type))) {
                     // A by-value call argument reads the view/future stored in
-                    // that place. Without this, a FutureHandle local is
-                    // considered dead at its source's StorageDead even though
-                    // it is consumed later. Restrict this to Call operands:
+                    // that place. Without this, a borrowing view or FutureHandle
+                    // local can be considered dead at its source's later use,
+                    // allowing safe code to mutate the source and then read
+                    // dangling view bytes. Restrict this to Call operands:
                     // treating every place operand as a use over-approximates
                     // ordinary borrows (and caused false SAFE-BORROW-001 hits in
                     // the test launcher).
@@ -3963,13 +4041,16 @@ MIRBorrowCheckResult check_function_borrows(const MIRModule& module,
                 }
             }
             // Moving or taking the address of a local/aggregate that carries a
-            // borrow (for example a FutureHandle passed to an executor) keeps
-            // its origin loans live through the use.
+            // borrow (for example a FutureHandle passed to an executor or a
+            // string_view/span passed to a method) keeps its origin loans live
+            // through the use.
             if (ops != nullptr && inst.operand_count >= 1 &&
                 ops[0].kind() == MIROperandKind::Place &&
                 ops[0].id < function.places.size() &&
-                contains_future_handle_type(
-                    module, function.places[ops[0].id].type) &&
+                (contains_future_handle_type(
+                     module, function.places[ops[0].id].type) ||
+                 is_direct_borrow_view_type(
+                     module, function.places[ops[0].id].type)) &&
                 (inst.opcode() == MIROpcode::AddressOf ||
                  inst.opcode() == MIROpcode::MoveOut)) {
                 const auto it = place_loans.find(ops[0].id);
@@ -4033,6 +4114,12 @@ MIRBorrowCheckResult check_function_borrows(const MIRModule& module,
                     bit_set(block_def[b], it->second);
                     defined_in_block[it->second] = true;
                 }
+            }
+            const uint32_t defined_loan =
+                ii < loan_defines_inst.size() ? loan_defines_inst[ii] : MIR_INVALID_ID;
+            if (defined_loan < nloans) {
+                bit_set(block_def[b], defined_loan);
+                defined_in_block[defined_loan] = true;
             }
         }
     }
@@ -4314,6 +4401,24 @@ MIRBorrowCheckResult check_function_borrows(const MIRModule& module,
 
             // Uses in this instruction make their loans live before it.
             for (uint16_t i = 0; ops != nullptr && i < inst.operand_count; ++i) {
+                if (ops[i].kind() == MIROperandKind::Place &&
+                    inst.opcode() == MIROpcode::Call &&
+                    ops[i].id < function.places.size() &&
+                    (is_future_handle_type(module,
+                                           function.places[ops[i].id].type) ||
+                     is_direct_borrow_view_type(
+                         module, function.places[ops[i].id].type))) {
+                    const auto it = place_loans.find(ops[i].id);
+                    if (it != place_loans.end() && it->second < nloans) {
+                        live_set(it->second);
+                    }
+                    const auto al = place_aliases.find(ops[i].id);
+                    if (al != place_aliases.end()) {
+                        for (uint32_t alias : al->second) {
+                            if (alias < nloans) live_set(alias);
+                        }
+                    }
+                }
                 if (ops[i].kind() != MIROperandKind::Value) continue;
                 const auto it = value_loans.find(ops[i].id);
                 if (it != value_loans.end() && it->second < nloans) {
@@ -4356,8 +4461,10 @@ MIRBorrowCheckResult check_function_borrows(const MIRModule& module,
             if (ops != nullptr && inst.operand_count >= 1 &&
                 ops[0].kind() == MIROperandKind::Place &&
                 ops[0].id < function.places.size() &&
-                contains_future_handle_type(
-                    module, function.places[ops[0].id].type) &&
+                (contains_future_handle_type(
+                     module, function.places[ops[0].id].type) ||
+                 is_direct_borrow_view_type(
+                     module, function.places[ops[0].id].type)) &&
                 (inst.opcode() == MIROpcode::AddressOf ||
                  inst.opcode() == MIROpcode::MoveOut)) {
                 const auto it = place_loans.find(ops[0].id);
@@ -4447,6 +4554,33 @@ MIRBorrowCheckResult check_function_borrows(const MIRModule& module,
                                     source = loans[st->second].target;
                                     source_is_reborrow = source.known;
                                 }
+                                // `&view` lowers to AddressOf(view) -> Borrow. AddressOf
+                                // retargets the view to its source, but the source view
+                                // loan has no value_loans entry; recognize it as a
+                                // reborrow so borrowing the same view again does not
+                                // conflict with the view's own provenance loan.
+                                if (!source_is_reborrow &&
+                                    ops[0].id < function.values.size()) {
+                                    const uint32_t def =
+                                        function.values[ops[0].id].def_inst;
+                                    if (def < function.instructions.size()) {
+                                        const MIRInstruction& dinst =
+                                            function.instructions[def];
+                                        const MIROperand* dops =
+                                            dinst.operand_count == 0 ? nullptr
+                                                : &function.operands[dinst.operand_offset];
+                                        if (dinst.opcode() == MIROpcode::AddressOf &&
+                                            dops != nullptr &&
+                                            dops[0].kind() == MIROperandKind::Place) {
+                                            const auto pit = place_loans.find(dops[0].id);
+                                            if (pit != place_loans.end() &&
+                                                pit->second < loans.size()) {
+                                                source = loans[pit->second].target;
+                                                source_is_reborrow = source.known;
+                                            }
+                                        }
+                                    }
+                                }
                             }
                             if (source_is_reborrow && source.root == loans[other].target.root &&
                                 source.path == loans[other].target.path) {
@@ -4461,6 +4595,11 @@ MIRBorrowCheckResult check_function_borrows(const MIRModule& module,
                     }
                     live_clear(l);
                 }
+            }
+            const uint32_t defined_loan =
+                ii < loan_defines_inst.size() ? loan_defines_inst[ii] : MIR_INVALID_ID;
+            if (defined_loan < nloans) {
+                live_clear(defined_loan);
             }
         }
     }

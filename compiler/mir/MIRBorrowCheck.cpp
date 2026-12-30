@@ -262,31 +262,42 @@ bool is_future_handle_type(const MIRModule& module, TypeId type) {
  * input future's frame borrow just like a direct handle return.
  */
 bool contains_future_handle_type(const MIRModule& module, TypeId type,
-                                 std::unordered_set<TypeId>& visiting,
-                                 uint32_t depth = 0) {
+                                 TypeId* path, uint32_t depth) {
     if (type == MIR_INVALID_ID || type >= module.types.types.size() ||
         depth > 8) {
         return false;
     }
-    if (is_future_handle_type(module, type)) return true;
-    if (!visiting.insert(type).second) return false;
     const MIRTypeRecord& rec = module.types.types[type];
+    // Most operands are scalar/aggregate-free types: reject them before doing
+    // any name lookup or cycle bookkeeping. This predicate runs per operand in
+    // the CFG liveness passes, so a heap-allocated visited set here dominated
+    // check-time allocations for ordinary arithmetic functions.
     if (rec.contains_future_handle) return true;
-    if (rec.kind == MIRTypeKind::Array ||
-        rec.kind == MIRTypeKind::Reference ||
-        rec.kind == MIRTypeKind::Pointer) {
-        return contains_future_handle_type(module, rec.element, visiting,
-                                           depth + 1);
+    const bool aggregate = rec.kind == MIRTypeKind::Struct ||
+                           rec.kind == MIRTypeKind::Union ||
+                           rec.kind == MIRTypeKind::Variant;
+    const bool indirect = rec.kind == MIRTypeKind::Array ||
+                          rec.kind == MIRTypeKind::Reference ||
+                          rec.kind == MIRTypeKind::Pointer;
+    if (!aggregate && !indirect) return false;
+    if ((rec.kind == MIRTypeKind::Struct ||
+         rec.kind == MIRTypeKind::Union) &&
+        is_future_handle_type(module, type)) {
+        return true;
     }
-    if (rec.kind != MIRTypeKind::Struct && rec.kind != MIRTypeKind::Union &&
-        rec.kind != MIRTypeKind::Variant) {
-        return false;
+    // A fixed-depth recursion path (depth is capped at 8) detects cycles
+    // without allocating a hash set on every query.
+    for (uint32_t i = 0; i < depth; ++i) {
+        if (path[i] == type) return false;
+    }
+    path[depth] = type;
+    if (indirect) {
+        return contains_future_handle_type(module, rec.element, path, depth + 1);
     }
     for (uint32_t i = 0; i < rec.data_count; ++i) {
         const MIRFieldInfo* field = module.types.field_of(type, i);
         if (field == nullptr) continue;
-        if (contains_future_handle_type(module, field->type, visiting,
-                                        depth + 1)) {
+        if (contains_future_handle_type(module, field->type, path, depth + 1)) {
             return true;
         }
     }
@@ -294,8 +305,8 @@ bool contains_future_handle_type(const MIRModule& module, TypeId type,
 }
 
 bool contains_future_handle_type(const MIRModule& module, TypeId type) {
-    std::unordered_set<TypeId> visiting;
-    return contains_future_handle_type(module, type, visiting);
+    TypeId path[10];
+    return contains_future_handle_type(module, type, path, 0);
 }
 
 bool is_borrow_view_type(const MIRModule& module, TypeId type) {
@@ -303,15 +314,17 @@ bool is_borrow_view_type(const MIRModule& module, TypeId type) {
         return false;
     }
     const MIRTypeRecord& rec = module.types.types[type];
+    // Only structs/unions can carry a source name; primitive/pointer/reference
+    // types can still inherit the dynamic-view bit from their element.
+    if (rec.kind != MIRTypeKind::Struct && rec.kind != MIRTypeKind::Union) {
+        return rec.contains_borrow_view;
+    }
     const std::string_view name = module.types.name_view(type);
     // `DynBox<I>` stores a `dyn I` view but owns its heap referent through the
     // data/drop pair; it must not be treated as a borrowed view. `Box<dyn I>`
     // remains a boxed borrowed view.
     if (name.find("DynBox") != std::string_view::npos) return false;
     if (rec.contains_borrow_view) return true;
-    if (rec.kind != MIRTypeKind::Struct && rec.kind != MIRTypeKind::Union) {
-        return false;
-    }
     if (name.empty()) return false;
     // MIR names are the emitted C names (`std_stdstring_view`,
     // `std_stdspan__cgs__0`), so match the type token as a substring.

@@ -2613,6 +2613,89 @@ static bool test_borrow_check() {
         CHECK(std::string(r.diagnostics[0].code) == "SAFE-LIFE-001");
     }
 
+    {
+        // Type classification (future-handle / borrow-view) must terminate on
+        // cyclic aggregates, traverse nested pointer/array/struct wrappers, and
+        // classify primitive places without allocating.
+        MIRTypeRecord future_rec;
+        future_rec.kind = MIRTypeKind::Struct;
+        future_rec.size = 8;
+        future_rec.alignment = 8;
+        future_rec.contains_future_handle = true;
+        const TypeId future_id = module.types.push(future_rec);
+
+        MIRTypeRecord future_ptr_rec;
+        future_ptr_rec.kind = MIRTypeKind::Pointer;
+        future_ptr_rec.element = future_id;
+        future_ptr_rec.size = 8;
+        future_ptr_rec.alignment = 8;
+        const TypeId future_ptr = module.types.intern(future_ptr_rec);
+        MIRTypeRecord future_arr_rec;
+        future_arr_rec.kind = MIRTypeKind::Array;
+        future_arr_rec.element = future_ptr;
+        future_arr_rec.size = 8;
+        future_arr_rec.alignment = 8;
+        const TypeId future_arr = module.types.intern(future_arr_rec);
+
+        MIRFieldInfo ff[2];
+        ff[0].type = future_arr;
+        ff[0].index = 0;
+        ff[1].type = future_ptr;
+        ff[1].index = 1;
+        const uint32_t wrapper_fields = module.types.append_fields({ff[0], ff[1]});
+        MIRTypeRecord wrapper_rec;
+        wrapper_rec.kind = MIRTypeKind::Struct;
+        wrapper_rec.size = 16;
+        wrapper_rec.alignment = 8;
+        wrapper_rec.field_index = wrapper_fields;
+        wrapper_rec.data_count = 2;
+        const TypeId wrapper_id = module.types.push(wrapper_rec);
+        MIRTypeRecord wrapper_ptr_rec;
+        wrapper_ptr_rec.kind = MIRTypeKind::Pointer;
+        wrapper_ptr_rec.element = wrapper_id;
+        wrapper_ptr_rec.size = 8;
+        wrapper_ptr_rec.alignment = 8;
+        const TypeId wrapper_ptr = module.types.intern(wrapper_ptr_rec);
+
+        MIRTypeRecord node_rec;
+        node_rec.kind = MIRTypeKind::Struct;
+        node_rec.size = 16;
+        node_rec.alignment = 8;
+        const TypeId node_id = module.types.push(node_rec);
+        MIRTypeRecord node_ptr_rec;
+        node_ptr_rec.kind = MIRTypeKind::Pointer;
+        node_ptr_rec.element = node_id;
+        node_ptr_rec.size = 8;
+        node_ptr_rec.alignment = 8;
+        const TypeId node_ptr = module.types.intern(node_ptr_rec);
+        MIRFieldInfo nf;
+        nf.type = node_ptr;
+        nf.index = 0;
+        const uint32_t node_fields = module.types.append_fields({nf});
+        module.types.update(node_id, [&](MIRTypeRecord& r) {
+            r.field_index = node_fields;
+            r.data_count = 1;
+        });
+
+        MIRFunction fn;
+        MIRArena arena;
+        make_builder(fn, arena, [&](MIRBuilder& b) {
+            const PlaceId primitive = b.alloc_place(i32);
+            b.store(primitive, b.const_int(i32, module.constants.add_int(i32, 3)));
+            (void) b.address_of(primitive, ptr_t);
+            const PlaceId wrapped = b.alloc_place(wrapper_id);
+            (void) b.address_of(wrapped, wrapper_ptr);
+            const PlaceId cyclic = b.alloc_place(node_id);
+            (void) b.address_of(cyclic, node_ptr);
+        });
+        const MIRBorrowCheckResult r = check_function_borrows(module, fn);
+        for (const auto& d : r.diagnostics) {
+            std::cerr << "type-classification diag: " << d.code << " "
+                      << d.message << "\n";
+        }
+        CHECK(r.ok());
+    }
+
     return true;
 }
 

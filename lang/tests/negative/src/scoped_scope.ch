@@ -242,3 +242,43 @@ func neg_scoped_handle_moves_keep_join_ordering(env : &mut TestEnv) {
     var short_circuit = "func flag() : bool { return false }\npublic func main() : int {\n    var x = 0\n    std::concurrency.scope(|&mut x|(s : &mut std::concurrency.Scope) => {\n        var t = std::concurrency.scoped_spawn_closure_value_in(s, |&mut x|() => { *x = *x + 1; return 3 })\n        if(t.join() == 3 && flag()) { } else { }\n        *x = *x + 1\n    })\n    return x\n}\n"
     expect_compile_error_with_mod(env, "scoped_short_circuit_join", short_circuit, "SAFE-SCOPED-002", NEG_MOD_STD_CORE)
 }
+
+@test
+func neg_scoped_path_sensitive_branch_flow_rejected(env : &mut TestEnv) {
+    unsafe { mkdir(NEG_WORK_DIR, 0o777 as uint) }
+
+    var arm_conflict = "func flag() : bool { return false }\npublic func main() : int {\n    var x = 0\n    std::concurrency.scope(|&mut x|(s : &mut std::concurrency.Scope) => {\n        if(flag()) {\n            s.spawn(|&mut x|() => { *x = *x + 1 })\n        } else {\n            s.spawn(|&mut x|() => { *x = *x + 2 })\n        }\n        *x = *x + 1\n    })\n    return x\n}\n"
+    expect_compile_error_with_mod(env, "scoped_arm_exclusive_post_conflict", arm_conflict, "SAFE-SCOPED-002", NEG_MOD_STD_CORE)
+
+    var reassign_live = "func flag() : bool { return false }\npublic func main() : int {\n    var x = 0\n    std::concurrency.scope(|&mut x|(s : &mut std::concurrency.Scope) => {\n        var t = s.spawn(|&mut x|() => { *x = *x + 1 })\n        t = s.spawn(|&mut x|() => { *x = *x + 2 })\n        t.join()\n        *x = *x + 1\n    })\n    return x\n}\n"
+    expect_compile_error_with_mod(env, "scoped_reassign_live_handle", reassign_live, "SAFE-SCOPED-002", NEG_MOD_STD_CORE)
+}
+
+@test
+func neg_scoped_path_sensitive_loop_and_exit_rejected(env : &mut TestEnv) {
+    unsafe { mkdir(NEG_WORK_DIR, 0o777 as uint) }
+
+    var loop_body_join = "public func main() : int {\n    var x = 0\n    std::concurrency.scope(|&mut x|(s : &mut std::concurrency.Scope) => {\n        var t = s.spawn(|&mut x|() => { *x = *x + 1 })\n        var i = 0\n        while(i < 1) {\n            t.join()\n            *x = *x + 1\n            i = i + 1\n        }\n    })\n    return x\n}\n"
+    expect_compile_error_with_mod(env, "scoped_loop_join_inside_never_releases", loop_body_join, "SAFE-SCOPED-002", NEG_MOD_STD_CORE)
+
+    var early_return = "func flag() : bool { return false }\npublic func main() : int {\n    std::concurrency.scope(||(s : &mut std::concurrency.Scope) => {\n        var local = 0\n        var t = s.spawn(|&mut local|() => { *local = *local + 1 })\n        if(flag()) {\n            return\n        }\n        t.join()\n        local = local + 1\n    })\n    return 0\n}\n"
+    expect_compile_error_with_mod(env, "scoped_early_return_skips_join", early_return, "SAFE-SCOPED-003", NEG_MOD_STD_CORE)
+
+    var cont_bypass = "func flag() : bool { return false }\npublic func main() : int {\n    var x = 0\n    std::concurrency.scope(|&mut x|(s : &mut std::concurrency.Scope) => {\n        var i = 0\n        while(i < 2) {\n            var t = s.spawn(|&mut x|() => { *x = *x + 1 })\n            if(flag()) { continue }\n            t.join()\n            i = i + 1\n        }\n    })\n    return x\n}\n"
+    expect_compile_error_with_mod(env, "scoped_loop_continue_bypass_join", cont_bypass, "SAFE-SCOPED-002", NEG_MOD_STD_CORE)
+
+    var break_bypass = "func flag() : bool { return false }\npublic func main() : int {\n    var x = 0\n    std::concurrency.scope(|&mut x|(s : &mut std::concurrency.Scope) => {\n        var i = 0\n        while(i < 2) {\n            var t = s.spawn(|&mut x|() => { *x = *x + 1 })\n            if(flag()) { break }\n            t.join()\n            i = i + 1\n        }\n    })\n    return x\n}\n"
+    expect_compile_error_with_mod(env, "scoped_loop_break_bypass_join", break_bypass, "SAFE-SCOPED-002", NEG_MOD_STD_CORE)
+
+    var loop_carried = "public func main() : int {\n    var x = 0\n    std::concurrency.scope(|&mut x|(s : &mut std::concurrency.Scope) => {\n        var t : std::concurrency.ScopedTask<std::Unit>\n        var i = 0\n        while(i < 2) {\n            t = s.spawn(|&mut x|() => { *x = *x + 1 })\n            t.join()\n            i = i + 1\n        }\n        *x = *x + 1\n    })\n    return x\n}\n"
+    expect_compile_error_with_mod(env, "scoped_loop_carried_handle", loop_carried, "SAFE-SCOPED-002", NEG_MOD_STD_CORE)
+}
+
+@test
+func neg_scoped_variant_cap_fails_closed(env : &mut TestEnv) {
+    unsafe { mkdir(NEG_WORK_DIR, 0o777 as uint) }
+    // Many distinct arm-local spawns overflow the flow-variant cap; the
+    // collapsed state keeps all possibly-spawned tasks live/unjoinable.
+    var body = "func flag() : bool { return false }\npublic func main() : int {\n    var x = 0\n    std::concurrency.scope(|&mut x|(s : &mut std::concurrency.Scope) => {\n        if(flag()) { s.spawn(|&x|() => { var z = *x }) } else { s.spawn(|&x|() => { var z = *x }) }\n        if(flag()) { s.spawn(|&x|() => { var z = *x }) } else { s.spawn(|&x|() => { var z = *x }) }\n        if(flag()) { s.spawn(|&x|() => { var z = *x }) } else { s.spawn(|&x|() => { var z = *x }) }\n        if(flag()) { s.spawn(|&x|() => { var z = *x }) } else { s.spawn(|&x|() => { var z = *x }) }\n        if(flag()) { s.spawn(|&x|() => { var z = *x }) } else { s.spawn(|&x|() => { var z = *x }) }\n        if(flag()) { s.spawn(|&x|() => { var z = *x }) } else { s.spawn(|&x|() => { var z = *x }) }\n        if(flag()) { s.spawn(|&x|() => { var z = *x }) } else { s.spawn(|&x|() => { var z = *x }) }\n        *x = *x + 1\n    })\n    return x\n}\n"
+    expect_compile_error_with_mod(env, "scoped_variant_cap_fail_closed", body, "SAFE-SCOPED-002", NEG_MOD_STD_CORE)
+}

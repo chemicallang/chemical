@@ -929,6 +929,9 @@ if(NOT MSVC)
             compiler/typeverify/CapabilityCheck.cpp
             # Cold path/translation-emission helpers.
             compiler/mir/MIRDeclPrinter.cpp
+            # Declaration/global C emission runs per declaration, not per
+            # expression; keep it with the other cold declaration printers.
+            compiler/mir/MIRDeclEmitter.cpp
             preprocess/ImportPathHandler.cpp
             preprocess/2c/TranslationContext.cpp
             preprocess/utils/RepresentationUtils.cpp

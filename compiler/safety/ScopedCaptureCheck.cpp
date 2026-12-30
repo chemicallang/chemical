@@ -57,6 +57,7 @@
 #include "ast/structures/LoopBlock.h"
 #include "ast/structures/Namespace.h"
 #include "ast/statements/SwitchStatement.h"
+#include "ast/statements/ThrowStatement.h"
 #include "ast/structures/Scope.h"
 #include "ast/structures/StructDefinition.h"
 #include "ast/structures/StructMember.h"
@@ -802,7 +803,6 @@ struct AccessEvent {
     bool mutable_access = false;
     SourceLocation location = SourceLocation(0);
     std::string name;
-    uint64_t order = 0;
 };
 
 struct Loan {
@@ -818,39 +818,41 @@ struct Participant {
     std::vector<Loan> loans;
 };
 
-struct LocalLifetime {
-    uint64_t declare_order = 0;
-    uint64_t end_order = 0;
-    bool ended = false;
-};
-
 struct ScopeRegion;
 
 struct TaskState {
     ScopeRegion* owner = nullptr;
     std::unique_ptr<Participant> worker;
-    ASTNode* handle = nullptr;
     SourceLocation spawn_location = SourceLocation(0);
-    uint64_t spawn_order = 0;
-    uint64_t join_order = 0;
-    uint64_t end_order = 0;
-    bool joined = false;
+    unsigned spawn_loop_id = 0;
     bool escaped = false;
     bool unjoinable = false;
     bool may_repeat = false;
+    bool loop_carried = false;
+    bool loop_bad = false;
+};
+
+struct FlowState {
+    std::set<TaskState*> live;
+    std::map<ASTNode*, TaskState*> handles;
+    std::map<ASTNode*, TaskState*> stale;
+    bool collapsed = false;
+
+    bool operator==(const FlowState& o) const {
+        return collapsed == o.collapsed && live == o.live &&
+               handles == o.handles && stale == o.stale;
+    }
 };
 
 struct ScopeRegion {
     LambdaFunction* body = nullptr;
     SourceLocation call_location = SourceLocation(0);
-    uint64_t begin_order = 0;
-    uint64_t end_order = 0;
     Participant body_part;
     std::vector<std::unique_ptr<TaskState>> tasks;
-    std::unordered_map<ASTNode*, LocalLifetime> body_locals;
-    std::unordered_map<ASTNode*, TaskState*> handles;
-    std::unordered_map<ASTNode*, TaskState*> moved_handles;
+    std::unordered_set<ASTNode*> body_locals;
+    std::unordered_map<ASTNode*, unsigned> var_loop;
     std::unordered_map<Value*, TaskState*> spawn_calls;
+    size_t frame_base = 0;
 };
 
 class Analyzer;
@@ -872,10 +874,21 @@ public:
     bool collect_body_locals = false;
     bool current_scoped_callback = false;
     bool in_nested_lambda = false;
-    uint64_t next_order = 1;
-    unsigned control_depth = 0;
-    unsigned loop_depth = 0;
-    std::vector<uint64_t> loop_starts;
+    std::vector<FlowState> flows;
+    bool flow_ctx = false;
+    bool in_loop_init = false;
+    unsigned no_release_depth = 0;
+    unsigned next_loop_id = 1;
+    struct LoopContext {
+        unsigned id = 0;
+        bool is_do_while = false;
+        std::vector<TaskState*> fresh;
+        std::vector<FlowState> breaks;
+        std::vector<FlowState> continues;
+        size_t frame_base = 0;
+        size_t access_start = 0;
+    };
+    std::vector<LoopContext> loop_stack;
     std::vector<std::vector<ASTNode*>> local_frames;
     std::map<std::pair<FunctionDeclaration*, FunctionParam*>, ParamUseInfo> param_use_cache;
     std::set<std::pair<FunctionDeclaration*, FunctionParam*>> param_use_active;
@@ -892,47 +905,42 @@ public:
 
     ParamUseInfo classify_param_use(FunctionDeclaration* fn, FunctionParam* param);
 
-    uint64_t bump_order() {
-        return ++next_order;
-    }
-
-    void push_control(bool is_loop) {
-        control_depth++;
-        if (is_loop) {
-            loop_depth++;
-            loop_starts.push_back(bump_order());
-        }
-    }
-
-    void pop_control(bool is_loop) {
-        if (is_loop) {
-            if (!loop_starts.empty()) loop_starts.pop_back();
-            if (loop_depth > 0) loop_depth--;
-        }
-        if (control_depth > 0) control_depth--;
-    }
-
-    TaskState* find_handle_task(ASTNode* node) {
-        if (node == nullptr) return nullptr;
-        for (auto it = regions.rbegin(); it != regions.rend(); ++it) {
-            auto found = (*it)->handles.find(node);
-            if (found != (*it)->handles.end()) return found->second;
-        }
-        return nullptr;
-    }
-
-    TaskState* find_moved_handle(ASTNode* node) {
-        if (node == nullptr) return nullptr;
-        for (auto it = regions.rbegin(); it != regions.rend(); ++it) {
-            auto found = (*it)->moved_handles.find(node);
-            if (found != (*it)->moved_handles.end()) return found->second;
-        }
-        return nullptr;
-    }
-
     void mark_task_escaped(TaskState* task) {
-        if (task == nullptr || task->joined) return;
-        task->escaped = true;
+        if (task != nullptr) task->escaped = true;
+    }
+
+    bool escape_handle_node(ASTNode* node) {
+        if (node == nullptr) return false;
+        bool found = false;
+        for (auto& f : flows) {
+            auto h = f.handles.find(node);
+            if (h != f.handles.end()) {
+                mark_task_escaped(h->second);
+                found = true;
+            }
+            auto s = f.stale.find(node);
+            if (s != f.stale.end()) {
+                mark_task_escaped(s->second);
+                found = true;
+            }
+        }
+        if (found) return true;
+        Place p = resolve_place_node(node, 0);
+        if (p.valid() && p.root != node) {
+            for (auto& f : flows) {
+                auto h = f.handles.find(p.root);
+                if (h != f.handles.end()) {
+                    mark_task_escaped(h->second);
+                    found = true;
+                }
+                auto s = f.stale.find(p.root);
+                if (s != f.stale.end()) {
+                    mark_task_escaped(s->second);
+                    found = true;
+                }
+            }
+        }
+        return found;
     }
 
     bool is_owned_task_local(ASTNode* node) {
@@ -943,34 +951,75 @@ public:
         return type_is_owned_scoped_task(init->known_type());
     }
 
+    unsigned lookup_var_loop(ASTNode* node) const {
+        if (node == nullptr) return 0;
+        for (auto it = regions.rbegin(); it != regions.rend(); ++it) {
+            auto f = (*it)->var_loop.find(node);
+            if (f != (*it)->var_loop.end()) return f->second;
+        }
+        return 0;
+    }
+
+    void update_task_handle_loop(TaskState* task, ASTNode* handle) {
+        if (task == nullptr || task->spawn_loop_id == 0) return;
+        if (lookup_var_loop(handle) != task->spawn_loop_id) {
+            task->loop_carried = true;
+            task->unjoinable = true;
+        }
+    }
+
+    bool can_release_task(TaskState* task) {
+        if (!flow_ctx || no_release_depth > 0 || task == nullptr ||
+            task->escaped || task->unjoinable || task->loop_carried ||
+            regions.empty() || task->owner != regions.back()) {
+            return false;
+        }
+        if (!loop_stack.empty()) {
+            LoopContext& lc = loop_stack.back();
+            if (!lc.is_do_while && task->spawn_loop_id != lc.id) return false;
+        }
+        return true;
+    }
+
+    void bind_spawn_handle(ASTNode* dst, TaskState* task) {
+        if (dst == nullptr || task == nullptr) return;
+        for (auto& f : flows) {
+            f.stale.erase(dst);
+            f.handles[dst] = task;
+        }
+        update_task_handle_loop(task, dst);
+    }
+
     bool try_bind_handle_move(ASTNode* src, ASTNode* dst) {
         if (src == nullptr || dst == nullptr || src == dst || regions.empty()) {
             return false;
         }
-        ScopeRegion* region = regions.back();
-        auto source = region->handles.find(src);
-        if (source == region->handles.end() || source->second == nullptr ||
-            source->second->owner != region) {
-            auto stale = region->moved_handles.find(src);
-            if (stale != region->moved_handles.end()) {
-                mark_task_escaped(stale->second);
+        bool any_bound = false;
+        for (auto& f : flows) {
+            auto source = f.handles.find(src);
+            if (source != f.handles.end() && source->second != nullptr) {
+                TaskState* task = source->second;
+                f.handles.erase(source);
+                f.stale[src] = task;
+                f.handles.erase(dst);
+                f.stale.erase(dst);
+                f.handles[dst] = task;
+                update_task_handle_loop(task, dst);
+                any_bound = true;
+            } else {
+                auto stale = f.stale.find(src);
+                if (stale != f.stale.end()) {
+                    mark_task_escaped(stale->second);
+                }
+                auto existing = f.handles.find(dst);
+                if (existing != f.handles.end()) {
+                    mark_task_escaped(existing->second);
+                    f.handles.erase(existing);
+                }
+                f.stale.erase(dst);
             }
-            return false;
         }
-        TaskState* task = source->second;
-        region->handles.erase(source);
-        region->moved_handles[src] = task;
-        region->moved_handles.erase(dst);
-        auto existing = region->handles.find(dst);
-        if (existing != region->handles.end()) {
-            if (existing->second != nullptr && existing->second != task) {
-                existing->second->handle = nullptr;
-            }
-            region->handles.erase(existing);
-        }
-        region->handles[dst] = task;
-        task->handle = dst;
-        return true;
+        return any_bound;
     }
 
     void escape_handle_in_place(Value* value, unsigned depth = 0) {
@@ -978,18 +1027,7 @@ public:
         switch (value->val_kind()) {
             case ValueKind::Identifier: {
                 auto* id = value->as_identifier_unsafe();
-                TaskState* task = find_handle_task(id->linked);
-                Place place = resolve_place_value(id);
-                if (task == nullptr && place.valid()) {
-                    task = find_handle_task(place.root);
-                }
-                if (task == nullptr) {
-                    task = find_moved_handle(id->linked);
-                    if (task == nullptr && place.valid()) {
-                        task = find_moved_handle(place.root);
-                    }
-                }
-                if (task != nullptr) mark_task_escaped(task);
+                escape_handle_node(id->linked);
                 return;
             }
             case ValueKind::AccessChain: {
@@ -1085,6 +1123,42 @@ public:
         }
     }
 
+    const AccessEvent* find_worker_conflict(const Participant& a,
+                                            const Participant& b) {
+        for (const AccessEvent& ea : a.accesses) {
+            if (!ea.place.valid()) continue;
+            for (const AccessEvent& eb : b.accesses) {
+                if (!eb.place.valid()) continue;
+                if (!places_overlap(ea.place, eb.place)) continue;
+                if (!ea.mutable_access && !eb.mutable_access) continue;
+                return &eb;
+            }
+        }
+        return nullptr;
+    }
+
+    void report_worker_conflict(const Participant& old_worker,
+                                const Participant& new_worker) {
+        const AccessEvent* ev = find_worker_conflict(old_worker, new_worker);
+        if (ev == nullptr) return;
+        const std::string name = !ev->name.empty()
+            ? ev->name : node_name(ev->place.root);
+        report(ev->location, "SAFE-SCOPED-002",
+               "a mutable capture of '" + name +
+               "' aliases another live scoped worker in the same scope; join "
+               "the earlier task before spawning the next or use disjoint "
+               "values or synchronized shared state");
+    }
+
+    void check_worker_vs_live(const Participant& worker) {
+        for (auto& f : flows) {
+            for (TaskState* t : f.live) {
+                if (t == nullptr || !t->worker) continue;
+                report_worker_conflict(*t->worker, worker);
+            }
+        }
+    }
+
     void add_access(Participant* participant, const Place& place,
                     bool mutable_access, SourceLocation location,
                     const std::string& name) {
@@ -1092,9 +1166,40 @@ public:
             !is_tracked_root(place.root)) {
             return;
         }
-        uint64_t order = bump_order();
         participant->accesses.push_back(
-            AccessEvent{place, mutable_access, location, name, order});
+            AccessEvent{place, mutable_access, location, name});
+        if (flows.empty() || regions.empty() ||
+            participant != &regions.back()->body_part) {
+            return;
+        }
+        for (auto& f : flows) {
+            for (TaskState* t : f.live) {
+                if (t == nullptr || !t->worker) continue;
+                for (const AccessEvent& wa : t->worker->accesses) {
+                    if (!wa.place.valid() || !places_overlap(place, wa.place)) {
+                        continue;
+                    }
+                    if (!mutable_access && !wa.mutable_access) continue;
+                    const std::string n = !wa.name.empty() ? wa.name
+                        : (!name.empty() ? name : node_name(place.root));
+                    if (mutable_access) {
+                        report(location, "SAFE-SCOPED-002",
+                               "a scope-body access to '" + n +
+                               "' overlaps a live scoped task's capture; join "
+                               "the task before accessing it or use disjoint "
+                               "values or synchronized shared state");
+                    } else {
+                        report(wa.location, "SAFE-SCOPED-002",
+                               "a mutable capture of '" + n +
+                               "' overlaps a live scope-body access in the "
+                               "same scope; join the task before accessing it "
+                               "or use disjoint values or synchronized shared "
+                               "state");
+                    }
+                    return;
+                }
+            }
+        }
     }
 
     void add_loan(Participant* participant, const Place& place,
@@ -1106,9 +1211,8 @@ public:
         }
         participant->loans.push_back(
             Loan{place, mutable_access, borrowed, location, name});
-        uint64_t order = bump_order();
         participant->accesses.push_back(
-            AccessEvent{place, mutable_access, location, name, order});
+            AccessEvent{place, mutable_access, location, name});
     }
 
     void record_place_access(Value* value, bool force_mutable,
@@ -1125,39 +1229,6 @@ public:
         }
         add_access(current_participant, place, mutable_access,
                    value ? value->encoded_location() : fallback_location, name);
-    }
-
-    struct CombinedAccess {
-        Place place;
-        bool mutable_access;
-        SourceLocation location;
-        std::string name;
-    };
-
-    static std::vector<CombinedAccess> combine_accesses(
-            const std::vector<AccessEvent>& events) {
-        std::vector<CombinedAccess> out;
-        for (const auto& event : events) {
-            if (!event.place.valid()) continue;
-            bool merged = false;
-            for (auto& existing : out) {
-                if (existing.place.root == event.place.root &&
-                    same_path(existing.place, event.place)) {
-                    existing.mutable_access =
-                        existing.mutable_access || event.mutable_access;
-                    existing.place.wildcard =
-                        existing.place.wildcard || event.place.wildcard;
-                    merged = true;
-                    break;
-                }
-            }
-            if (!merged) {
-                out.push_back(CombinedAccess{
-                    event.place, event.mutable_access, event.location,
-                    event.name});
-            }
-        }
-        return out;
     }
 
     void check_internal_loans(Participant& worker) {
@@ -1182,15 +1253,6 @@ public:
         dst.accesses.insert(dst.accesses.end(), src.accesses.begin(), src.accesses.end());
     }
 
-    static void append_participant_at(Participant& dst, const Participant& src,
-                                      uint64_t order) {
-        for (const AccessEvent& event : src.accesses) {
-            AccessEvent stamped = event;
-            stamped.order = order;
-            dst.accesses.push_back(std::move(stamped));
-        }
-    }
-
     void merge_region_into(ScopeRegion& region, Participant& dst) {
         merge_participant(dst, region.body_part);
         for (auto& task : region.tasks) {
@@ -1200,44 +1262,32 @@ public:
         }
     }
 
-    void check_region(ScopeRegion& region) {
-        for (auto& task_ptr : region.tasks) {
-            if (!task_ptr) continue;
-            TaskState& task = *task_ptr;
-            task.end_order = task.joined ? task.join_order : region.end_order;
-        }
-
-        // A borrowed capture of a local declared inside the body is only safe
-        // if the task is definitely joined before that local's lexical
-        // lifetime ends. If the task is never joined (or unjoinable/escaped),
-        // the scope destructor joins it after the body's locals are gone.
-        for (auto& task_ptr : region.tasks) {
-            if (!task_ptr) continue;
-            TaskState& task = *task_ptr;
-            Participant& worker = *task.worker;
-            for (const Loan& loan : worker.loans) {
-                if (!loan.borrowed || !loan.place.valid()) continue;
-                auto local_it = region.body_locals.find(loan.place.root);
-                if (local_it == region.body_locals.end()) continue;
-                const LocalLifetime& local = local_it->second;
-                const bool safe = task.joined && !task.escaped && !task.unjoinable &&
-                                  local.ended &&
-                                  task.spawn_order > local.declare_order &&
-                                  task.end_order < local.end_order;
-                if (safe) continue;
-                const std::string name = !loan.name.empty() ? loan.name
-                                                           : node_name(loan.place.root);
-                report(loan.location, "SAFE-SCOPED-003",
-                       "a scoped worker cannot retain a borrow of '" + name +
-                       "', which is declared inside the scope body, past that "
-                       "local's lifetime; join the task before the local leaves "
-                       "scope");
+    void check_one_local(ASTNode* local) {
+        if (local == nullptr) return;
+        for (auto& f : flows) {
+            for (TaskState* t : f.live) {
+                if (t == nullptr || !t->worker) continue;
+                for (const Loan& loan : t->worker->loans) {
+                    if (!loan.borrowed || !loan.place.valid()) continue;
+                    if (loan.place.root != local) continue;
+                    const std::string name = !loan.name.empty() ? loan.name
+                        : node_name(loan.place.root);
+                    report(loan.location, "SAFE-SCOPED-003",
+                           "a scoped worker cannot retain a borrow of '" + name +
+                           "', which is declared inside the scope body, past that "
+                           "local's lifetime; join the task before the local "
+                           "leaves scope");
+                    return;
+                }
             }
         }
+    }
 
-        // A mutable captured loan inside a loop-spawned task may overlap another
-        // instance of the same worker (loop iterations are conservative).
-        // Worker-local variables are per-instance and are not shared loans.
+    void check_locals_vec(const std::vector<ASTNode*>& locals) {
+        for (ASTNode* local : locals) check_one_local(local);
+    }
+
+    void check_region(ScopeRegion& region) {
         for (auto& task_ptr : region.tasks) {
             if (!task_ptr) continue;
             TaskState& task = *task_ptr;
@@ -1245,7 +1295,7 @@ public:
             for (const Loan& loan : task.worker->loans) {
                 if (!loan.mutable_access) continue;
                 const std::string name = !loan.name.empty() ? loan.name
-                                                            : node_name(loan.place.root);
+                    : node_name(loan.place.root);
                 report(task.spawn_location, "SAFE-SCOPED-002",
                        "a mutable capture of '" + name +
                        "' from a loop-spawned scoped worker may overlap another "
@@ -1254,103 +1304,144 @@ public:
                 break;
             }
         }
-
-        std::vector<std::vector<CombinedAccess>> task_combined;
-        task_combined.reserve(region.tasks.size());
         for (auto& task_ptr : region.tasks) {
-            if (!task_ptr) {
-                task_combined.emplace_back();
-            } else {
-                task_combined.push_back(
-                    combine_accesses(task_ptr->worker->accesses));
+            if (!task_ptr || !task_ptr->may_repeat) continue;
+            for (const Loan& loan : task_ptr->worker->loans) {
+                if (!loan.borrowed || !loan.place.valid()) continue;
+                if (region.body_locals.count(loan.place.root) == 0) continue;
+                const std::string name = !loan.name.empty() ? loan.name
+                    : node_name(loan.place.root);
+                report(loan.location, "SAFE-SCOPED-003",
+                       "a scoped worker cannot retain a borrow of '" + name +
+                       "', which is declared inside the scope body, past that "
+                       "local's lifetime; join the task before the local leaves "
+                       "scope");
+                break;
             }
         }
+    }
 
-        // Worker/worker overlap: live intervals are half-open
-        // [spawn_order, end_order).
-        const size_t task_count = region.tasks.size();
-        for (size_t i = 0; i < task_count; ++i) {
-            if (!region.tasks[i]) continue;
-            const TaskState& a_task = *region.tasks[i];
-            for (size_t j = i + 1; j < task_count; ++j) {
-                if (!region.tasks[j]) continue;
-                const TaskState& b_task = *region.tasks[j];
-                const bool overlap =
-                    a_task.spawn_order < b_task.end_order &&
-                    b_task.spawn_order < a_task.end_order;
-                if (!overlap) continue;
-                for (const CombinedAccess& a : task_combined[i]) {
-                    if (!a.place.valid()) continue;
-                    for (const CombinedAccess& b : task_combined[j]) {
-                        if (!places_overlap(a.place, b.place)) continue;
-                        if (!a.mutable_access && !b.mutable_access) continue;
-                        const std::string name = !b.name.empty() ? b.name
-                                               : (!a.name.empty() ? a.name
-                                                                  : node_name(a.place.root));
-                        report(b.location, "SAFE-SCOPED-002",
-                               "a mutable capture of '" + name +
-                               "' aliases another live scoped worker in the same "
-                               "scope; join the earlier task before spawning the "
-                               "next or use disjoint values or synchronized shared "
-                               "state");
-                        break;
-                    }
+    void normalize_flows() {
+        if (flows.empty()) return;
+        bool collapsed = false;
+        for (auto& f : flows) {
+            for (auto it = f.handles.begin(); it != f.handles.end();) {
+                if (f.live.count(it->second) == 0) it = f.handles.erase(it);
+                else ++it;
+            }
+            for (auto it = f.stale.begin(); it != f.stale.end();) {
+                if (f.live.count(it->second) == 0) it = f.stale.erase(it);
+                else ++it;
+            }
+            if (f.collapsed) collapsed = true;
+        }
+        if (!collapsed) {
+            std::vector<FlowState> unique;
+            for (auto& f : flows) {
+                bool dup = false;
+                for (auto& u : unique) {
+                    if (u == f) { dup = true; break; }
+                }
+                if (!dup) unique.push_back(std::move(f));
+            }
+            flows = std::move(unique);
+            if (flows.size() <= 64) return;
+        }
+        FlowState c;
+        c.collapsed = true;
+        for (auto& f : flows) {
+            for (TaskState* t : f.live) c.live.insert(t);
+        }
+        if (!regions.empty()) {
+            for (auto& tp : regions.back()->tasks) {
+                if (!tp) continue;
+                c.live.insert(tp.get());
+                tp->unjoinable = true;
+            }
+        }
+        flows.assign(1, std::move(c));
+    }
+
+    static void append_flows(std::vector<FlowState>& dst,
+                             const std::vector<FlowState>& src) {
+        dst.insert(dst.end(), src.begin(), src.end());
+    }
+
+    void mark_loop_bypass(bool all_loops) {
+        if (loop_stack.empty()) return;
+        size_t start = all_loops ? 0 : loop_stack.size() - 1;
+        for (size_t i = start; i < loop_stack.size(); ++i) {
+            for (TaskState* t : loop_stack[i].fresh) {
+                if (t == nullptr || t->loop_bad) continue;
+                for (auto& f : flows) {
+                    if (f.live.count(t)) { t->loop_bad = true; break; }
                 }
             }
         }
+    }
 
-        // Worker/body overlap: a body access at event order o conflicts with a
-        // task iff spawn_order <= o < end_order.
-        for (size_t i = 0; i < task_count; ++i) {
-            if (!region.tasks[i]) continue;
-            const TaskState& task = *region.tasks[i];
-            std::unordered_map<ASTNode*, std::vector<const CombinedAccess*>> by_root;
-            for (const CombinedAccess& access : task_combined[i]) {
-                if (access.place.valid()) {
-                    by_root[access.place.root].push_back(&access);
+    void check_loop_fresh(LoopContext& lc,
+                          const std::vector<FlowState>& states) {
+        for (TaskState* t : lc.fresh) {
+            if (t == nullptr) continue;
+            bool live = t->loop_bad;
+            if (!live) {
+                for (auto& s : states) {
+                    if (s.live.count(t)) { live = true; break; }
                 }
             }
-            std::unordered_set<ASTNode*> reported_roots;
-            for (const AccessEvent& body_event : region.body_part.accesses) {
-                if (!body_event.place.valid()) continue;
-                if (body_event.order < task.spawn_order ||
-                    body_event.order >= task.end_order) {
-                    continue;
-                }
-                auto found = by_root.find(body_event.place.root);
-                if (found == by_root.end()) continue;
-                const CombinedAccess* worker_access_ptr = nullptr;
-                for (const CombinedAccess* candidate : found->second) {
-                    if (!places_overlap(body_event.place, candidate->place)) {
+            if (!live) continue;
+            t->may_repeat = true;
+            t->unjoinable = true;
+            if (current_participant == nullptr || !t->worker) continue;
+            for (size_t i = lc.access_start;
+                 i < current_participant->accesses.size(); ++i) {
+                const AccessEvent& be = current_participant->accesses[i];
+                if (!be.place.valid()) continue;
+                const AccessEvent* wa = nullptr;
+                for (const AccessEvent& w : t->worker->accesses) {
+                    if (!w.place.valid() || !places_overlap(be.place, w.place)) {
                         continue;
                     }
-                    if (!body_event.mutable_access &&
-                        !candidate->mutable_access) {
-                        continue;
-                    }
-                    worker_access_ptr = candidate;
+                    if (!be.mutable_access && !w.mutable_access) continue;
+                    wa = &w;
                     break;
                 }
-                if (worker_access_ptr == nullptr) continue;
-                const CombinedAccess& worker_access = *worker_access_ptr;
-                if (!reported_roots.insert(body_event.place.root).second) continue;
-                const std::string name = !worker_access.name.empty()
-                    ? worker_access.name
-                    : (!body_event.name.empty() ? body_event.name
-                                                : node_name(body_event.place.root));
-                const std::string message =
-                    body_event.mutable_access
-                        ? "a scope-body access to '" + name +
-                          "' overlaps a live scoped task's capture; join the task "
-                          "before accessing it or use disjoint values or "
-                          "synchronized shared state"
-                        : "a mutable capture of '" + name +
-                          "' overlaps a live scope-body access in the same scope; "
-                          "join the task before accessing it or use disjoint values "
-                          "or synchronized shared state";
-                report(body_event.mutable_access ? body_event.location
-                                                 : worker_access.location,
-                       "SAFE-SCOPED-002", message);
+                if (wa == nullptr) continue;
+                const std::string name = !wa->name.empty() ? wa->name
+                    : (!be.name.empty() ? be.name : node_name(be.place.root));
+                if (be.mutable_access) {
+                    report(be.location, "SAFE-SCOPED-002",
+                           "a scope-body access to '" + name +
+                           "' overlaps a live scoped task's capture; join the "
+                           "task before accessing it or use disjoint values or "
+                           "synchronized shared state");
+                } else {
+                    report(wa->location, "SAFE-SCOPED-002",
+                           "a mutable capture of '" + name +
+                           "' overlaps a live scope-body access in the same "
+                           "scope; join the task before accessing it or use "
+                           "disjoint values or synchronized shared state");
+                }
+                break;
+            }
+        }
+    }
+
+    void simple_loop_begin() {
+        LoopContext lc;
+        lc.id = next_loop_id++;
+        loop_stack.push_back(std::move(lc));
+    }
+
+    void simple_loop_end() {
+        if (loop_stack.empty()) return;
+        LoopContext done = std::move(loop_stack.back());
+        loop_stack.pop_back();
+        for (TaskState* t : done.fresh) {
+            if (t != nullptr) {
+                t->may_repeat = true;
+                t->unjoinable = true;
             }
         }
     }
@@ -1359,56 +1450,59 @@ public:
         Participant* participant = nullptr;
         bool collect_locals = false;
         bool in_nested_lambda = false;
-        unsigned control_depth = 0;
-        unsigned loop_depth = 0;
-        std::vector<uint64_t> loop_starts;
+        bool flow_ctx = false;
+        bool in_loop_init = false;
+        unsigned no_release_depth = 0;
     };
 
     ContextSnapshot save_context() const {
         return ContextSnapshot{current_participant, collect_body_locals,
-                               in_nested_lambda, control_depth, loop_depth,
-                               loop_starts};
+                               in_nested_lambda, flow_ctx, in_loop_init,
+                               no_release_depth};
     }
 
     void restore_context(const ContextSnapshot& saved) {
         current_participant = saved.participant;
         collect_body_locals = saved.collect_locals;
         in_nested_lambda = saved.in_nested_lambda;
-        control_depth = saved.control_depth;
-        loop_depth = saved.loop_depth;
-        loop_starts = saved.loop_starts;
+        flow_ctx = saved.flow_ctx;
+        in_loop_init = saved.in_loop_init;
+        no_release_depth = saved.no_release_depth;
     }
 
     void analyze_scope_region(LambdaFunction* body, SourceLocation call_location) {
         if (body == nullptr) return;
         ContextSnapshot saved = save_context();
+        std::vector<FlowState> saved_flows = flows;
+        std::vector<LoopContext> saved_loops = loop_stack;
+        std::vector<std::vector<ASTNode*>> saved_frames = local_frames;
         ScopeRegion region;
         region.body = body;
         region.call_location = call_location;
-        region.begin_order = bump_order();
         for (FunctionParam* param : body->params) {
-            if (param != nullptr) {
-                region.body_locals[param] =
-                    LocalLifetime{region.begin_order, 0, false};
-            }
+            if (param != nullptr) region.body_locals.insert(param);
         }
         regions.push_back(&region);
         current_participant = &region.body_part;
         collect_body_locals = true;
         in_nested_lambda = false;
-        control_depth = 0;
-        loop_depth = 0;
-        loop_starts.clear();
-        VisitScope(&body->scope);
-        region.end_order = bump_order();
-        for (auto& entry : region.body_locals) {
-            if (!entry.second.ended) {
-                entry.second.end_order = region.end_order;
-                entry.second.ended = true;
-            }
+        flow_ctx = true;
+        in_loop_init = false;
+        no_release_depth = 0;
+        loop_stack.clear();
+        if (saved.flow_ctx && !saved_flows.empty()) {
+            flows = saved_flows;
+        } else {
+            flows.assign(1, FlowState{});
         }
+        region.frame_base = local_frames.size();
+        VisitScope(&body->scope);
+        for (ASTNode* loc : region.body_locals) check_one_local(loc);
         regions.pop_back();
+        flows = std::move(saved_flows);
+        loop_stack = std::move(saved_loops);
         restore_context(saved);
+        local_frames = std::move(saved_frames);
         check_region(region);
         if (saved.participant != nullptr) {
             merge_region_into(region, *saved.participant);
@@ -1432,21 +1526,8 @@ public:
             SourceLocation loc = cap->encoded_location();
             const std::string cap_name(cap->name.data(), cap->name.size());
             ASTNode* raw_linked = cap->linked;
+            if (escape_handle_node(raw_linked)) continue;
             Place capture_place = resolve_place_node(raw_linked, 0);
-            TaskState* captured_task = find_handle_task(raw_linked);
-            if (captured_task == nullptr && capture_place.valid()) {
-                captured_task = find_handle_task(capture_place.root);
-            }
-            if (captured_task == nullptr) {
-                captured_task = find_moved_handle(raw_linked);
-                if (captured_task == nullptr && capture_place.valid()) {
-                    captured_task = find_moved_handle(capture_place.root);
-                }
-            }
-            if (captured_task != nullptr) {
-                mark_task_escaped(captured_task);
-                continue;
-            }
             if (!capture_place.valid() ||
                 !is_tracked_root(capture_place.root)) {
                 report(loc, "SAFE-SCOPED-004",
@@ -1504,13 +1585,16 @@ public:
         check_internal_loans(*worker);
 
         ContextSnapshot saved = save_context();
+        std::vector<LoopContext> saved_loops = loop_stack;
         current_participant = worker.get();
         collect_body_locals = false;
         in_nested_lambda = false;
-        control_depth = 0;
-        loop_depth = 0;
-        loop_starts.clear();
+        flow_ctx = false;
+        in_loop_init = false;
+        no_release_depth = 0;
+        loop_stack.clear();
         VisitScope(&lambda->scope);
+        loop_stack = std::move(saved_loops);
         restore_context(saved);
         return worker;
     }
@@ -1525,20 +1609,15 @@ public:
         task->owner = region;
         task->worker = std::move(worker);
         task->spawn_location = spawn_location;
-        task->may_repeat = loop_depth > 0;
-        if (loop_depth > 0) {
-            task->spawn_order = loop_starts.empty() ? region->begin_order
-                                                    : loop_starts.front();
-            task->unjoinable = true;
-        } else if (control_depth > 0) {
-            task->spawn_order = bump_order();
-            task->unjoinable = true;
-        } else {
-            task->spawn_order = bump_order();
-            if (!returns_task) task->unjoinable = true;
+        if (!returns_task || !flow_ctx) task->unjoinable = true;
+        if (!loop_stack.empty()) {
+            task->spawn_loop_id = loop_stack.back().id;
+            for (auto& lc : loop_stack) lc.fresh.push_back(task.get());
         }
         TaskState* raw = task.get();
+        check_worker_vs_live(*task->worker);
         region->tasks.push_back(std::move(task));
+        for (auto& f : flows) f.live.insert(raw);
         if (returns_task && spawn_call != nullptr) {
             region->spawn_calls[spawn_call] = raw;
         }
@@ -1706,8 +1785,8 @@ public:
                         }
                     }
                 }
-                uint64_t call_order = bump_order();
-                append_participant_at(*current_participant, *worker, call_order);
+                check_worker_vs_live(*worker);
+                merge_participant(*current_participant, *worker);
             }
         }
     }
@@ -1793,8 +1872,8 @@ public:
                                  false, nullptr);
                     }
                 } else if (current_participant != nullptr) {
-                    uint64_t call_order = bump_order();
-                    append_participant_at(*current_participant, *worker, call_order);
+                    check_worker_vs_live(*worker);
+                    merge_participant(*current_participant, *worker);
                 }
             }
         }
@@ -1813,39 +1892,52 @@ public:
     void handle_join_call(FunctionCall* call) {
         Value* receiver = method_receiver(call);
         Value* recv_core = receiver ? unwrap_direct_value(receiver) : nullptr;
-        TaskState* task = nullptr;
         bool handled_receiver = false;
         if (recv_core != nullptr && recv_core->val_kind() == ValueKind::Identifier) {
             ASTNode* linked = recv_core->as_identifier_unsafe()->linked;
-            task = find_handle_task(linked);
-            if (task == nullptr) {
-                Place receiver_place = resolve_place_node(linked, 0);
-                if (receiver_place.valid()) {
-                    task = find_handle_task(receiver_place.root);
-                    if (task != nullptr) mark_task_escaped(task);
-                }
-            }
-            if (task == nullptr) {
-                task = find_moved_handle(linked);
-                if (task == nullptr) {
-                    Place receiver_place = resolve_place_node(linked, 0);
-                    if (receiver_place.valid()) {
-                        task = find_moved_handle(receiver_place.root);
-                    }
-                }
-                if (task != nullptr) mark_task_escaped(task);
-            }
-            if (task != nullptr) {
+            for (auto& f : flows) {
+                auto h = f.handles.find(linked);
+                if (h == f.handles.end()) continue;
+                TaskState* t = h->second;
                 handled_receiver = true;
+                if (t != nullptr && f.live.count(t) && can_release_task(t) &&
+                    !f.collapsed) {
+                    f.live.erase(t);
+                }
+            }
+            for (auto& f : flows) {
+                if (f.handles.find(linked) != f.handles.end()) continue;
+                auto s = f.stale.find(linked);
+                if (s != f.stale.end()) {
+                    mark_task_escaped(s->second);
+                    handled_receiver = true;
+                    continue;
+                }
+                Place rp = resolve_place_node(linked, 0);
+                if (!rp.valid() || rp.root == linked) continue;
+                auto hr = f.handles.find(rp.root);
+                if (hr != f.handles.end()) {
+                    mark_task_escaped(hr->second);
+                    handled_receiver = true;
+                    continue;
+                }
+                auto sr = f.stale.find(rp.root);
+                if (sr != f.stale.end()) {
+                    mark_task_escaped(sr->second);
+                    handled_receiver = true;
+                }
             }
         } else if (recv_core != nullptr &&
                    recv_core->val_kind() == ValueKind::FunctionCall) {
             FunctionCall* recv_call = recv_core->as_func_call_unsafe();
             visit_it(recv_call);
-            if (!regions.empty()) {
-                ScopeRegion* region = regions.back();
-                auto found = region->spawn_calls.find(recv_call);
-                if (found != region->spawn_calls.end()) task = found->second;
+            TaskState* t = spawn_result_for_value(recv_call);
+            if (t != nullptr) {
+                for (auto& f : flows) {
+                    if (f.live.count(t) && can_release_task(t) && !f.collapsed) {
+                        f.live.erase(t);
+                    }
+                }
             }
             handled_receiver = true;
         }
@@ -1855,12 +1947,6 @@ public:
         for (auto& arg : call->generic_list) visit_it(arg);
         for (Value* val : call->values) {
             if (val != nullptr) visit_it(val);
-        }
-        if (task != nullptr && !task->escaped && !task->unjoinable &&
-            !task->joined && control_depth == 0 && loop_depth == 0 &&
-            !regions.empty() && task->owner == regions.back()) {
-            task->joined = true;
-            task->join_order = bump_order();
         }
     }
 
@@ -1890,24 +1976,8 @@ public:
 
     void VisitVariableIdentifier(VariableIdentifier* id) {
         if (id == nullptr) return;
-        ASTNode* linked = id->linked;
+        if (escape_handle_node(id->linked)) return;
         Place place = resolve_place_value(id);
-        TaskState* handle_task = find_handle_task(linked);
-        if (handle_task == nullptr && place.valid()) {
-            handle_task = find_handle_task(place.root);
-        }
-        if (handle_task != nullptr) {
-            mark_task_escaped(handle_task);
-            return;
-        }
-        TaskState* moved_task = find_moved_handle(linked);
-        if (moved_task == nullptr && place.valid()) {
-            moved_task = find_moved_handle(place.root);
-        }
-        if (moved_task != nullptr) {
-            mark_task_escaped(moved_task);
-            return;
-        }
         if (current_participant != nullptr && place.valid() &&
             is_tracked_root(place.root)) {
             bool mutable_access = place_value_is_mutable(id);
@@ -1971,6 +2041,26 @@ public:
     void VisitAssignmentStmt(AssignStatement* assign) {
         if (assign == nullptr) return;
         if (try_handle_move_assignment(assign)) return;
+        if (assign->assOp == Operation::Assignment && assign->value != nullptr) {
+            VariableIdentifier* dst_id = bare_identifier(assign->lhs);
+            if (dst_id != nullptr && is_owned_task_local(dst_id->linked)) {
+                Value* core = unwrap_direct_value(assign->value);
+                if (core != nullptr && core->val_kind() == ValueKind::FunctionCall) {
+                    ScopedCallInfo ci =
+                        classify_call(core->as_func_call_unsafe());
+                    if (ci.kind == ScopedCallKind::Spawn && ci.deferred &&
+                        ci.returns_task) {
+                        visit_it(assign->value);
+                        TaskState* task = spawn_result_for_value(assign->value);
+                        if (task != nullptr && !regions.empty() &&
+                            task->owner == regions.back()) {
+                            bind_spawn_handle(dst_id->linked, task);
+                        }
+                        return;
+                    }
+                }
+            }
+        }
         if (assign->lhs != nullptr) {
             record_place_access(assign->lhs, true, assign->encoded_location());
             escape_handle_in_place(assign->lhs);
@@ -2012,21 +2102,10 @@ public:
     }
 
     void mark_scope_frame_end() {
-        uint64_t end = 0;
-        const bool active = collect_body_locals && !in_nested_lambda &&
-                            !regions.empty();
-        if (active) end = bump_order();
         if (!local_frames.empty()) {
-            if (active) {
-                ScopeRegion* region = regions.back();
-                for (ASTNode* local : local_frames.back()) {
-                    auto found = region->body_locals.find(local);
-                    if (found != region->body_locals.end() &&
-                        !found->second.ended) {
-                        found->second.end_order = end;
-                        found->second.ended = true;
-                    }
-                }
+            if (flow_ctx && collect_body_locals && !in_nested_lambda &&
+                !regions.empty()) {
+                check_locals_vec(local_frames.back());
             }
             local_frames.pop_back();
         }
@@ -2052,11 +2131,11 @@ public:
 
     void VisitVarInitStmt(VarInitStatement* init) {
         if (init == nullptr) return;
-        uint64_t declare_order = bump_order();
         if (collect_body_locals && !in_nested_lambda && !regions.empty()) {
             ScopeRegion* region = regions.back();
-            region->body_locals[init] =
-                LocalLifetime{declare_order, 0, false};
+            region->body_locals.insert(init);
+            region->var_loop[init] =
+                (loop_stack.empty() || in_loop_init) ? 0u : loop_stack.back().id;
             if (!local_frames.empty()) local_frames.back().push_back(init);
         }
         if (init->type) {
@@ -2073,9 +2152,8 @@ public:
         }
         TaskState* task = spawn_result_for_value(init->value);
         if (task != nullptr && !regions.empty() &&
-            task->owner == regions.back() && task->handle == nullptr) {
-            task->handle = init;
-            regions.back()->handles[init] = task;
+            task->owner == regions.back()) {
+            bind_spawn_handle(init, task);
         }
     }
 
@@ -2084,21 +2162,8 @@ public:
         if (current_participant != nullptr) {
             for (CapturedVariable* cap : lambda->captureList) {
                 if (cap == nullptr) continue;
+                if (escape_handle_node(cap->linked)) continue;
                 Place cap_place = resolve_place_node(cap->linked, 0);
-                TaskState* cap_task = find_handle_task(cap->linked);
-                if (cap_task == nullptr && cap_place.valid()) {
-                    cap_task = find_handle_task(cap_place.root);
-                }
-                if (cap_task == nullptr) {
-                    cap_task = find_moved_handle(cap->linked);
-                    if (cap_task == nullptr && cap_place.valid()) {
-                        cap_task = find_moved_handle(cap_place.root);
-                    }
-                }
-                if (cap_task != nullptr) {
-                    mark_task_escaped(cap_task);
-                    continue;
-                }
                 if (!cap_place.valid() || !is_tracked_root(cap_place.root)) {
                     continue;
                 }
@@ -2128,12 +2193,15 @@ public:
             }
         }
         ContextSnapshot saved = save_context();
+        std::vector<LoopContext> saved_loops = loop_stack;
         collect_body_locals = false;
         in_nested_lambda = true;
-        control_depth = 0;
-        loop_depth = 0;
-        loop_starts.clear();
+        flow_ctx = false;
+        in_loop_init = false;
+        no_release_depth = 0;
+        loop_stack.clear();
         VisitScope(&lambda->scope);
+        loop_stack = std::move(saved_loops);
         restore_context(saved);
     }
 
@@ -2141,17 +2209,17 @@ public:
         if (expr == nullptr) return;
         if (expr->operation == Operation::LogicalAND ||
             expr->operation == Operation::LogicalOR) {
-            push_control(false);
+            no_release_depth++;
             visit_it(expr->firstValue);
             visit_it(expr->secondValue);
-            pop_control(false);
+            no_release_depth--;
             return;
         }
         if (expr->operation == Operation::Conditional) {
             visit_it(expr->firstValue);
-            push_control(false);
+            no_release_depth++;
             visit_it(expr->secondValue);
-            pop_control(false);
+            no_release_depth--;
             return;
         }
         RecursiveVisitor<Analyzer>::VisitExpression(expr);
@@ -2159,17 +2227,39 @@ public:
 
     void VisitIfStmt(IfStatement* stmt) {
         if (stmt == nullptr) return;
-        visit_it(stmt->condition);
-        push_control(false);
-        visit_it(stmt->ifBody);
-        for (auto& elif : stmt->elseIfs) {
-            visit_it(elif.first);
-            visit_it(elif.second);
+        if (!flow_ctx) {
+            visit_it(stmt->condition);
+            visit_it(stmt->ifBody);
+            for (auto& elif : stmt->elseIfs) {
+                visit_it(elif.first);
+                visit_it(elif.second);
+            }
+            if (stmt->elseBody.has_value()) {
+                visit_it(stmt->elseBody.value());
+            }
+            return;
         }
+        visit_it(stmt->condition);
+        std::vector<FlowState> base = flows;
+        std::vector<FlowState> out;
+        flows = base;
+        visit_it(stmt->ifBody);
+        append_flows(out, flows);
+        for (auto& elif : stmt->elseIfs) {
+            flows = base;
+            no_release_depth++;
+            visit_it(elif.first);
+            no_release_depth--;
+            visit_it(elif.second);
+            append_flows(out, flows);
+        }
+        flows = base;
         if (stmt->elseBody.has_value()) {
             visit_it(stmt->elseBody.value());
         }
-        pop_control(false);
+        append_flows(out, flows);
+        flows = std::move(out);
+        normalize_flows();
     }
 
     void VisitIfValue(IfValue* value) {
@@ -2179,15 +2269,28 @@ public:
 
     void VisitSwitchStmt(SwitchStatement* stmt) {
         if (stmt == nullptr) return;
-        push_control(false);
+        if (!flow_ctx) {
+            visit_it(stmt->expression);
+            for (auto& thing : stmt->cases) visit_it(thing.first);
+            for (auto& scope : stmt->scopes) visit_it(scope);
+            return;
+        }
+        no_release_depth++;
         visit_it(stmt->expression);
-        for (auto& thing : stmt->cases) {
-            visit_it(thing.first);
-        }
+        for (auto& thing : stmt->cases) visit_it(thing.first);
+        no_release_depth--;
+        std::vector<FlowState> base = flows;
+        std::vector<FlowState> out;
         for (auto& scope : stmt->scopes) {
+            flows = base;
             visit_it(scope);
+            append_flows(out, flows);
         }
-        pop_control(false);
+        if (!stmt->has_default_case() || stmt->scopes.empty()) {
+            append_flows(out, base);
+        }
+        flows = std::move(out);
+        normalize_flows();
     }
 
     void VisitSwitchValue(SwitchValue* value) {
@@ -2197,48 +2300,253 @@ public:
 
     void VisitWhileLoopStmt(WhileLoop* loop) {
         if (loop == nullptr) return;
-        push_control(true);
+        if (!flow_ctx) {
+            simple_loop_begin();
+            visit_it(loop->condition);
+            visit_it(loop->body);
+            simple_loop_end();
+            return;
+        }
+        LoopContext lc;
+        lc.id = next_loop_id++;
+        lc.frame_base = local_frames.size();
+        lc.access_start = current_participant
+            ? current_participant->accesses.size() : 0;
+        loop_stack.push_back(lc);
+        no_release_depth++;
         visit_it(loop->condition);
+        no_release_depth--;
+        std::vector<FlowState> cond = flows;
+        std::vector<FlowState> states;
+        append_flows(states, cond);
+        flows = cond;
         visit_it(loop->body);
-        pop_control(true);
+        std::vector<FlowState> body_fall = flows;
+        append_flows(states, body_fall);
+        LoopContext done = std::move(loop_stack.back());
+        loop_stack.pop_back();
+        append_flows(states, done.continues);
+        append_flows(states, done.breaks);
+        check_loop_fresh(done, states);
+        flows = std::move(states);
+        normalize_flows();
     }
 
     void VisitDoWhileLoopStmt(DoWhileLoop* loop) {
         if (loop == nullptr) return;
-        push_control(true);
+        if (!flow_ctx) {
+            simple_loop_begin();
+            visit_it(loop->body);
+            visit_it(loop->condition);
+            simple_loop_end();
+            return;
+        }
+        LoopContext lc;
+        lc.id = next_loop_id++;
+        lc.is_do_while = true;
+        lc.frame_base = local_frames.size();
+        lc.access_start = current_participant
+            ? current_participant->accesses.size() : 0;
+        loop_stack.push_back(lc);
         visit_it(loop->body);
+        std::vector<FlowState> body_fall = flows;
+        LoopContext& active = loop_stack.back();
+        std::vector<FlowState> cont = active.continues;
+        std::vector<FlowState> cond_in;
+        append_flows(cond_in, body_fall);
+        append_flows(cond_in, cont);
+        flows = cond_in;
+        no_release_depth++;
         visit_it(loop->condition);
-        pop_control(true);
+        no_release_depth--;
+        std::vector<FlowState> cond_out = flows;
+        LoopContext done = std::move(loop_stack.back());
+        loop_stack.pop_back();
+        std::vector<FlowState> states;
+        append_flows(states, cond_out);
+        append_flows(states, body_fall);
+        append_flows(states, cont);
+        append_flows(states, done.breaks);
+        check_loop_fresh(done, states);
+        std::vector<FlowState> out;
+        append_flows(out, cond_out);
+        append_flows(out, done.breaks);
+        flows = std::move(out);
+        normalize_flows();
     }
 
     void VisitForLoopStmt(ForLoop* loop) {
         if (loop == nullptr) return;
-        push_control(true);
+        if (!flow_ctx) {
+            simple_loop_begin();
+            visit_it(loop->initializer);
+            visit_it(loop->conditionExpr);
+            visit_it(loop->incrementerExpr);
+            visit_it(loop->body);
+            simple_loop_end();
+            return;
+        }
+        LoopContext lc;
+        lc.id = next_loop_id++;
+        lc.frame_base = local_frames.size();
+        lc.access_start = current_participant
+            ? current_participant->accesses.size() : 0;
+        loop_stack.push_back(lc);
+        in_loop_init = true;
+        no_release_depth++;
         visit_it(loop->initializer);
+        no_release_depth--;
+        in_loop_init = false;
+        no_release_depth++;
         visit_it(loop->conditionExpr);
-        visit_it(loop->incrementerExpr);
+        no_release_depth--;
+        std::vector<FlowState> cond = flows;
+        std::vector<FlowState> states;
+        append_flows(states, cond);
+        flows = cond;
         visit_it(loop->body);
-        pop_control(true);
+        std::vector<FlowState> body_fall = flows;
+        LoopContext& active = loop_stack.back();
+        std::vector<FlowState> cont = active.continues;
+        std::vector<FlowState> inc_in;
+        append_flows(inc_in, body_fall);
+        append_flows(inc_in, cont);
+        flows = inc_in;
+        no_release_depth++;
+        visit_it(loop->incrementerExpr);
+        no_release_depth--;
+        std::vector<FlowState> inc_out = flows;
+        append_flows(states, inc_out);
+        append_flows(states, body_fall);
+        append_flows(states, cont);
+        LoopContext done = std::move(loop_stack.back());
+        loop_stack.pop_back();
+        append_flows(states, done.breaks);
+        check_loop_fresh(done, states);
+        std::vector<FlowState> out;
+        append_flows(out, cond);
+        append_flows(out, inc_out);
+        append_flows(out, done.breaks);
+        flows = std::move(out);
+        normalize_flows();
     }
 
     void VisitForInLoopStmt(ForInLoop* loop) {
         if (loop == nullptr) return;
-        push_control(true);
+        if (!flow_ctx) {
+            simple_loop_begin();
+            visit_it(loop->expr);
+            visit_it(loop->body);
+            simple_loop_end();
+            return;
+        }
+        LoopContext lc;
+        lc.id = next_loop_id++;
+        lc.frame_base = local_frames.size();
+        lc.access_start = current_participant
+            ? current_participant->accesses.size() : 0;
+        loop_stack.push_back(lc);
+        no_release_depth++;
         visit_it(loop->expr);
+        no_release_depth--;
+        std::vector<FlowState> cond = flows;
+        std::vector<FlowState> states;
+        append_flows(states, cond);
+        flows = cond;
         visit_it(loop->body);
-        pop_control(true);
+        std::vector<FlowState> body_fall = flows;
+        append_flows(states, body_fall);
+        LoopContext done = std::move(loop_stack.back());
+        loop_stack.pop_back();
+        append_flows(states, done.continues);
+        append_flows(states, done.breaks);
+        check_loop_fresh(done, states);
+        flows = std::move(states);
+        normalize_flows();
     }
 
     void VisitLoopBlock(LoopBlock* node) {
         if (node == nullptr) return;
-        push_control(true);
+        if (!flow_ctx) {
+            simple_loop_begin();
+            visit_it(node->body);
+            simple_loop_end();
+            return;
+        }
+        LoopContext lc;
+        lc.id = next_loop_id++;
+        lc.frame_base = local_frames.size();
+        lc.access_start = current_participant
+            ? current_participant->accesses.size() : 0;
+        loop_stack.push_back(lc);
         visit_it(node->body);
-        pop_control(true);
+        std::vector<FlowState> body_fall = flows;
+        LoopContext done = std::move(loop_stack.back());
+        loop_stack.pop_back();
+        std::vector<FlowState> states;
+        append_flows(states, body_fall);
+        append_flows(states, done.continues);
+        append_flows(states, done.breaks);
+        check_loop_fresh(done, states);
+        flows = std::move(states);
+        normalize_flows();
     }
 
     void VisitLoopValue(LoopValue* value) {
         if (value == nullptr) return;
         VisitLoopBlock(&value->stmt);
+    }
+
+    void VisitReturnStmt(ReturnStatement* stmt) {
+        if (stmt == nullptr) return;
+        if (stmt->value != nullptr) visit_it(stmt->value);
+        if (!flow_ctx) return;
+        if (!regions.empty()) {
+            ScopeRegion* r = regions.back();
+            for (ASTNode* loc : r->body_locals) check_one_local(loc);
+        }
+        mark_loop_bypass(true);
+        flows.clear();
+    }
+
+    void VisitThrowStmt(ThrowStatement* stmt) {
+        if (stmt == nullptr) return;
+        if (stmt->value != nullptr) visit_it(stmt->value);
+        if (!flow_ctx) return;
+        for (ScopeRegion* r : regions) {
+            for (ASTNode* loc : r->body_locals) check_one_local(loc);
+        }
+        mark_loop_bypass(true);
+        flows.clear();
+    }
+
+    void VisitBreakStmt(BreakStatement* node) {
+        if (node == nullptr) return;
+        if (node->value != nullptr) visit_it(node->value);
+        if (!flow_ctx) return;
+        if (!loop_stack.empty()) {
+            LoopContext& lc = loop_stack.back();
+            for (size_t i = lc.frame_base; i < local_frames.size(); ++i) {
+                check_locals_vec(local_frames[i]);
+            }
+            lc.breaks.insert(lc.breaks.end(), flows.begin(), flows.end());
+            mark_loop_bypass(false);
+        }
+        flows.clear();
+    }
+
+    void VisitContinueStmt(ContinueStatement* node) {
+        if (node == nullptr) return;
+        if (!flow_ctx) return;
+        if (!loop_stack.empty()) {
+            LoopContext& lc = loop_stack.back();
+            for (size_t i = lc.frame_base; i < local_frames.size(); ++i) {
+                check_locals_vec(local_frames[i]);
+            }
+            lc.continues.insert(lc.continues.end(), flows.begin(), flows.end());
+            mark_loop_bypass(false);
+        }
+        flows.clear();
     }
 
     void VisitFunctionDecl(FunctionDeclaration* decl) {
@@ -2249,29 +2557,35 @@ public:
         bool saved_collect = collect_body_locals;
         bool saved_nested = in_nested_lambda;
         bool saved_callback = current_scoped_callback;
-        unsigned saved_control = control_depth;
-        unsigned saved_loop = loop_depth;
-        std::vector<uint64_t> saved_loop_starts = loop_starts;
+        std::vector<FlowState> saved_flows = flows;
+        bool saved_flow_ctx = flow_ctx;
+        bool saved_loop_init = in_loop_init;
+        unsigned saved_no_release = no_release_depth;
+        std::vector<LoopContext> saved_loops = loop_stack;
         std::vector<std::vector<ASTNode*>> saved_frames = local_frames;
         regions.clear();
         current_participant = nullptr;
         collect_body_locals = false;
         in_nested_lambda = false;
         current_scoped_callback = decl->attrs.scoped_callback;
-        control_depth = 0;
-        loop_depth = 0;
-        loop_starts.clear();
+        flows.clear();
+        flow_ctx = false;
+        in_loop_init = false;
+        no_release_depth = 0;
+        loop_stack.clear();
         local_frames.clear();
         RecursiveVisitor<Analyzer>::VisitFunctionDecl(decl);
-        local_frames = saved_frames;
-        loop_starts = saved_loop_starts;
-        loop_depth = saved_loop;
-        control_depth = saved_control;
+        local_frames = std::move(saved_frames);
+        loop_stack = std::move(saved_loops);
+        no_release_depth = saved_no_release;
+        in_loop_init = saved_loop_init;
+        flow_ctx = saved_flow_ctx;
+        flows = std::move(saved_flows);
         current_scoped_callback = saved_callback;
         in_nested_lambda = saved_nested;
         collect_body_locals = saved_collect;
         current_participant = saved_participant;
-        regions = saved_regions;
+        regions = std::move(saved_regions);
     }
 
 };

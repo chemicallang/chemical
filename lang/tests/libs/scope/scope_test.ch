@@ -491,3 +491,115 @@ func scope_primary_if_condition_join_releases(env : &mut TestEnv) {
         env.error("join in primary if condition should release the worker")
     }
 }
+
+func scope_branch_condition() : bool {
+    return true
+}
+
+@test
+func scope_branch_exclusive_spawns_without_conflict(env : &mut TestEnv) {
+    var x = 0
+    std::concurrency.scope(|&mut x|(s : &mut std::concurrency.Scope) => {
+        if(scope_branch_condition()) {
+            s.spawn(|&mut x|() => { *x = *x + 1 })
+        } else {
+            s.spawn(|&mut x|() => { *x = *x + 2 })
+        }
+    })
+    if(x != 1) {
+        env.error("arm-exclusive scoped spawn did not join before scope return")
+    }
+}
+
+@test
+func scope_spawn_before_if_joined_in_all_arms(env : &mut TestEnv) {
+    var x = 0
+    std::concurrency.scope(|&mut x|(s : &mut std::concurrency.Scope) => {
+        var t = s.spawn(|&mut x|() => { *x = *x + 1 })
+        if(scope_branch_condition()) {
+            t.join()
+        } else {
+            t.join()
+        }
+        *x = *x + 10
+    })
+    if(x != 11) {
+        env.error("join in all branches did not release before post-merge mutation")
+    }
+}
+
+@test
+func scope_spawn_join_inside_each_arm(env : &mut TestEnv) {
+    var x = 0
+    std::concurrency.scope(|&mut x|(s : &mut std::concurrency.Scope) => {
+        if(scope_branch_condition()) {
+            var t = s.spawn(|&mut x|() => { *x = *x + 1 })
+            t.join()
+        } else {
+            var t = s.spawn(|&mut x|() => { *x = *x + 1 })
+            t.join()
+        }
+        *x = *x + 10
+    })
+    if(x != 11) {
+        env.error("spawn/join wholly inside each branch did not release after merge")
+    }
+}
+
+@test
+func scope_handle_reassigned_per_arm_joined_after_merge(env : &mut TestEnv) {
+    var x = 0
+    std::concurrency.scope(|&mut x|(s : &mut std::concurrency.Scope) => {
+        var t = s.spawn(|&mut x|() => { *x = *x + 1 })
+        if(scope_branch_condition()) {
+            t.join()
+            t = s.spawn(|&mut x|() => { *x = *x + 2 })
+        } else {
+            t.join()
+            t = s.spawn(|&mut x|() => { *x = *x + 3 })
+        }
+        t.join()
+        *x = *x + 10
+    })
+    if(x != 13) {
+        env.error("branch-correlated handle reassignment did not release after merge")
+    }
+}
+
+@test
+func scope_body_local_worker_joined_before_all_returns(env : &mut TestEnv) {
+    var result = 0
+    std::concurrency.scope(|&mut result|(s : &mut std::concurrency.Scope) => {
+        var local = 0
+        var t = s.spawn(|&mut local|() => { *local = *local + 5 })
+        if(scope_branch_condition()) {
+            t.join()
+            *result = local + 1
+            return
+        } else {
+            t.join()
+            *result = local + 2
+            return
+        }
+    })
+    if(result != 6) {
+        env.error("body-local worker joined before return on all paths was rejected or lost")
+    }
+}
+
+@test
+func scope_loop_iteration_local_spawn_join(env : &mut TestEnv) {
+    var x = 0
+    std::concurrency.scope(|&mut x|(s : &mut std::concurrency.Scope) => {
+        var i = 0
+        while(i < 3) {
+            var t = s.spawn(|&mut x|() => { *x = *x + 1 })
+            t.join()
+            *x = *x + 2
+            i = i + 1
+        }
+    })
+    if(x != 9) {
+        env.error("iteration-local loop spawn/join with safe access did not update")
+    }
+}

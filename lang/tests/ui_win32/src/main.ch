@@ -323,6 +323,59 @@ impl Application for SmokeApp {
     }
 }
 
+public struct SteadyApp {
+    var updates : u32
+}
+impl Application for SteadyApp {
+    public func on_start(&mut self, frame : &FrameInfo, ctx : &mut UiCtx) : Result<Unit,UiError> {
+        ctx.request_frame()
+        return Result.Ok<Unit,UiError>(Unit{})
+    }
+    public func view(&self, frame : &FrameInfo, b : &mut ViewBuilder) : Result<NodeId,UiError> {
+        var root = ui_internal::view_root(b)
+        b.style(root, Style.new().width(Dim.Fill()).height(Dim.Fill()).background(ColorToken.Surface))
+        var row = b.row(key("steady_row"), Style.new().width(Dim.Px(80.0f)).height(Dim.Px(40.0f)).background(ColorToken.Primary))
+        b.child(root, row)
+        return Result.Ok<NodeId,UiError>(root)
+    }
+    public func update(&mut self, ev : &UiEvent, ctx : &mut UiCtx) : Result<Unit,UiError> {
+        self.updates = self.updates + 1u32
+        return Result.Ok<Unit,UiError>(Unit{})
+    }
+    public func paint(&self, frame : &FrameInfo, canvas : CanvasPaint, p : &mut Painter) : Result<Unit,UiError> {
+        return Result.Ok<Unit,UiError>(Unit{})
+    }
+    public func on_close(&mut self, frame : &FrameInfo, ctx : &mut UiCtx) : CloseAction {
+        return CloseAction.Allow
+    }
+}
+
+public func empty_damage_accounting() : bool {
+    var app = SteadyApp { updates : 0u32 }
+    ui_native::set_win32_test_plan(ui_native::Win32TestPlan {
+        quit_after_ms : 500u32,
+        click_after_ms : 0u32, click_x : 0, click_y : 0,
+        key_after_ms : 0u32, key_vk : 0, key_char : 0u32,
+        resize_after_ms : 0u32, resize_w : 0, resize_h : 0,
+        close_after_ms : 0u32
+    })
+    var r = run_with(&mut app, run_opts(false))
+    ui_native::clear_win32_test_plan()
+    var st = ui_native::win32_last_host_stats()
+    if(r is Result.Err) { return fail("empty-damage-run") }
+    if(st.renders < 2u32) { return fail("empty-damage-frames") }
+    if(st.full_repaints != 1u32) { return fail("empty-damage-full-repaints") }
+    if(st.last_damage_count != 1u32) { return fail("empty-damage-count") }
+    if(st.last_damage_bounds.w != st.width as float || st.last_damage_bounds.h != st.height as float) {
+        return fail("empty-damage-bounds")
+    }
+    unsafe {
+        printf("ui_win32 empty-damage PASS renders=%u full_repaints=%u damage=%u\n",
+               st.renders, st.full_repaints, st.last_damage_count)
+    }
+    return true
+}
+
 public func run_opts(headless : bool) : Options {
     var o = Options.make()
     o.width = 240
@@ -425,6 +478,7 @@ public func main(argc : int, argv : **char) : int {
     if(!win32_tests::presenter_checks()) { return 1 }
     if(!win32_clipboard_tests::clipboard_run()) { return 1 }
     if(!win32_tests::headless_path_check()) { return 1 }
+    if(!win32_tests::empty_damage_accounting()) { return 1 }
     if(!win32_tests::smoke_click_key()) { return 1 }
     if(!win32_tests::smoke_window_close()) { return 1 }
     if(!win32_mw_tests::multiwindow_run()) { return 1 }

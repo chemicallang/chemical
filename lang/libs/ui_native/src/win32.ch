@@ -76,6 +76,7 @@ public struct Win32HostStats {
     var quit_requested : bool
     var last_damage_count : u32
     var last_damage_bounds : Rect
+    var full_repaints : u32
     var pixels_converted : u64
     var pixels_painted : u64
     var vsync_waits : u64
@@ -1050,6 +1051,18 @@ public unsafe func win32_host_present_to(host : *mut Win32Host, hdc : window::HD
         hp.presents = hp.presents + 1u32
         hp.last_damage_count = hp.presenter.damage_count()
         hp.last_damage_bounds = hp.presenter.damage_bounds()
+        // The presenter may force a full-frame present even when the host
+        // damage set was empty (no-change frame). Keep host frame accounting
+        // and damage/tile stats consistent with the actual present.
+        var was_full = hp.presenter.last_full_present()
+        hp.present_full = was_full
+        if(was_full) {
+            hp.state.stats.full_repaints = 1u32
+            hp.state.stats.tiles_painted = ((hp.width + 63u32) / 64u32) * ((hp.height + 63u32) / 64u32)
+            hp.state.stats.paint_bytes = (hp.width as u64) * (hp.height as u64) * 4u64
+        } else {
+            hp.state.stats.full_repaints = 0u32
+        }
         hp.state.stats.present_us = (clock() - present_start) as double
         if(hp.first_present_ms == 0u64) { hp.first_present_ms = win32_now_ms() }
         return true
@@ -1758,6 +1771,15 @@ func win32_extra_present_to(hp : *mut Win32Host, ew : *mut Win32ExtraWindow, hdc
         hp.extra_presents = hp.extra_presents + 1u32
         ew.last_damage_count = ew.presenter.damage_count()
         ew.last_damage_bounds = ew.presenter.damage_bounds()
+        var was_full = ew.presenter.last_full_present()
+        ew.present_full = was_full
+        if(was_full) {
+            ew.state.stats.full_repaints = 1u32
+            ew.state.stats.tiles_painted = ((ew.width + 63u32) / 64u32) * ((ew.height + 63u32) / 64u32)
+            ew.state.stats.paint_bytes = (ew.width as u64) * (ew.height as u64) * 4u64
+        } else {
+            ew.state.stats.full_repaints = 0u32
+        }
         ew.state.stats.present_us = (clock() - present_start) as double
         return true
     }
@@ -2882,6 +2904,7 @@ public func <A> run_win32_selected(app : &mut A, options : Options, selection : 
             width : host.width, height : host.height, scale : host.scale,
             focused : host.focused, close_seen : host.close_seen, quit_requested : host.quit_requested,
             last_damage_count : host.last_damage_count, last_damage_bounds : host.last_damage_bounds,
+            full_repaints : host.state.stats.full_repaints,
             pixels_converted : stat_pixels_converted, pixels_painted : stat_pixels_painted,
             vsync_waits : host.presenter.vsync_wait_count(),
             partial_presents : host.presenter.partial_present_count(),

@@ -430,6 +430,7 @@ public func main(argc : int, argv : **char) : int {
     if(!win32_mw_tests::multiwindow_run()) { return 1 }
     if(!win32_ime_tests::ime_run()) { return 1 }
     if(!win32_shell_tests::shell_run()) { return 1 }
+    if(!win32_text_tests::text_queue_run()) { return 1 }
     unsafe {
         var c = ui_native::win32_host_caps()
         printf("ui_win32 caps partial=%d vsync=%d multi_window=%d ime=%d clipboard_images=%d drop_files=%d menus=%d notifications=%d a11y=%d\n",

@@ -233,13 +233,6 @@ public func gtk_last_host_stats() : GtkHostStats { unsafe { return g_gtk_last_st
 var g_gtk_a11y_rebuilds : u32 = 0u32
 public func gtk_last_a11y_rebuilds() : u32 { unsafe { return g_gtk_a11y_rebuilds } }
 
-// Per-key printable text storage. UiEvent.text_value is a borrowed view, so the
-// host keeps the bytes alive until the pending queue is drained.
-@thread_local @never_destructed
-var g_gtk_text_slots : [256][32]char = zeroed:unsafe<[256][32]char>()
-@thread_local @never_destructed
-var g_gtk_text_slot : u32 = 0u32
-
 public func gtk_key_gdk_ok() : bool { unsafe { return g_gtk_key_gdk_ok } }
 
 public func set_gtk_test_plan(plan : GtkTestPlan) {
@@ -2244,6 +2237,10 @@ public struct GtkHost {
     var started : bool
     var quit_requested : bool
     var pending : vector<UiEvent>
+    // Heap-owned UTF-8 chunks backing pending TextInput events. Each event's
+    // string_view points into one of these objects, which stay at stable
+    // addresses until the queue has been drained.
+    var pending_text : vector<string>
     var frames : u32
     var first_present_us : f64
     var first_present_clock : i64
@@ -4177,7 +4174,7 @@ func host_dispatch_pending(host : *mut GtkHost) {
             var ev = unsafe(*hp.pending.get_ptr(i))
             var w = ev.window
             var st = host_window_state(hp, w)
-            if(st == null) { w = hp.primary; st = &raw mut hp.state }
+            if(st == null) { w = hp.primary; st = &raw mut hp.state; ev.window = w }
             // This Frame is being delivered now; a request made during its
             // update is a new one, not a coalesce into itself.
             if(ev.kind == EventKind.Frame) { st.frame_queued = false }
@@ -4196,13 +4193,22 @@ func host_dispatch_pending(host : *mut GtkHost) {
                     if(rew != null && rew.area != null) { gtk_widget_queue_draw(rew.area) }
                 }
             }
+            i = i + 1u
             if(r is Result.Err) {
                 hp.state.last_error = Option.Some<UiError>(result_error_unit(r, UiError.make(ErrorCode.Internal, "dispatch corrupt")))
                 break
             }
-            i = i + 1u
         }
-        hp.pending.clear()
+        // Remove only the consumed prefix (including the failed event). Events
+        // queued while dispatching and events after an error stay pending for
+        // the next drain instead of being dropped by an unconditional clear.
+        if(i >= hp.pending.size()) {
+            hp.pending.clear()
+            host_free_pending_text(hp)
+        } else {
+            var removed : size_t = 0u
+            while(removed < i) { hp.pending.remove(0u); removed = removed + 1u }
+        }
         // Leave the shared UiCtx bound to the primary between event batches.
         host_bind_ctx_window(hp, &raw mut hp.state, hp.primary)
         // Any update may have opened/closed/renamed/resized a WindowId. The
@@ -4622,33 +4628,61 @@ public unsafe func gtk_draw_cb(widget : *mut GtkWidget, cr : *mut cairo_t, data 
     }
 }
 
-// P3.5: stable text storage for a dispatched TextInput. The pending queue
-// borrows these bytes until host_dispatch_pending drains it.
+// P3.5: stable text storage for a dispatched TextInput. Each queued event
+// keeps its heap-owned chunk alive until host_dispatch_pending drains it.
+@retained
+public unsafe func host_free_pending_text(hp : *mut GtkHost) {
+    unsafe {
+        if(hp == null) { return }
+        hp.pending_text.clear()
+    }
+}
+
+@retained
+func host_store_pending_text(hp : *mut GtkHost, view : string_view) : string_view {
+    unsafe {
+        var chunk = string()
+        chunk.reserve(64u)
+        chunk.append_view(&view)
+        hp.pending_text.push(chunk)
+        var last = hp.pending_text.size() - 1u
+        var stored = hp.pending_text.get_ptr(last)
+        return stored.to_view()
+    }
+}
+
 @retained
 func host_enqueue_text_window(host : *mut GtkHost, text : string_view, mods : Modifiers, window : WindowId) {
     unsafe {
         var hp = host
         if(hp == null || text.size() == 0u) { return }
-        // A committed IME string may exceed one slot. Split it into ordered
-        // TextInput events rather than truncating; ordinary 1-byte key text
-        // takes the single-iteration path.
+        if(hp.debug != null) {
+            var re = headless_event_base(EventKind.TextInput, 0.0f, 0.0f, mods)
+            re.window = window
+            re.text_value = text
+            re.payload = Payload.Text(TextPayload { text : text })
+            gtk_debug_record_ui(hp, &re)
+        }
+        // A committed IME string may exceed one chunk. Split it into ordered
+        // TextInput events at UTF-8 code-point boundaries rather than cutting a
+        // multi-byte sequence or reusing a fixed ring of slots.
         var off : size_t = 0u
         while(off < text.size()) {
-            var slot = g_gtk_text_slot % 256u32
-            var p = &raw mut g_gtk_text_slots[slot as size_t][0]
-            var n : size_t = 0u
-            while(off + n < text.size() && n < 31u) {
-                p[n] = unsafe(text.data()[off + n]) as char
-                n = n + 1u
+            var n : size_t = 64u
+            var remaining = text.size() - off
+            if(n > remaining) { n = remaining }
+            while(off + n < text.size() && n > 1u) {
+                var next = unsafe(text.data()[off + n]) as u8
+                if((next & 0xC0u8) != 0x80u8) { break }
+                n = n - 1u
             }
-            p[n] = 0 as char
-            g_gtk_text_slot = slot + 1u32
-            var view = unsafe(string_view.make_no_len(p))
+            var sv = unsafe(string_view(text.data() + off, n))
+            var view = host_store_pending_text(hp, sv)
+            if(view.size() == 0u) { break }
             var e = headless_event_base(EventKind.TextInput, 0.0f, 0.0f, mods)
             e.window = window
             e.text_value = view
             e.payload = Payload.Text(TextPayload { text : view })
-            gtk_debug_record_ui(hp, &e)
             hp.pending.push(e)
             off = off + n
         }
@@ -4868,25 +4902,11 @@ func gtk_host_event_window(host : *mut GtkHost, ev : &window::Event, window_id :
         if(ev.kind == window::EVENT_CHAR) {
             var ch = ev.key_char
             if(ch >= 32u8 && ch < 127u8) {
-                var slot = g_gtk_text_slot % 256u32
-                var p = &raw mut g_gtk_text_slots[slot as size_t][0]
-                p[0] = ch as char
-                p[1] = 0 as char
-                g_gtk_text_slot = slot + 1u32
-                var view = unsafe(string_view.make_no_len(p))
-                var e = headless_event_base(EventKind.TextInput, 0.0f, 0.0f, mods_from_event(ev))
-                e.window = window_id
-                e.text_value = view
-                e.payload = Payload.Text(TextPayload { text : view })
-                gtk_debug_record_ui(hp, &e)
-                hp.pending.push(e)
-                var st = host_window_state(hp, window_id)
-                if(st != null) { st.dirty = true } else { hp.state.dirty = true }
-                if(window_id.equals_window(hp.primary)) { host_queue_draw(hp) }
-                else {
-                    var ew = host_extra_for(hp, window_id)
-                    if(ew != null && ew.area != null) { gtk_widget_queue_draw(ew.area) }
-                }
+                var tmp : [2]char
+                tmp[0] = ch as char
+                tmp[1] = 0 as char
+                var view = unsafe(string_view.make_no_len(&raw mut tmp[0]))
+                host_enqueue_text_window(hp, view, mods_from_event(ev), window_id)
             }
             return
         }
@@ -5584,7 +5604,7 @@ public func <A> run_gtk_selected(app : &mut A, options : Options, selection : &u
         state : state, ctx : ctx,
         width : physical_w, height : physical_h, scale : scale,
         started : false, quit_requested : false,
-        pending : vector<UiEvent>(),
+        pending : vector<UiEvent>(), pending_text : vector<string>(),
         frames : 0u32, first_present_us : 0.0, first_present_clock : 0, first_pss_kb : 0u64, start_clock : run_start_clock,
         click_seen : false, resize_seen : false,
         saved_first : false, saved_click : false, saved_resize : false,
@@ -5763,6 +5783,7 @@ public func <A> run_gtk_selected(app : &mut A, options : Options, selection : &u
     }
     if(unsafe(window::raw::window_quit_by_destroy()) == 0) { win.close() }
     host.ime_bridge.close()
+    unsafe { host_free_pending_text(&raw mut host) }
     host.state.font_set.close()
     return Result.Ok<Unit,UiError>(Unit{})
 }

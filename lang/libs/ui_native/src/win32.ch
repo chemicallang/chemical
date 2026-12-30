@@ -63,11 +63,6 @@ public func clear_win32_test_plan() {
 @thread_local @never_destructed
 var g_win32_host : *mut void = null
 
-@thread_local @never_destructed
-var g_win32_text_slots : [256][32]char = zeroed:unsafe<[256][32]char>()
-@thread_local @never_destructed
-var g_win32_text_slot : u32 = 0u32
-
 @direct_init
 public struct Win32HostStats {
     var renders : u32
@@ -339,6 +334,10 @@ public struct Win32Host {
     var quit_posted : bool
     var close_seen : bool
     var pending : vector<UiEvent>
+    // Heap-owned UTF-8 chunks backing pending TextInput events. Each event's
+    // string_view points into one of these objects, which stay at stable
+    // addresses until the queue has been drained (no fixed ring/slot reuse).
+    var pending_text : vector<string>
     var frames : u32
     var backend : string
     var native_scale : float
@@ -606,7 +605,28 @@ func win32_host_reset(host : *mut Win32Host, w : u32, h : u32) : bool {
 }
 
 @retained
-func win32_host_enqueue_text_window(host : *mut Win32Host, text : string_view, mods : Modifiers, window_id : WindowId) {
+public unsafe func win32_free_pending_text(hp : *mut Win32Host) {
+    unsafe {
+        if(hp == null) { return }
+        hp.pending_text.clear()
+    }
+}
+
+@retained
+func win32_store_pending_text(hp : *mut Win32Host, view : string_view) : string_view {
+    unsafe {
+        var chunk = string()
+        chunk.reserve(64u)
+        chunk.append_view(&view)
+        hp.pending_text.push(chunk)
+        var last = hp.pending_text.size() - 1u
+        var stored = hp.pending_text.get_ptr(last)
+        return stored.to_view()
+    }
+}
+
+@retained
+public unsafe func win32_host_enqueue_text_window(host : *mut Win32Host, text : string_view, mods : Modifiers, window_id : WindowId) {
     unsafe {
         var hp = host
         if(hp == null || text.size() == 0u) { return }
@@ -617,18 +637,22 @@ func win32_host_enqueue_text_window(host : *mut Win32Host, text : string_view, m
             re.payload = Payload.Text(TextPayload { text : text })
             win32_debug_record_ui(hp, &re)
         }
+        // Split long IME commits into bounded TextInput events, but never in
+        // the middle of a UTF-8 multi-byte sequence. Chunks are heap-owned and
+        // live until the pending queue is fully drained.
         var off : size_t = 0u
         while(off < text.size()) {
-            var slot = g_win32_text_slot % 256u32
-            var p = &raw mut g_win32_text_slots[slot as size_t][0]
-            var n : size_t = 0u
-            while(off + n < text.size() && n < 31u) {
-                p[n] = unsafe(text.data()[off + n]) as char
-                n = n + 1u
+            var n : size_t = 64u
+            var remaining = text.size() - off
+            if(n > remaining) { n = remaining }
+            while(off + n < text.size() && n > 1u) {
+                var next = unsafe(text.data()[off + n]) as u8
+                if((next & 0xC0u8) != 0x80u8) { break }
+                n = n - 1u
             }
-            p[n] = 0 as char
-            g_win32_text_slot = slot + 1u32
-            var view = unsafe(string_view.make_no_len(p))
+            var sv = unsafe(string_view(text.data() + off, n))
+            var view = win32_store_pending_text(hp, sv)
+            if(view.size() == 0u) { break }
             var e = headless_event_base(EventKind.TextInput, 0.0f, 0.0f, mods)
             e.window = window_id
             e.text_value = view
@@ -690,7 +714,7 @@ public unsafe func win32_host_window_hwnd(host : *mut Win32Host, id : WindowId) 
 }
 
 func win32_host_enqueue_text_for_window(host : *mut Win32Host, text : string_view, mods : Modifiers, window_id : WindowId) {
-    win32_host_enqueue_text_window(host, text, mods, window_id)
+    unsafe { win32_host_enqueue_text_window(host, text, mods, window_id) }
 }
 
 @retained
@@ -711,7 +735,7 @@ func win32_host_enqueue_requested_frame(host : *mut Win32Host, st : *mut Headles
 }
 
 @retained
-func win32_host_dispatch_pending(host : *mut Win32Host) {
+public unsafe func win32_host_dispatch_pending(host : *mut Win32Host) {
     unsafe {
         var hp = host
         if(hp.pending.size() == 0u32) { return }
@@ -731,13 +755,22 @@ func win32_host_dispatch_pending(host : *mut Win32Host) {
                 st.dirty = true
                 win32_invalidate_window(hp, w)
             }
+            i = i + 1u
             if(r is Result.Err) {
                 st.last_error = Option.Some<UiError>(result_error_unit(r, UiError.make(ErrorCode.Internal, "dispatch corrupt")))
                 break
             }
-            i = i + 1u
         }
-        hp.pending.clear()
+        // Remove only the consumed prefix (including the failed event). Events
+        // queued while dispatching and events after an error stay pending for
+        // the next drain instead of being dropped by an unconditional clear.
+        if(i >= hp.pending.size()) {
+            hp.pending.clear()
+            win32_free_pending_text(hp)
+        } else {
+            var removed : size_t = 0u
+            while(removed < i) { hp.pending.remove(0u); removed = removed + 1u }
+        }
         win32_host_bind_ctx_window(hp, &raw mut hp.state, hp.primary)
         hp.windows_dirty = true
         var reported = ui_ctx_reported(&mut hp.ctx)
@@ -2703,7 +2736,7 @@ public func <A> run_win32_selected(app : &mut A, options : Options, selection : 
         options : options, state : state, ctx : ctx,
         width : physical_w, height : physical_h, scale : scale,
         started : false, quit_requested : false, quit_posted : false, close_seen : false,
-        pending : vector<UiEvent>(), frames : 0u32, backend : string("win32"), native_scale : native_scale,
+        pending : vector<UiEvent>(), pending_text : vector<string>(), frames : 0u32, backend : string("win32"), native_scale : native_scale,
         monitors : monitors, focused : true, renders : 0u32, presents : 0u32,
         damage : ui_internal::DamageState.new(), present_damage : vector<Rect>(),
         last_damage_count : 0u32, last_damage_bounds : Rect.zero(), last_scrolled : false,
@@ -2834,6 +2867,7 @@ public func <A> run_win32_selected(app : &mut A, options : Options, selection : 
     win.off_resize()
     win.off_focus()
     host.ime.close()
+    unsafe { win32_free_pending_text(&raw mut host) }
     if(win.is_open()) { win.close() }
     win32_a11y_forget_window(host.hwnd)
     unsafe { g_win32_host = null }

@@ -2,8 +2,6 @@
 
 #include "CanonicalSource.h"
 
-#include <cctype>
-#include <fstream>
 #include <algorithm>
 
 namespace chem::cache {
@@ -11,19 +9,77 @@ namespace chem::cache {
 namespace {
 
 inline bool isIdentStart(unsigned char c) {
-    return std::isalpha(c) || c == '_' || c >= 0x80;
+    if (c >= 0x80) return true;
+    return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || c == '_';
 }
 
 inline bool isIdentPart(unsigned char c) {
-    return std::isalnum(c) || c == '_' || c >= 0x80;
+    if (c >= 0x80) return true;
+    return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') ||
+           (c >= '0' && c <= '9') || c == '_';
 }
 
-const char* const kMultiOps[] = {
-        ">>>=", "<<=", ">>=", "...", "===", "!==",
-        "::", "->", "=>", "==", "!=", "<=", ">=", "&&", "||",
-        "++", "--", "<<", ">>", "**", "+=", "-=", "*=", "/=", "%=",
-        "&=", "|=", "^=", "..", "??", "?.",
-};
+inline bool isAsciiDigit(unsigned char c) {
+    return c >= '0' && c <= '9';
+}
+
+// Longest-match punctuator length. The old implementation compared every
+// punctuation token against a 30-entry string table; this switch on the first
+// byte avoids that per-token scan while preserving the exact operator set:
+// >>>= <<= >>= ... === !== :: -> => == != <= >= && || ++ -- << >> ** += -= *=
+// /= %= &= |= ^= .. ?? ?.
+inline std::size_t matchPunctLength(std::string_view src, std::size_t i) {
+    const char c = src[i];
+    const char n = i + 1 < src.size() ? src[i + 1] : '\0';
+    const char n2 = i + 2 < src.size() ? src[i + 2] : '\0';
+    const char n3 = i + 3 < src.size() ? src[i + 3] : '\0';
+    switch (c) {
+        case '>':
+            if (n == '>' && n2 == '>' && n3 == '=') return 4;
+            if (n == '>' && n2 == '=') return 3;
+            if (n == '>' || n == '=') return 2;
+            return 1;
+        case '<':
+            if (n == '<' && n2 == '=') return 3;
+            if (n == '<' || n == '=') return 2;
+            return 1;
+        case '=':
+            if (n == '=' && n2 == '=') return 3;
+            if (n == '=' || n == '>') return 2;
+            return 1;
+        case '!':
+            if (n == '=' && n2 == '=') return 3;
+            if (n == '=') return 2;
+            return 1;
+        case '.':
+            if (n == '.' && n2 == '.') return 3;
+            if (n == '.') return 2;
+            return 1;
+        case ':':
+            return n == ':' ? 2 : 1;
+        case '-':
+            if (n == '>' || n == '-' || n == '=') return 2;
+            return 1;
+        case '&':
+            return (n == '&' || n == '=') ? 2 : 1;
+        case '|':
+            return (n == '|' || n == '=') ? 2 : 1;
+        case '+':
+            return (n == '+' || n == '=') ? 2 : 1;
+        case '*':
+            return (n == '*' || n == '=') ? 2 : 1;
+        case '/':
+            return n == '=' ? 2 : 1;
+        case '%':
+            return n == '=' ? 2 : 1;
+        case '^':
+            return n == '=' ? 2 : 1;
+        case '?':
+            return (n == '?' || n == '.') ? 2 : 1;
+        default:
+            return 1;
+    }
+}
 
 constexpr uint8_t kTokWord = 1;
 constexpr uint8_t kTokNumber = 2;
@@ -37,8 +93,6 @@ struct CanonicalTokenRecord {
     uint8_t tag = 0;
     uint32_t offset = 0;
     uint32_t length = 0;
-    uint32_t line = 0;
-    uint32_t character = 0;
 };
 
 struct CanonicalLexer {
@@ -47,6 +101,7 @@ struct CanonicalLexer {
     std::size_t i = 0;
     bool has_compile_time_tokens = false;
     bool collect_records = false;
+    bool build_encoded = true;
     std::vector<CanonicalTokenRecord> records;
 
     explicit CanonicalLexer(std::string_view s) : src(s) {
@@ -70,8 +125,9 @@ struct CanonicalLexer {
         if (collect_records) {
             records.push_back({tag,
                                static_cast<uint32_t>(text.data() - src.data()),
-                               static_cast<uint32_t>(text.size()), 0, 0});
+                               static_cast<uint32_t>(text.size())});
         }
+        if (!build_encoded) return;
         encoded.push_back(static_cast<char>(tag));
         const uint64_t len = static_cast<uint64_t>(text.size());
         for (int b = 0; b < 8; ++b) {
@@ -236,7 +292,7 @@ struct CanonicalLexer {
             }
 
             // numbers (keep exact spelling; includes decimals/exponents/type suffix)
-            if (std::isdigit(c)) {
+            if (isAsciiDigit(c)) {
                 const std::size_t start = i;
                 i++;
                 while (i < src.size()) {
@@ -256,27 +312,17 @@ struct CanonicalLexer {
             }
 
             // punctuators: longest known multi-char operator, else one char
-            bool matched = false;
-            for (const char* op : kMultiOps) {
-                const std::string_view op_view(op);
-                if (i + op_view.size() <= src.size() &&
-                    src.substr(i, op_view.size()) == op_view) {
-                    emit(kTokPunct, src.substr(i, op_view.size()));
-                    i += op_view.size();
-                    matched = true;
-                    break;
-                }
-            }
-            if (!matched) {
-                emit(kTokPunct, src.substr(i, 1));
-                i++;
-            }
+            const std::size_t punct_len = matchPunctLength(src, i);
+            emit(kTokPunct, src.substr(i, punct_len));
+            i += punct_len;
         }
         return true;
     }
 };
 
-void assignLineColumns(std::string_view src, std::vector<CanonicalTokenRecord>& records) {
+std::vector<uint32_t> lineStartsForSource(std::string_view src) {
+    std::vector<uint32_t> line_starts;
+    line_starts.reserve(256);
     std::size_t bom = 0;
     if (src.size() >= 3 &&
         static_cast<unsigned char>(src[0]) == 0xEF &&
@@ -284,8 +330,6 @@ void assignLineColumns(std::string_view src, std::vector<CanonicalTokenRecord>& 
         static_cast<unsigned char>(src[2]) == 0xBF) {
         bom = 3;
     }
-    std::vector<uint32_t> line_starts;
-    line_starts.reserve(256);
     line_starts.push_back(static_cast<uint32_t>(bom));
     for (std::size_t i = bom; i < src.size(); ++i) {
         const unsigned char c = static_cast<unsigned char>(src[i]);
@@ -294,14 +338,7 @@ void assignLineColumns(std::string_view src, std::vector<CanonicalTokenRecord>& 
                                 static_cast<unsigned char>(src[i + 1]) != '\n'));
         if (newline) line_starts.push_back(static_cast<uint32_t>(i + 1));
     }
-    for (auto& rec : records) {
-        auto it = std::upper_bound(line_starts.begin(), line_starts.end(), rec.offset);
-        const std::size_t line = it == line_starts.begin()
-                ? 0 : static_cast<std::size_t>(it - line_starts.begin() - 1);
-        rec.line = static_cast<uint32_t>(line);
-        rec.character = rec.offset >= line_starts[line]
-                ? rec.offset - line_starts[line] : 0;
-    }
+    return line_starts;
 }
 
 } // namespace
@@ -309,6 +346,7 @@ void assignLineColumns(std::string_view src, std::vector<CanonicalTokenRecord>& 
 CanonicalSourceResult canonicalHashBytes(std::string_view source) {
     CanonicalSourceResult result;
     CanonicalLexer lexer(source);
+    lexer.encoded.reserve(source.size());
     if (!lexer.scan()) {
         result.canonical_ok = false;
         return result;
@@ -325,31 +363,40 @@ CanonicalSourceResult canonicalHashWithElidedBodies(
     CanonicalSourceResult result;
     CanonicalLexer lexer(source);
     lexer.collect_records = true;
+    lexer.build_encoded = false;
     if (!lexer.scan()) {
         result.canonical_ok = false;
         return result;
     }
-    assignLineColumns(source, lexer.records);
+    const auto line_starts = lineStartsForSource(source);
     const std::size_t n = lexer.records.size();
     std::vector<uint8_t> covered(n, 0);
     std::vector<uint8_t> marker(n, 0);
     for (const auto& span : body_spans) {
-        std::size_t open = n;
-        for (std::size_t i = 0; i < n; ++i) {
-            const auto& rec = lexer.records[i];
-            if (rec.line != span.line || rec.character != span.character) continue;
-            if (rec.tag != kTokPunct || rec.length != 1 ||
-                source[rec.offset] != '{') {
-                result.canonical_ok = false;
-                return result;
-            }
-            if (open != n) {
-                result.canonical_ok = false;
-                return result;
-            }
-            open = i;
+        if (span.line >= line_starts.size()) {
+            result.canonical_ok = false;
+            return result;
         }
-        if (open == n) {
+        const uint64_t span_offset =
+                static_cast<uint64_t>(line_starts[span.line]) + span.character;
+        if (span_offset > source.size()) {
+            result.canonical_ok = false;
+            return result;
+        }
+        const uint32_t target = static_cast<uint32_t>(span_offset);
+        const auto it = std::lower_bound(
+                lexer.records.begin(), lexer.records.end(), target,
+                [](const CanonicalTokenRecord& rec, uint32_t off) {
+                    return rec.offset < off;
+                });
+        if (it == lexer.records.end() || it->offset != target) {
+            result.canonical_ok = false;
+            return result;
+        }
+        const std::size_t open =
+                static_cast<std::size_t>(it - lexer.records.begin());
+        if (it->tag != kTokPunct || it->length != 1 ||
+            source[it->offset] != '{') {
             result.canonical_ok = false;
             return result;
         }
@@ -387,7 +434,7 @@ CanonicalSourceResult canonicalHashWithElidedBodies(
         marker[open] = 1;
     }
     std::string encoded;
-    encoded.reserve(lexer.encoded.size());
+    encoded.reserve(source.size());
     for (std::size_t i = 0; i < n; ++i) {
         if (covered[i]) {
             if (marker[i]) {
@@ -412,10 +459,8 @@ CanonicalSourceResult canonicalHashWithElidedBodies(
 
 SourceHashes hashSourceFile(const std::string& path) {
     SourceHashes out;
-    std::ifstream in(path, std::ios::binary);
-    if (!in.is_open()) return out;
-    std::string bytes((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
-    if (in.bad()) return out;
+    std::string bytes;
+    if (!readFileBytes(path, bytes)) return out;
 
     out.raw_hash = Sha256::digest(bytes);
     const auto canonical = canonicalHashBytes(bytes);

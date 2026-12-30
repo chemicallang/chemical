@@ -480,7 +480,9 @@ public struct Win32FileDialog {
             }
             ofn.Flags = flags
             var ok : BOOL = 0
+            win32_host_modal_enter()
             if(self.save) { ok = GetSaveFileNameW(&raw mut ofn) } else { ok = GetOpenFileNameW(&raw mut ofn) }
+            win32_host_modal_leave()
             self.response_count_value = self.response_count_value + 1u32
             if(ok != 0) {
                 var out : [2048]char
@@ -543,7 +545,7 @@ public struct Win32FileDialog {
 // Native modal message dialog (real Win32 controls + WM_COMMAND actions)
 // ===========================================================================
 
-@never_destructed var g_msg_dlg_class_ok : bool = false
+@thread_local @never_destructed var g_msg_dlg_class_ok : bool = false
 
 public struct Win32MessageDialog {
     var valid : bool
@@ -634,7 +636,12 @@ public struct Win32MessageDialog {
             wc.hInstance = hinst
             wc.lpszClassName = &raw mut cname[0]
             var atom = window::RegisterClassExW(&raw mut wc)
-            if(atom == 0u16) { return false }
+            if(atom == 0u16) {
+                // Another thread may have registered the same process-global
+                // class first; treat ERROR_CLASS_ALREADY_EXISTS as success.
+                var err = GetLastError()
+                if(err != 1410u32) { return false }
+            }
             g_msg_dlg_class_ok = true
             return true
         }
@@ -669,9 +676,10 @@ public struct Win32MessageDialog {
             self.has_action_value = false
             self.closed = false
             var style : DWORD = (0x80000000u32 | 0x00C00000u32 | 0x00080000u32 | 0x10000000u32) as DWORD
+            win32_host_modal_enter()
             var hwnd = window::CreateWindowExW(0u32 as DWORD, &raw mut cname[0], &raw mut wtitle[0], style,
                 dx, dy, dw, dh, self.owner, null, hinst, null)
-            if(hwnd == null) { self.status_value = NativeDialogStatus.Failed; return Option.None<u32>() }
+            if(hwnd == null) { win32_host_modal_leave(); self.status_value = NativeDialogStatus.Failed; return Option.None<u32>() }
             self.active_hwnd = hwnd
             var _u = window::SetWindowLongPtrW(hwnd, window::GWLP_USERDATA, self as LONG_PTR)
             var text_style : DWORD = (0x40000000u32 | 0x10000000u32) as DWORD
@@ -708,6 +716,7 @@ public struct Win32MessageDialog {
                 self.active_hwnd = null
             }
             if(self.owner != null) { var _en = EnableWindow(self.owner, 1) }
+            win32_host_modal_leave()
             if(self.status_value == NativeDialogStatus.Pending) {
                 self.status_value = NativeDialogStatus.Cancelled
                 self.last_response_value = -6

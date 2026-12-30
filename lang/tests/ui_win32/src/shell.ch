@@ -274,8 +274,10 @@ func shell_menu_activation(host : *mut ui_native::Win32Host) : bool {
     }
 }
 
+@thread_local @never_destructed var g_shell_modal_seen : bool = false
 func shell_modal_respond_cb(data : *mut void) {
     unsafe {
+        if(ui_native::win32_host_modal_active()) { g_shell_modal_seen = true }
         var p = g_modal_ptr
         g_modal_ptr = null
         if(p != null) {
@@ -301,9 +303,13 @@ func shell_modal_dialog(host : *mut ui_native::Win32Host) : bool {
         if(!dlg.is_valid() || !dlg.is_pending()) { return shell_mark(73u32) }
         if(dlg.respond(999u32)) { return shell_mark(74u32) }
         g_modal_ptr = &raw mut dlg
+        g_shell_modal_seen = false
+        // Host timer ticks during the nested modal message loop must be paused.
         g_modal_timer = window::raw::window_set_timer(20, shell_modal_respond_cb, null)
         if(g_modal_timer <= 0) { g_modal_ptr = null; return shell_mark(75u32) }
         var act = dlg.run_modal()
+        if(!g_shell_modal_seen) { return shell_mark(82u32) }
+        if(ui_native::win32_host_modal_active()) { return shell_mark(83u32) }
         var t = g_modal_timer
         g_modal_timer = 0
         if(t > 0) { window::raw::window_cancel_timer(t) }

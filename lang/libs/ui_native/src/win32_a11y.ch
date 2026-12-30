@@ -1132,7 +1132,10 @@ func win32_a11y_object_for_window(hwnd : window::HWND) : *mut Win32AccessibleObj
         i = 0u
         while(i < A11Y_MAX_OBJECTS) {
             var slot = &raw mut g_a11y_objects[i]
-            if(slot.hwnd == null || IsWindow(slot.hwnd) == 0) {
+            // Do not recycle a slot that a COM client may still hold a reference
+            // to: releasing/aliasing it would redirect the old window's client
+            // to a different window. Only free (refs <= 0) dead slots are reused.
+            if((slot.hwnd == null || IsWindow(slot.hwnd) == 0) && slot.refs <= 0i32) {
                 slot.vtbl = &raw mut g_a11y_vtbl
                 slot.refs = 1i32
                 slot.hwnd = hwnd
@@ -1155,12 +1158,13 @@ public func win32_a11y_forget_window(hwnd : window::HWND) {
         while(i < A11Y_MAX_OBJECTS) {
             var slot = &raw mut g_a11y_objects[i]
             if(slot.hwnd == hwnd) {
+                // Keep refs intact so a still-held COM object prevents slot
+                // reuse; the slot becomes reusable once the client releases it.
                 slot.hwnd = null
                 slot.host = null
                 slot.extra = null
                 slot.is_extra = false
                 slot.child_count = 0i32
-                slot.refs = 0i32
             }
             i = i + 1u
         }

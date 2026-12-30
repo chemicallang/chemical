@@ -62,15 +62,15 @@ type ImmSetCandidateWindowFn = (himc : *mut void, form : *mut Win32CandidateForm
 type ImmNotifyIMEFn = (himc : *mut void, action : u32, index : u32, value : u32) => int
 type ImmGetCompositionStringWFn = (himc : *mut void, index : u32, buf : *mut void, len : u32) => i32
 
-@never_destructed var g_imm_handle : HANDLE = null
-@never_destructed var g_imm_tried : bool = false
-@never_destructed var g_imm_available : bool = false
-@never_destructed var p_imm_get_context : ImmGetContextFn = null
-@never_destructed var p_imm_release_context : ImmReleaseContextFn = null
-@never_destructed var p_imm_set_composition_window : ImmSetCompositionWindowFn = null
-@never_destructed var p_imm_set_candidate_window : ImmSetCandidateWindowFn = null
-@never_destructed var p_imm_notify_ime : ImmNotifyIMEFn = null
-@never_destructed var p_imm_get_composition_string : ImmGetCompositionStringWFn = null
+@thread_local @never_destructed var g_imm_handle : HANDLE = null
+@thread_local @never_destructed var g_imm_tried : bool = false
+@thread_local @never_destructed var g_imm_available : bool = false
+@thread_local @never_destructed var p_imm_get_context : ImmGetContextFn = null
+@thread_local @never_destructed var p_imm_release_context : ImmReleaseContextFn = null
+@thread_local @never_destructed var p_imm_set_composition_window : ImmSetCompositionWindowFn = null
+@thread_local @never_destructed var p_imm_set_candidate_window : ImmSetCandidateWindowFn = null
+@thread_local @never_destructed var p_imm_notify_ime : ImmNotifyIMEFn = null
+@thread_local @never_destructed var p_imm_get_composition_string : ImmGetCompositionStringWFn = null
 
 func win32_ime_ensure() : bool {
     unsafe {

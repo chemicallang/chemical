@@ -382,6 +382,9 @@ public struct Win32Host {
     var extra_destroyed : u32
     var windows_dirty : bool
     var tearing_down : bool
+    // Non-zero while a native modal dialog runs its nested message loop; the
+    // host timer must not mutate host/window state during that loop.
+    var modal_depth : u32
     var ctx_edit_window : WindowId
     var primary_edit_slot : HostEditSlot
     var ime : Win32ImeBridge
@@ -396,6 +399,25 @@ public struct Win32Host {
 // ---------------------------------------------------------------------------
 // Host helpers
 // ---------------------------------------------------------------------------
+
+public unsafe func win32_host_modal_enter() {
+    unsafe {
+        var hp = win32_host_current()
+        if(hp != null && hp.modal_depth < 0xFFFFFFFFu32) { hp.modal_depth = hp.modal_depth + 1u32 }
+    }
+}
+public unsafe func win32_host_modal_leave() {
+    unsafe {
+        var hp = win32_host_current()
+        if(hp != null && hp.modal_depth > 0u32) { hp.modal_depth = hp.modal_depth - 1u32 }
+    }
+}
+public unsafe func win32_host_modal_active() : bool {
+    unsafe {
+        var hp = win32_host_current()
+        return hp != null && hp.modal_depth > 0u32
+    }
+}
 
 @retained
 public func win32_host_current() : *mut Win32Host {
@@ -1070,6 +1092,7 @@ func win32_host_on_timer(host : *mut Win32Host) {
     unsafe {
         var hp = host
         if(hp == null) { return }
+        if(hp.modal_depth > 0u32) { return }
         win32_debug_tick(hp)
         if(hp.windows_dirty && !hp.tearing_down) {
             win32_host_sync_windows(hp)
@@ -1313,11 +1336,14 @@ unsafe func win32_utf8_encode(cp : u32, out : *mut u8) : u32 {
     }
 }
 
-func win32_host_on_char_window(host : *mut Win32Host, window_id : WindowId, cp : u32) {
+public unsafe func win32_host_on_char_window(host : *mut Win32Host, window_id : WindowId, cp : u32) {
     unsafe {
         var hp = host
         if(hp == null) { return }
         var ew = win32_extra_for(hp, window_id)
+        // An event for a destroyed/unknown extra window must not fall through
+        // into the primary window's UTF-16 surrogate state.
+        if(ew == null && !window_id.equals_window(hp.primary)) { return }
         var was_high = hp.pending_high_surrogate
         if(ew != null) { was_high = ew.pending_high_surrogate }
         var code = cp
@@ -1875,8 +1901,10 @@ func win32_extra_abort_create(hp : *mut Win32Host, ew : *mut Win32ExtraWindow, n
     unsafe {
         if(hp == null || ew == null) { return }
         ew.closing = true
+        ew.ime.close()
         ew.presenter.close()
         if(state_ready) { ew.state.font_set.close() }
+        win32_a11y_forget_window(ew.hwnd)
         // The subclass is already installed and ew is registered in hp.extras,
         // so DestroyWindow's WM_DESTROY is intercepted and cannot post a spurious
         // WM_QUIT for the primary message loop.
@@ -2758,6 +2786,7 @@ public func <A> run_win32_selected(app : &mut A, options : Options, selection : 
         pending_high_surrogate : 0u32, timer_id : 0u32, start_ms : run_start_ms, first_present_ms : 0u64,
         extras : vector<*mut Win32ExtraWindow>(), multi_window : true, extra_created : false,
         extra_presents : 0u32, extra_destroyed : 0u32, windows_dirty : false, tearing_down : false,
+        modal_depth : 0u32,
         ctx_edit_window : primary_id,
         primary_edit_slot : HostEditSlot { value : edit_empty_model(), active : false, key : zeroed<Key>() },
         ime : Win32ImeBridge.empty(),

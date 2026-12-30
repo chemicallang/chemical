@@ -106,6 +106,10 @@ func text_step_cb(data : *mut void) {
                 window::raw::window_quit()
                 return
             }
+            // A stray surrogate pair for an unknown/destroyed window must not
+            // be attributed to the primary window's surrogate state.
+            ui_native::win32_host_on_char_window(host, zeroed<WindowId>(), 0xD83Du32)
+            ui_native::win32_host_on_char_window(host, zeroed<WindowId>(), 0xDE00u32)
             var mods = Modifiers { shift : false, ctrl : false, alt : false, meta : false, caps : false }
             ui_native::win32_host_enqueue_text_window(host, ap.orig.to_view(), mods, ui_native::win32_host_primary_id(host))
         } else if(step == 5u32) {

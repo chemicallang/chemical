@@ -28,8 +28,12 @@ public struct ColorBuffer {
     public func bytes(&self) : size_t { return self.pixels.size() }
     public func valid(&self) : bool {
         if(self.width == 0u32 || self.height == 0u32) { return false }
-        if(self.stride < self.width * 4u32) { return false }
-        var need = (self.height as size_t - 1u) * (self.stride as size_t) + (self.width as size_t) * 4u
+        // Match ColorBuffer.new's hard dimension cap so forged/overflowing
+        // u32 geometry cannot wrap stride math and falsely validate.
+        if(self.width > 16384u32 || self.height > 16384u32) { return false }
+        var row_bytes = self.width as size_t * 4u
+        if((self.stride as size_t) < row_bytes) { return false }
+        var need = (self.height as size_t - 1u) * (self.stride as size_t) + row_bytes
         return self.pixels.size() >= need
     }
     public func clear(&mut self) {
@@ -82,6 +86,14 @@ public struct ColorBuffer {
             var i : size_t = 0u
             while(i < rects.size()) {
                 var r = rects.data()[i]
+                i = i + 1u
+                // Skip empty/NaN and wholly off-screen rects before converting;
+                // casting a negative right/bottom edge to u32 would wrap and
+                // turn an off-screen rect into a full-frame conversion.
+                if(r.x != r.x || r.y != r.y || r.w != r.w || r.h != r.h) { continue }
+                if(r.w <= 0.0f || r.h <= 0.0f) { continue }
+                if(r.x2() <= 0.0f || r.y2() <= 0.0f) { continue }
+                if(r.x >= self.width as float || r.y >= self.height as float) { continue }
                 var x0 = glyph_floor(max32(r.x, 0.0f)) as u32
                 var y0 = glyph_floor(max32(r.y, 0.0f)) as u32
                 var x1 = glyph_ceil(min32(r.x2(), self.width as float)) as u32
@@ -89,7 +101,6 @@ public struct ColorBuffer {
                 if(x0 < x1 && y0 < y1) {
                     count = count + ui_raster_to_bgra(dst, dst_stride, self.pixels.data(), self.width, self.height, self.stride, x0, y0, x1, y1)
                 }
-                i = i + 1u
             }
         }
         return count
@@ -107,7 +118,11 @@ public struct ColorBuffer {
     }
     func pixel(&self, x : u32, y : u32) : Color {
         if(x >= self.width || y >= self.height) { return Color { r : 0u8, g : 0u8, b : 0u8, a : 0u8 } }
-        var o = (y as size_t) * (self.stride as size_t) + (x as size_t) * 4u
+        if(self.stride == 0u32) { return Color { r : 0u8, g : 0u8, b : 0u8, a : 0u8 } }
+        var row = (y as size_t) * (self.stride as size_t)
+        if(row > self.pixels.size()) { return Color { r : 0u8, g : 0u8, b : 0u8, a : 0u8 } }
+        var o = row + (x as size_t) * 4u
+        if(o + 3u >= self.pixels.size()) { return Color { r : 0u8, g : 0u8, b : 0u8, a : 0u8 } }
         unsafe { return Color { r : self.pixels.get_ptr(o)[0], g : self.pixels.get_ptr(o + 1u)[0],
             b : self.pixels.get_ptr(o + 2u)[0], a : self.pixels.get_ptr(o + 3u)[0] } }
     }

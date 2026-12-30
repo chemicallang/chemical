@@ -443,13 +443,6 @@ public struct Win32Presenter {
         var n = damage.size() as u32
         self.last_damage_count = n
         self.last_damage_bounds = Rect.zero()
-        var raw_bounds = Rect.zero()
-        var i : u32 = 0u32
-        while(i < n) {
-            var dr = unsafe(damage.data()[i as size_t])
-            if(i == 0u32) { raw_bounds = dr } else { raw_bounds = raw_bounds.union(dr) }
-            i = i + 1u32
-        }
         if(n > 64u32) { self.damage_dropped = n - 64u32 } else { self.damage_dropped = 0u32 }
         var converted : u64 = 0u64
         var painted : u64 = 0u64

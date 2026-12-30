@@ -85,10 +85,14 @@ public struct GtkPresenter {
         if(self.buffer==null){return Result.Err<Unit,UiError>(UiError.make(ErrorCode.Surface,"no GTK buffer"))}
         var n=damage.size() as u32
         self.last_damage_count=n
-        self.last_damage_bounds=Rect.zero()
-        var i:u32=0u32
-        while(i<n){var dr=unsafe(damage.data()[i as size_t]);if(i==0u32){self.last_damage_bounds=dr}else{self.last_damage_bounds=self.last_damage_bounds.union(dr)};i=i+1u32}
-        if(n>64u32){self.last_damage_count=64u32;self.damage_dropped=n-64u32}else{self.damage_dropped=0u32}
+        self.last_damage_bounds = Rect.zero()
+        var i : u32 = 0u32
+        while(i < n) {
+            var dr = unsafe(damage.data()[i as size_t])
+            if(i == 0u32) { self.last_damage_bounds = dr } else { self.last_damage_bounds = self.last_damage_bounds.union(dr) }
+            i = i + 1u32
+        }
+        if(n > 64u32) { self.last_damage_count = 64u32; self.damage_dropped = n - 64u32 } else { self.last_damage_count = n; self.damage_dropped = 0u32 }
         // A GTK3/Wayland draw target may not preserve pixels outside the
         // current damage rectangle. Present a complete frame.
         var full=true
@@ -97,9 +101,16 @@ public struct GtkPresenter {
         if(self.buffer!=null && self.bgra.size()>0u32){
             unsafe{
                 var bp=&raw mut self.buffer[0]
+                var dest_stride=bp.width*4u32
                 var fa=vector<Rect>();fa.push(Rect.new(0.0f,0.0f,bp.width as float,bp.height as float))
-                converted=ui_internal::raster_present_convert(unsafe(&*bp),self.bgra.mutable_data(),bp.stride,fa.as_span())
+                converted=ui_internal::raster_present_convert(unsafe(&*bp),self.bgra.mutable_data(),dest_stride,fa.as_span())
                 painted=(bp.width as u64)*(bp.height as u64)
+                if(full) {
+                    // A full-frame present reports one full-frame damage rect,
+                    // matching Win32Presenter rather than echoing partial inputs.
+                    self.last_damage_count = 1u32
+                    self.last_damage_bounds = Rect.new(0.0f, 0.0f, bp.width as float, bp.height as float)
+                }
             }
         }
         self.bgra_ready=true

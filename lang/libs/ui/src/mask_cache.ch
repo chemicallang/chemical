@@ -98,6 +98,9 @@ public struct MaskCache {
 
     public func put(&mut self, key : u64, alpha : vector<u8>, width : u32, height : u32, x : i32, y : i32) : bool {
         if(self.closed || width == 0u32 || height == 0u32) { return false }
+        // Check alpha.size() >= width*height without overflowing size_t on
+        // 32-bit targets or with extreme forged dimensions.
+        if((height as size_t) > 0u && alpha.size() / (height as size_t) < (width as size_t)) { return false }
         if(alpha.size() < (width as size_t) * (height as size_t)) { return false }
         var n = alpha.size()
         if(n > self.max_bytes || self.max_entries == 0u32) { return false }

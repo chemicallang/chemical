@@ -18,6 +18,7 @@ using ui_internal::raster_copy;
 using ui_internal::raster_clear;
 using ui_internal::raster_clear_cpu;
 using ui_internal::raster_set_pixel;
+using ui_internal::raster_present_convert;
 using ui_internal::glyph_blit_page_region;
 
 public namespace raster_tests {
@@ -565,8 +566,61 @@ func icon_open_path_strokes() : bool {
     if(raster_pixel(&bufc,14u32,12u32).a==0u8){return fail("icon-closed-fill")}
     return true
 }
+func present_edge_and_validation() : bool {
+    var b=ColorBuffer.new(16u32,8u32)
+    var y=0u32
+    while(y<8u32){var x=0u32
+        while(x<16u32){unsafe(ui_internal::raster_set_pixel(&raw mut b,x,y,Color.rgba((x*7u32) as u8,(y*11u32) as u8,((x+y)*3u32) as u8,255u8)));x=x+1u32}
+        y=y+1u32}
+    var dst=vector<u8>();dst.resize((16u32 as size_t)*(8u32 as size_t)*4u)
+    // Entirely off-screen damage (negative or positive) must convert nothing;
+    // casting negative coordinates to u32 used to wrap into a full frame.
+    var off=vector<Rect>();off.push(Rect.new(-50.0f,-50.0f,10.0f,10.0f))
+    if(unsafe(raster_present_convert(&b,dst.mutable_data(),64u32,off.as_span()))!=0u64){return fail("present-offscreen-negative")}
+    off.clear();off.push(Rect.new(100.0f,100.0f,10.0f,10.0f))
+    if(unsafe(raster_present_convert(&b,dst.mutable_data(),64u32,off.as_span()))!=0u64){return fail("present-offscreen-positive")}
+    // A rect straddling the top-left corner converts only its visible 2x2 area.
+    off.clear();off.push(Rect.new(-2.0f,-2.0f,4.0f,4.0f))
+    if(unsafe(raster_present_convert(&b,dst.mutable_data(),64u32,off.as_span()))!=4u64){return fail("present-negclip-count")}
+    // Forged huge geometry must fail validation (old u32 width*4 wrapped to 0)
+    // and pixel() must never read past the pixel storage.
+    var forged=ColorBuffer.new(4u32,4u32)
+    forged.width=0x40000000u32;forged.stride=0xFFFFFFFFu32
+    if(forged.valid()){return fail("forged-valid-wrap")}
+    var forged2=ColorBuffer.new(4u32,4u32)
+    forged2.width=16385u32;forged2.height=1u32;forged2.stride=16385u32*4u32
+    if(forged2.valid()){return fail("forged-valid-cap")}
+    var forged3=ColorBuffer.new(4u32,4u32)
+    forged3.width=0xFFFFFFFFu32;forged3.height=0xFFFFFFFFu32;forged3.stride=0xFFFFFFFFu32
+    var pc=forged3.pixel(100u32,100u32)
+    if(pc.a!=0u8||pc.r!=0u8){return fail("forged-pixel-bounds")}
+    // Non-default stride must validate and convert each row from the correct offset.
+    var strided=ColorBuffer.new(4u32,3u32)
+    strided.stride=32u32
+    strided.pixels.resize((3u32 as size_t)*(32u32 as size_t))
+    if(!strided.valid()){return fail("strided-valid")}
+    y=0u32
+    while(y<3u32){var x=0u32
+        while(x<4u32){var o=(y as size_t)*32u+(x as size_t)*4u
+            unsafe{strided.pixels.get_ptr(o)[0]=((x+1u32)*10u32) as u8;strided.pixels.get_ptr(o+1u)[0]=20u8;strided.pixels.get_ptr(o+2u)[0]=30u8;strided.pixels.get_ptr(o+3u)[0]=255u8}
+            x=x+1u32}
+        y=y+1u32}
+    var out=vector<u8>();out.resize((3u32 as size_t)*(16u32 as size_t))
+    var rects=vector<Rect>();rects.push(Rect.new(0.0f,0.0f,4.0f,3.0f))
+    if(unsafe(raster_present_convert(&strided,out.mutable_data(),16u32,rects.as_span()))!=12u64){return fail("strided-convert-count")}
+    if(unsafe(out.data()[0])!=30u8||unsafe(out.data()[2])!=10u8||unsafe(out.data()[3])!=255u8){return fail("strided-convert-pixel")}
+    // Checked view converter must reject an undersized destination.
+    var tiny=vector<u8>();tiny.resize(4u)
+    if(b.present_convert_into(tiny.as_mut_span(),64u32,rects.as_span())!=0u64){return fail("convert-into-tiny")}
+    // MaskCache must reject a forged dimension product instead of overflowing.
+    var mc=ui_internal::MaskCache.new(1024u,4u32)
+    var alpha=vector<u8>();alpha.resize(4u)
+    if(mc.put(1u64,alpha,65536u32,65536u32,0i32,0i32)){return fail("mask-dim-overflow")}
+    return true
+}
 func run_raster() : bool {
     if(!icon_open_path_strokes()){return false}
+    if(!present_edge_and_validation()){return false}
     var update=false; var e=environment::get("CHEMICAL_UI_UPDATE_GOLDENS")
     if(e is Option.Some){var Some(v)=e else return false; update=v.to_view().equals_with_len("1",1u)}
     if(!render_torture(1u32,update)){return false}

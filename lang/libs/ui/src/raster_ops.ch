@@ -987,12 +987,16 @@ func ui_raster_to_bgra(dst : *mut u8, dstride : u32, src : *u8,
                        sw : u32, sh : u32, sstride : u32,
                        x0 : u32, y0 : u32, x1 : u32, y1 : u32) : u64 {
     unsafe {
-        if(dst == null || src == null || x0 >= x1 || y0 >= y1) { return 0u64 }
+        if(dst == null || src == null || sw == 0u32 || sh == 0u32) { return 0u64 }
+        if(x0 >= x1 || y0 >= y1) { return 0u64 }
+        if(x0 >= sw || y0 >= sh) { return 0u64 }
         var cx1 = x1
         if(cx1 > sw) { cx1 = sw }
         var cy1 = y1
         if(cy1 > sh) { cy1 = sh }
-        if(sstride < sw * 4u32 || dstride < sw * 4u32) { return 0u64 }
+        if(x0 >= cx1 || y0 >= cy1) { return 0u64 }
+        var row_bytes = sw as size_t * 4u
+        if((sstride as size_t) < row_bytes || (dstride as size_t) < row_bytes) { return 0u64 }
         var y = y0
         var count = 0u64
         while(y < cy1) {

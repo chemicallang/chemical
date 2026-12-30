@@ -43,7 +43,8 @@ func test_pathbuf_join_normalize(env : &mut TestEnv) {
             env.error("PathBuf.normalize")
         }
     }
-    var ext = path::PathBuf.from("file.tar.gz").extension()
+    var pb = path::PathBuf.from("file.tar.gz")
+    var ext = pb.extension()
     if(ext is Option.None) {
         env.error("PathBuf.extension missing")
     } else {
@@ -52,7 +53,7 @@ func test_pathbuf_join_normalize(env : &mut TestEnv) {
             env.error("PathBuf.extension")
         }
     }
-    var stem = path::PathBuf.from("file.tar.gz").stem()
+    var stem = pb.stem()
     if(stem is Option.None) {
         env.error("PathBuf.stem missing")
     } else {

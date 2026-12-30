@@ -917,6 +917,9 @@ if(NOT MSVC)
             compiler/mir/MIRMoveCheck.cpp
             compiler/mir/MIRParallel.cpp
             compiler/mir/MIRCheckElision.cpp
+            # Async lowering only runs for async function bodies, never on the
+            # ordinary sync compile path.
+            compiler/mir/MIRLowerAsync.cpp
             # Vtable layout/record construction runs during declaration
             # lowering for interface types, never on the per-expression path.
             compiler/mir/MIRVtable.cpp

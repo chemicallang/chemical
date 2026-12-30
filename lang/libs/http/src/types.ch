@@ -659,6 +659,7 @@ public func response_empty(status : u16) : Response {
     return r
 }
 
+@from(static)
 public func response_text(status : u16, v : &string_view) : Response {
     var r = Response()
     r.status = status
@@ -666,6 +667,7 @@ public func response_text(status : u16, v : &string_view) : Response {
     return r
 }
 
+@from(static)
 public func response_html(status : u16, v : &string_view) : Response {
     var r = Response()
     r.status = status
@@ -673,6 +675,7 @@ public func response_html(status : u16, v : &string_view) : Response {
     return r
 }
 
+@from(static)
 public func response_bytes(status : u16, v : &[u8]) : Response {
     var r = Response()
     r.status = status
@@ -682,6 +685,7 @@ public func response_bytes(status : u16, v : &[u8]) : Response {
 
 /// A JSON response. The body must already be serialized (`json::stringify`),
 /// which keeps `http` independent of the `json` library.
+@from(static)
 public func response_json_text(status : u16, serialized : &string_view) : Response {
     var r = Response()
     r.status = status

@@ -81,3 +81,25 @@ func top_level_const_literal_cast_and_string_pointer(env : &mut TestEnv) {
         env.error("global const string-literal cast / null cast initializer failed")
     }
 }
+
+@test
+func variant_view_last_use_and_nonescape_ok(env : &mut TestEnv) {
+    safety_init_work_dir()
+    var ch = "using std::string\nusing std::vector\nvariant Maybe { Some(v : std::string_view); None() }\nstruct S { var v : std::string_view }\nvariant SV { Some(s : S); None() }\nvariant VS { Some(x : std::mut_span<int>); None() }\npublic func main() : int {\n    var s = std::string(\"hello world this string is long enough to allocate\")\n    var m = Maybe.Some(s.to_view())\n    var n = 0\n    if(m is Maybe.Some) { var Some(v) = m else unsafe { unreachable }; n = v.size() as int }\n    s.append('x')\n    if(n != 50) { return 1 }\n    var t = std::string(\"short\")\n    var p = SV.Some(S { v : t.to_view() })\n    var sz = 0\n    if(p is SV.Some) { var Some(q) = p else unsafe { unreachable }; sz = q.v.size() as int }\n    t.append('y')\n    if(sz != 5) { return 2 }\n    var v = vector<int>()\n    v.push(1)\n    var sp = VS.Some(v.as_mut_span())\n    var len = 0\n    if(sp is VS.Some) { var Some(x) = sp else unsafe { unreachable }; len = x.size() as int }\n    v.push(2)\n    if(len != 1) { return 3 }\n    return 0\n}\n"
+    var out = string()
+    var rc = safety_compile_and_run(env, "p07_variant_view_last_use", ch, &mut out)
+    if(rc != 0) {
+        env.error("variant-wrapped view last-use/non-escaping positive failed")
+    }
+}
+
+@test
+func variant_view_param_static_and_owned_ok(env : &mut TestEnv) {
+    safety_init_work_dir()
+    var ch = "using std::string\nusing std::Result\nusing std::Option\nvariant Maybe { Some(v : std::string_view); None() }\nfunc wrap(v : std::string_view) : Maybe { return Maybe.Some(v) }\nfunc wrap_res(v : std::string_view) : Result<std::string_view, int> { return Result.Ok(v) }\nfunc owned_ok(ok : bool) : Result<int, int> {\n    if(ok) { return Result.Ok(41) }\n    return Result.Err(1)\n}\nfunc owned_opt(ok : bool) : Option<int> {\n    if(ok) { return Option.Some(7) }\n    return Option.None<int>()\n}\npublic func main() : int {\n    var s = std::string(\"hello world this string is long enough to allocate\")\n    var m = wrap(s.to_view())\n    var n = 0\n    if(m is Maybe.Some) { var Some(v) = m else unsafe { unreachable }; n = v.size() as int }\n    s.append('x')\n    if(n != 50) { return 1 }\n    var s2 = std::string(\"hello world this string is long enough to allocate\")\n    var r = wrap_res(s2.to_view())\n    var k = 0\n    if(r is Result.Ok) { var Ok(v) = r else unsafe { unreachable }; k = v.size() as int }\n    s2.append('y')\n    if(k != 50) { return 2 }\n    var ro = owned_ok(true)\n    if(ro is Result.Ok) { var Ok(x) = ro else unsafe { unreachable }; if(x != 41) { return 3 } } else { return 4 }\n    var opt = owned_opt(true)\n    if(opt is Option.Some) { var Some(y) = opt else unsafe { unreachable }; if(y != 7) { return 5 } } else { return 6 }\n    var st = Maybe.Some(std::string_view(\"hello static world\"))\n    if(st is Maybe.Some) { var Some(v) = st else unsafe { unreachable }; if(v.size() as int != 18) { return 7 } } else { return 8 }\n    var s3 = std::string(\"hello world\")\n    var ns = Maybe.Some(s3.to_view())\n    var z = 0\n    if(ns is Maybe.Some) { var Some(v) = ns else unsafe { unreachable }; z = v.size() as int }\n    if(z != 11) { return 9 }\n    return 0\n}\n"
+    var out = string()
+    var rc = safety_compile_and_run(env, "p07_variant_view_param_static", ch, &mut out)
+    if(rc != 0) {
+        env.error("variant-wrapped param/static/owned positive failed")
+    }
+}

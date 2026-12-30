@@ -375,6 +375,8 @@ public func read_request_body(stream : &mut Stream, buf : &mut net::Buffer, req 
 // ---------------------------------------------------------------------------
 
 // Read and frame one response head from `stream`.
+// The parsed response owns its strings; any body view is absent (Empty).
+@from(static)
 func read_response_head(stream : &mut Stream, buf : &mut net::Buffer,
                         timeout_secs : long, max_header_bytes : usize) : Result<Response, HttpError> {
     var _ = stream.set_read_timeout((timeout_secs * 1000) as u64)

@@ -1119,3 +1119,104 @@ func direct_caller_local_slot_retain_same_scope_ok(env : &mut TestEnv) {
     var ch = "func store(slot : &mut &mut int, src : &mut int) {\n    *slot = src\n}\npublic func main() : int {\n    var a = 1\n    var b = 41\n    var slot : &mut int = &mut a\n    store(&mut slot, &mut b)\n    return *slot - 41\n}\n"
     expect_compile_success(env, "direct_caller_local_slot_same_scope", ch)
 }
+
+// Variant-wrapped borrowed view/span payloads must keep their source loan
+// live and track owner/drop escapes through struct/array/nested carriers,
+// call returns, methods, identity pass-through and multi-argument unions.
+@test
+func neg_variant_struct_payload_view_owner_mutation(env : &mut TestEnv) {
+    unsafe { mkdir(NEG_WORK_DIR, 0o777 as uint) }
+    var ch = "using std::string\nstruct S { var v : std::string_view }\nvariant V { Some(s : S); None() }\npublic func main() : int {\n    var s = std::string(\"hello world this string is long enough to allocate\")\n    var m = V.Some(S { v : s.to_view() })\n    s.append('x')\n    if(m is V.Some) { var Some(p) = m else unsafe { unreachable }; return p.v.size() as int }\n    return 0\n}\n"
+    expect_compile_error_with_mod(env, "variant_struct_payload_view_mutation", ch, "SAFE-BORROW-001", NEG_MOD_STD_CORE)
+}
+
+@test
+func neg_variant_field_view_owner_mutation(env : &mut TestEnv) {
+    unsafe { mkdir(NEG_WORK_DIR, 0o777 as uint) }
+    var ch = "using std::string\nvariant Maybe { Some(v : std::string_view); None() }\nstruct W { var m : Maybe }\npublic func main() : int {\n    var s = std::string(\"hello world this string is long enough to allocate\")\n    var w = W { m : Maybe.Some(s.to_view()) }\n    s.append('x')\n    if(w.m is Maybe.Some) { var Some(v) = w.m else unsafe { unreachable }; return v.size() as int }\n    return 0\n}\n"
+    expect_compile_error_with_mod(env, "variant_field_view_mutation", ch, "SAFE-BORROW-001", NEG_MOD_STD_CORE)
+}
+
+@test
+func neg_variant_array_view_owner_mutation(env : &mut TestEnv) {
+    unsafe { mkdir(NEG_WORK_DIR, 0o777 as uint) }
+    var ch = "using std::string\nvariant Maybe { Some(v : std::string_view); None() }\npublic func main() : int {\n    var s = std::string(\"hello world this string is long enough to allocate\")\n    var arr = [Maybe.Some(s.to_view()), Maybe.Some(s.to_view())]\n    s.append('x')\n    if(arr[0] is Maybe.Some) { var Some(v) = arr[0] else unsafe { unreachable }; return v.size() as int }\n    return 0\n}\n"
+    expect_compile_error_with_mod(env, "variant_array_view_mutation", ch, "SAFE-BORROW-001", NEG_MOD_STD_CORE)
+}
+
+@test
+func neg_variant_nested_view_owner_mutation(env : &mut TestEnv) {
+    unsafe { mkdir(NEG_WORK_DIR, 0o777 as uint) }
+    var ch = "using std::string\nvariant Inner { Some(v : std::string_view); None() }\nvariant Outer { Some(i : Inner); None() }\npublic func main() : int {\n    var s = std::string(\"hello world this string is long enough to allocate\")\n    var inner = Inner.Some(s.to_view())\n    var outer = Outer.Some(inner)\n    s.append('x')\n    if(outer is Outer.Some) {\n        var Some(i) = outer else unsafe { unreachable }\n        if(i is Inner.Some) { var Some(v) = i else unsafe { unreachable }; return v.size() as int }\n    }\n    return 0\n}\n"
+    expect_compile_error_with_mod(env, "variant_nested_view_mutation", ch, "SAFE-BORROW-001", NEG_MOD_STD_CORE)
+}
+
+@test
+func neg_variant_array_payload_view_owner_mutation(env : &mut TestEnv) {
+    unsafe { mkdir(NEG_WORK_DIR, 0o777 as uint) }
+    var ch = "using std::string\nvariant VA { Some(a : [2]std::string_view); None() }\npublic func main() : int {\n    var s = std::string(\"hello world this string is long enough to allocate\")\n    var m = VA.Some([s.to_view(), s.to_view()])\n    s.append('x')\n    if(m is VA.Some) { var Some(a) = m else unsafe { unreachable }; return a[0].size() as int }\n    return 0\n}\n"
+    expect_compile_error_with_mod(env, "variant_array_payload_view_mutation", ch, "SAFE-BORROW-001", NEG_MOD_STD_CORE)
+}
+
+@test
+func neg_variant_mutspan_field_owner_mutation(env : &mut TestEnv) {
+    unsafe { mkdir(NEG_WORK_DIR, 0o777 as uint) }
+    var ch = "using std::vector\nvariant V { Some(x : std::mut_span<int>); None() }\nstruct W { var m : V }\npublic func main() : int {\n    var v = vector<int>()\n    v.push(1)\n    var w = W { m : V.Some(v.as_mut_span()) }\n    v.push(2)\n    if(w.m is V.Some) { var Some(x) = w.m else unsafe { unreachable }; return x.size() as int }\n    return 0\n}\n"
+    expect_compile_error_with_mod(env, "variant_mutspan_field_mutation", ch, "SAFE-BORROW-001", NEG_MOD_STD_CORE)
+}
+
+@test
+func neg_variant_view_call_wrap_owner_mutation(env : &mut TestEnv) {
+    unsafe { mkdir(NEG_WORK_DIR, 0o777 as uint) }
+    var ch = "using std::string\nvariant Maybe { Some(v : std::string_view); None() }\nfunc wrap(v : std::string_view) : Maybe { return Maybe.Some(v) }\npublic func main() : int {\n    var s = std::string(\"hello world this string is long enough to allocate\")\n    var m = wrap(s.to_view())\n    s.append('x')\n    if(m is Maybe.Some) { var Some(v) = m else unsafe { unreachable }; return v.size() as int }\n    return 0\n}\n"
+    expect_compile_error_with_mod(env, "variant_view_call_wrap_mutation", ch, "SAFE-BORROW-001", NEG_MOD_STD_CORE)
+}
+
+@test
+func neg_variant_view_method_return_owner_mutation(env : &mut TestEnv) {
+    unsafe { mkdir(NEG_WORK_DIR, 0o777 as uint) }
+    var ch = "using std::string\nvariant Maybe { Some(v : std::string_view); None() }\nstruct H {\n    var s : string\n    func view(&self) : Maybe { return Maybe.Some(self.s.to_view()) }\n}\npublic func main() : int {\n    var h = H { s : string(\"hello world this string is long enough to allocate\") }\n    var m = h.view()\n    h.s.append('x')\n    if(m is Maybe.Some) { var Some(v) = m else unsafe { unreachable }; return v.size() as int }\n    return 0\n}\n"
+    expect_compile_error_with_mod(env, "variant_view_method_return_mutation", ch, "SAFE-BORROW-001", NEG_MOD_STD_CORE)
+}
+
+@test
+func neg_variant_option_method_return_owner_mutation(env : &mut TestEnv) {
+    unsafe { mkdir(NEG_WORK_DIR, 0o777 as uint) }
+    var ch = "using std::string\nusing std::Option\nstruct H {\n    var s : string\n    func view(&self) : Option<std::string_view> { return Option.Some(self.s.to_view()) }\n}\npublic func main() : int {\n    var h = H { s : string(\"hello world this string is long enough to allocate\") }\n    var m = h.view()\n    h.s.append('x')\n    if(m is Option.Some) { var Some(v) = m else unsafe { unreachable }; return v.size() as int }\n    return 0\n}\n"
+    expect_compile_error_with_mod(env, "variant_option_method_return_mutation", ch, "SAFE-BORROW-001", NEG_MOD_STD_CORE)
+}
+
+@test
+func neg_variant_view_identity_pass_owner_mutation(env : &mut TestEnv) {
+    unsafe { mkdir(NEG_WORK_DIR, 0o777 as uint) }
+    var ch = "using std::string\nvariant Maybe { Some(v : std::string_view); None() }\nfunc id(m : Maybe) : Maybe { return m }\npublic func main() : int {\n    var s = std::string(\"hello world this string is long enough to allocate\")\n    var m = Maybe.Some(s.to_view())\n    var n = id(m)\n    s.append('x')\n    if(n is Maybe.Some) { var Some(v) = n else unsafe { unreachable }; return v.size() as int }\n    return 0\n}\n"
+    expect_compile_error_with_mod(env, "variant_view_identity_pass_mutation", ch, "SAFE-BORROW-001", NEG_MOD_STD_CORE)
+}
+
+@test
+func neg_variant_view_two_args_second_owner_mutation(env : &mut TestEnv) {
+    unsafe { mkdir(NEG_WORK_DIR, 0o777 as uint) }
+    var ch = "using std::string\nvariant Maybe { Some(v : std::string_view); None() }\nfunc pick(a : std::string_view, b : std::string_view) : Maybe { return Maybe.Some(b) }\npublic func main() : int {\n    var s1 = std::string(\"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\")\n    var s2 = std::string(\"BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB\")\n    var m = pick(s1.to_view(), s2.to_view())\n    s2.append('x')\n    if(m is Maybe.Some) { var Some(v) = m else unsafe { unreachable }; return v.size() as int }\n    return 0\n}\n"
+    expect_compile_error_with_mod(env, "variant_view_two_args_second_mutation", ch, "SAFE-BORROW-001", NEG_MOD_STD_CORE)
+}
+
+@test
+func neg_variant_view_outer_return_local(env : &mut TestEnv) {
+    unsafe { mkdir(NEG_WORK_DIR, 0o777 as uint) }
+    var ch = "using std::string\nvariant Maybe { Some(v : std::string_view); None() }\nfunc wrap(v : std::string_view) : Maybe { return Maybe.Some(v) }\nfunc outer() : Maybe {\n    var s = std::string(\"hello world this string is long enough to allocate\")\n    return wrap(s.to_view())\n}\npublic func main() : int {\n    var m = outer()\n    if(m is Maybe.Some) { var Some(v) = m else unsafe { unreachable }; return v.size() as int }\n    return 0\n}\n"
+    expect_compile_error_with_mod(env, "variant_view_outer_return_local", ch, "SAFE-LIFE-001", NEG_MOD_STD_CORE)
+}
+
+@test
+func neg_variant_struct_payload_return_local(env : &mut TestEnv) {
+    unsafe { mkdir(NEG_WORK_DIR, 0o777 as uint) }
+    var ch = "using std::string\nstruct S { var v : std::string_view }\nvariant V { Some(s : S); None() }\nfunc bad() : V {\n    var s = std::string(\"hello world this string is long enough to allocate\")\n    return V.Some(S { v : s.to_view() })\n}\npublic func main() : int {\n    var m = bad()\n    if(m is V.Some) { var Some(p) = m else unsafe { unreachable }; return p.v.size() as int }\n    return 0\n}\n"
+    expect_compile_error_with_mod(env, "variant_struct_payload_return_local", ch, "SAFE-LIFE-001", NEG_MOD_STD_CORE)
+}
+
+@test
+func neg_variant_option_method_other_view_arg_owner_mutation(env : &mut TestEnv) {
+    unsafe { mkdir(NEG_WORK_DIR, 0o777 as uint) }
+    var ch = "using std::string\nusing std::Option\nusing std::string_view\nstruct H {\n    var s : string\n    func pick(&self, other : string_view) : Option<string_view> { return Option.Some(other) }\n}\npublic func main() : int {\n    var h = H { s : string(\"hello\") }\n    var other = std::string(\"BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB\")\n    var m = h.pick(other.to_view())\n    other.append('x')\n    if(m is Option.Some) { var Some(v) = m else unsafe { unreachable }; return v.size() as int }\n    return 0\n}\n"
+    expect_compile_error_with_mod(env, "variant_option_method_other_arg_mutation", ch, "SAFE-BORROW-001", NEG_MOD_STD_CORE)
+}

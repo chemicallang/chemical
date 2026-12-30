@@ -10852,15 +10852,43 @@ uint32_t MIRLowerer::fresh_region_id() {
     return fn.region_var_count;
 }
 
+static bool ast_return_arg_carries_borrow_view(BaseType* type) {
+    if (type == nullptr) return false;
+    if (type->kind() == BaseTypeKind::Reference ||
+        type->kind() == BaseTypeKind::Pointer) {
+        return false;
+    }
+    BaseType* canonical = type->canonical();
+    if (canonical != nullptr &&
+        (canonical->kind() == BaseTypeKind::Reference ||
+         canonical->kind() == BaseTypeKind::Pointer)) {
+        return false;
+    }
+    return origin_type_carries_borrow(type);
+}
+
 /**
  * A concrete variant return that carries borrows in its payload gets the full
  * inferred parameter union (variant payloads can alias any input). Generic
  * wrapper variants such as `Option<&T>` whose master declaration stores only
  * a bare type parameter keep the legacy receiver-origin method elision rule;
  * a generic variant with a fixed reference payload still gets the union.
+ * Instantiated generic variants whose actual payload is a borrow view
+ * (`Option<string_view>`, `Result<string_view, E>`) also keep the full union.
  */
-static bool variant_decl_uses_full_inferred_origin(VariantDefinition* vd) {
+static bool variant_decl_uses_full_inferred_origin(VariantDefinition* vd,
+                                                   BaseType* return_type = nullptr) {
     if (vd == nullptr) return false;
+    if (return_type != nullptr &&
+        return_type->kind() == BaseTypeKind::Generic) {
+        auto* gen = return_type->as_generic_type_unsafe();
+        for (auto& arg : gen->types) {
+            if (ast_return_arg_carries_borrow_view(
+                    const_cast<BaseType*>(arg.getType()))) {
+                return true;
+            }
+        }
+    }
     if (vd->generic_parent == nullptr ||
         vd->generic_parent->kind() != ASTNodeKind::GenericVariantDecl) {
         return true;
@@ -11292,9 +11320,35 @@ uint32_t MIRLowerer::intern_region_signature(FunctionDeclaration* decl) {
         }
         if (metadata_inferred || fallback_inferred) {
             origin_config.contract = MIROriginContract::InferredUnion;
+            bool variant_return = false;
+            if (return_type != nullptr) {
+                BaseType* rtc = return_type->canonical();
+                ASTNode* return_node =
+                    rtc != nullptr
+                        ? rtc->get_direct_linked_canonical_node()
+                        : nullptr;
+                variant_return =
+                    return_node != nullptr &&
+                    return_node->kind() == ASTNodeKind::VariantDecl &&
+                    variant_decl_uses_full_inferred_origin(
+                        return_node->as_variant_def_unsafe(), return_type);
+            }
             if (metadata_inferred) {
                 origin_config.source_param_indices =
                     origin.source_param_indices;
+                if (variant_return) {
+                    // TypeVerify narrowed an instantiated generic wrapper
+                    // (`Option<&T>`) method to `&self`. For a view-bearing
+                    // instantiation (`Option<string_view>`) restore the full
+                    // borrow-parameter union so a view argument remains live.
+                    origin_config.source_param_indices.clear();
+                    for (uint32_t i = 0;
+                         i < origin_config.param_carries_borrow.size(); ++i) {
+                        if (origin_config.param_carries_borrow[i] != 0) {
+                            origin_config.source_param_indices.push_back(i);
+                        }
+                    }
+                }
             } else {
                 for (uint32_t i = 0;
                      i < origin_config.param_carries_borrow.size(); ++i) {
@@ -11332,18 +11386,6 @@ uint32_t MIRLowerer::intern_region_signature(FunctionDeclaration* decl) {
                         return_type->kind() == BaseTypeKind::Reference ||
                         (rtc != nullptr &&
                          rtc->kind() == BaseTypeKind::Reference);
-                    // Mirror TypeVerify: a variant return can carry a borrow
-                    // from any parameter, so inferred fallback keeps the full
-                    // union instead of narrowing to `&self`.
-                    ASTNode* return_node =
-                        rtc != nullptr
-                            ? rtc->get_direct_linked_canonical_node()
-                            : nullptr;
-                    const bool variant_return =
-                        return_node != nullptr &&
-                        return_node->kind() == ASTNodeKind::VariantDecl &&
-                        variant_decl_uses_full_inferred_origin(
-                            return_node->as_variant_def_unsafe());
                     if (!direct_ref && !variant_return) {
                         origin_config.source_param_indices.clear();
                         if (self_ref_index <

@@ -1549,6 +1549,7 @@ public struct string {
     func to_u64(&self) : std::Result<u64, std::string_view> { return to_view().to_u64() }
     func to_int(&self) : std::Result<int, std::string_view> { return to_view().to_int() }
     func to_uint(&self) : std::Result<uint, std::string_view> { return to_view().to_uint() }
+    @from(static)
     func to_float(&self) : std::Result<float, std::string_view> { unsafe {
         var end : *mut char = null
         var res = strtod(data() as *mut char, &raw mut end) as float
@@ -1557,6 +1558,7 @@ public struct string {
         if (end != null && *end != '\0') return std::Result.Err(std::string_view("trailing characters"))
         return std::Result.Ok(res)
      }}
+    @from(static)
     func to_double(&self) : std::Result<double, std::string_view> { unsafe {
         var end : *mut char = null
         var res = strtod(data() as *mut char, &raw mut end)

@@ -1427,6 +1427,7 @@ func method_listed(allow : &string, req : &http::Request) : bool {
     return false
 }
 
+@from(static)
 func method_not_allowed(allow : &string) : http::Response {
     var res = http::Response()
     res.status = 405u
@@ -1594,6 +1595,7 @@ func prefix_of(s : string_view, prefix : string_view) : bool {
 /// response owns it, the site keeps its buffers). This is the default: a body from
 /// `render_dynamic`/`shell.emit` is a `string` local to the render and would dangle
 /// if borrowed.
+@from(static)
 public func response_of(out : &SiteResponse, vary : string_view) : http::Response {
     var res = http::Response()
     res.status = out.status as u16
@@ -1681,6 +1683,7 @@ public func redirect(status : u16, location : string_view) : http::Response {
     return redirect_response(status, location)
 }
 
+@from(static)
 func redirect_response(status : u16, location : string_view) : http::Response {
     var res = http::Response()
     res.status = status
@@ -1692,6 +1695,7 @@ func redirect_response(status : u16, location : string_view) : http::Response {
     return res
 }
 
+@from(static)
 func error_response(status : u16, message : &string_view) : http::Response {
     var res = http::Response()
     res.status = status

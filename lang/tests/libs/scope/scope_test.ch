@@ -109,24 +109,46 @@ func scope_multiple_workers_concurrent_shared_state(env : &mut TestEnv) {
 
 @test
 func scope_generic_free_capture_forms(env : &mut TestEnv) {
+    // Disjoint mutable captures across the two generic free helpers plus a
+    // body-only result slot. (The old version aliased `a` between the two
+    // workers and the body; that unsound shape is now a compile error covered
+    // in lang/tests/negative/src/scoped_scope.ch.)
     var a = 0
     var b = 0
-    std::concurrency.scoped_run_closure(|&mut a, &mut b|(s : &mut std::concurrency.Scope) => {
+    var base = 10
+    var result = 0
+    std::concurrency.scoped_run_closure(|&mut a, &mut b, &base, &mut result|(s : &mut std::concurrency.Scope) => {
         std::concurrency.scoped_spawn_closure_in(s, |&mut a|() => {
             *a = *a + 1
         })
-        std::concurrency.scoped_spawn_closure_value(s, |&a, &mut b|(v : &int) => {
-            *b = *v + *a
-        }, a)
+        std::concurrency.scoped_spawn_closure_value(s, |&mut b|(v : &int) => {
+            *b = *v + 1
+        }, base)
         var v = std::concurrency.scoped_spawn_closure_value_in(s, ||() => {
             return 9
         })
-        if(v.join() != 9) {
-            *a = *a + 100
-        }
+        *result = v.join()
     })
-    if(a < 1 || b < 1) {
-        env.error("generic capture-witness scope forms did not join")
+    if(a != 1 || b != 11 || result != 9) {
+        env.error("generic capture-witness scope forms did not join disjoint updates")
+    }
+}
+
+@test
+func scope_shared_sync_reads_and_disjoint_mutable_workers(env : &mut TestEnv) {
+    var base = 41
+    var out1 = 0
+    var out2 = 0
+    var body_only = 0
+    std::concurrency.scope(|&base, &mut out1, &mut out2, &mut body_only|(s : &mut std::concurrency.Scope) => {
+        // Multiple shared `&T` captures are allowed when T: Sync.
+        s.spawn(|&base, &mut out1|() => { *out1 = *base + 1 })
+        s.spawn(|&base, &mut out2|() => { *out2 = *base + 2 })
+        // Body mutation of a disjoint local that no worker touches is allowed.
+        *body_only = 5
+    })
+    if(out1 != 42 || out2 != 43 || body_only != 5) {
+        env.error("shared Sync reads or disjoint mutable body local regressed")
     }
 }
 

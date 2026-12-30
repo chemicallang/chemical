@@ -3575,16 +3575,9 @@ static void verify_async_send_frame(TypeVerifier& verifier, FunctionCall* call) 
     }
 }
 
-void TypeVerifier::VisitFunctionCall(FunctionCall* call) {
-    for (auto* value : call->values) check_index_move(value);
-    FunctionDeclaration* linked_call = call->safe_linked_func();
-    // Scoped entry points join their workers before returning, so a borrowed
-    // capture is sound without an unsafe boundary. The value-passing forms and
-    // the heterogeneous-scope entries are the same contract. A top-level
-    // `std::thread.spawn_closure` keeps requiring `'static` (and therefore an
-    // unsafe marker for a borrowed capture).
-    const bool scoped_capture_call = linked_call != nullptr &&
-        (linked_call->attrs.scoped_callback ||
+bool is_scoped_capture_api_call(FunctionDeclaration* linked_call) {
+    if (linked_call == nullptr) return false;
+    return linked_call->attrs.scoped_callback ||
          linked_call->name_view() == chem::string_view("scoped_spawn_closure") ||
          linked_call->name_view() == chem::string_view("scoped_spawn_closure_value") ||
          linked_call->name_view() == chem::string_view("scoped_spawn_closure_mut") ||
@@ -3597,7 +3590,18 @@ void TypeVerifier::VisitFunctionCall(FunctionCall* call) {
          linked_call->name_view() == chem::string_view("scoped_spawn_closure_in_erased") ||
          linked_call->name_view() == chem::string_view("scoped_spawn_closure_value_in_erased") ||
          linked_call->name_view() == chem::string_view("scoped_spawn_closure_mut_in_erased") ||
-         linked_call->name_view() == chem::string_view("scoped_run_closure"));
+         linked_call->name_view() == chem::string_view("scoped_run_closure");
+}
+
+void TypeVerifier::VisitFunctionCall(FunctionCall* call) {
+    for (auto* value : call->values) check_index_move(value);
+    FunctionDeclaration* linked_call = call->safe_linked_func();
+    // Scoped entry points join their workers before returning, so a borrowed
+    // capture is sound without an unsafe boundary. The value-passing forms and
+    // the heterogeneous-scope entries are the same contract. A top-level
+    // `std::thread.spawn_closure` keeps requiring `'static` (and therefore an
+    // unsafe marker for a borrowed capture).
+    const bool scoped_capture_call = is_scoped_capture_api_call(linked_call);
     const bool prev_scoped_capture = allow_scoped_capture;
     if (scoped_capture_call) allow_scoped_capture = true;
     if (FunctionType* call_ft = call->function_type()) {
@@ -4154,8 +4158,12 @@ static bool is_send_sync_static_capture_marker(BaseType* type) {
     return is_capture_marker(type, "SendSyncStaticCapture");
 }
 
-static bool is_scoped_send_capture_marker(BaseType* type) {
+bool is_scoped_send_capture_type(BaseType* type) {
     return is_capture_marker(type, "ScopedSendCapture");
+}
+
+static bool is_scoped_send_capture_marker(BaseType* type) {
+    return is_scoped_send_capture_type(type);
 }
 
 // The real capture environment carried by a callback value, when it is still

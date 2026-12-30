@@ -134,6 +134,7 @@ static void ct_stat_decl(const char* tag, FunctionDeclaration* d) {
 #include "compiler/mir/MIREmitter.h"
 #include "compiler/mir/MIRDump.h"
 #include "compiler/safety/SafetyReport.h"
+#include "compiler/safety/ScopedCaptureCheck.h"
 #include "compiler/mir/MIRDeclEmitter.h"
 #include "compiler/mir/MIRVtable.h"
 #include "compiler/cbi/model/ASTBuilder.h"
@@ -1049,6 +1050,15 @@ TypeVerifyFileResult type_verify_file_task(
                                    diagnoser,
                                    processor->resolver->comptime_scope.target_data,
                                    file->unit.scope.body.nodes);
+
+    // A1.14 scoped-closure capture-alias check. Type verification already
+    // checked Send/Sync and the @scoped_callback forwarding contract; this
+    // read-only AST pass rejects overlapping mutable/body accesses, borrowed
+    // captures of scope-body locals, and unknown/erased callback provenance.
+    if (!diagnoser.has_errors()) {
+        chem::safety::check_scoped_capture_aliases(
+            file->unit.scope.body.nodes, diagnoser);
+    }
 
     // Opt-in module capability enforcement (A1.13). Skip when type
     // verification already failed to avoid cascading diagnostics; uncapped

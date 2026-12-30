@@ -363,6 +363,8 @@ set(COMMON_SOURCES
         compiler/ASTDiagnoser.cpp
         compiler/safety/SafetyReport.h
         compiler/safety/SafetyReport.cpp
+        compiler/safety/ScopedCaptureCheck.h
+        compiler/safety/ScopedCaptureCheck.cpp
         server/model/LexResult.h
         preprocess/ImportPathHandler.h
         preprocess/ImportPathHandler.cpp
@@ -924,6 +926,7 @@ if(NOT MSVC)
             # conversion, timestamps, diagnostics formatting, file/json helpers.
             compiler/mangler/NameMangler.cpp
             compiler/safety/SafetyReport.cpp
+            compiler/safety/ScopedCaptureCheck.cpp
             compiler/SelfInvocation.cpp
             compiler/ModuleOptionRegistry.cpp
             compiler/async/AwaitNormalizePass.cpp

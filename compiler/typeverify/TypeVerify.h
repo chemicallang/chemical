@@ -272,3 +272,16 @@ public:
 
 
 };
+
+/**
+ * True when `type` is the `std::scoped_send_function<T>` capture witness
+ * (the join-before-return scoped callback marker). Exposed for the post-type
+ * check AST pass that validates scoped capture aliasing.
+ */
+bool is_scoped_send_capture_type(BaseType* type);
+
+/**
+ * True when `callee` is one of the compiler-recognized scoped capture entry
+ * points / sinks whose callbacks are allowed to borrow caller storage.
+ */
+bool is_scoped_capture_api_call(FunctionDeclaration* callee);

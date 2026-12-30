@@ -8,6 +8,7 @@ CHEM_INCREMENTAL_CACHE_REPORT counters and byte-for-byte output parity.
 
 Usage:
   python3 scripts/test-incremental-cache.py [--compiler cmake-build-debug/TCCCompiler]
+  python3 scripts/test-incremental-cache.py --compiler cmake-build-release/Compiler
 """
 from __future__ import annotations
 
@@ -111,7 +112,7 @@ def main() -> int:
         return proc, rep
 
     cache_root = work / "app" / "build" / "incremental-cache" / "v1"
-    alt_compiler = base_tmp / "alt-bin" / "TCCCompiler"
+    alt_compiler = base_tmp / "alt-bin" / pathlib.Path(compiler).name
     alt_compiler.parent.mkdir(parents=True, exist_ok=True)
     try:
         # Create the alternate-path hardlink before any baseline sampling:
@@ -120,6 +121,20 @@ def main() -> int:
         os.link(compiler, alt_compiler)
     except OSError:
         shutil.copy2(compiler, alt_compiler)
+    # The build.lab/JIT path resolves sibling resources/libs/runtime objects
+    # relative to the executable, so expose the real build tree's siblings
+    # beside the alt binary (except the binary itself).
+    compiler_dir = pathlib.Path(compiler).parent
+    compiler_name = pathlib.Path(compiler).name
+    for entry in compiler_dir.iterdir():
+        if entry.name == compiler_name:
+            continue
+        link = alt_compiler.parent / entry.name
+        if not link.exists():
+            try:
+                os.symlink(entry.resolve(), link)
+            except OSError:
+                pass
     alt_lib_env = {"LD_LIBRARY_PATH": str(pathlib.Path(compiler).parent)}
     try:
         # Warm build-script object caches + content-key sidecar first, then drop
@@ -398,7 +413,38 @@ def main() -> int:
         check(sidecar_mode_after != sidecar_mode_before,
               "build.lab content key changes on --mode change")
         variant_miss("overflow-checks", ["--overflow-checks"])
-        variant_miss("debug-info", ["-g"])
+        # `-g` only changes target policy when the base mode has no debug info
+        # (the release build's default Debug mode already enables it). Toggle
+        # it from release_fast so the debug_info flag is actually exercised.
+        rf_base_args = ["--mode", "release_fast"]
+        rf1, _ = run(rf_base_args)
+        check(rf1.returncode == 0, "debug-info base release_fast check succeeds")
+        rf2, rf_rep2 = run(rf_base_args)
+        check(rf_rep2 is not None and rf_rep2["entries"]["hit"] == 1
+              and rf2.returncode == 0,
+              "debug-info base release_fast warms and hits",
+              str(rf_rep2["entries"]) if rf_rep2 else "no report")
+        rf_key = rf_rep2["keys"]["job"] if rf_rep2 else ""
+        g1, g_rep1 = run(rf_base_args + ["-g"])
+        check(g1.returncode == 0, "debug-info -g check succeeds")
+        check(g_rep1 is not None and g_rep1["entries"]["miss"] == 1
+              and g_rep1["entries"]["written"] == 1
+              and g_rep1["keys"]["job"] != rf_key,
+              "debug-info toggles job target policy",
+              str(g_rep1["entries"]) if g_rep1 else "no report")
+        check(g_rep1 is not None and g_rep1["modules"]["full_checked"] == 3
+              and g_rep1["modules"]["cache_hit"] == 0
+              and g_rep1["modules"]["decl_materialized"] == 0,
+              "debug-info invalidates all per-module entries",
+              str(g_rep1["modules"]) if g_rep1 else "no report")
+        full_g, _ = run(rf_base_args + ["-g"],
+                        env_extra={"CHEM_DISABLE_INCREMENTAL_CACHE": "1"})
+        g2, g_rep2 = run(rf_base_args + ["-g"])
+        check(g_rep2 is not None and g_rep2["entries"]["hit"] == 1
+              and g2.returncode == full_g.returncode
+              and g2.stdout == full_g.stdout and g2.stderr == full_g.stderr,
+              "debug-info variant hit matches fresh full check output",
+              str(g_rep2["entries"]) if g_rep2 else "no report")
         variant_miss("test-env", ["--test"])
         variant_miss("build-arg", ["--arg-foo=bar"])
         variant_miss("target", ["--target", "aarch64-linux-gnu"])

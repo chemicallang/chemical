@@ -241,7 +241,8 @@ public:
             Codegen& gen,
             CTranslator& cTranslator,
             LabJob* job,
-            const std::string_view& build_dir
+            const std::string_view& build_dir,
+            bool print_start_line = true
     );
 
     /**

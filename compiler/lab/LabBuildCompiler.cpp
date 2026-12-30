@@ -98,6 +98,8 @@ std::ostream& operator<<(std::ostream& os, const LabModule& mod) {
     return os;
 }
 
+void remove_non_public_nodes(ASTProcessor& processor, std::vector<ASTFileMetaData>& module_files);
+
 namespace {
 
 using chem::cache::Hash256;
@@ -323,6 +325,14 @@ BuiltJobKey buildIncrementalJobKey(
                 }
             }
         }
+        // Header contents affect LLVM check results (translated into the
+        // module scope), so fold them into the module's content fingerprint.
+        for (const auto& h : mod->headers) {
+            if (h.empty()) continue;
+            const std::string hs(h.data(), h.size());
+            const std::string canonical_h = canonical_path(hs);
+            file_paths.push_back(canonical_h.empty() ? hs : canonical_h);
+        }
         std::sort(file_paths.begin(), file_paths.end());
         file_paths.erase(std::unique(file_paths.begin(), file_paths.end()), file_paths.end());
         for (const auto& path : file_paths) {
@@ -515,6 +525,499 @@ void replayIncrementalJobHit(const chem::cache::JobCheckResult& result) {
         std::cerr.flush();
     }
 }
+
+/** Pending incremental job setup; shared by the TCC and LLVM --check paths. */
+enum class IncrementalCheckStart {
+    NotAttempted,
+    JobHit,
+    Miss,
+};
+
+IncrementalCheckStart beginIncrementalCheck(
+        LabBuildCompiler* compiler,
+        LabJob* job,
+        std::vector<LabModule*>& dependencies,
+        LabBuildContext& context,
+        const std::string& build_dir,
+        std::unique_ptr<IncrementalCache>& incremental_cache,
+        std::unique_ptr<chem::cache::DiagnosticCapture>& incremental_diag_capture,
+        std::unique_ptr<StreamTeeCapture>& incremental_stream_capture,
+        BuiltJobKey& incremental_key,
+        bool& incremental_active,
+        bool& module_cache_active,
+        std::unordered_map<LabModule*, size_t>& plan_by_module,
+        std::unordered_map<std::string, size_t>& plan_by_id,
+        chem::cache::JobCheckResult& hit_out) {
+    incremental_active = false;
+    module_cache_active = false;
+    if (shouldAttemptIncrementalCheckCache(compiler, job, job->attrs.check_only)) {
+        incremental_cache = std::make_unique<IncrementalCache>(
+                build_dir, compiler->options->exe_path);
+        if (incremental_cache->enabled()) {
+            incremental_key = buildIncrementalJobKey(
+                    compiler, job, dependencies, context, *incremental_cache);
+            auto& stats = chem::cache::globalCacheStats();
+            {
+                std::lock_guard<std::mutex> lock(stats.meta_mutex);
+                stats.enabled = true;
+                stats.cache_used = true;
+                stats.cache_dir = incremental_cache->root();
+                stats.compiler_key = incremental_cache->compilerIdentity().hash.hex();
+                stats.target_key = incremental_key.target_hash.hex();
+                stats.job_key = incremental_key.job_key.hex();
+                stats.modules_total.store(incremental_key.module_count);
+                if (!incremental_key.ok) stats.reason = incremental_key.reason;
+            }
+            if (incremental_key.ok) {
+                if (incremental_cache->lookupJob(incremental_key.job_key, hit_out)) {
+                    stats.modules_cache_hit.fetch_add(incremental_key.module_count);
+                    stats.diagnostics_count.store(hit_out.diag_count);
+                    stats.hashes_stat_reused.store(incremental_cache->fileHashes().statReused());
+                    stats.hashes_recomputed.store(incremental_cache->fileHashes().recomputed());
+                    incremental_cache->flushFileHashes();
+                    if (chem::cache::incrementalCacheDisabledByEnv() == false) {
+                        const char* verbose_env = std::getenv("CHEM_INCREMENTAL_CACHE_VERBOSE");
+                        if (verbose_env && verbose_env[0] != '\0' && verbose_env[0] != '0') {
+                            std::cerr << "[cache] hit job=" << incremental_key.job_key.hex()
+                                      << " exit=" << hit_out.exit_code
+                                      << " diags=" << hit_out.diag_count << std::endl;
+                        }
+                    }
+                    return IncrementalCheckStart::JobHit;
+                }
+
+                // Miss: capture fresh output/diagnostics and store the result.
+                incremental_diag_capture = std::make_unique<chem::cache::DiagnosticCapture>();
+                incremental_diag_capture->begin();
+                incremental_stream_capture = std::make_unique<StreamTeeCapture>();
+                incremental_active = true;
+                if (incremental_key.module_plan.size() == dependencies.size()) {
+                    plan_by_module.reserve(incremental_key.module_plan.size());
+                    plan_by_id.reserve(incremental_key.module_plan.size());
+                    for (size_t i = 0; i < incremental_key.module_plan.size(); ++i) {
+                        auto& pe = incremental_key.module_plan[i];
+                        plan_by_module[pe.module] = i;
+                        plan_by_id[pe.id] = i;
+                        if (pe.module->type == LabModuleType::CFile ||
+                            pe.module->type == LabModuleType::CPPFile ||
+                            pe.module->type == LabModuleType::ObjFile) {
+                            pe.cache_eligible = false;
+                            pe.state = IncrementalModulePlanEntry::State::NonAst;
+                        }
+                    }
+                    for (size_t i = 0; i < incremental_key.module_plan.size(); ++i) {
+                        auto& pe = incremental_key.module_plan[i];
+                        std::vector<std::pair<std::string, Hash256>> dep_merkls;
+                        bool missing_dep = false;
+                        for (const auto& id : pe.dep_ids) {
+                            auto it = plan_by_id.find(id);
+                            if (it == plan_by_id.end() || it->second >= i) {
+                                missing_dep = true;
+                                dep_merkls.emplace_back(id, Hash256::zero());
+                                continue;
+                            }
+                            dep_merkls.emplace_back(id, incremental_key.module_plan[it->second].content_merkle);
+                        }
+                        if (missing_dep) pe.cache_eligible = false;
+                        pe.content_merkle = chem::cache::computeModuleContentMerkle(pe.fingerprint, dep_merkls);
+                        if (!pe.cache_eligible) {
+                            pe.interface_hash = pe.content_merkle;
+                            pe.interface_resolved = true;
+                        }
+                    }
+                    module_cache_active = true;
+                }
+            }
+        }
+    } else if (job->attrs.check_only) {
+        auto& stats = chem::cache::globalCacheStats();
+        std::lock_guard<std::mutex> lock(stats.meta_mutex);
+        if (!stats.cache_used) {
+            stats.enabled = false;
+            if (stats.reason.empty()) {
+                if (chem::cache::incrementalCacheDisabledByEnv()) stats.reason = "disabled-by-env";
+                else if (!compiler->options->is_caching_enabled) stats.reason = "disabled-by-no-cache";
+                else stats.reason = "not-eligible";
+            }
+        }
+    }
+    return incremental_active ? IncrementalCheckStart::Miss : IncrementalCheckStart::NotAttempted;
+}
+
+void finalizeIncrementalCheck(
+        bool& incremental_active,
+        std::unique_ptr<IncrementalCache>& incremental_cache,
+        std::unique_ptr<chem::cache::DiagnosticCapture>& incremental_diag_capture,
+        std::unique_ptr<StreamTeeCapture>& incremental_stream_capture,
+        const BuiltJobKey& incremental_key,
+        int exit_code,
+        bool module_cache_active,
+        size_t incremental_modules_processed,
+        const std::vector<std::string>& incremental_checked_names) {
+    if (!incremental_active || !incremental_cache) return;
+    incremental_active = false;
+    incremental_stream_capture->stop();
+    auto diags = incremental_diag_capture->finish();
+    bool diag_ok = true;
+    Hash256 diag_sha{};
+    if (!diags.empty()) {
+        diag_sha = incremental_cache->storeDiagBlob(diags, diag_ok);
+    }
+    if (diag_ok) {
+        chem::cache::JobCheckResult res;
+        res.exit_code = exit_code;
+        res.diag_count = static_cast<uint32_t>(diags.size());
+        res.diag_sha = diag_sha;
+        res.stdout_bytes = incremental_stream_capture->stdout_bytes;
+        res.stderr_bytes = incremental_stream_capture->stderr_bytes;
+        res.compiler_hash = incremental_key.compiler_hash;
+        res.target_hash = incremental_key.target_hash;
+        res.build_script_hash = incremental_key.build_script_hash;
+        res.module_count = incremental_key.module_count;
+        incremental_cache->storeJob(incremental_key.job_key, res);
+    }
+    incremental_cache->flushFileHashes();
+    auto& stats = chem::cache::globalCacheStats();
+    stats.modules_total.store(incremental_key.module_count);
+    if (module_cache_active) {
+        uint64_t full_count = 0, hit_count = 0, decl_count = 0;
+        std::vector<std::string> full_names, decl_names, hit_names;
+        for (const auto& pe : incremental_key.module_plan) {
+            const std::string name = pe.module ? pe.module->format(':') : pe.id;
+            switch (pe.state) {
+                case IncrementalModulePlanEntry::State::FullChecked:
+                    full_count++;
+                    full_names.push_back(name);
+                    break;
+                case IncrementalModulePlanEntry::State::CacheHit:
+                    hit_count++;
+                    hit_names.push_back(name);
+                    break;
+                case IncrementalModulePlanEntry::State::DeclMaterialized:
+                    hit_count++;
+                    decl_count++;
+                    hit_names.push_back(name);
+                    decl_names.push_back(name);
+                    break;
+                default:
+                    break;
+            }
+        }
+        stats.modules_full_checked.store(full_count);
+        stats.modules_cache_hit.store(hit_count);
+        stats.modules_decl_materialized.store(decl_count);
+        if (exit_code != 0) stats.modules_failed.store(full_count);
+        stats.diagnostics_count.fetch_add(diags.size());
+        stats.hashes_stat_reused.store(incremental_cache->fileHashes().statReused());
+        stats.hashes_recomputed.store(incremental_cache->fileHashes().recomputed());
+        std::lock_guard<std::mutex> lock(stats.meta_mutex);
+        for (const auto& name : full_names) stats.full_checked_names.push_back(name);
+        for (const auto& name : decl_names) stats.decl_materialized_names.push_back(name);
+        for (const auto& name : hit_names) stats.cache_hit_names.push_back(name);
+    } else {
+        stats.modules_full_checked.fetch_add(incremental_modules_processed);
+        if (exit_code != 0) {
+            stats.modules_failed.store(stats.modules_full_checked.load());
+        }
+        stats.diagnostics_count.fetch_add(diags.size());
+        stats.hashes_stat_reused.store(incremental_cache->fileHashes().statReused());
+        stats.hashes_recomputed.store(incremental_cache->fileHashes().recomputed());
+        std::lock_guard<std::mutex> lock(stats.meta_mutex);
+        for (const auto& name : incremental_checked_names) {
+            stats.full_checked_names.push_back(name);
+        }
+    }
+}
+
+/** The informational module-start line printed by process_module_gen. Kept in
+ *  one place so cached module skips and zero-output module caching stay
+ *  byte-compatible with a fresh run (including rang's tty color behaviour). */
+std::string moduleGenBuildLinePlain(LabModule* mod, bool is_use_obj_format) {
+    auto& mod_data_path = is_use_obj_format ? mod->object_path : mod->bitcode_path;
+    if (mod_data_path.empty()) return {};
+    std::ostringstream ss;
+    ss << "[lab] " << "Building module ";
+    if (!mod->name.empty()) {
+        ss << '\'' << mod->name.data() << "' ";
+    }
+    ss << "at path '" << mod_data_path << '\'' << '\n';
+    return ss.str();
+}
+
+void printModuleGenBuildLine(LabModule* mod, bool is_use_obj_format) {
+    auto& mod_data_path = is_use_obj_format ? mod->object_path : mod->bitcode_path;
+    if (mod_data_path.empty()) return;
+    std::cout << rang::bg::gray << rang::fg::black << "[lab] " << "Building module ";
+    if (!mod->name.empty()) {
+        std::cout << '\'' << mod->name.data() << "' ";
+    }
+    std::cout << "at path '" << mod_data_path << '\'' << rang::bg::reset << rang::fg::reset << std::endl;
+}
+
+bool stdoutDeltaIsOnlyModuleLine(const StreamTeeCapture* capture, size_t before,
+                                 std::string_view plain_line) {
+    if (!capture || capture->stdout_bytes.size() < before) return false;
+    std::string_view delta(capture->stdout_bytes.data() + before,
+                           capture->stdout_bytes.size() - before);
+    if (delta == plain_line) return true;
+    if (!plain_line.empty() && plain_line.back() == '\n') {
+        // rang writes bg::gray + fg::black before the text and resets after it
+        // when stdout is a color terminal; accept that exact colored form too.
+        std::string colored;
+        colored.reserve(plain_line.size() + 20);
+        colored += "\033[47m\033[30m";
+        colored.append(plain_line.data(), plain_line.size() - 1);
+        colored += "\033[49m\033[39m\n";
+        if (delta == colored) return true;
+    }
+    return false;
+}
+
+class IncrementalModuleWalker {
+public:
+    IncrementalModuleWalker(
+            BuiltJobKey& key,
+            std::unordered_map<LabModule*, size_t>& plan_by_module,
+            std::unordered_map<std::string, size_t>& plan_by_id,
+            ASTProcessor& processor,
+            ctpl::thread_pool& pool,
+            ASTAllocator* file_allocator,
+            ASTAllocator* mod_allocator,
+            bool clear_module_allocator_on_materialize)
+        : key_(key),
+          plan_by_module_(plan_by_module),
+          plan_by_id_(plan_by_id),
+          processor_(processor),
+          pool_(pool),
+          file_allocator_(file_allocator),
+          mod_allocator_(mod_allocator),
+          clear_mod_allocator_(clear_module_allocator_on_materialize) {}
+
+    void setFullCheck(std::function<int(LabModule*)> fn) {
+        full_check_fn_ = std::move(fn);
+    }
+
+    IncrementalModulePlanEntry* findPlan(LabModule* m) {
+        auto it = plan_by_module_.find(m);
+        if (it == plan_by_module_.end()) return nullptr;
+        return &key_.module_plan[it->second];
+    }
+
+    void collectDepHashes(LabModule* m,
+                          std::vector<std::pair<std::string, Hash256>>& interfaces,
+                          std::vector<std::pair<std::string, Hash256>>& merkls,
+                          bool& missing) {
+        missing = false;
+        auto* pe = findPlan(m);
+        if (!pe) {
+            missing = true;
+            return;
+        }
+        for (const auto& id : pe->dep_ids) {
+            auto it = plan_by_id_.find(id);
+            if (it == plan_by_id_.end() ||
+                !key_.module_plan[it->second].interface_resolved) {
+                missing = true;
+                continue;
+            }
+            const auto& dep = key_.module_plan[it->second];
+            interfaces.emplace_back(id, dep.interface_hash);
+            merkls.emplace_back(id, dep.content_merkle);
+        }
+    }
+
+    void resolvePlanEntry(IncrementalModulePlanEntry& pe, IncrementalCache& cache) {
+        if (pe.state != IncrementalModulePlanEntry::State::Unresolved) return;
+        if (pe.cache_eligible) {
+            std::vector<std::pair<std::string, Hash256>> dep_ifaces, dep_merkls;
+            bool missing = false;
+            collectDepHashes(pe.module, dep_ifaces, dep_merkls, missing);
+            if (!missing) {
+                pe.check_key = chem::cache::computeModuleCheckKey(
+                        pe.key_input, dep_ifaces, pe.risky, dep_merkls,
+                        key_.compiler_hash, key_.target_hash, key_.build_script_hash);
+                chem::cache::ModuleCheckRecord rec;
+                if (cache.lookupModule(pe.check_key, rec)) {
+                    pe.record = rec;
+                    pe.has_record = true;
+                    pe.interface_hash = rec.interface_hash;
+                    pe.interface_resolved = true;
+                    pe.state = IncrementalModulePlanEntry::State::CacheHit;
+                } else {
+                    pe.state = IncrementalModulePlanEntry::State::Missing;
+                }
+            } else {
+                pe.cache_eligible = false;
+                pe.state = IncrementalModulePlanEntry::State::Missing;
+            }
+        } else {
+            pe.state = IncrementalModulePlanEntry::State::Missing;
+        }
+    }
+
+    static bool entrySkipsFullCheck(const IncrementalModulePlanEntry& pe) {
+        return pe.state == IncrementalModulePlanEntry::State::CacheHit ||
+               pe.state == IncrementalModulePlanEntry::State::DeclMaterialized ||
+               pe.state == IncrementalModulePlanEntry::State::FullChecked ||
+               pe.state == IncrementalModulePlanEntry::State::NonAst;
+    }
+
+    void onChecked(LabModule* m, ASTProcessor& proc) {
+        auto* pe = findPlan(m);
+        if (!pe) return;
+        std::vector<std::pair<std::string, Hash256>> interfaces, merkls;
+        bool missing = false;
+        collectDepHashes(m, interfaces, merkls, missing);
+        if (missing) {
+            pe->cache_eligible = false;
+            pe->interface_hash = pe->content_merkle;
+            pe->interface_resolved = true;
+            pe->package_ready = false;
+            return;
+        }
+        pe->package = chem::cache::analyzeModuleInterface(
+                m, proc.loc_man, pe->key_input.files, pe->risky);
+        pe->package_ready = true;
+        pe->interface_hash = chem::cache::computeModuleInterfaceHash(
+                pe->package.own_digest, pe->risky, interfaces, merkls);
+        pe->interface_resolved = true;
+        if (!pe->package.cacheable) pe->cache_eligible = false;
+    }
+
+    bool attemptMaterialize(IncrementalModulePlanEntry& pe) {
+        LabModule* dep = pe.module;
+        if (!dep) return false;
+        chem::cache::beginQuietDiagnostics();
+        const bool parse_ok = processor_.import_module_files_direct(pool_, dep->direct_files, dep);
+        int sym_status = 1;
+        if (parse_ok) sym_status = processor_.sym_res_module(dep, pool_, true);
+        const uint64_t quiet_diags = chem::cache::endQuietDiagnostics();
+        if (!parse_ok || sym_status != 0 || quiet_diags != 0) {
+            for (auto& file_ptr : dep->direct_files) {
+                if (file_ptr.result) {
+                    processor_.cache.erase(file_ptr.file_id);
+                    file_ptr.result = nullptr;
+                }
+            }
+            dep->children = nullptr;
+            processor_.container.clear_current_module_instantiations();
+            if (processor_.resolver) processor_.resolver->reset_errors();
+            if (file_allocator_) file_allocator_->clear();
+            if (clear_mod_allocator_ && mod_allocator_) mod_allocator_->clear();
+            return false;
+        }
+        auto& stats = chem::cache::globalCacheStats();
+        stats.phases_modules_parsed.fetch_add(1, std::memory_order_relaxed);
+        stats.phases_files_parsed.fetch_add(dep->direct_files.size(), std::memory_order_relaxed);
+        remove_non_public_nodes(processor_, dep->direct_files);
+        processor_.container.clear_current_module_instantiations();
+        if (clear_mod_allocator_ && mod_allocator_) mod_allocator_->clear();
+        return true;
+    }
+
+    bool ensureDecl(LabModule* dep) {
+        if (!dep) return true;
+        if (dep->type != LabModuleType::Directory && dep->type != LabModuleType::Files) {
+            return true;
+        }
+        auto* pe = findPlan(dep);
+        if (!pe) return true;
+        if (pe->state == IncrementalModulePlanEntry::State::FullChecked ||
+            pe->state == IncrementalModulePlanEntry::State::DeclMaterialized ||
+            pe->state == IncrementalModulePlanEntry::State::NonAst) {
+            return true;
+        }
+        if (pe->state != IncrementalModulePlanEntry::State::CacheHit) {
+            return false;
+        }
+        const bool materialize_allowed =
+                pe->has_record && pe->record.can_materialize_decls &&
+                !chem::cache::declMaterializationDisabledByEnv() &&
+                pe->interface_resolved;
+        if (materialize_allowed) {
+            bool ok = attemptMaterialize(*pe);
+            if (!ok && materialize_stack_.insert(dep).second) {
+                bool deps_ok = true;
+                for (auto& md : dep->dependencies) {
+                    if (md.module && !ensureDecl(md.module)) {
+                        deps_ok = false;
+                        break;
+                    }
+                }
+                materialize_stack_.erase(dep);
+                if (deps_ok) ok = attemptMaterialize(*pe);
+            }
+            if (ok) {
+                pe->state = IncrementalModulePlanEntry::State::DeclMaterialized;
+                return true;
+            }
+        }
+        const int res = runFullCheckPlan(*pe);
+        return res == 0;
+    }
+
+    int runFullCheckPlan(IncrementalModulePlanEntry& te) {
+        LabModule* target = te.module;
+        for (auto& md : target->dependencies) {
+            if (md.module && !ensureDecl(md.module)) return 1;
+        }
+        const int res = full_check_fn_ ? full_check_fn_(target) : 1;
+        if (res == 0) {
+            if (!te.interface_resolved) {
+                te.interface_hash = te.content_merkle;
+                te.interface_resolved = true;
+            }
+        }
+        te.state = IncrementalModulePlanEntry::State::FullChecked;
+        return res;
+    }
+
+    void storeModuleResult(IncrementalModulePlanEntry* plan_entry, LabModule* mod,
+                           IncrementalCache& cache, const StreamTeeCapture* capture,
+                           size_t stdout_before, size_t stderr_before,
+                           std::string_view expected_stdout_delta) {
+        if (!plan_entry) return;
+        if (plan_entry->state == IncrementalModulePlanEntry::State::Missing) {
+            const bool zero_output = capture &&
+                    stdoutDeltaIsOnlyModuleLine(capture, stdout_before, expected_stdout_delta) &&
+                    capture->stderr_bytes.size() == stderr_before;
+            if (zero_output && plan_entry->interface_resolved &&
+                plan_entry->package_ready && plan_entry->package.cacheable &&
+                plan_entry->cache_eligible && !mod->types_only) {
+                chem::cache::ModuleCheckRecord rec;
+                rec.interface_hash = plan_entry->interface_hash;
+                rec.can_materialize_decls = plan_entry->package.can_materialize_decls;
+                if (cache.storeModule(plan_entry->check_key, rec)) {
+                    plan_entry->record = rec;
+                    plan_entry->has_record = true;
+                }
+            }
+            if (!plan_entry->interface_resolved) {
+                plan_entry->interface_hash = plan_entry->content_merkle;
+                plan_entry->interface_resolved = true;
+            }
+            plan_entry->state = IncrementalModulePlanEntry::State::FullChecked;
+        } else if (plan_entry->state == IncrementalModulePlanEntry::State::Unresolved) {
+            if (!plan_entry->interface_resolved) {
+                plan_entry->interface_hash = plan_entry->content_merkle;
+                plan_entry->interface_resolved = true;
+            }
+            plan_entry->state = IncrementalModulePlanEntry::State::FullChecked;
+        }
+    }
+
+private:
+    BuiltJobKey& key_;
+    std::unordered_map<LabModule*, size_t>& plan_by_module_;
+    std::unordered_map<std::string, size_t>& plan_by_id_;
+    ASTProcessor& processor_;
+    ctpl::thread_pool& pool_;
+    ASTAllocator* file_allocator_;
+    ASTAllocator* mod_allocator_;
+    bool clear_mod_allocator_;
+    std::function<int(LabModule*)> full_check_fn_;
+    std::unordered_set<LabModule*> materialize_stack_;
+};
 
 /** Sidecar next to build.lab.o recording content key + object checksum. */
 bool validateBuildLabObjectCache(const std::string& obj_path, const std::string& sidecar_path,
@@ -1824,7 +2327,8 @@ int LabBuildCompiler::process_module_gen(
         Codegen& gen,
         CTranslator& cTranslator,
         LabJob* job,
-        const std::string_view& build_dir
+        const std::string_view& build_dir,
+        bool print_start_line
 ) {
 
     // variables
@@ -1842,14 +2346,14 @@ int LabBuildCompiler::process_module_gen(
     if(!parse_success) {
         return 1;
     }
+    if (incremental_module_context_ && incremental_module_context_->active) {
+        auto& stats = chem::cache::globalCacheStats();
+        stats.phases_modules_parsed.fetch_add(1, std::memory_order_relaxed);
+        stats.phases_files_parsed.fetch_add(direct_files.size(), std::memory_order_relaxed);
+    }
 
-    auto& mod_data_path = is_use_obj_format ? mod->object_path : mod->bitcode_path;
-    if(!mod_data_path.empty()) {
-        std::cout << rang::bg::gray << rang::fg::black << "[lab] " << "Building module ";
-        if (!mod->name.empty()) {
-            std::cout << '\'' << mod->name.data() << "' ";
-        }
-        std::cout << "at path '" << mod_data_path << '\'' << rang::bg::reset << rang::fg::reset << std::endl;
+    if (print_start_line) {
+        printModuleGenBuildLine(mod, is_use_obj_format);
     }
 
     // let c translator know that a new module has begin
@@ -1909,10 +2413,16 @@ int LabBuildCompiler::process_module_gen(
     if(sym_res_status != 0) {
         return 1;
     }
+    if (incremental_module_context_ && incremental_module_context_->active) {
+        chem::cache::globalCacheStats().phases_modules_symres.fetch_add(1, std::memory_order_relaxed);
+    }
 
     // type verify the module
     if(!processor.type_verify_module_parallel(pool, mod)) {
         return 1;
+    }
+    if (incremental_module_context_ && incremental_module_context_->active) {
+        chem::cache::globalCacheStats().phases_modules_type_checked.fetch_add(1, std::memory_order_relaxed);
     }
 
     // Declarations-only module on the LLVM path: parse, symbol resolve and type
@@ -1990,6 +2500,14 @@ int LabBuildCompiler::process_module_gen(
     const auto compile_status = processor.compile_module(
             gen, mod
     );
+    const bool codegen_had_errors = gen.has_errors();
+    if (compile_status == 0 && !codegen_had_errors &&
+        incremental_module_context_ && incremental_module_context_->active) {
+        if (incremental_module_context_->on_checked) {
+            incremental_module_context_->on_checked(mod, processor);
+        }
+        chem::cache::globalCacheStats().phases_modules_mir_lowered.fetch_add(1, std::memory_order_relaxed);
+    }
     if(verbose) {
         std::cout << "[lab] " << "disposing non-public symbols in the module" << std::endl;
     }
@@ -2006,7 +2524,7 @@ int LabBuildCompiler::process_module_gen(
         return compile_status;
     }
 
-    if(gen.has_errors()) {
+    if(codegen_had_errors) {
         std::cerr << rang::fg::red << "couldn't perform job due to errors during code generation" << rang::fg::reset << std::endl;
         return 1;
     }
@@ -2523,7 +3041,7 @@ int LabBuildCompiler::link_cbi_job(LabJob* cbiJob, std::vector<LabModule*>& depe
     const bool types_only_identity_same =
             types_only_identity_matches(types_only_identity_path, current_types_only_identity);
 
-    // ---- A1.15 whole-job --check content-addressed cache (M1a) ----
+    // ---- A1.15 content-addressed --check cache (M1a whole-job + M1b module) ----
     std::unique_ptr<IncrementalCache> incremental_cache;
     std::unique_ptr<chem::cache::DiagnosticCapture> incremental_diag_capture;
     std::unique_ptr<StreamTeeCapture> incremental_stream_capture;
@@ -2535,173 +3053,23 @@ int LabBuildCompiler::link_cbi_job(LabJob* cbiJob, std::vector<LabModule*>& depe
     size_t incremental_modules_processed = 0;
     std::vector<std::string> incremental_checked_names;
     auto finalize_incremental = [&](int exit_code) {
-        if (!incremental_active || !incremental_cache) return;
-        incremental_active = false;
-        incremental_stream_capture->stop();
-        auto diags = incremental_diag_capture->finish();
-        bool diag_ok = true;
-        Hash256 diag_sha{};
-        if (!diags.empty()) {
-            diag_sha = incremental_cache->storeDiagBlob(diags, diag_ok);
-        }
-        if (diag_ok) {
-            chem::cache::JobCheckResult res;
-            res.exit_code = exit_code;
-            res.diag_count = static_cast<uint32_t>(diags.size());
-            res.diag_sha = diag_sha;
-            res.stdout_bytes = incremental_stream_capture->stdout_bytes;
-            res.stderr_bytes = incremental_stream_capture->stderr_bytes;
-            res.compiler_hash = incremental_key.compiler_hash;
-            res.target_hash = incremental_key.target_hash;
-            res.build_script_hash = incremental_key.build_script_hash;
-            res.module_count = incremental_key.module_count;
-            incremental_cache->storeJob(incremental_key.job_key, res);
-        }
-        incremental_cache->flushFileHashes();
-        auto& stats = chem::cache::globalCacheStats();
-        stats.modules_total.store(incremental_key.module_count);
-        if (module_cache_active) {
-            uint64_t full_count = 0, hit_count = 0, decl_count = 0;
-            std::vector<std::string> full_names, decl_names, hit_names;
-            for (auto& pe : incremental_key.module_plan) {
-                const std::string name = pe.module ? pe.module->format(':') : pe.id;
-                switch (pe.state) {
-                    case IncrementalModulePlanEntry::State::FullChecked:
-                        full_count++;
-                        full_names.push_back(name);
-                        break;
-                    case IncrementalModulePlanEntry::State::CacheHit:
-                        hit_count++;
-                        hit_names.push_back(name);
-                        break;
-                    case IncrementalModulePlanEntry::State::DeclMaterialized:
-                        hit_count++;
-                        decl_count++;
-                        hit_names.push_back(name);
-                        decl_names.push_back(name);
-                        break;
-                    default:
-                        break;
-                }
-            }
-            stats.modules_full_checked.store(full_count);
-            stats.modules_cache_hit.store(hit_count);
-            stats.modules_decl_materialized.store(decl_count);
-            if (exit_code != 0) stats.modules_failed.store(full_count);
-            stats.diagnostics_count.fetch_add(diags.size());
-            stats.hashes_stat_reused.store(incremental_cache->fileHashes().statReused());
-            stats.hashes_recomputed.store(incremental_cache->fileHashes().recomputed());
-            std::lock_guard<std::mutex> lock(stats.meta_mutex);
-            for (const auto& name : full_names) stats.full_checked_names.push_back(name);
-            for (const auto& name : decl_names) stats.decl_materialized_names.push_back(name);
-            for (const auto& name : hit_names) stats.cache_hit_names.push_back(name);
-        } else {
-            stats.modules_full_checked.fetch_add(incremental_modules_processed);
-            if (exit_code != 0) {
-                stats.modules_failed.store(stats.modules_full_checked.load());
-            }
-            stats.diagnostics_count.fetch_add(diags.size());
-            stats.hashes_stat_reused.store(incremental_cache->fileHashes().statReused());
-            stats.hashes_recomputed.store(incremental_cache->fileHashes().recomputed());
-            std::lock_guard<std::mutex> lock(stats.meta_mutex);
-            for (const auto& name : incremental_checked_names) {
-                stats.full_checked_names.push_back(name);
-            }
-        }
+        finalizeIncrementalCheck(incremental_active, incremental_cache,
+                incremental_diag_capture, incremental_stream_capture,
+                incremental_key, exit_code, module_cache_active,
+                incremental_modules_processed, incremental_checked_names);
     };
 
-    if (shouldAttemptIncrementalCheckCache(this, job, job->attrs.check_only)) {
-        incremental_cache = std::make_unique<IncrementalCache>(
-                build_dir, options->exe_path);
-        if (incremental_cache->enabled()) {
-            incremental_key = buildIncrementalJobKey(
-                    this, job, dependencies, context, *incremental_cache);
-            auto& stats = chem::cache::globalCacheStats();
-            {
-                std::lock_guard<std::mutex> lock(stats.meta_mutex);
-                stats.enabled = true;
-                stats.cache_used = true;
-                stats.cache_dir = incremental_cache->root();
-                stats.compiler_key = incremental_cache->compilerIdentity().hash.hex();
-                stats.target_key = incremental_key.target_hash.hex();
-                stats.job_key = incremental_key.job_key.hex();
-                stats.modules_total.store(incremental_key.module_count);
-                if (!incremental_key.ok) stats.reason = incremental_key.reason;
-            }
-            if (incremental_key.ok) {
-                chem::cache::JobCheckResult hit;
-                if (incremental_cache->lookupJob(incremental_key.job_key, hit)) {
-                    stats.modules_cache_hit.fetch_add(incremental_key.module_count);
-                    stats.diagnostics_count.store(hit.diag_count);
-                    stats.hashes_stat_reused.store(incremental_cache->fileHashes().statReused());
-                    stats.hashes_recomputed.store(incremental_cache->fileHashes().recomputed());
-                    incremental_cache->flushFileHashes();
-                    if (chem::cache::incrementalCacheDisabledByEnv() == false) {
-                        const char* verbose_env = std::getenv("CHEM_INCREMENTAL_CACHE_VERBOSE");
-                        if (verbose_env && verbose_env[0] != '\0' && verbose_env[0] != '0') {
-                            std::cerr << "[cache] hit job=" << incremental_key.job_key.hex()
-                                      << " exit=" << hit.exit_code
-                                      << " diags=" << hit.diag_count << std::endl;
-                        }
-                    }
-                    replayIncrementalJobHit(hit);
-                    return hit.exit_code;
-                }
-                // Miss: capture fresh output/diagnostics and store the result.
-                incremental_diag_capture = std::make_unique<chem::cache::DiagnosticCapture>();
-                incremental_diag_capture->begin();
-                incremental_stream_capture = std::make_unique<StreamTeeCapture>();
-                incremental_active = true;
-                if (incremental_key.ok &&
-                    incremental_key.module_plan.size() == dependencies.size()) {
-                    plan_by_module.reserve(incremental_key.module_plan.size());
-                    plan_by_id.reserve(incremental_key.module_plan.size());
-                    for (size_t i = 0; i < incremental_key.module_plan.size(); ++i) {
-                        auto& pe = incremental_key.module_plan[i];
-                        plan_by_module[pe.module] = i;
-                        plan_by_id[pe.id] = i;
-                        if (pe.module->type == LabModuleType::CFile ||
-                            pe.module->type == LabModuleType::CPPFile ||
-                            pe.module->type == LabModuleType::ObjFile) {
-                            pe.cache_eligible = false;
-                            pe.state = IncrementalModulePlanEntry::State::NonAst;
-                        }
-                    }
-                    for (size_t i = 0; i < incremental_key.module_plan.size(); ++i) {
-                        auto& pe = incremental_key.module_plan[i];
-                        std::vector<std::pair<std::string, Hash256>> dep_merkls;
-                        bool missing_dep = false;
-                        for (const auto& id : pe.dep_ids) {
-                            auto it = plan_by_id.find(id);
-                            if (it == plan_by_id.end() || it->second >= i) {
-                                missing_dep = true;
-                                dep_merkls.emplace_back(id, Hash256::zero());
-                                continue;
-                            }
-                            dep_merkls.emplace_back(id, incremental_key.module_plan[it->second].content_merkle);
-                        }
-                        if (missing_dep) pe.cache_eligible = false;
-                        pe.content_merkle = chem::cache::computeModuleContentMerkle(pe.fingerprint, dep_merkls);
-                        if (!pe.cache_eligible) {
-                            pe.interface_hash = pe.content_merkle;
-                            pe.interface_resolved = true;
-                        }
-                    }
-                    module_cache_active = true;
-                }
-            }
-        }
-    } else if (job->attrs.check_only) {
-        auto& stats = chem::cache::globalCacheStats();
-        std::lock_guard<std::mutex> lock(stats.meta_mutex);
-        if (!stats.cache_used) {
-            stats.enabled = false;
-            if (stats.reason.empty()) {
-                if (chem::cache::incrementalCacheDisabledByEnv()) stats.reason = "disabled-by-env";
-                else if (!options->is_caching_enabled) stats.reason = "disabled-by-no-cache";
-                else stats.reason = "not-eligible";
-            }
-        }
+    chem::cache::JobCheckResult incremental_hit;
+    switch (beginIncrementalCheck(this, job, dependencies, context, build_dir,
+            incremental_cache, incremental_diag_capture, incremental_stream_capture,
+            incremental_key, incremental_active, module_cache_active,
+            plan_by_module, plan_by_id, incremental_hit)) {
+        case IncrementalCheckStart::JobHit:
+            replayIncrementalJobHit(incremental_hit);
+            return incremental_hit.exit_code;
+        case IncrementalCheckStart::Miss:
+        case IncrementalCheckStart::NotAttempted:
+            break;
     }
 
     // if caching is enabled, we check if none of the files have changed
@@ -2812,58 +3180,19 @@ int LabBuildCompiler::link_cbi_job(LabJob* cbiJob, std::vector<LabModule*>& depe
     // should we check only
     const auto check_only = job->attrs.check_only;
 
-    auto findPlan = [&](LabModule* m) -> IncrementalModulePlanEntry* {
-        auto it = plan_by_module.find(m);
-        if (it == plan_by_module.end()) return nullptr;
-        return &incremental_key.module_plan[it->second];
-    };
-
-    auto collectDepHashes = [&](LabModule* m,
-                                std::vector<std::pair<std::string, Hash256>>& interfaces,
-                                std::vector<std::pair<std::string, Hash256>>& merkls,
-                                bool& missing) {
-        missing = false;
-        auto* pe = findPlan(m);
-        if (!pe) {
-            missing = true;
-            return;
-        }
-        for (const auto& id : pe->dep_ids) {
-            auto it = plan_by_id.find(id);
-            if (it == plan_by_id.end() ||
-                !incremental_key.module_plan[it->second].interface_resolved) {
-                missing = true;
-                continue;
-            }
-            const auto& dep = incremental_key.module_plan[it->second];
-            interfaces.emplace_back(id, dep.interface_hash);
-            merkls.emplace_back(id, dep.content_merkle);
-        }
-    };
+    IncrementalModuleWalker module_walker(
+            incremental_key, plan_by_module, plan_by_id, processor, pool,
+            file_allocator, mod_allocator,
+            /*clear_module_allocator_on_materialize=*/true);
+    module_walker.setFullCheck([&](LabModule* target) -> int {
+        return process_module_tcc(target, processor, c_visitor, job,
+                                  mods_dir, is_single_file, use_clang, emit_c);
+    });
 
     IncrementalModuleCheckContext module_check_ctx;
     module_check_ctx.active = module_cache_active;
     module_check_ctx.on_checked = [&](LabModule* m, ASTProcessor& proc) {
-        if (!module_cache_active) return;
-        auto* pe = findPlan(m);
-        if (!pe) return;
-        std::vector<std::pair<std::string, Hash256>> interfaces, merkls;
-        bool missing = false;
-        collectDepHashes(m, interfaces, merkls, missing);
-        if (missing) {
-            pe->cache_eligible = false;
-            pe->interface_hash = pe->content_merkle;
-            pe->interface_resolved = true;
-            pe->package_ready = false;
-            return;
-        }
-        pe->package = chem::cache::analyzeModuleInterface(
-                m, proc.loc_man, pe->key_input.files, pe->risky);
-        pe->package_ready = true;
-        pe->interface_hash = chem::cache::computeModuleInterfaceHash(
-                pe->package.own_digest, pe->risky, interfaces, merkls);
-        pe->interface_resolved = true;
-        if (!pe->package.cacheable) pe->cache_eligible = false;
+        module_walker.onChecked(m, proc);
     };
     incremental_module_context_ = &module_check_ctx;
     struct IncrementalHookRestore {
@@ -2873,101 +3202,6 @@ int LabBuildCompiler::link_cbi_job(LabJob* cbiJob, std::vector<LabModule*>& depe
             if (*slot == ctx) *slot = nullptr;
         }
     } incremental_hook_restore{&incremental_module_context_, &module_check_ctx};
-
-    auto attemptMaterialize = [&](IncrementalModulePlanEntry& pe) -> bool {
-        LabModule* dep = pe.module;
-        if (!dep) return false;
-        chem::cache::beginQuietDiagnostics();
-        const bool parse_ok = processor.import_module_files_direct(pool, dep->direct_files, dep);
-        int sym_status = 1;
-        if (parse_ok) sym_status = processor.sym_res_module(dep, pool, true);
-        const uint64_t quiet_diags = chem::cache::endQuietDiagnostics();
-        if (!parse_ok || sym_status != 0 || quiet_diags != 0) {
-            for (auto& file_ptr : dep->direct_files) {
-                if (file_ptr.result) {
-                    processor.cache.erase(file_ptr.file_id);
-                    file_ptr.result = nullptr;
-                }
-            }
-            dep->children = nullptr;
-            processor.container.clear_current_module_instantiations();
-            if (processor.resolver) processor.resolver->reset_errors();
-            if (file_allocator) file_allocator->clear();
-            if (mod_allocator) mod_allocator->clear();
-            return false;
-        }
-        if (incremental_module_context_ && incremental_module_context_->active) {
-            auto& stats = chem::cache::globalCacheStats();
-            stats.phases_modules_parsed.fetch_add(1, std::memory_order_relaxed);
-            stats.phases_files_parsed.fetch_add(dep->direct_files.size(), std::memory_order_relaxed);
-        }
-        remove_non_public_nodes(processor, dep->direct_files);
-        processor.container.clear_current_module_instantiations();
-        if (mod_allocator) mod_allocator->clear();
-        return true;
-    };
-
-    std::function<bool(LabModule*)> ensureDecl;
-    std::function<int(IncrementalModulePlanEntry&)> runFullCheckPlan;
-    std::unordered_set<LabModule*> materialize_stack;
-
-    runFullCheckPlan = [&](IncrementalModulePlanEntry& te) -> int {
-        LabModule* target = te.module;
-        for (auto& md : target->dependencies) {
-            if (md.module && !ensureDecl(md.module)) return 1;
-        }
-        const int res = process_module_tcc(target, processor, c_visitor, job,
-                                           mods_dir, is_single_file, use_clang, emit_c);
-        if (res == 0) {
-            if (!te.interface_resolved) {
-                te.interface_hash = te.content_merkle;
-                te.interface_resolved = true;
-            }
-        }
-        te.state = IncrementalModulePlanEntry::State::FullChecked;
-        return res;
-    };
-
-    ensureDecl = [&](LabModule* dep) -> bool {
-        if (!dep) return true;
-        if (dep->type != LabModuleType::Directory && dep->type != LabModuleType::Files) {
-            return true;
-        }
-        auto* pe = findPlan(dep);
-        if (!pe) return true;
-        if (pe->state == IncrementalModulePlanEntry::State::FullChecked ||
-            pe->state == IncrementalModulePlanEntry::State::DeclMaterialized ||
-            pe->state == IncrementalModulePlanEntry::State::NonAst) {
-            return true;
-        }
-        if (pe->state != IncrementalModulePlanEntry::State::CacheHit) {
-            return false;
-        }
-        const bool materialize_allowed =
-                pe->has_record && pe->record.can_materialize_decls &&
-                !chem::cache::declMaterializationDisabledByEnv() &&
-                pe->interface_resolved;
-        if (materialize_allowed) {
-            bool ok = attemptMaterialize(*pe);
-            if (!ok && materialize_stack.insert(dep).second) {
-                bool deps_ok = true;
-                for (auto& md : dep->dependencies) {
-                    if (md.module && !ensureDecl(md.module)) {
-                        deps_ok = false;
-                        break;
-                    }
-                }
-                materialize_stack.erase(dep);
-                if (deps_ok) ok = attemptMaterialize(*pe);
-            }
-            if (ok) {
-                pe->state = IncrementalModulePlanEntry::State::DeclMaterialized;
-                return true;
-            }
-        }
-        const int res = runFullCheckPlan(*pe);
-        return res == 0;
-    };
 
     // compile dependencies modules for this executable
     const auto total_modules = dependencies.size();
@@ -3022,43 +3256,11 @@ int LabBuildCompiler::link_cbi_job(LabJob* cbiJob, std::vector<LabModule*>& depe
         std::cout << rang::bg::gray << rang::fg::black << "[lab] " << "Building module ";
         std::cout << *mod <<" (" << mod_index << " / " << total_modules << ")" << rang::bg::reset << rang::fg::reset << std::endl;
 
-        IncrementalModulePlanEntry* plan_entry = module_cache_active ? findPlan(mod) : nullptr;
+        IncrementalModulePlanEntry* plan_entry = module_cache_active ? module_walker.findPlan(mod) : nullptr;
         bool skip_full_check = false;
         if (plan_entry) {
-            if (plan_entry->state == IncrementalModulePlanEntry::State::Unresolved) {
-                if (plan_entry->cache_eligible) {
-                    std::vector<std::pair<std::string, Hash256>> dep_ifaces, dep_merkls;
-                    bool missing = false;
-                    collectDepHashes(mod, dep_ifaces, dep_merkls, missing);
-                    if (!missing) {
-                        plan_entry->check_key = chem::cache::computeModuleCheckKey(
-                                plan_entry->key_input, dep_ifaces,
-                                plan_entry->risky, dep_merkls,
-                                incremental_key.compiler_hash,
-                                incremental_key.target_hash,
-                                incremental_key.build_script_hash);
-                        chem::cache::ModuleCheckRecord rec;
-                        if (incremental_cache->lookupModule(plan_entry->check_key, rec)) {
-                            plan_entry->record = rec;
-                            plan_entry->has_record = true;
-                            plan_entry->interface_hash = rec.interface_hash;
-                            plan_entry->interface_resolved = true;
-                            plan_entry->state = IncrementalModulePlanEntry::State::CacheHit;
-                        } else {
-                            plan_entry->state = IncrementalModulePlanEntry::State::Missing;
-                        }
-                    } else {
-                        plan_entry->cache_eligible = false;
-                        plan_entry->state = IncrementalModulePlanEntry::State::Missing;
-                    }
-                } else {
-                    plan_entry->state = IncrementalModulePlanEntry::State::Missing;
-                }
-            }
-            if (plan_entry->state == IncrementalModulePlanEntry::State::CacheHit ||
-                plan_entry->state == IncrementalModulePlanEntry::State::DeclMaterialized ||
-                plan_entry->state == IncrementalModulePlanEntry::State::FullChecked ||
-                plan_entry->state == IncrementalModulePlanEntry::State::NonAst) {
+            module_walker.resolvePlanEntry(*plan_entry, *incremental_cache);
+            if (IncrementalModuleWalker::entrySkipsFullCheck(*plan_entry)) {
                 skip_full_check = true;
             }
         }
@@ -3069,7 +3271,7 @@ int LabBuildCompiler::link_cbi_job(LabJob* cbiJob, std::vector<LabModule*>& depe
         if (module_cache_active) {
             bool deps_ok = true;
             for (auto& md : mod->dependencies) {
-                if (md.module && !ensureDecl(md.module)) {
+                if (md.module && !module_walker.ensureDecl(md.module)) {
                     deps_ok = false;
                     break;
                 }
@@ -3100,33 +3302,8 @@ int LabBuildCompiler::link_cbi_job(LabJob* cbiJob, std::vector<LabModule*>& depe
             return result;
         }
         if (module_cache_active && plan_entry) {
-            if (plan_entry->state == IncrementalModulePlanEntry::State::Missing) {
-                const bool zero_output = incremental_stream_capture &&
-                        incremental_stream_capture->stdout_bytes.size() == stdout_before &&
-                        incremental_stream_capture->stderr_bytes.size() == stderr_before;
-                if (zero_output && plan_entry->interface_resolved &&
-                    plan_entry->package_ready && plan_entry->package.cacheable &&
-                    plan_entry->cache_eligible && !mod->types_only) {
-                    chem::cache::ModuleCheckRecord rec;
-                    rec.interface_hash = plan_entry->interface_hash;
-                    rec.can_materialize_decls = plan_entry->package.can_materialize_decls;
-                    if (incremental_cache->storeModule(plan_entry->check_key, rec)) {
-                        plan_entry->record = rec;
-                        plan_entry->has_record = true;
-                    }
-                }
-                if (!plan_entry->interface_resolved) {
-                    plan_entry->interface_hash = plan_entry->content_merkle;
-                    plan_entry->interface_resolved = true;
-                }
-                plan_entry->state = IncrementalModulePlanEntry::State::FullChecked;
-            } else if (plan_entry->state == IncrementalModulePlanEntry::State::Unresolved) {
-                if (!plan_entry->interface_resolved) {
-                    plan_entry->interface_hash = plan_entry->content_merkle;
-                    plan_entry->interface_resolved = true;
-                }
-                plan_entry->state = IncrementalModulePlanEntry::State::FullChecked;
-            }
+            module_walker.storeModuleResult(plan_entry, mod, *incremental_cache,
+                    incremental_stream_capture.get(), stdout_before, stderr_before, {});
         }
 
         // module's object file must be linked if not a single file compilation.
@@ -3278,87 +3455,35 @@ int LabBuildCompiler::process_job_gen(LabJob* job) {
     const bool types_only_identity_same =
             types_only_identity_matches(types_only_identity_path, current_types_only_identity);
 
-    // ---- A1.15 whole-job --check content-addressed cache (LLVM path) ----
+    // ---- A1.15 content-addressed --check cache (M1a whole-job + M1b module) ----
     std::unique_ptr<IncrementalCache> incremental_cache;
     std::unique_ptr<chem::cache::DiagnosticCapture> incremental_diag_capture;
     std::unique_ptr<StreamTeeCapture> incremental_stream_capture;
     BuiltJobKey incremental_key;
     bool incremental_active = false;
+    bool module_cache_active = false;
+    std::unordered_map<LabModule*, size_t> plan_by_module;
+    std::unordered_map<std::string, size_t> plan_by_id;
     size_t incremental_modules_processed = 0;
     std::vector<std::string> incremental_checked_names;
     auto finalize_incremental = [&](int exit_code) {
-        if (!incremental_active || !incremental_cache) return;
-        incremental_active = false;
-        incremental_stream_capture->stop();
-        auto diags = incremental_diag_capture->finish();
-        bool diag_ok = true;
-        Hash256 diag_sha{};
-        if (!diags.empty()) {
-            diag_sha = incremental_cache->storeDiagBlob(diags, diag_ok);
-        }
-        if (diag_ok) {
-            chem::cache::JobCheckResult res;
-            res.exit_code = exit_code;
-            res.diag_count = static_cast<uint32_t>(diags.size());
-            res.diag_sha = diag_sha;
-            res.stdout_bytes = incremental_stream_capture->stdout_bytes;
-            res.stderr_bytes = incremental_stream_capture->stderr_bytes;
-            res.compiler_hash = incremental_key.compiler_hash;
-            res.target_hash = incremental_key.target_hash;
-            res.build_script_hash = incremental_key.build_script_hash;
-            res.module_count = incremental_key.module_count;
-            incremental_cache->storeJob(incremental_key.job_key, res);
-        }
-        incremental_cache->flushFileHashes();
-        auto& stats = chem::cache::globalCacheStats();
-        stats.modules_total.store(incremental_key.module_count);
-        stats.modules_full_checked.fetch_add(incremental_modules_processed);
-        if (exit_code != 0) {
-            stats.modules_failed.store(stats.modules_full_checked.load());
-        }
-        stats.diagnostics_count.fetch_add(diags.size());
-        stats.hashes_stat_reused.store(incremental_cache->fileHashes().statReused());
-        stats.hashes_recomputed.store(incremental_cache->fileHashes().recomputed());
-        std::lock_guard<std::mutex> lock(stats.meta_mutex);
-        for (const auto& name : incremental_checked_names) {
-            stats.full_checked_names.push_back(name);
-        }
+        finalizeIncrementalCheck(incremental_active, incremental_cache,
+                incremental_diag_capture, incremental_stream_capture,
+                incremental_key, exit_code, module_cache_active,
+                incremental_modules_processed, incremental_checked_names);
     };
 
-    if (shouldAttemptIncrementalCheckCache(this, job, job->attrs.check_only)) {
-        incremental_cache = std::make_unique<IncrementalCache>(build_dir, options->exe_path);
-        if (incremental_cache->enabled()) {
-            incremental_key = buildIncrementalJobKey(
-                    this, job, dependencies, context, *incremental_cache);
-            auto& stats = chem::cache::globalCacheStats();
-            {
-                std::lock_guard<std::mutex> lock(stats.meta_mutex);
-                stats.enabled = true;
-                stats.cache_used = true;
-                stats.cache_dir = incremental_cache->root();
-                stats.compiler_key = incremental_cache->compilerIdentity().hash.hex();
-                stats.target_key = incremental_key.target_hash.hex();
-                stats.job_key = incremental_key.job_key.hex();
-                stats.modules_total.store(incremental_key.module_count);
-                if (!incremental_key.ok) stats.reason = incremental_key.reason;
-            }
-            if (incremental_key.ok) {
-                chem::cache::JobCheckResult hit;
-                if (incremental_cache->lookupJob(incremental_key.job_key, hit)) {
-                    stats.modules_cache_hit.fetch_add(incremental_key.module_count);
-                    stats.diagnostics_count.store(hit.diag_count);
-                    stats.hashes_stat_reused.store(incremental_cache->fileHashes().statReused());
-                    stats.hashes_recomputed.store(incremental_cache->fileHashes().recomputed());
-                    incremental_cache->flushFileHashes();
-                    replayIncrementalJobHit(hit);
-                    return hit.exit_code;
-                }
-                incremental_diag_capture = std::make_unique<chem::cache::DiagnosticCapture>();
-                incremental_diag_capture->begin();
-                incremental_stream_capture = std::make_unique<StreamTeeCapture>();
-                incremental_active = true;
-            }
-        }
+    chem::cache::JobCheckResult incremental_hit;
+    switch (beginIncrementalCheck(this, job, dependencies, context, build_dir,
+            incremental_cache, incremental_diag_capture, incremental_stream_capture,
+            incremental_key, incremental_active, module_cache_active,
+            plan_by_module, plan_by_id, incremental_hit)) {
+        case IncrementalCheckStart::JobHit:
+            replayIncrementalJobHit(incremental_hit);
+            return incremental_hit.exit_code;
+        case IncrementalCheckStart::Miss:
+        case IncrementalCheckStart::NotAttempted:
+            break;
     }
 
     if(job_caching) {
@@ -3451,6 +3576,33 @@ int LabBuildCompiler::process_job_gen(LabJob* job) {
     // should we check only (and skip compilation)
     const auto check_only = job->attrs.check_only;
 
+    IncrementalModuleWalker module_walker(
+            incremental_key, plan_by_module, plan_by_id, processor, pool,
+            file_allocator, mod_allocator,
+            // LLVM keeps AST bodies alive until the job allocator is destroyed,
+            // so materialization must not clear the shared module allocator.
+            /*clear_module_allocator_on_materialize=*/false);
+    module_walker.setFullCheck([&](LabModule* target) -> int {
+        // The main loop already printed this module's start line (it was skipped
+        // as a cache hit before a dependent forced a declaration fallback).
+        return process_module_gen(target, processor, gen, cTranslator, job, mods_dir,
+                                  /*print_start_line=*/false);
+    });
+
+    IncrementalModuleCheckContext module_check_ctx;
+    module_check_ctx.active = module_cache_active;
+    module_check_ctx.on_checked = [&](LabModule* m, ASTProcessor& proc) {
+        module_walker.onChecked(m, proc);
+    };
+    incremental_module_context_ = &module_check_ctx;
+    struct IncrementalHookRestore {
+        IncrementalModuleCheckContext** slot;
+        IncrementalModuleCheckContext* ctx;
+        ~IncrementalHookRestore() {
+            if (*slot == ctx) *slot = nullptr;
+        }
+    } incremental_hook_restore{&incremental_module_context_, &module_check_ctx};
+
     // compile dependent modules for this executable
     const auto total_modules = dependencies.size();
     size_t mod_index = 0;
@@ -3500,15 +3652,58 @@ int LabBuildCompiler::process_job_gen(LabJob* job) {
             mod->bitcode_path.clear();
         }
 
-        if (incremental_active) {
+        IncrementalModulePlanEntry* plan_entry = module_cache_active ? module_walker.findPlan(mod) : nullptr;
+        bool skip_full_check = false;
+        if (plan_entry) {
+            module_walker.resolvePlanEntry(*plan_entry, *incremental_cache);
+            if (IncrementalModuleWalker::entrySkipsFullCheck(*plan_entry)) {
+                skip_full_check = true;
+            }
+        }
+        if (skip_full_check) {
+            // process_module_gen prints this line after a successful parse; keep
+            // a module-cache hit's stdout byte-identical to a full check.
+            printModuleGenBuildLine(mod, is_use_obj_format);
+            continue;
+        }
+
+        if (module_cache_active) {
+            bool deps_ok = true;
+            for (auto& md : mod->dependencies) {
+                if (md.module && !module_walker.ensureDecl(md.module)) {
+                    deps_ok = false;
+                    break;
+                }
+            }
+            if (!deps_ok) {
+                if (plan_entry) plan_entry->state = IncrementalModulePlanEntry::State::FullChecked;
+                finalize_incremental(1);
+                return 1;
+            }
+        }
+
+        if (incremental_active && !module_cache_active) {
             incremental_modules_processed++;
             incremental_checked_names.push_back(mod->format(':'));
         }
 
+        size_t stdout_before = 0, stderr_before = 0;
+        if (module_cache_active && incremental_stream_capture) {
+            stdout_before = incremental_stream_capture->stdout_bytes.size();
+            stderr_before = incremental_stream_capture->stderr_bytes.size();
+        }
+
         const auto result = process_module_gen_bm(mod, processor, gen, cTranslator, job, mods_dir);
         if(result != 0) {
+            if (plan_entry) plan_entry->state = IncrementalModulePlanEntry::State::FullChecked;
             finalize_incremental(result);
             return result;
+        }
+        if (module_cache_active && plan_entry) {
+            const std::string expected_line = moduleGenBuildLinePlain(mod, is_use_obj_format);
+            module_walker.storeModuleResult(plan_entry, mod, *incremental_cache,
+                    incremental_stream_capture.get(), stdout_before, stderr_before,
+                    expected_line);
         }
 
         // A declarations-only module emits no object/bitcode of its own.

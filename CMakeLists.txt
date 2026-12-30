@@ -916,6 +916,14 @@ if(NOT MSVC)
             compiler/mir/MIRLinearCheck.cpp
             compiler/mir/MIRParallel.cpp
             compiler/mir/MIRCheckElision.cpp
+            # Vtable layout/record construction runs during declaration
+            # lowering for interface types, never on the per-expression path.
+            compiler/mir/MIRVtable.cpp
+            # Lifetime-region signatures are interned per function declaration,
+            # outside the per-expression lowering path.
+            compiler/mir/MIRRegionSignature.cpp
+            # C prototype spelling is built per declaration, not per expression.
+            compiler/mir/MIRPrototype.cpp
             # Capability manifests are opt-in; usual compiles never enter this.
             compiler/typeverify/CapabilityCheck.cpp
             # Cold path/translation-emission helpers.

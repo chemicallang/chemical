@@ -965,3 +965,94 @@ func neg_branch_local_escape_does_not_exempt_sibling_path(env : &mut TestEnv) {
     var ch = "func two_refs(x : &mut int, y : &mut int) { *x = *x + *y }\nfunc sibling_escape(flag : bool) : int {\n    var a = 1\n    var b = 2\n    var r = &mut a\n    if(flag) {\n        var t = &mut b\n        two_refs(r, t)\n        return 0\n    }\n    var m = &mut a\n    *m = 3\n    return *r\n}\npublic func main() : int { return 0 }\n"
     expect_compile_error(env, "branch_local_escape_sibling_conflict", ch, "SAFE-BORROW-001")
 }
+
+// Storing a local reference through a caller-owned reference parameter
+// (`*slot = &mut local`) leaves a dangling pointer after the callee returns.
+@test
+func neg_out_param_store_local_reference(env : &mut TestEnv) {
+    unsafe { mkdir(NEG_WORK_DIR, 0o777 as uint) }
+    var ch = "func leak(slot : &mut &mut int) {\n    var x : int = 1\n    *slot = &mut x\n}\npublic func main() : int {\n    var a = 5\n    var r : &mut int = &mut a\n    leak(&mut r)\n    return *r\n}\n"
+    expect_compile_error(env, "out_param_store_local_ref", ch, "SAFE-LIFE-001")
+}
+
+@test
+func neg_out_param_store_local_reference_after_clobber(env : &mut TestEnv) {
+    unsafe { mkdir(NEG_WORK_DIR, 0o777 as uint) }
+    var ch = "func leak(slot : &mut &mut int) {\n    var x : int = 41\n    *slot = &mut x\n}\nfunc clobber(a : int, b : int, c : int) : int {\n    var p = a + 11\n    var q = b + 22\n    var r = c + 33\n    return p + q + r\n}\npublic func main() : int {\n    var a = 5\n    var r : &mut int = &mut a\n    leak(&mut r)\n    var junk = clobber(1, 2, 3)\n    return *r + junk\n}\n"
+    expect_compile_error(env, "out_param_store_local_ref_clobber", ch, "SAFE-LIFE-001")
+}
+
+// Both arms of an if-expression reference result contribute a loan; the
+// result keeps both live until its last use.
+@test
+func neg_conditional_reference_result_aliases_branch(env : &mut TestEnv) {
+    unsafe { mkdir(NEG_WORK_DIR, 0o777 as uint) }
+    var ch = "func cond() : bool { return true }\npublic func main() : int {\n    var a = 1\n    var b = 2\n    var r = if(cond()) &mut a else &mut b\n    var m = &mut a\n    *m = 3\n    return *r\n}\n"
+    expect_compile_error(env, "conditional_ref_result_alias", ch, "SAFE-BORROW-001")
+}
+
+@test
+func conditional_reference_result_nll_last_use_ok(env : &mut TestEnv) {
+    unsafe { mkdir(NEG_WORK_DIR, 0o777 as uint) }
+    var ch = "public func main() : int {\n    var a = 1\n    var b = 2\n    var r = if(true) &mut a else &mut b\n    var seen = *r\n    var m = &mut a\n    *m = 3\n    return seen\n}\n"
+    expect_compile_success(env, "conditional_ref_result_nll_ok", ch)
+}
+
+// A borrowed view stored in an aggregate field/element keeps its source loan.
+@test
+func neg_view_field_mutation_while_live(env : &mut TestEnv) {
+    unsafe { mkdir(NEG_WORK_DIR, 0o777 as uint) }
+    var ch = "using std::string\nstruct W { var v : std::string_view }\npublic func main() : int {\n    var s = std::string(\"hello\")\n    var w = W { v : s.to_view() }\n    s.append('x')\n    return w.v.size() as int\n}\n"
+    expect_compile_error_with_mod(env, "view_field_mutation", ch, "SAFE-BORROW-001", NEG_MOD_STD_CORE)
+}
+
+@test
+func view_field_last_use_before_mutation_ok(env : &mut TestEnv) {
+    unsafe { mkdir(NEG_WORK_DIR, 0o777 as uint) }
+    var ch = "using std::string\nstruct W { var v : std::string_view }\npublic func main() : int {\n    var s = std::string(\"hello\")\n    var w = W { v : s.to_view() }\n    const n = w.v.size() as int\n    s.append('x')\n    return n\n}\n"
+    expect_compile_success_with_mod(env, "view_field_last_use_ok", ch, NEG_MOD_STD_CORE)
+}
+
+@test
+func neg_mut_span_field_mutation_while_live(env : &mut TestEnv) {
+    unsafe { mkdir(NEG_WORK_DIR, 0o777 as uint) }
+    var ch = "using std::vector\nstruct W { var v : std::mut_span<int> }\npublic func main() : int {\n    var v = vector<int>()\n    v.push(1)\n    var w = W { v : v.as_mut_span() }\n    v.push(2)\n    return w.v.size() as int\n}\n"
+    expect_compile_error_with_mod(env, "mut_span_field_mutation", ch, "SAFE-BORROW-001", NEG_MOD_STD_CORE)
+}
+
+@test
+func neg_view_array_mutation_while_live(env : &mut TestEnv) {
+    unsafe { mkdir(NEG_WORK_DIR, 0o777 as uint) }
+    var ch = "using std::string\npublic func main() : int {\n    var s = std::string(\"hello\")\n    var arr = [s.to_view(), s.to_view()]\n    s.append('x')\n    return arr[0].size() as int\n}\n"
+    expect_compile_error_with_mod(env, "view_array_mutation", ch, "SAFE-BORROW-001", NEG_MOD_STD_CORE)
+}
+
+@test
+func neg_view_array_return_escapes_local(env : &mut TestEnv) {
+    unsafe { mkdir(NEG_WORK_DIR, 0o777 as uint) }
+    var ch = "using std::string\nfunc bad() : [2]std::string_view {\n    var s = std::string(\"hello world this is long enough for heap allocation\")\n    var arr = [s.to_view(), s.to_view()]\n    return arr\n}\npublic func main() : int {\n    var arr = bad()\n    return arr[0].size() as int\n}\n"
+    expect_compile_error_with_mod(env, "view_array_return_local", ch, "SAFE-LIFE-001", NEG_MOD_STD_CORE)
+}
+
+// Returning a reference read from a reference-to-aggregate parameter's field
+// keeps the caller's stored source loan, not just the outer receiver borrow.
+@test
+func neg_ref_aggregate_field_return_keeps_source_loan(env : &mut TestEnv) {
+    unsafe { mkdir(NEG_WORK_DIR, 0o777 as uint) }
+    var ch = "struct S { var r : &mut int }\nfunc get(s : &mut S) : &mut int { return s.r }\npublic func main() : int {\n    var a = 1\n    var s = S { r : &mut a }\n    var r = get(&mut s)\n    var m = &mut a\n    *m = 2\n    return *r\n}\n"
+    expect_compile_error(env, "ref_aggregate_field_return_alias", ch, "SAFE-BORROW-001")
+}
+
+@test
+func neg_ref_aggregate_field_return_mutation_aliases(env : &mut TestEnv) {
+    unsafe { mkdir(NEG_WORK_DIR, 0o777 as uint) }
+    var ch = "using std::string\nstruct S { var r : &mut std::string }\nfunc get(s : &mut S) : &mut std::string { return s.r }\npublic func main() : int {\n    var a = std::string(\"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\")\n    var s = S { r : &mut a }\n    var r = get(&mut s)\n    a = std::string(\"BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB\")\n    return r.size() as int\n}\n"
+    expect_compile_error_with_mod(env, "ref_aggregate_field_return_mutate", ch, "SAFE-BORROW-002", NEG_MOD_STD_CORE)
+}
+
+@test
+func neg_ref_array_element_return_keeps_source_loan(env : &mut TestEnv) {
+    unsafe { mkdir(NEG_WORK_DIR, 0o777 as uint) }
+    var ch = "func read(a : [2]&mut int) : &mut int { return a[0] }\npublic func main() : int {\n    var a = 1\n    var b = 2\n    var arr : [2]&mut int = [&mut a, &mut b]\n    var r = read(arr)\n    var m = &mut a\n    *m = 3\n    return *r\n}\n"
+    expect_compile_error(env, "ref_array_return_alias", ch, "SAFE-BORROW-001")
+}

@@ -11009,6 +11009,48 @@ uint32_t MIRLowerer::intern_region_signature(FunctionDeclaration* decl) {
         if (aggregate == nullptr) continue;
         BaseType* agg_canonical = aggregate->canonical();
         if (agg_canonical == nullptr) continue;
+        if (agg_canonical->kind() == BaseTypeKind::Array) {
+            // A fixed array of references (including a top-level array
+            // parameter such as `[2]&mut int`) carries one reference leaf per
+            // element (or one wildcard leaf for a large array), just like the
+            // function-type signature path.
+            auto* array = agg_canonical->as_array_type_unsafe();
+            BaseType* elem = const_cast<BaseType*>(array->elem_type.getType());
+            BaseType* elem_canonical = elem != nullptr ? elem->canonical() : nullptr;
+            if (elem_canonical != nullptr &&
+                elem_canonical->kind() == BaseTypeKind::Reference) {
+                auto* ref = elem_canonical->as_reference_type_unsafe();
+                chem::string_view actual = ref->lifetime;
+                if (actual.empty()) actual = "elided";
+                const MIRRegionId region = region_id_for_lifetime(
+                    lifetimes, std::string_view(actual.data(), actual.size()));
+                if (region != MIR_INVALID_ID) {
+                    const uint64_t count = array->get_array_size();
+                    if (count > 64) {
+                        MIRParamFieldRegion fr;
+                        fr.field_index = MIR_INVALID_ID;
+                        fr.field_name = MIR_INVALID_ID;
+                        fr.region = region;
+                        fr.variance = MIRVariance::Covariant;
+                        fr.path.push_back(MIRParamPathStep{
+                            MIR_INVALID_ID, MIR_INVALID_ID, true});
+                        sig.param_field_regions[pi].push_back(fr);
+                    } else {
+                        for (uint64_t i = 0; i < count; ++i) {
+                            MIRParamFieldRegion fr;
+                            fr.field_index = MIR_INVALID_ID;
+                            fr.field_name = MIR_INVALID_ID;
+                            fr.region = region;
+                            fr.variance = MIRVariance::Covariant;
+                            fr.path.push_back(MIRParamPathStep{
+                                MIR_INVALID_ID, static_cast<uint32_t>(i), true});
+                            sig.param_field_regions[pi].push_back(fr);
+                        }
+                    }
+                }
+            }
+            continue;
+        }
         StructDefinition* sd = aggregate->get_direct_linked_struct();
         if (sd == nullptr) continue;
         // A generic instantiation can be a signature-only shallow copy whose

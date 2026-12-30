@@ -58,58 +58,155 @@ static bool test_arena() {
     CHECK(arena.bytes_used() >= 80);
     CHECK(arena.capacity() == 1024);
 
-    // many small allocations reuse the inline chunk
+    // many small allocations require several extra chunks
     for (int i = 0; i < 1000; ++i) {
         CHECK(arena.allocate(8) != nullptr);
     }
     size_t used = arena.bytes_used();
-    CHECK(arena.capacity() > 1024);
+    const size_t used_before_reset = arena.bytes_used();
+    CHECK(used_before_reset > 1024);
+    const size_t grown_cap = arena.capacity();
+    CHECK(grown_cap > 1024);
     arena.reset();
     CHECK(arena.bytes_used() == 0);
-    CHECK(arena.capacity() == 1024); // extra chunks were retired
+    // One extra chunk is retained for reuse; the others are freed.
+    const size_t settled_cap = arena.capacity();
+    CHECK(settled_cap > 1024);
+    CHECK(settled_cap < grown_cap);
+    CHECK(settled_cap <= 1024 + MIRArena::MAX_RETAINED_EXTRA_BYTES);
     // The first chunk is reused at the same address after reset.
     CHECK(arena.allocate(16) == a);
     arena.reset();
+    CHECK(arena.capacity() == settled_cap);
     (void) used;
 
-    // Reset/regrow must not orphan chunks or grow capacity across cycles.
-    const size_t baseline_cap = arena.capacity();
-    void* first_large = arena.allocate(4096);
-    CHECK(first_large != nullptr);
-    const size_t grown_cap = arena.capacity();
-    CHECK(grown_cap > baseline_cap);
-    for (int i = 0; i < 100; ++i) {
-        arena.reset();
-        CHECK(arena.bytes_used() == 0);
-        CHECK(arena.capacity() == baseline_cap);
-        void* p = arena.allocate(4096);
-        CHECK(p != nullptr);
-        CHECK(arena.capacity() == grown_cap);
+    // Every extra chunk beyond the single retained one must be freed: a burst
+    // of growth shrinks back to inline + at most one retained chunk, and stays
+    // fixed across repeated resets.
+    {
+        MIRArena many(4096);
+        const size_t base = many.capacity();
+        for (int i = 0; i < 400; ++i) {
+            void* p = many.allocate(512, 16);
+            CHECK(p != nullptr);
+        }
+        const size_t burst_cap = many.capacity();
+        CHECK(burst_cap > base);
+        many.reset();
+        CHECK(many.bytes_used() == 0);
+        const size_t retained = many.capacity();
+        CHECK(retained >= base);
+        CHECK(retained <= base + MIRArena::MAX_RETAINED_EXTRA_BYTES);
+        CHECK(retained < burst_cap);
+        for (int i = 0; i < 50; ++i) {
+            many.reset();
+            CHECK(many.capacity() == retained);
+        }
     }
 
-    // A single allocation much larger than the inline chunk works, and reset
-    // returns the arena to just the inline capacity.
-    arena.reset();
-    void* huge = arena.allocate(1u << 20);
-    CHECK(huge != nullptr);
-    CHECK(reinterpret_cast<uintptr_t>(huge) % MIR_DEFAULT_ALIGN == 0);
-    CHECK(arena.bytes_used() >= (1u << 20));
-    CHECK(arena.capacity() >= (1u << 20));
-    arena.reset();
-    CHECK(arena.bytes_used() == 0);
-    CHECK(arena.capacity() == baseline_cap);
-    CHECK(arena.allocate(1u << 20) != nullptr);
-    arena.reset();
+    // Many reset/regrow cycles across multiple inline chunk sizes with varied
+    // allocations (including large chunks and alignment padding) must keep
+    // capacity bounded to inline + one retained chunk and stop growing.
+    const size_t inline_sizes[] = {256, 1024, 4096, 32 * 1024, 128 * 1024};
+    for (size_t inline_bytes : inline_sizes) {
+        MIRArena ar(inline_bytes);
+        const size_t inline_cap = ar.capacity();
+        CHECK(inline_cap == (inline_bytes < 1024 ? 1024 : inline_bytes));
+        size_t last_cap = 0;
+        int stable_rounds = 0;
+        for (int round = 0; round < 100; ++round) {
+            void* p0 = ar.allocate(64, 4096);
+            CHECK(p0 != nullptr);
+            CHECK(reinterpret_cast<uintptr_t>(p0) % 4096 == 0);
+            static_cast<char*>(p0)[0] = 'p';
+            static_cast<char*>(p0)[63] = 'q';
+            for (int j = 0; j < 20; ++j) {
+                void* p = ar.allocate(512, 16);
+                CHECK(p != nullptr);
+                CHECK(reinterpret_cast<uintptr_t>(p) % 16 == 0);
+            }
+            void* big = ar.allocate(256 * 1024, 64);
+            CHECK(big != nullptr);
+            CHECK(reinterpret_cast<uintptr_t>(big) % 64 == 0);
+            static_cast<char*>(big)[0] = 'L';
+            static_cast<char*>(big)[256 * 1024 - 1] = 'R';
+            CHECK(static_cast<char*>(big)[0] == 'L');
+            CHECK(static_cast<char*>(big)[256 * 1024 - 1] == 'R');
+            const size_t before_reset = ar.capacity();
+            CHECK(before_reset > inline_cap);
+            ar.reset();
+            CHECK(ar.bytes_used() == 0);
+            const size_t after_reset = ar.capacity();
+            CHECK(after_reset >= inline_cap);
+            CHECK(after_reset <= inline_cap + MIRArena::MAX_RETAINED_EXTRA_BYTES);
+            CHECK(after_reset <= before_reset);
+            if (after_reset == last_cap) {
+                ++stable_rounds;
+            } else {
+                last_cap = after_reset;
+                stable_rounds = 0;
+            }
+        }
+        CHECK(stable_rounds >= 60);
+    }
 
-    // Large alignment padding on a grown chunk must still fit.
-    void* aligned = arena.allocate(64, 4096);
-    CHECK(aligned != nullptr);
-    CHECK(reinterpret_cast<uintptr_t>(aligned) % 4096 == 0);
-    static_cast<char*>(aligned)[0] = 'x';
-    static_cast<char*>(aligned)[63] = 'y';
-    CHECK(static_cast<char*>(aligned)[0] == 'x');
-    CHECK(static_cast<char*>(aligned)[63] == 'y');
-    arena.reset();
+    // A moderately large chunk is retained and reused, while a chunk above the
+    // retention cap is freed on reset instead of being pinned by the arena.
+    {
+        MIRArena large(1024);
+        const size_t base = large.capacity();
+        void* p = large.allocate(256 * 1024, 64);
+        CHECK(p != nullptr);
+        CHECK(reinterpret_cast<uintptr_t>(p) % 64 == 0);
+        static_cast<char*>(p)[0] = 'x';
+        static_cast<char*>(p)[256 * 1024 - 1] = 'y';
+        CHECK(static_cast<char*>(p)[0] == 'x');
+        CHECK(static_cast<char*>(p)[256 * 1024 - 1] == 'y');
+        large.reset();
+        CHECK(large.bytes_used() == 0);
+        const size_t retained_cap = large.capacity();
+        CHECK(retained_cap > base);
+        CHECK(retained_cap <= base + MIRArena::MAX_RETAINED_EXTRA_BYTES);
+        void* p2 = large.allocate(256 * 1024, 64);
+        CHECK(p2 == p); // the retained chunk is reused, not reallocated
+        CHECK(reinterpret_cast<uintptr_t>(p2) % 64 == 0);
+        large.reset();
+
+        // Bigger than MAX_RETAINED_EXTRA_BYTES: succeeds, then reset releases
+        // it (and any smaller retained spare) back to the inline capacity.
+        void* huge = large.allocate(1u << 20, 64);
+        CHECK(huge != nullptr);
+        CHECK(reinterpret_cast<uintptr_t>(huge) % 64 == 0);
+        CHECK(large.bytes_used() >= (1u << 20));
+        CHECK(large.capacity() >= (1u << 20));
+        large.reset();
+        CHECK(large.bytes_used() == 0);
+        CHECK(large.capacity() == base);
+        void* again = large.allocate(1u << 20, 64);
+        CHECK(again != nullptr);
+        large.reset();
+        CHECK(large.bytes_used() == 0);
+        CHECK(large.capacity() == base);
+    }
+
+    // Large alignment padding works on a fresh chunk and across resets (the
+    // retained chunk is re-aligned from its data base each time it is reused).
+    {
+        MIRArena aligned_arena(1024);
+        for (int round = 0; round < 20; ++round) {
+            void* aligned = aligned_arena.allocate(64, 4096);
+            CHECK(aligned != nullptr);
+            CHECK(reinterpret_cast<uintptr_t>(aligned) % 4096 == 0);
+            static_cast<char*>(aligned)[0] = 'x';
+            static_cast<char*>(aligned)[63] = 'y';
+            CHECK(static_cast<char*>(aligned)[0] == 'x');
+            CHECK(static_cast<char*>(aligned)[63] == 'y');
+            aligned_arena.reset();
+            CHECK(aligned_arena.bytes_used() == 0);
+            CHECK(aligned_arena.capacity() <=
+                  1024 + MIRArena::MAX_RETAINED_EXTRA_BYTES);
+        }
+    }
     return true;
 }
 

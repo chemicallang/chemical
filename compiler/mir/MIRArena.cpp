@@ -26,6 +26,11 @@ MIRArena::Chunk* MIRArena::make_chunk(size_t min_bytes) {
     return c;
 }
 
+void MIRArena::free_chunk(Chunk* c) {
+    c->~Chunk();
+    ::operator delete(static_cast<void*>(c));
+}
+
 void* MIRArena::allocate(size_t bytes, size_t alignment) {
     if (alignment == 0) alignment = 1;
     if (bytes == 0) bytes = 1;
@@ -47,21 +52,48 @@ void* MIRArena::allocate(size_t bytes, size_t alignment) {
             return nullptr;
         }
         const size_t required = bytes + max_padding + 64;
-        // Grow geometrically, but always enough for this allocation.
-        size_t need = c->capacity <= kMax / 2 ? c->capacity * 2 : c->capacity;
-        if (need < required) need = required;
 
-        Chunk* nc = make_chunk(need);
-        if (!nc) return nullptr;
-        // Never overwrite a live next chain: current_ is normally the tail,
-        // and splicing at the tail keeps any existing chain intact.
-        Chunk* tail = c;
-        while (tail->next) tail = tail->next;
-        tail->next = nc;
-        current_ = nc;
-        c = nc;
+        bool reused_retained = false;
+        if (c == first_ && first_->next) {
+            // After reset(), the chain is first_ -> retained reusable chunk.
+            Chunk* spare = first_->next;
+            if (!spare->next && spare->capacity >= required) {
+                spare->used = 0;
+                current_ = spare;
+                c = spare;
+                reused_retained = true;
+            } else {
+                // The retained chunk cannot fit this allocation: release the
+                // whole retired chain so it does not stay reachable as a leak
+                // or get skipped by growth.
+                first_->next = nullptr;
+                Chunk* old = spare;
+                while (old) {
+                    Chunk* next = old->next;
+                    cap_total_ -= old->capacity;
+                    free_chunk(old);
+                    old = next;
+                }
+            }
+        }
 
-        base = reinterpret_cast<uintptr_t>(data_of(c));
+        if (!reused_retained) {
+            // Grow geometrically, but always enough for this allocation.
+            size_t need = c->capacity <= kMax / 2 ? c->capacity * 2 : c->capacity;
+            if (need < required) need = required;
+
+            Chunk* nc = make_chunk(need);
+            if (!nc) return nullptr;
+            // Never overwrite a live next chain: current_ is normally the tail,
+            // and splicing at the tail keeps any existing chain intact.
+            Chunk* tail = c;
+            while (tail->next) tail = tail->next;
+            tail->next = nc;
+            current_ = nc;
+            c = nc;
+        }
+
+        base = reinterpret_cast<uintptr_t>(data_of(c)) + c->used;
         aligned = (base + (alignment - 1)) & ~(static_cast<uintptr_t>(alignment - 1));
         padding = static_cast<size_t>(aligned - base);
     }
@@ -78,29 +110,43 @@ void MIRArena::reset() {
         cap_total_ = 0;
         return;
     }
-    // Retire every chunk after the inline first chunk. Leaving them linked
-    // would make the next allocate() overwrite first_->next and orphan the
-    // old chain, leaking one chunk per function.
-    Chunk* c = first_->next;
+    // Detach the chain after the inline first chunk. Retain at most one extra
+    // chunk (the largest within the retention cap) for reuse; free the rest so
+    // memory stays bounded regardless of how many functions reuse the arena.
+    Chunk* extras = first_->next;
     first_->next = nullptr;
-    while (c) {
-        Chunk* next = c->next;
-        c->~Chunk();
-        ::operator delete(static_cast<void*>(c));
-        c = next;
+    Chunk* keep = nullptr;
+    while (extras) {
+        Chunk* next = extras->next;
+        extras->next = nullptr;
+        if (extras->capacity <= MAX_RETAINED_EXTRA_BYTES &&
+            (!keep || extras->capacity > keep->capacity)) {
+            if (keep) free_chunk(keep);
+            keep = extras;
+        } else {
+            free_chunk(extras);
+        }
+        extras = next;
     }
+
     first_->used = 0;
-    current_ = first_;
     used_total_ = 0;
-    cap_total_ = first_->capacity;
+    current_ = first_;
+    if (keep) {
+        keep->used = 0;
+        keep->next = nullptr;
+        first_->next = keep;
+        cap_total_ = first_->capacity + keep->capacity;
+    } else {
+        cap_total_ = first_->capacity;
+    }
 }
 
 void MIRArena::free_all() {
     Chunk* c = first_;
     while (c) {
         Chunk* next = c->next;
-        c->~Chunk();
-        ::operator delete(static_cast<void*>(c));
+        free_chunk(c);
         c = next;
     }
     first_ = nullptr;

@@ -18,13 +18,20 @@ namespace mir {
  * A small thread-owned bump allocator.
  *
  * The first chunk is allocated inline (one heap allocation for the whole
- * arena), so small functions never grow the chunk list. `reset()` frees every
- * chunk after the first and rewinds the first chunk so the same arena can be
- * reused for the next function without retaining or orphaning extra chunks.
+ * arena), so small functions never grow the chunk list. `reset()` rewinds the
+ * first chunk and keeps at most one extra chunk (the largest within a fixed
+ * retention cap) for reuse across resets; every additional chunk is freed and
+ * links/accounting are reset. Retention is therefore bounded independently of
+ * how many functions reuse the arena, while avoiding a malloc/free pair on the
+ * common one-extra-chunk function.
  */
 class MIRArena {
 public:
     static constexpr size_t DEFAULT_INLINE_BYTES = 32 * 1024;
+    // Largest extra chunk retained across reset(). Bounds idle memory per arena
+    // while covering the normal 2x inline growth; unusually huge allocations
+    // are released on reset instead of pinning memory for the arena's lifetime.
+    static constexpr size_t MAX_RETAINED_EXTRA_BYTES = 1024 * 1024;
 
     explicit MIRArena(size_t inline_bytes = DEFAULT_INLINE_BYTES);
     ~MIRArena();
@@ -53,8 +60,10 @@ public:
     }
 
     /**
-     * Free every chunk after the first, rewind the first chunk to empty and
-     * make it current again. Capacity drops back to the first chunk's capacity.
+     * Rewind the first chunk to empty and make it current again. At most one
+     * extra chunk (the largest one no bigger than MAX_RETAINED_EXTRA_BYTES) is
+     * retained for reuse; every other chunk is freed. Capacity drops back to
+     * the first chunk plus the optional retained chunk.
      */
     void reset();
 
@@ -73,6 +82,7 @@ private:
     }
 
     Chunk* make_chunk(size_t min_bytes);
+    static void free_chunk(Chunk* c);
     void free_all();
 
     Chunk* first_ = nullptr;

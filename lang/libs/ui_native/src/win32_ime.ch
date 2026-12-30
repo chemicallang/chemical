@@ -371,15 +371,20 @@ func win32_ime_bridge_for(hp : *mut Win32Host, window_id : WindowId) : *mut Win3
     }
 }
 
-func win32_utf16_n_to_utf8(wide : *ushort, n_chars : i32, out : *mut char, cap : size_t) : size_t {
+// Convert an explicit UTF-16 code-unit buffer to a UTF-8 string preserving
+// embedded NUL code units and any length (no fixed 4 KiB truncation).
+@retained
+public func win32_ime_utf16_to_utf8(wide : *ushort, n_chars : i32) : string {
     unsafe {
-        if(wide == null || out == null || cap == 0u) { return 0u }
-        if(n_chars <= 0) { out[0] = 0 as char; return 0u }
-        var n = WideCharToMultiByte(65001u32, 0u32, wide as *u16, n_chars, out, cap as int, null, null)
-        if(n <= 0) { out[0] = 0 as char; return 0u }
-        if((n as size_t) >= cap) { out[cap - 1u] = 0 as char; return cap - 1u }
-        out[n as size_t] = 0 as char
-        return n as size_t
+        var out = string()
+        if(wide == null || n_chars <= 0) { return out }
+        var need = WideCharToMultiByte(65001u32, 0u32, wide as *u16, n_chars, null, 0, null, null)
+        if(need <= 0) { return out }
+        out.resize(need as size_t)
+        var got = WideCharToMultiByte(65001u32, 0u32, wide as *u16, n_chars, out.mutable_data(), need, null, null)
+        if(got <= 0) { out.resize(0u); return out }
+        out.resize(got as size_t)
+        return out
     }
 }
 
@@ -516,28 +521,27 @@ public unsafe func win32_host_ime_cancel(host : *mut Win32Host, window_id : Wind
     }
 }
 
-// Read one composition string into buf. Queries the required byte count first:
-// ImmGetCompositionStringW does not copy a partial string when the buffer is
-// too small, so the old single-call path could parse stale stack bytes for an
-// oversized composition. Returns the UTF-16 code unit count (>= 0) or -1 when
-// the API fails or the string exceeds the caller's bounded buffer.
-func win32_ime_read_comp(himc : *mut void, index : u32, buf : *mut ushort, max_chars : u32) : i32 {
+// Read one composition string into an owned UTF-8 string. Queries the exact
+// required byte count first so long compositions are not truncated at a fixed
+// stack buffer; the result keeps its explicit length so embedded NUL code
+// units cannot shorten the view. Returns an empty string when the API fails
+// or reports no string.
+@retained
+func win32_ime_read_comp_string(himc : *mut void, index : u32) : string {
     unsafe {
-        if(himc == null || buf == null || max_chars < 2u32 || p_imm_get_composition_string == null) { return -1i32 }
-        var max_bytes = (max_chars - 1u32) * 2u32
+        if(himc == null || p_imm_get_composition_string == null) { return string() }
         var need = p_imm_get_composition_string(himc, index, null, 0u32)
-        if(need < 0i32) { return -1i32 }
-        if(need == 0i32) {
-            buf[0] = 0u16
-            return 0i32
-        }
-        if((need as u32) > max_bytes) { return -1i32 }
-        var got = p_imm_get_composition_string(himc, index, buf, max_bytes)
-        if(got < 0i32) { return -1i32 }
-        var chars = got / 2i32
-        if(chars > (max_chars - 1u32) as i32) { chars = (max_chars - 1u32) as i32 }
-        buf[chars as size_t] = 0u16
-        return chars
+        if(need <= 0i32) { return string() }
+        var units = need / 2i32
+        if(units <= 0i32) { return string() }
+        var wide = vector<ushort>()
+        wide.resize((units + 1i32) as size_t)
+        var got = p_imm_get_composition_string(himc, index, wide.mutable_data() as *mut void, (units * 2i32) as u32)
+        if(got < 0i32) { return string() }
+        var got_units = got / 2i32
+        if(got_units > units) { got_units = units }
+        if(got_units <= 0i32) { return string() }
+        return win32_ime_utf16_to_utf8(wide.data(), got_units)
     }
 }
 
@@ -551,28 +555,22 @@ public unsafe func win32_host_ime_composition(host : *mut Win32Host, window_id :
         if(hwnd == null || p_imm_get_context == null || p_imm_release_context == null || p_imm_get_composition_string == null) { return }
         var himc = p_imm_get_context(hwnd)
         if(himc == null) { return }
-        var buf : [1024]ushort
-        var out : [4096]char
+        // RESULTSTR and COMPSTR get independent owned strings; neither can
+        // overwrite the other's backing storage while the bridge copies it.
         var had_result = false
         if((flags & WIN32_GCS_RESULTSTR) != 0u32) {
-            var chars = win32_ime_read_comp(himc, WIN32_GCS_RESULTSTR, &raw mut buf[0], 1024u32)
-            if(chars > 0i32) {
-                var _n = win32_utf16_n_to_utf8(&raw mut buf[0], chars, &raw mut out[0], 4096u)
-                var view = unsafe(string_view.make_no_len(&raw mut out[0]))
-                bridge.on_commit(view)
+            var result_text = win32_ime_read_comp_string(himc, WIN32_GCS_RESULTSTR)
+            if(result_text.size() > 0u) {
+                bridge.on_commit(result_text.to_view())
                 had_result = true
             }
         }
         if((flags & WIN32_GCS_COMPSTR) != 0u32) {
-            var chars = win32_ime_read_comp(himc, WIN32_GCS_COMPSTR, &raw mut buf[0], 1024u32)
-            if(chars >= 0i32) {
-                var _n = win32_utf16_n_to_utf8(&raw mut buf[0], chars, &raw mut out[0], 4096u)
-                var view = unsafe(string_view.make_no_len(&raw mut out[0]))
-                var caret = p_imm_get_composition_string(himc, WIN32_GCS_CURSORPOS, null, 0u32)
-                if(caret < 0i32) { caret = 0i32 }
-                if(view.size() > 0u || !had_result) {
-                    bridge.on_preedit(view, caret as u32)
-                }
+            var comp_text = win32_ime_read_comp_string(himc, WIN32_GCS_COMPSTR)
+            var caret = p_imm_get_composition_string(himc, WIN32_GCS_CURSORPOS, null, 0u32)
+            if(caret < 0i32) { caret = 0i32 }
+            if(comp_text.size() > 0u || !had_result) {
+                bridge.on_preedit(comp_text.to_view(), caret as u32)
             }
         } else if((flags & WIN32_GCS_CURSORPOS) != 0u32) {
             // GCS_CURSORPOS can arrive without a new composition string when

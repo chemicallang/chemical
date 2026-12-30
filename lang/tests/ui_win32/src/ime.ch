@@ -179,6 +179,39 @@ func ime_step_cb(data : *mut void) {
 }
 
 public func ime_long_commit_echo_checked() : bool {
+    // Composition conversion keeps full length and embedded NUL code units
+    // instead of truncating at a fixed stack buffer or NUL-terminated view.
+    var wide_long = vector<ushort>()
+    wide_long.resize(1200u)
+    var wi : size_t = 0u
+    unsafe { while(wi < 1200u) { wide_long.mutable_data()[wi] = 0x41u16; wi = wi + 1u } }
+    var conv = ui_native::win32_ime_utf16_to_utf8(wide_long.data(), 1200i32)
+    if(conv.size() != 1200u) { return false }
+    unsafe {
+        if(conv.to_view().data()[0] != (65 as char) || conv.to_view().data()[1199] != (65 as char)) { return false }
+    }
+    var wide_nul = vector<ushort>()
+    wide_nul.resize(3u)
+    unsafe {
+        wide_nul.mutable_data()[0] = 0x41u16
+        wide_nul.mutable_data()[1] = 0x0000u16
+        wide_nul.mutable_data()[2] = 0x42u16
+    }
+    var conv_nul = ui_native::win32_ime_utf16_to_utf8(wide_nul.data(), 3i32)
+    if(conv_nul.size() != 3u) { return false }
+    unsafe { if(conv_nul.to_view().data()[1] != (0 as char)) { return false } }
+    var wide_emoji = vector<ushort>()
+    wide_emoji.resize(2u)
+    unsafe {
+        wide_emoji.mutable_data()[0] = 0xD83Du16
+        wide_emoji.mutable_data()[1] = 0xDE00u16
+    }
+    var conv_emoji = ui_native::win32_ime_utf16_to_utf8(wide_emoji.data(), 2i32)
+    if(conv_emoji.size() != 4u) { return false }
+    var nb = ui_native::Win32ImeBridge.empty()
+    nb.on_commit(conv_nul.to_view())
+    var taken = nb.take_commit()
+    if(taken.size() != 3u) { return false }
     var s = string()
     var i : u32 = 0u32
     while(i < 96u32) { s.append_view("abé") ; i = i + 1u32 }

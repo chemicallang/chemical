@@ -916,3 +916,52 @@ func neg_disjoint_mut_references_keep_vector_loan(env : &mut TestEnv) {
     var ch = "using std::vector;\nusing std::mut_pair;\npublic func main() : int {\n    var v = vector<int>()\n    v.push(1)\n    v.push(2)\n    var r = v.get_disjoint_mut(0u, 1u)\n    if(r is mut_pair.Absent) { return 1 }\n    var Present(a, b) = r else unsafe { unreachable }\n    *a = 9\n    v.push(3)\n    *b = 8\n    return 0\n}\n"
     expect_compile_error_with_mod(env, "disjoint_mut_loan_vector_push", ch, "SAFE-BORROW-001", NEG_MOD_STD_CORE)
 }
+
+// P3.3 direct-reference return loans: an indirect function pointer returning
+// a direct reference must carry the source loan to the result so a later
+// mutation of the referent is rejected.
+@test
+func neg_indirect_reference_return_keeps_loan(env : &mut TestEnv) {
+    unsafe { mkdir(NEG_WORK_DIR, 0o777 as uint) }
+    var ch = "func pick(x : &mut int) : &mut int { return x }\npublic func main() : int {\n    var fp = pick\n    var a = 1\n    var r = fp(&mut a)\n    var m = &mut a\n    *m = 2\n    return *r\n}\n"
+    expect_compile_error(env, "indirect_ref_return_keeps_loan", ch, "SAFE-BORROW-001")
+}
+
+@test
+func neg_indirect_reference_return_vector_uaf(env : &mut TestEnv) {
+    unsafe { mkdir(NEG_WORK_DIR, 0o777 as uint) }
+    var ch = "using std::vector\nfunc first(v : &mut vector<int>) : &mut int { return v.at_mut(0) }\npublic func main() : int {\n    var v = vector<int>()\n    v.push(1)\n    var fp = first\n    var r = fp(&mut v)\n    var i = 0\n    while(i < 200) { v.push(7); i = i + 1 }\n    return *r\n}\n"
+    expect_compile_error_with_mod(env, "indirect_ref_return_vector_uaf", ch, "SAFE-BORROW-001", NEG_MOD_STD_CORE)
+}
+
+@test
+func neg_by_value_reference_aggregate_return_keeps_loan(env : &mut TestEnv) {
+    unsafe { mkdir(NEG_WORK_DIR, 0o777 as uint) }
+    var ch = "struct W { var r : &mut int }\nfunc unwrap(w : W) : &mut int { return w.r }\npublic func main() : int {\n    var a = 1\n    var w = W { r : &mut a }\n    var r = unwrap(w)\n    var m = &mut a\n    *m = 2\n    return *r\n}\n"
+    expect_compile_error(env, "by_value_ref_aggregate_return_loan", ch, "SAFE-BORROW-001")
+}
+
+// The tracked result loan remains an ordinary NLL loan: its last use ends the
+// borrow, so mutating after the read is still accepted.
+@test
+func indirect_reference_return_nll_last_use_ok(env : &mut TestEnv) {
+    unsafe { mkdir(NEG_WORK_DIR, 0o777 as uint) }
+    var ch = "func pick(x : &mut int) : &mut int { return x }\npublic func main() : int {\n    var fp = pick\n    var a = 1\n    var r = fp(&mut a)\n    var seen = *r\n    var m = &mut a\n    *m = 2\n    return seen\n}\n"
+    expect_compile_success(env, "indirect_ref_return_nll_last_use", ch)
+}
+
+// A branch-local early return with an escaped loan must not leak the escape
+// into the sibling branch (the html-tokenizer early-return shape).
+@test
+func branch_local_escape_early_return_ok(env : &mut TestEnv) {
+    unsafe { mkdir(NEG_WORK_DIR, 0o777 as uint) }
+    var ch = "func two_refs(x : &mut int, y : &mut int) { *x = *x + *y }\nfunc early_branch_escape(flag : bool) : int {\n    var a = 1\n    if(flag) {\n        var b = 2\n        var r = &mut a\n        var t = &mut b\n        two_refs(r, t)\n        return *r\n    }\n    var m = &mut a\n    *m = 2\n    return *m\n}\npublic func main() : int {\n    if(early_branch_escape(true) != 3) { return 1 }\n    if(early_branch_escape(false) != 2) { return 2 }\n    return 0\n}\n"
+    expect_compile_success(env, "branch_local_escape_early_return_ok", ch)
+}
+
+@test
+func neg_branch_local_escape_does_not_exempt_sibling_path(env : &mut TestEnv) {
+    unsafe { mkdir(NEG_WORK_DIR, 0o777 as uint) }
+    var ch = "func two_refs(x : &mut int, y : &mut int) { *x = *x + *y }\nfunc sibling_escape(flag : bool) : int {\n    var a = 1\n    var b = 2\n    var r = &mut a\n    if(flag) {\n        var t = &mut b\n        two_refs(r, t)\n        return 0\n    }\n    var m = &mut a\n    *m = 3\n    return *r\n}\npublic func main() : int { return 0 }\n"
+    expect_compile_error(env, "branch_local_escape_sibling_conflict", ch, "SAFE-BORROW-001")
+}

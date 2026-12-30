@@ -497,6 +497,19 @@ MIRBorrowCheckResult check_function_borrows(const MIRModule& module,
     // must be killed in loan liveness so a loop-carried view creation does not
     // look live across the back edge at the referent's StorageDead.
     std::vector<uint32_t> loan_defines_inst(function.instructions.size(), MIR_INVALID_ID);
+    // Path-scoped escape events (S4.5): a loan passed to an unmodeled call or
+    // returned escapes only along paths that reach that instruction. The old
+    // per-loan `escaped` bit was unioned globally, so a branch-local escape
+    // disabled checks on every path in the function. Keep `Loan::escaped` for
+    // caller-owned/foreign seeds and record call/return escapes as CFG events.
+    struct EscapeEvent {
+        uint32_t block = MIR_INVALID_ID;
+        uint32_t inst = MIR_INVALID_ID;
+        uint32_t loan = MIR_INVALID_ID;
+    };
+    std::vector<EscapeEvent> escape_events;
+    uint32_t current_block = MIR_INVALID_ID;
+    uint32_t current_inst = MIR_INVALID_ID;
 
     // S4.2b: an aggregate parameter's direct reference fields carry a declared
     // region from the parameter type's lifetime arguments. Seed them as
@@ -741,19 +754,29 @@ MIRBorrowCheckResult check_function_borrows(const MIRModule& module,
         return inst.operand_count == 0 ? static_cast<const MIROperand*>(nullptr)
                                        : &function.operands[inst.operand_offset];
     };
+    auto mark_escape_at_current_point = [&](uint32_t loan) {
+        if (loan >= loans.size()) return;
+        if (current_block == MIR_INVALID_ID || current_inst == MIR_INVALID_ID) {
+            // Defensive fallback for a use outside the traversal (seed setup):
+            // keep the permanent exemption.
+            loans[loan].escaped = true;
+            return;
+        }
+        escape_events.push_back({current_block, current_inst, loan});
+    };
     auto use_value = [&](const MIROperand& op, uint32_t lin, bool may_escape) {
         if (op.kind() != MIROperandKind::Value) return;
         const auto it = value_loans.find(op.id);
         if (it == value_loans.end()) return;
         Loan& loan = loans[it->second];
         loan.end = lin;
-        if (may_escape) loan.escaped = true;
+        if (may_escape) mark_escape_at_current_point(it->second);
         const auto aliases = value_aliases.find(op.id);
         if (aliases != value_aliases.end()) {
             for (uint32_t alias : aliases->second) {
                 if (alias >= loans.size()) continue;
                 loans[alias].end = lin;
-                if (may_escape) loans[alias].escaped = true;
+                if (may_escape) mark_escape_at_current_point(alias);
             }
         }
     };
@@ -1008,6 +1031,8 @@ MIRBorrowCheckResult check_function_borrows(const MIRModule& module,
 
     for (uint32_t lin = 0; lin < order.size(); ++lin) {
         const InstRef ref = order[lin];
+        current_block = ref.block;
+        current_inst = ref.inst;
         if (ref.inst >= function.instructions.size()) continue;
         const MIRInstruction& inst = function.instructions[ref.inst];
         const MIROperand* ops = operands_of(inst);
@@ -2146,6 +2171,26 @@ MIRBorrowCheckResult check_function_borrows(const MIRModule& module,
                     inst.result_or_place != MIR_INVALID_ID &&
                     ops[1].id == inst.result_or_place;
                 uint32_t first = sret_result ? 2 : 1;
+                // Actual MIR result type of this call. Classification must use
+                // the mapped result, not only the callee's declared function
+                // type: indirect/extern/erased function types can omit the
+                // reference spelling while the instruction result still has
+                // MIRTypeKind::Reference.
+                TypeId mapped_result_type = MIR_INVALID_ID;
+                if (inst.result_or_place != MIR_INVALID_ID) {
+                    if (sret_result && inst.result_or_place < function.places.size()) {
+                        mapped_result_type = function.places[inst.result_or_place].type;
+                    } else if (!sret_result &&
+                               inst.result_or_place < function.values.size()) {
+                        mapped_result_type = function.values[inst.result_or_place].type;
+                    } else if (inst.result_or_place < function.places.size()) {
+                        mapped_result_type = function.places[inst.result_or_place].type;
+                    } else if (inst.result_or_place < function.values.size()) {
+                        mapped_result_type = function.values[inst.result_or_place].type;
+                    }
+                }
+                const bool future_result =
+                    contains_future_handle_type(module, mapped_result_type);
                 // A view or future handle passed/stored through a Place operand
                 // keeps its source loan live through this call. Update the
                 // forward last-use mark too: conflict filtering uses it to
@@ -2180,6 +2225,7 @@ MIRBorrowCheckResult check_function_borrows(const MIRModule& module,
                 // escape mark.
                 bool known = false;
                 bool callsite_hrtb = false;
+                bool callsite_elided = false;
                 bool returns_reference = false;
                 bool returns_view = false;
                 // An aggregate that *contains* a reference (`Option<&T>`,
@@ -2203,31 +2249,20 @@ MIRBorrowCheckResult check_function_borrows(const MIRModule& module,
                             known = true;
                             const TypeId ret = fr.element;
                             returns_reference =
-                                ret != MIR_INVALID_ID && ret < module.types.types.size() &&
-                                module.types.types[ret].kind == MIRTypeKind::Reference;
+                                (ret != MIR_INVALID_ID &&
+                                 ret < module.types.types.size() &&
+                                 module.types.types[ret].kind == MIRTypeKind::Reference) ||
+                                (mapped_result_type != MIR_INVALID_ID &&
+                                 mapped_result_type < module.types.types.size() &&
+                                 module.types.types[mapped_result_type].kind ==
+                                     MIRTypeKind::Reference);
                             // An sret aggregate return has a `void` function
                             // type; the view fact is on the result place/value.
-                            TypeId result_type = ret;
-                            if (inst.result_or_place != MIR_INVALID_ID) {
-                                if (sret_result &&
-                                    inst.result_or_place < function.places.size()) {
-                                    result_type = function.places[inst.result_or_place].type;
-                                } else if (!sret_result &&
-                                           inst.result_or_place < function.values.size()) {
-                                    result_type = function.values[inst.result_or_place].type;
-                                } else if (inst.result_or_place < function.places.size()) {
-                                    result_type = function.places[inst.result_or_place].type;
-                                } else if (inst.result_or_place < function.values.size()) {
-                                    result_type = function.values[inst.result_or_place].type;
-                                }
-                            }
+                            const TypeId result_type =
+                                mapped_result_type != MIR_INVALID_ID
+                                    ? mapped_result_type
+                                    : ret;
                             returns_view = is_borrow_view_type(module, result_type);
-                            // Aggregates only. A *direct* reference result is
-                            // the `returns_reference` path; routing it here too
-                            // would double-track callees whose function type
-                            // does not spell the reference (e.g.
-                            // `SourceProvider::current_data`) and turn a
-                            // branch-local escaped loan into a false conflict.
                             returns_reference_aggregate =
                                 !returns_view && !returns_reference &&
                                 is_aggregate_kind(module, result_type) &&
@@ -2249,19 +2284,17 @@ MIRBorrowCheckResult check_function_borrows(const MIRModule& module,
                         callsite_sig.lifetime_param_count != 0 &&
                         callsite_sig.hrtb_binders.size() ==
                             callsite_sig.lifetime_param_count;
-                    known = callsite_hrtb;
-                    TypeId result_type = MIR_INVALID_ID;
-                    if (inst.result_or_place != MIR_INVALID_ID) {
-                        if (sret_result && inst.result_or_place < function.places.size()) {
-                            result_type = function.places[inst.result_or_place].type;
-                        } else if (!sret_result && inst.result_or_place < function.values.size()) {
-                            result_type = function.values[inst.result_or_place].type;
-                        } else if (inst.result_or_place < function.values.size()) {
-                            result_type = function.values[inst.result_or_place].type;
-                        } else if (inst.result_or_place < function.places.size()) {
-                            result_type = function.places[inst.result_or_place].type;
-                        }
-                    }
+                    // Elided function-pointer references have no named binder
+                    // (the lowering now records their synthetic `elided`
+                    // regions). They are universally quantified at each call
+                    // just like an elided free function, so the call is a
+                    // complete contract, not a retained free-lifetime alias.
+                    callsite_elided =
+                        callsite_sig.lifetime_param_count == 0 &&
+                        (!callsite_sig.param_regions.empty() ||
+                         callsite_sig.return_region != MIR_INVALID_ID);
+                    known = callsite_hrtb || callsite_elided;
+                    const TypeId result_type = mapped_result_type;
                     returns_reference =
                         result_type != MIR_INVALID_ID &&
                         result_type < module.types.types.size() &&
@@ -2273,6 +2306,27 @@ MIRBorrowCheckResult check_function_borrows(const MIRModule& module,
                         is_aggregate_kind(module, result_type) &&
                         contains_reference(module, result_type);
                 }
+                // Classify the result from the actual mapped MIR type for every
+                // Call/CallIndirect, including unknown/extern/erased indirect
+                // callees whose function type does not spell a reference.
+                if (mapped_result_type != MIR_INVALID_ID &&
+                    mapped_result_type < module.types.types.size()) {
+                    if (!returns_reference &&
+                        module.types.types[mapped_result_type].kind ==
+                            MIRTypeKind::Reference) {
+                        returns_reference = true;
+                    }
+                    if (!returns_view && !returns_reference &&
+                        is_aggregate_kind(module, mapped_result_type) &&
+                        contains_reference(module, mapped_result_type)) {
+                        returns_reference_aggregate = true;
+                    }
+                }
+                const bool result_may_borrow =
+                    returns_reference || returns_view ||
+                    returns_reference_aggregate || future_result;
+                const bool callsite_contracted =
+                    callsite_hrtb || callsite_elided;
                 struct RefArg {
                     uint16_t op_index = 0;
                     uint32_t param_index = MIR_INVALID_ID;
@@ -2443,10 +2497,13 @@ MIRBorrowCheckResult check_function_borrows(const MIRModule& module,
                     callee_sig->return_region == MIR_REGION_STATIC;
 
                 // A by-value aggregate argument can carry direct reference
-                // fields (S4.2b HRTB). The callsite contract names those fields;
+                // fields (S4.2b). The callee's contract names those fields;
                 // translate each actual field loan into the same RefArg list so
                 // multi-borrow pinning and result-loan mapping see them too.
-                if (has_callsite_sig && callee_sig != nullptr) {
+                // This applies to known direct calls as well as indirect
+                // callsite signatures when the result may carry a borrow.
+                if (callee_sig != nullptr &&
+                    (has_callsite_sig || result_may_borrow)) {
                     for (uint32_t pi = 0; pi < callee_sig->param_field_regions.size(); ++pi) {
                         const uint32_t op_index = first + pi;
                         if (op_index >= inst.operand_count) continue;
@@ -2558,7 +2615,8 @@ MIRBorrowCheckResult check_function_borrows(const MIRModule& module,
                 // aggregate field-source chain and add every leaf loan under
                 // the aggregate's declared region. This lets a nested borrowed
                 // result keep all of its possible source loans alive.
-                if (has_callsite_sig && callee_sig != nullptr) {
+                if (callee_sig != nullptr &&
+                    (has_callsite_sig || result_may_borrow)) {
                     std::vector<std::pair<uint32_t, uint32_t>> nested;
                     auto collect_nested = [&](auto&& self, PlaceId base,
                                               uint32_t depth) -> void {
@@ -2884,26 +2942,10 @@ MIRBorrowCheckResult check_function_borrows(const MIRModule& module,
                 // region is the return region (or the unique argument whose
                 // region outlives it). This makes `pick(&mut a, &mut b)` keep
                 // the correct loan alive instead of dropping both.
-                TypeId mapped_result_type = MIR_INVALID_ID;
-                if (inst.result_or_place != MIR_INVALID_ID) {
-                    if (sret_result && inst.result_or_place < function.places.size()) {
-                        mapped_result_type = function.places[inst.result_or_place].type;
-                    } else if (!sret_result && inst.result_or_place < function.values.size()) {
-                        mapped_result_type = function.values[inst.result_or_place].type;
-                    } else if (inst.result_or_place < function.places.size()) {
-                        mapped_result_type = function.places[inst.result_or_place].type;
-                    } else if (inst.result_or_place < function.values.size()) {
-                        mapped_result_type = function.values[inst.result_or_place].type;
-                    }
-                }
-                const bool future_result =
-                    contains_future_handle_type(module, mapped_result_type);
                 uint32_t mapped_loan = MIR_INVALID_ID;
                 uint32_t mapped_source = MIR_INVALID_ID;
                 std::vector<uint32_t> ambiguous_loans;
-                if ((known || has_callsite_sig) &&
-                    (returns_reference || returns_view ||
-                     returns_reference_aggregate || future_result) &&
+                if (result_may_borrow &&
                     inst.result_or_place != MIR_INVALID_ID) {
                     if (callee_sig != nullptr &&
                         callee_sig->return_region != MIR_INVALID_ID) {
@@ -2945,9 +2987,23 @@ MIRBorrowCheckResult check_function_borrows(const MIRModule& module,
                             mapped_loan = ref_args[0].loan;
                             mapped_source = ref_args[0].source_param;
                         }
-                    } else if (!static_return && ref_args.size() == 1) {
+                    } else if (!static_return && !ref_args.empty()) {
+                        // No usable return region: the result may alias any
+                        // borrowed argument. With one candidate this is the
+                        // exact source; with several keep all candidates live
+                        // conservatively rather than dropping the loan.
                         mapped_loan = ref_args[0].loan;
                         mapped_source = ref_args[0].source_param;
+                        if (ref_args.size() > 1) {
+                            for (const RefArg& ra : ref_args) {
+                                if (ra.loan == MIR_INVALID_ID) continue;
+                                if (std::find(ambiguous_loans.begin(),
+                                              ambiguous_loans.end(), ra.loan) ==
+                                    ambiguous_loans.end()) {
+                                    ambiguous_loans.push_back(ra.loan);
+                                }
+                            }
+                        }
                     }
                 }
 
@@ -3157,8 +3213,12 @@ MIRBorrowCheckResult check_function_borrows(const MIRModule& module,
                         // No matching ref arg for a listed parameter: keep the
                         // legacy region fallback (conservative).
                     } else if (!origin_args.empty()) {
-                        // Inferred union / legacy masks combine conservatively
-                        // with the region path.
+                        // The origin summary selects the permitted source
+                        // parameters. Use that set as the candidate list rather
+                        // than letting a legacy region fallback re-introduce an
+                        // unlisted argument (for example a `get(&self, key)`
+                        // method returning `Option<&Value>` must borrow `self`,
+                        // not the transient key).
                         std::vector<uint32_t> combined;
                         auto add_unique = [&](uint32_t loan) {
                             if (loan == MIR_INVALID_ID) return;
@@ -3167,13 +3227,10 @@ MIRBorrowCheckResult check_function_borrows(const MIRModule& module,
                                 combined.push_back(loan);
                             }
                         };
-                        add_unique(mapped_loan);
-                        for (uint32_t loan : ambiguous_loans) add_unique(loan);
                         for (uint32_t loan : origin_loans) add_unique(loan);
                         if (!combined.empty()) {
-                            uint32_t primary = mapped_loan;
-                            if (primary == MIR_INVALID_ID ||
-                                loan_is_local_storage(primary)) {
+                            uint32_t primary = combined.front();
+                            if (loan_is_local_storage(primary)) {
                                 for (uint32_t loan : combined) {
                                     if (!loan_is_local_storage(loan)) {
                                         primary = loan;
@@ -3181,13 +3238,7 @@ MIRBorrowCheckResult check_function_borrows(const MIRModule& module,
                                     }
                                 }
                             }
-                            if (primary == MIR_INVALID_ID) {
-                                primary = combined.front();
-                            }
-                            if (primary != mapped_loan ||
-                                mapped_source == MIR_INVALID_ID) {
-                                mapped_source = source_for_loan(primary);
-                            }
+                            mapped_source = source_for_loan(primary);
                             mapped_loan = primary;
                             ambiguous_loans.clear();
                             if (combined.size() > 1) {
@@ -3375,23 +3426,37 @@ MIRBorrowCheckResult check_function_borrows(const MIRModule& module,
                 if (mapped_loan != MIR_INVALID_ID && returns_reference) {
                     // A free-lifetime callback can retain an alias even while
                     // it also returns one argument; keep the conservative
-                    // escape mark unless the contract is fully higher-ranked.
+                    // escape mark unless the contract is fully higher-ranked
+                    // or an elided (universally quantified) function pointer.
                     const bool escaped =
-                        has_callsite_sig && !callsite_hrtb;
+                        has_callsite_sig && !callsite_contracted;
                     for (uint16_t i = first; i < inst.operand_count; ++i) {
                         use_value(ops[i], lin,
                                   escaped && !summary_suppresses_escape(i));
                     }
-                    value_loans[inst.result_or_place] = mapped_loan;
+                    const uint32_t result_id = inst.result_or_place;
+                    if (sret_result && result_id < function.places.size()) {
+                        place_loans[result_id] = mapped_loan;
+                        if (!ambiguous_loans.empty()) {
+                            place_aliases[result_id] = ambiguous_loans;
+                        } else {
+                            place_aliases.erase(result_id);
+                        }
+                        if (mapped_source != MIR_INVALID_ID) {
+                            place_params[result_id] = mapped_source;
+                        }
+                    } else if (result_id < function.values.size()) {
+                        value_loans[result_id] = mapped_loan;
+                        if (!ambiguous_loans.empty()) {
+                            value_aliases[result_id] = ambiguous_loans;
+                        } else {
+                            value_aliases.erase(result_id);
+                        }
+                        if (mapped_source != MIR_INVALID_ID) {
+                            value_params[result_id] = mapped_source;
+                        }
+                    }
                     loans[mapped_loan].end = lin;
-                    if (!ambiguous_loans.empty()) {
-                        value_aliases[inst.result_or_place] = ambiguous_loans;
-                    } else {
-                        value_aliases.erase(inst.result_or_place);
-                    }
-                    if (mapped_source != MIR_INVALID_ID) {
-                        value_params[inst.result_or_place] = mapped_source;
-                    }
                 } else if ((mapped_loan != MIR_INVALID_ID ||
                             !ambiguous_loans.empty() || static_return) &&
                            (returns_reference || returns_view ||
@@ -3400,9 +3465,11 @@ MIRBorrowCheckResult check_function_borrows(const MIRModule& module,
                     // above (direct reference, view, aggregate wrapper, or
                     // future handle). Arguments do not escape merely because a
                     // multi-reference inferred union keeps several caller
-                    // loans live through the result.
+                    // loans live through the result. An uncontracted unknown
+                    // callee keeps the conservative escape mark.
+                    const bool may_escape = !known && !has_callsite_sig;
                     for (uint16_t i = first; i < inst.operand_count; ++i) {
-                        use_value(ops[i], lin, false);
+                        use_value(ops[i], lin, may_escape);
                     }
                 } else if (known && (ref_args.size() <= 1 || pinned_multi)) {
                     // Known callee with no retained reference, or a multi-borrow
@@ -4160,6 +4227,61 @@ MIRBorrowCheckResult check_function_borrows(const MIRModule& module,
         }
     }
 
+    // Path-scoped escape state (S4.5). Escape events are monotone along a
+    // forward path: a loan passed to an unmodeled callee or returned in one
+    // branch must not disable checks in a sibling branch. Forward dataflow
+    // computes the escaped-loan set at each block entry; the backward walk
+    // removes a block's first escape event as it crosses that instruction.
+    std::vector<uint64_t> escaped_now;
+    std::vector<std::vector<uint64_t>> escape_in;
+    std::vector<std::vector<uint64_t>> escape_out;
+    std::vector<std::vector<uint64_t>> block_event_escape;
+    if (!escape_events.empty()) {
+        block_event_escape.assign(
+            nblocks, std::vector<uint64_t>(loan_words, 0));
+        std::unordered_set<uint64_t> seen_event;
+        for (const EscapeEvent& ev : escape_events) {
+            if (ev.block >= nblocks || ev.loan >= nloans) continue;
+            const uint64_t key =
+                (static_cast<uint64_t>(ev.block) << 32) |
+                static_cast<uint64_t>(ev.loan);
+            if (!seen_event.insert(key).second) continue;
+            bit_set(block_event_escape[ev.block], ev.loan);
+        }
+        std::vector<std::vector<BlockId>> predecessors(nblocks);
+        for (uint32_t b = 0; b < nblocks; ++b) {
+            for (BlockId succ : successors[b]) {
+                if (succ < nblocks) predecessors[succ].push_back(b);
+            }
+        }
+        escape_in.assign(nblocks, std::vector<uint64_t>(loan_words, 0));
+        escape_out.assign(nblocks, std::vector<uint64_t>(loan_words, 0));
+        bool escape_changed = true;
+        while (escape_changed) {
+            escape_changed = false;
+            for (uint32_t b = 0; b < nblocks; ++b) {
+                std::vector<uint64_t> new_in(loan_words, 0);
+                for (BlockId pred : predecessors[b]) {
+                    if (pred >= nblocks) continue;
+                    const std::vector<uint64_t>& pred_out = escape_out[pred];
+                    for (uint32_t w = 0; w < loan_words; ++w) {
+                        new_in[w] |= pred_out[w];
+                    }
+                }
+                std::vector<uint64_t> new_out(loan_words, 0);
+                for (uint32_t w = 0; w < loan_words; ++w) {
+                    new_out[w] =
+                        new_in[w] | block_event_escape[b][w];
+                }
+                if (new_in != escape_in[b] || new_out != escape_out[b]) {
+                    escape_in[b] = std::move(new_in);
+                    escape_out[b] = std::move(new_out);
+                    escape_changed = true;
+                }
+            }
+        }
+    }
+
     // Proper DFS back-edge detection (an edge to a block on the current DFS
     // stack). Block ids alone are not layout/topological order, so an
     // `edge to a lower id` test produces false loops at merge blocks.
@@ -4276,6 +4398,26 @@ MIRBorrowCheckResult check_function_borrows(const MIRModule& module,
         auto live_clear = [&](uint32_t index) {
             if (index < nloans) live[index >> 6] &= ~(uint64_t{1} << (index & 63u));
         };
+        const bool block_has_escapes = !escape_events.empty();
+        if (block_has_escapes) {
+            // Per-block CFG escape state: includes escapes reaching this block
+            // from predecessors and escapes occurring anywhere in this block.
+            // Keeping the whole block in one state preserves the established
+            // same-block call-argument behavior (e.g. `s.try_append(&s)`)
+            // while preventing a branch-local escape from disabling checks in
+            // sibling/join blocks.
+            escaped_now.assign(loan_words, 0);
+            for (uint32_t w = 0; w < loan_words; ++w) {
+                escaped_now[w] =
+                    escape_in[b][w] | block_event_escape[b][w];
+            }
+        }
+        auto point_escaped = [&](uint32_t loan) -> bool {
+            if (loan >= nloans) return false;
+            if (loans[loan].escaped) return true;
+            if (!block_has_escapes) return false;
+            return ((escaped_now[loan >> 6] >> (loan & 63u)) & 1u) != 0;
+        };
         // The terminator is the last element of the range; include its uses.
         uint32_t end = inst_range_end(block);
         for (uint32_t ii = end; ii-- > block.inst_start;) {
@@ -4294,7 +4436,7 @@ MIRBorrowCheckResult check_function_borrows(const MIRModule& module,
                     while (bits != 0) {
                         const uint32_t l = wi * 64u + low_index(bits);
                         bits &= bits - 1;
-                        if (l >= nloans || loans[l].escaped ||
+                        if (l >= nloans || point_escaped(l) ||
                             !loans[l].target.known) continue;
                         if (loans[l].frame_loan) continue; // frame storage owns the view
                         if (loans[l].target.root != ops[0].id) continue;
@@ -4371,7 +4513,7 @@ MIRBorrowCheckResult check_function_borrows(const MIRModule& module,
                     while (bits != 0) {
                         const uint32_t l = wi * 64u + low_index(bits);
                         bits &= bits - 1;
-                        if (l >= nloans || loans[l].escaped ||
+                        if (l >= nloans || point_escaped(l) ||
                             !loans[l].target.known) continue;
                         if (!has_back_edge && loans[l].end != MIR_INVALID_ID &&
                             loans[l].end < moved_linear) {
@@ -4523,14 +4665,16 @@ MIRBorrowCheckResult check_function_borrows(const MIRModule& module,
                     // as the *source* of a conflict either.
                     const uint32_t borrow_linear = linear_of(b, ii);
                     bool reported_borrow = false;
-                    for (uint32_t wi = 0; wi < loan_words && !loan.escaped &&
+                    const bool borrow_escaped = point_escaped(l);
+                    for (uint32_t wi = 0; wi < loan_words && !borrow_escaped &&
                                           !reported_borrow; ++wi) {
                         uint64_t bits = active_bits(live, wi);
                         while (bits != 0) {
                             const uint32_t other = wi * 64u + low_index(bits);
                             bits &= bits - 1;
                             if (other >= nloans || other == l) continue;
-                            if (loans[other].escaped || !loans[other].target.known) continue;
+                            if (point_escaped(other) ||
+                                !loans[other].target.known) continue;
                             // `live` is a CFG over-approximation; in an acyclic
                             // function a loan whose last use precedes this point is
                             // dead even if a stale `place_loans` entry marks it.

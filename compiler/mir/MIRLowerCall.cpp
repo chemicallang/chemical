@@ -11028,9 +11028,7 @@ uint32_t MIRLowerer::intern_region_signature(FunctionDeclaration* decl) {
         if (decl_lifetimes.empty() && body->generic_parent != nullptr) {
             decl_lifetimes = body->generic_parent->lifetime_params;
         }
-        if (decl_lifetimes.empty()) {
-            continue;
-        }        auto* gt = agg_canonical->kind() == BaseTypeKind::Generic
+        auto* gt = agg_canonical->kind() == BaseTypeKind::Generic
                        ? agg_canonical->as_generic_type_unsafe()
                        : (aggregate->kind() == BaseTypeKind::Generic
                               ? aggregate->as_generic_type_unsafe()
@@ -11076,8 +11074,9 @@ uint32_t MIRLowerer::intern_region_signature(FunctionDeclaration* decl) {
                 if (array->get_array_size() > 64 && elem_canonical != nullptr &&
                     elem_canonical->kind() == BaseTypeKind::Reference) {
                     auto* ref = elem_canonical->as_reference_type_unsafe();
-                    const chem::string_view actual = map_field_lifetime(
+                    chem::string_view actual = map_field_lifetime(
                         ref->lifetime, decl_lifetimes, actual_lifetimes);
+                    if (actual.empty()) actual = "elided";
                     const MIRRegionId region = region_id_for_lifetime(
                         lifetimes, std::string_view(actual.data(), actual.size()));
                     if (region != MIR_INVALID_ID) {
@@ -11101,6 +11100,7 @@ uint32_t MIRLowerer::intern_region_signature(FunctionDeclaration* decl) {
                 // nested/variant leaves.
                 continue;
             }
+            bool added_field_region = false;
             const std::vector<Variance> uses =
                 variance.lifetime_uses(ftc, decl_lifetimes);
             for (size_t li = 0; li < uses.size() && li < actual_lifetimes.size(); ++li) {
@@ -11115,6 +11115,28 @@ uint32_t MIRLowerer::intern_region_signature(FunctionDeclaration* decl) {
                 fr.region = region;
                 fr.variance = static_cast<MIRVariance>(uses[li]);
                 sig.param_field_regions[pi].push_back(fr);
+                added_field_region = true;
+            }
+            if (!added_field_region) {
+                // A lifetime-parameterless aggregate field with an elided
+                // reference (for example `struct W { r: &mut int }`) still
+                // traces back to its caller's reference: record the synthetic
+                // elided region so by-value aggregate calls can map the result
+                // loan to the actual field loan.
+                auto* ref = ftc->as_reference_type_unsafe();
+                chem::string_view actual = map_field_lifetime(
+                    ref->lifetime, decl_lifetimes, actual_lifetimes);
+                if (actual.empty()) actual = "elided";
+                const MIRRegionId region = region_id_for_lifetime(
+                    lifetimes, std::string_view(actual.data(), actual.size()));
+                if (region != MIR_INVALID_ID) {
+                    MIRParamFieldRegion fr;
+                    fr.field_index = field_index;
+                    fr.field_name = field_name;
+                    fr.region = region;
+                    fr.variance = MIRVariance::Covariant;
+                    sig.param_field_regions[pi].push_back(fr);
+                }
             }
         }
     }
@@ -11315,7 +11337,6 @@ uint32_t MIRLowerer::intern_function_type_region_signature(FunctionType* type) {
             visiting);
         for (chem::string_view name : free_names) add_name(name, false);
     }
-    if (names.empty()) return MIR_INVALID_ID;
     std::vector<std::string_view> lifetimes;
     lifetimes.reserve(names.size());
     for (chem::string_view name : names) {
@@ -11351,6 +11372,20 @@ uint32_t MIRLowerer::intern_function_type_region_signature(FunctionType* type) {
             return_lt = "elided";
         }
     }
+    // Elided function-pointer types (`(v: &mut T) => &mut T`) have no named
+    // lifetime binders, but their synthetic `elided` regions are still a
+    // complete per-call contract: the result can only alias the elided
+    // inputs. Emit the signature instead of discarding it for an empty name
+    // list. Only a function type with no reference/elided region at all keeps
+    // the old "no callsite signature" path.
+    bool has_any_region = !return_lt.empty();
+    for (std::string_view lt : param_lifetimes) {
+        if (!lt.empty()) {
+            has_any_region = true;
+            break;
+        }
+    }
+    if (!has_any_region) return MIR_INVALID_ID;
     MIRRegionSignature sig = make_region_signature(
         lifetimes, param_lifetimes,
         std::string_view(return_lt.data(), return_lt.size()), {});
@@ -11424,8 +11459,9 @@ uint32_t MIRLowerer::intern_function_type_region_signature(FunctionType* type) {
                         return;
                     }
                     auto* ref = elem_canonical->as_reference_type_unsafe();
-                    const chem::string_view actual = map_field_lifetime(
+                    chem::string_view actual = map_field_lifetime(
                         ref->lifetime, parent_decl, parent_actual);
+                    if (actual.empty()) actual = "elided";
                     const MIRRegionId region = region_id_for_lifetime(
                         lifetimes, std::string_view(actual.data(), actual.size()));
                     if (region == MIR_INVALID_ID) return;
@@ -11512,8 +11548,9 @@ uint32_t MIRLowerer::intern_function_type_region_signature(FunctionType* type) {
                         tid, std::string_view(field_name.data(), field_name.size()));
                     if (ftc->kind() == BaseTypeKind::Reference) {
                         auto* ref = ftc->as_reference_type_unsafe();
-                        const chem::string_view actual = map_field_lifetime(
+                        chem::string_view actual = map_field_lifetime(
                             ref->lifetime, decl_lifetimes, actual_lifetimes);
+                        if (actual.empty()) actual = "elided";
                         const MIRRegionId region = region_id_for_lifetime(
                             lifetimes, std::string_view(actual.data(), actual.size()));
                         if (region == MIR_INVALID_ID) continue;
@@ -11594,8 +11631,9 @@ uint32_t MIRLowerer::intern_function_type_region_signature(FunctionType* type) {
                     const uint32_t field_index = find_field_index(tid, fname);
                     if (ftc->kind() == BaseTypeKind::Reference) {
                         auto* ref = ftc->as_reference_type_unsafe();
-                        const chem::string_view actual = map_field_lifetime(
+                        chem::string_view actual = map_field_lifetime(
                             ref->lifetime, decl_lifetimes, actual_lifetimes);
+                        if (actual.empty()) actual = "elided";
                         const MIRRegionId region = region_id_for_lifetime(
                             lifetimes, std::string_view(actual.data(), actual.size()));
                         if (region == MIR_INVALID_ID) continue;

@@ -109,6 +109,10 @@ struct Win32Variant {
 type Win32CoInitializeExFn = (reserved : *mut void, coinit : u32) => i32
 type Win32LresultFromObjectFn = (riid : *mut Win32Guid, wParam : WPARAM, punk : *mut void) => LRESULT
 type Win32SysAllocStringLenFn = (psz : *u16, len : u32) => *mut u16
+type Win32AccessibleObjectFromWindowFn = (hwnd : window::HWND, id : u32, riid : *mut Win32Guid, ppv : *mut *mut void) => i32
+
+@extern @stdcall @dllimport public func GetParent(hwnd : window::HWND) : window::HWND
+@extern @stdcall @dllimport public func GetDesktopWindow() : window::HWND
 
 @never_destructed var g_a11y_tried : bool = false
 @never_destructed var g_a11y_ready : bool = false
@@ -118,6 +122,7 @@ type Win32SysAllocStringLenFn = (psz : *u16, len : u32) => *mut u16
 @never_destructed var p_a11y_lresult : Win32LresultFromObjectFn = null
 @never_destructed var p_a11y_sysalloc : Win32SysAllocStringLenFn = null
 @never_destructed var p_a11y_coinit : Win32CoInitializeExFn = null
+@never_destructed var p_a11y_access_obj : Win32AccessibleObjectFromWindowFn = null
 @never_destructed var g_a11y_served : u32 = 0u32
 @never_destructed var g_a11y_vtbl_ready : bool = false
 
@@ -253,9 +258,10 @@ func win32_a11y_ensure() : bool {
         var ho = LoadLibraryA("ole32.dll\0" as *char)
         if(ho == null) { var _f1 = FreeLibrary(ha); var _f2 = FreeLibrary(hl); return false }
         var lr = GetProcAddress(ha, "LresultFromObject\0" as *char) as Win32LresultFromObjectFn
+        var ao = GetProcAddress(ha, "AccessibleObjectFromWindow\0" as *char) as Win32AccessibleObjectFromWindowFn
         var sa = GetProcAddress(hl, "SysAllocStringLen\0" as *char) as Win32SysAllocStringLenFn
         var ci = GetProcAddress(ho, "CoInitializeEx\0" as *char) as Win32CoInitializeExFn
-        if(lr == null || sa == null || ci == null) {
+        if(lr == null || ao == null || sa == null || ci == null) {
             var _f1 = FreeLibrary(ha); var _f2 = FreeLibrary(hl); var _f3 = FreeLibrary(ho)
             return false
         }
@@ -271,6 +277,7 @@ func win32_a11y_ensure() : bool {
         g_a11y_oleaut = hl
         g_a11y_ole32 = ho
         p_a11y_lresult = lr
+        p_a11y_access_obj = ao
         p_a11y_sysalloc = sa
         p_a11y_coinit = ci
         g_a11y_ready = true
@@ -769,7 +776,21 @@ func win32_acc_get_parent(this : *mut void, ppdispParent : *mut *mut void) : i32
     unsafe {
         if(ppdispParent == null) { return A11Y_E_INVALIDARG }
         ppdispParent[0] = null
-        return A11Y_S_FALSE
+        var obj = this as *mut Win32AccessibleObj
+        if(!win32_a11y_live(obj) || p_a11y_access_obj == null) { return A11Y_S_FALSE }
+        var parent = GetParent(obj.hwnd)
+        if(parent == null) { parent = GetDesktopWindow() }
+        if(parent == null || parent == obj.hwnd) { return A11Y_S_FALSE }
+        var iid = win32_a11y_iid(0u32)
+        var ppv : *mut void = null
+        var hr = p_a11y_access_obj(parent, WIN32_OBJID_CLIENT, &raw mut iid, &raw mut ppv)
+        if(hr != 0 || ppv == null) {
+            // Non-client/desktop windows may only provide OBJID_WINDOW (0).
+            hr = p_a11y_access_obj(parent, 0u32, &raw mut iid, &raw mut ppv)
+        }
+        if(hr != 0 || ppv == null) { return A11Y_S_FALSE }
+        ppdispParent[0] = ppv
+        return A11Y_S_OK
     }
 }
 

@@ -76,6 +76,7 @@ public static class A11yNative {
     }
     public static object HitTest(object o, int x, int y) { return ((IAccessible)o).accHitTest(x, y); }
     public static object Navigate(object o, int dir, object start) { return ((IAccessible)o).accNavigate(dir, start); }
+    public static object Parent(object o) { return ((IAccessible)o).accParent; }
 }
 '@
 
@@ -129,6 +130,16 @@ Write-Log ("A11Y PROBE root name='{0}' role={1} children={2} rect=({3},{4},{5}x{
 if ($rootName -ne "Chemical A11y Fixture") { Fail "root name mismatch: '$rootName'" }
 if ($rootRole -ne 10) { Fail "root role expected ROLE_SYSTEM_CLIENT(10), got $rootRole" }
 if ($count -lt 6) { Fail "expected semantic children, got $count" }
+
+# accParent must expose a real parent chain (desktop/owner window accessible)
+# instead of S_FALSE with a null parent.
+try {
+    $parent = [A11yNative]::Parent($acc)
+} catch {
+    Fail ("accParent failed: " + $_.Exception.Message)
+}
+if ($parent -eq $null) { Fail "accParent returned null" }
+Write-Log "A11Y PROBE parent accessible=1"
 
 $children = @()
 for ($i = 1; $i -le $count; $i++) {

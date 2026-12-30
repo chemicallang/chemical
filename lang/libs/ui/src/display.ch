@@ -1587,7 +1587,9 @@ func display_build_node(state : &mut DisplayState, b : &ViewBuilder, layout : &L
                 node : n.id, key : n.key, rect : n.rect, device_rect : dev_rect,
                 transform : tr, clip : clip, device_clip : clip, has_clip : has_clip,
                 z : n.z_index, order : state.hits.size() as u32, tab_index : meta_tab_index,
-                focusable : meta_focusable, interactive : meta_interactive,
+                // Keep the raw focusable metadata for record creation, but make
+                // the hit/traversal predicate reflect effective focusability.
+                focusable : meta_focusable && !meta_disabled, interactive : meta_interactive,
                 disabled : meta_disabled, scrollable : n.kind == ViewKind.Scroll,
                 parent : n.parent,
                 cursor : display_hit_cursor(rs.cursor, meta_role, meta_text_input, meta_interactive, meta_disabled, meta_has_command)

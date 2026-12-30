@@ -240,8 +240,10 @@ func sem_visit(tree : &mut SemanticsTree, b : &ViewBuilder, layout : &LayoutStat
     }
     var sem = meta.semantics
     var has_explicit = meta.has_semantics
-    var focusable = meta.focusable
     var disabled = meta.disabled || sem.states.disabled
+    // Disabled controls stay in the semantic tree with disabled=true, but they
+    // are not in the focus order and must not advertise a focus action.
+    var focusable = meta.focusable && !disabled
     var role = sem.role
     var label = sem.label
     var alt = sem.alt
@@ -295,10 +297,10 @@ func sem_visit(tree : &mut SemanticsTree, b : &ViewBuilder, layout : &LayoutStat
         sem.states.disabled = disabled
         sem.states.focused = false
         switch(focus_key) {
-            Some(fk) => { sem.states.focused = fk.equals_key(n.key) }
+            Some(fk) => { sem.states.focused = focusable && fk.equals_key(n.key) }
             None() => { }
         }
-        if(focusable) { sem.actions.focus = true }
+        if(focusable) { sem.actions.focus = true } else { sem.actions.focus = false }
         if(sem_role_interactive(role) && !disabled) { sem.actions.press = true }
         var fg = rs.foreground
         if(fg.a == 0u8) { fg = theme.color(ColorToken.OnSurface) }

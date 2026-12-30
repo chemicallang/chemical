@@ -1060,6 +1060,12 @@ public func <A> headless_set_focus(app : &mut A, state : &mut HeadlessState, ctx
     var old_key = headless_option_key(state.focus_key, zeroed<Key>())
     var next_some = next.is_some()
     var next_key = headless_option_key(next, zeroed<Key>())
+    // Programmatic focus uses the same effective-focusable predicate as pointer
+    // and Tab traversal. A disabled (or otherwise non-focusable) key cannot
+    // take focus; leave the current focus unchanged rather than panicking.
+    if(next_some && ui_internal::hit_focusable_by_key(&state.display, next_key).is_none()) {
+        return Result.Ok<Unit,UiError>(Unit{})
+    }
     var same = false
     if(old_some && next_some) { same = old_key.equals_key(next_key) }
     else if(!old_some && !next_some) { same = true }

@@ -885,8 +885,213 @@ func button_color_checks() : bool {
     return ok
 }
 
+// Disabled controls must remain in the accessibility tree but must not be
+// focusable, must not appear in Tab order, and must not accept commands. This
+// is the core regression for UI-A11Y-003 (external MD3 audit, five disabled
+// selection controls).
+public struct DisabledFocusApp {
+    var disabled_commands : u32
+}
+
+impl Application for DisabledFocusApp {
+    public func on_start(&mut self, frame : &FrameInfo, ctx : &mut UiCtx) : Result<Unit, UiError> {
+        return Result.Ok<Unit, UiError>(Unit{})
+    }
+
+    public func view(&self, frame : &FrameInfo, b : &mut ViewBuilder) : Result<NodeId, UiError> {
+        var root = ui_internal::view_root(b)
+        var col = b.column(key_of("df_root", 700u64), Style.new().width(Dim.Fill()).height(Dim.Fill()).padding_all(Space.LG).gap(Space.SM).background(ColorToken.Surface))
+        b.child(root, col)
+
+        var enabled = button(b, key_of("df_enabled", 701u64), ButtonProps.make("Enabled", CommandId.make(1u32), ButtonVariant.Primary, ControlSize.Md, 0u32, false, false, "df-enabled"))
+        b.child(col, enabled)
+
+        var cb = checkbox(b, key_of("df_checkbox", 702u64), CheckboxProps.make("Disabled checkbox", CommandId.make(2u32), false, true, "df-checkbox"))
+        b.child(col, cb)
+        var rd = radio(b, key_of("df_radio", 703u64), RadioProps.make("Disabled radio", CommandId.make(3u32), false, true, "df-radio"))
+        b.child(col, rd)
+        var sw = switch_control(b, key_of("df_switch", 704u64), SwitchProps.make("Disabled switch", CommandId.make(4u32), false, true, "df-switch"))
+        b.child(col, sw)
+        var db = button(b, key_of("df_button", 705u64), ButtonProps.make("Disabled button", CommandId.make(5u32), ButtonVariant.Secondary, ControlSize.Md, 0u32, false, true, "df-button"))
+        b.child(col, db)
+        var tf = text_input(b, key_of("df_text", 706u64), TextInputProps.make("Disabled field", "Locked", CommandId.make(6u32), CommandId.make(7u32), CommandId.make(8u32), "", "", "", "", "", 0u32, false, false, false, true, false, false, false, "df-text"))
+        b.child(col, tf)
+
+        var after = button(b, key_of("df_after", 707u64), ButtonProps.make("After enabled", CommandId.make(9u32), ButtonVariant.Secondary, ControlSize.Md, 0u32, false, false, "df-after"))
+        b.child(col, after)
+        return Result.Ok<NodeId, UiError>(root)
+    }
+
+    public func update(&mut self, ev : &UiEvent, ctx : &mut UiCtx) : Result<Unit, UiError> {
+        switch(ev.kind) {
+            EventKind.Command => {
+                switch(ev.payload) {
+                    Command(p) => {
+                        var raw = p.id.raw()
+                        if(raw >= 2u32 && raw <= 8u32) { self.disabled_commands = self.disabled_commands + 1u32 }
+                    }
+                    default => { }
+                }
+            }
+            default => { }
+        }
+        return Result.Ok<Unit, UiError>(Unit{})
+    }
+
+    public func paint(&self, frame : &FrameInfo, canvas : CanvasPaint, p : &mut Painter) : Result<Unit, UiError> {
+        return Result.Ok<Unit, UiError>(Unit{})
+    }
+
+    public func on_close(&mut self, frame : &FrameInfo, ctx : &mut UiCtx) : CloseAction {
+        return CloseAction.Allow
+    }
+}
+
+func disabled_focus_options() : Options {
+    var o = options()
+    o.width = 420
+    o.height = 720
+    return o
+}
+
+func disabled_focus_checks() : bool {
+    var app = DisabledFocusApp { disabled_commands : 0u32 }
+    var h_r = make_harness(&mut app, disabled_focus_options())
+    if(h_r is Result.Err) { return fail("df-new") }
+    var Ok(h) = h_r else return false
+    var settle0 = h.settle()
+    if(settle0 is Result.Err) { h.close(); return fail("df-settle") }
+
+    var ok = true
+    var enabled_o = h.find_test_id("df-enabled")
+    var after_o = h.find_test_id("df-after")
+    if(enabled_o is Option.None || after_o is Option.None) { h.close(); return fail("df-enabled-nodes") }
+    var Some(enabled_node) = enabled_o else return false
+    var Some(after_node) = after_o else return false
+
+    // Audit: the disabled nodes are in the tree and marked disabled, but they
+    // are not focusable. UI-A11Y-003 must be absent rather than suppressed.
+    var report = h.audit()
+    var code_003 = 0u32
+    var ai = 0u32
+    while(ai < report.findings.size()) {
+        var f = ui_internal::audit_finding(&report, ai as u32)
+        if(f.code.equals_with_len("UI-A11Y-003", 11u)) { code_003 = code_003 + 1u32 }
+        ai = ai + 1u32
+    }
+    ok = check("df-audit-003-zero", code_003 == 0u32) && ok
+    ok = check("df-audit-errors-zero", report.errors == 0u32) && ok
+
+    var disabled_ids = vector<string_view>()
+    disabled_ids.push("df-checkbox")
+    disabled_ids.push("df-radio")
+    disabled_ids.push("df-switch")
+    disabled_ids.push("df-button")
+    disabled_ids.push("df-text_input")
+    var di = 0u32
+    while(di < disabled_ids.size()) {
+        var tid = unsafe(disabled_ids.get_ptr(di as size_t)[0])
+        var node_o = h.find_test_id(tid)
+        if(node_o is Option.None) { h.close(); return fail("df-find-disabled") }
+        var Some(node) = node_o else return false
+        var sem_o = h.semantics(node)
+        if(sem_o is Option.None) { h.close(); return fail("df-semantics") }
+        var Some(disabled_sem) = sem_o else return false
+        ok = check("df-disabled-state", disabled_sem.states.disabled) && ok
+        ok = check("df-disabled-not-focusable", !disabled_sem.states.focusable) && ok
+        ok = check("df-disabled-no-focus-action", !disabled_sem.actions.focus) && ok
+        di = di + 1u32
+    }
+
+    // Tab from the first enabled control must skip every disabled control and
+    // land on the trailing enabled control; Shift+Tab reverses the same order.
+    var focus0 = h.focus_key(key_of("df_enabled", 701u64))
+    ok = check("df-focus-enabled", focus0 is Result.Ok) && ok
+    var frame0 = h.frame()
+    ok = check("df-focus-frame", frame0 is Result.Ok) && ok
+
+    var tab_forward = h.tab(false)
+    ok = check("df-tab-forward-ok", tab_forward is Result.Ok) && ok
+    var tab_frame1 = h.frame()
+    ok = check("df-tab-forward-frame", tab_frame1 is Result.Ok) && ok
+    var focused1_o = h.focused()
+    if(focused1_o is Option.None) { h.close(); return fail("df-tab-forward-focus") }
+    var Some(focused1) = focused1_o else return false
+    ok = check("df-tab-skips-disabled", focused1.index() == after_node.index()) && ok
+
+    var tab_back = h.tab(true)
+    ok = check("df-tab-back-ok", tab_back is Result.Ok) && ok
+    var tab_frame2 = h.frame()
+    ok = check("df-tab-back-frame", tab_frame2 is Result.Ok) && ok
+    var focused2_o = h.focused()
+    if(focused2_o is Option.None) { h.close(); return fail("df-tab-back-focus") }
+    var Some(focused2) = focused2_o else return false
+    ok = check("df-shift-tab-skips-disabled", focused2.index() == enabled_node.index()) && ok
+
+    // Programmatic focus requests to disabled keys are ignored and leave the
+    // current enabled focus intact.
+    var disabled_keys = vector<Key>()
+    disabled_keys.push(key_of("df_checkbox", 702u64))
+    disabled_keys.push(key_of("df_radio", 703u64))
+    disabled_keys.push(key_of("df_switch", 704u64))
+    disabled_keys.push(key_of("df_button", 705u64))
+    disabled_keys.push(key_of("df_text", 706u64))
+    var ki = 0u32
+    while(ki < disabled_keys.size()) {
+        var dk = unsafe(disabled_keys.get_ptr(ki as size_t)[0])
+        var focus_disabled = h.focus_key(dk)
+        ok = check("df-focus-disabled-ok", focus_disabled is Result.Ok) && ok
+        var frame_d = h.frame()
+        ok = check("df-focus-disabled-frame", frame_d is Result.Ok) && ok
+        var focused_d_o = h.focused()
+        if(focused_d_o is Option.None) { h.close(); return fail("df-disabled-focus-changed") }
+        var Some(focused_d) = focused_d_o else return false
+        ok = check("df-disabled-not-focused", focused_d.index() == enabled_node.index()) && ok
+        ki = ki + 1u32
+    }
+
+    // Real mouse clicks on all disabled controls must not dispatch commands.
+    var ci = 0u32
+    while(ci < disabled_ids.size()) {
+        var tid = unsafe(disabled_ids.get_ptr(ci as size_t)[0])
+        var node_o = h.find_test_id(tid)
+        if(node_o is Option.None) { h.close(); return fail("df-click-find") }
+        var Some(node) = node_o else return false
+        var click = h.click(node)
+        ok = check("df-click-ok", click is Result.Ok) && ok
+        var settle_c = h.settle()
+        ok = check("df-click-settle", settle_c is Result.Ok) && ok
+        ci = ci + 1u32
+    }
+
+    // Keyboard activation after an attempted disabled focus must not run a
+    // disabled command; direct command dispatch is also gated.
+    var attempted = h.focus_key(key_of("df_checkbox", 702u64))
+    ok = check("df-key-focus-attempt", attempted is Result.Ok) && ok
+    var mods = Modifiers { shift : false, ctrl : false, alt : false, meta : false, caps : false }
+    var space = h.key(KeyCode.Space, mods)
+    ok = check("df-space-ok", space is Result.Ok) && ok
+    var enter = h.key(KeyCode.Enter, mods)
+    ok = check("df-enter-ok", enter is Result.Ok) && ok
+    var settle_k = h.settle()
+    ok = check("df-key-settle", settle_k is Result.Ok) && ok
+
+    var cmd_i = 0u32
+    while(cmd_i < disabled_keys.size()) {
+        var dk = unsafe(disabled_keys.get_ptr(cmd_i as size_t)[0])
+        var cmd = h.command(dk)
+        ok = check("df-command-ok", cmd is Result.Ok) && ok
+        cmd_i = cmd_i + 1u32
+    }
+    ok = check("df-no-disabled-commands", app.disabled_commands == 0u32) && ok
+
+    h.close()
+    return ok
+}
+
 public func run() : bool {
     var ok = true
+    ok = disabled_focus_checks() && ok
     ok = command_checks() && ok
     ok = button_style_checks() && ok
     ok = button_color_checks() && ok

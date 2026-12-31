@@ -2327,11 +2327,35 @@ public func progress_bar(b : &mut ViewBuilder, key : Key, props : ProgressBarPro
     var ts=b.frame_data.text_scale;if(ts<=0.0f){ts=1.0f}
     var maxv=props.max_value;if(maxv<=0.0f){maxv=100.0f};var v=props.value;if(v<0.0f){v=0.0f};if(v>maxv){v=maxv};var ratio=0.0f;if(!props.indeterminate){ratio=v/maxv}
     var n=b.column(key,Style.new().width(Dim.Fill()).gap(Space.XS))
-    if(props.label.size()>0u || props.show_value){var head=b.row(key_of("progress_head",key.id()),Style.new().width(Dim.Fill()).height(Dim.Px(16.0f*ts)).justify(Justify.SpaceBetween).align_items(Align.Center));if(props.label.size()>0u){var l=b.text(key_of("progress_label",key.id()),props.label,Style.new().text(TextRole.Caption).foreground(ColorToken.OnSurfaceMuted));b.child(head,l)};if(props.show_value){var vs=props.value_label;if(vs.size()==0u && !props.indeterminate){var s=string();s.append_uinteger(((ratio*100.0f) as ubigint));s.append_view("%");vs=s.to_view()};if(vs.size()>0u){var vt=b.text(key_of("progress_value",key.id()),vs,Style.new().text(TextRole.Caption).foreground(ColorToken.OnSurface));b.child(head,vt)}};b.child(n,head)}
+    if(props.label.size()>0u || props.show_value){
+        var head=b.row(key_of("progress_head",key.id()),Style.new().width(Dim.Fill()).height(Dim.Px(16.0f*ts)).justify(Justify.SpaceBetween).align_items(Align.Center))
+        if(props.label.size()>0u){
+            var l=b.text(key_of("progress_label",key.id()),props.label,Style.new().text(TextRole.Caption).foreground(ColorToken.OnSurfaceMuted))
+            b.child(head,l)
+        }
+        if(props.show_value){
+            var value_s=string()
+            var vs=props.value_label
+            if(vs.size()==0u && !props.indeterminate){
+                value_s.append_uinteger(((ratio*100.0f) as ubigint))
+                value_s.append_view("%")
+                vs=value_s.to_view()
+            }
+            if(vs.size()>0u){
+                var vt=b.text(key_of("progress_value",key.id()),vs,Style.new().text(TextRole.Caption).foreground(ColorToken.OnSurface))
+                b.child(head,vt)
+            }
+        }
+        b.child(n,head)
+    }
     var track=b.row(key_of("progress_track",key.id()),Style.new().width(Dim.Fill()).height(Dim.Px(props.height)).background(ColorToken.SurfaceSunken).radius(Radius.Full))
     if(props.indeterminate){var fill=b.row(key_of("progress_fill",key.id()),Style.new().width(Dim.Percent(0.32f)).height(Dim.Fill()).background(feedback_color(props.tone)).radius(Radius.Full));b.child(track,fill);if(!b.frame_data.reduced_motion){b.animate_spec(fill,AnimProperty.TranslateX,16.0f,AnimationSpec{duration:Duration{ms:900.0f},easing:Easing.EaseInOut,delay:Duration{ms:0.0f},repeat:1000u32,alternate:true})}}else{var fill=b.row(key_of("progress_fill",key.id()),Style.new().width(Dim.Percent(ratio)).height(Dim.Fill()).background(feedback_color(props.tone)).radius(Radius.Full));b.child(track,fill)}
     b.child(n,track)
-    var sem=kit_sem(Role.ProgressBar,props.label);sem.states.busy=props.indeterminate;if(!props.indeterminate){var s=string();s.append_uinteger(((ratio*100.0f) as ubigint));s.append_view("%");sem.value=s.to_view()}else{sem.value="indeterminate"};b.semantics(n,sem)
+    var percent_s=string()
+    if(!props.indeterminate){percent_s.append_uinteger(((ratio*100.0f) as ubigint));percent_s.append_view("%")}
+    var sem=kit_sem(Role.ProgressBar,props.label);sem.states.busy=props.indeterminate
+    if(!props.indeterminate){sem.value=percent_s.to_view()}else{sem.value="indeterminate"}
+    b.semantics(n,sem)
     if(props.test_id.size()>0u){b.test_id(n,props.test_id)}
     return n
 }

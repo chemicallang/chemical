@@ -586,8 +586,14 @@ static bool origin_type_carries_borrow_impl(
     if (type == nullptr || depth > 16) return false;
     if (!types.insert(type).second) return false;
     switch (type->kind()) {
-        case BaseTypeKind::Reference:
+        case BaseTypeKind::Reference: {
+            auto* ref = type->as_reference_type_unsafe();
+            if (ref != nullptr &&
+                (ref->lifetime == "static" || ref->lifetime == "'static")) {
+                return false;
+            }
             return true;
+        }
         case BaseTypeKind::Pointer:
             return false;
         case BaseTypeKind::Array:
@@ -599,10 +605,24 @@ static bool origin_type_carries_borrow_impl(
             return true;
         case BaseTypeKind::Generic: {
             auto* gen = type->as_generic_type_unsafe();
+            bool has_lifetime_arg = false;
+            bool only_static_lifetime = true;
             for (chem::string_view lifetime : gen->lifetime_args) {
-                if (!lifetime.empty()) return true;
+                if (lifetime.empty()) continue;
+                has_lifetime_arg = true;
+                if (lifetime != "static" && lifetime != "'static") {
+                    only_static_lifetime = false;
+                }
             }
-            if (origin_borrow_view_name(generic_referenced_name(gen))) {
+            if (has_lifetime_arg && !only_static_lifetime) {
+                return true;
+            }
+            const chem::string_view ref_name = generic_referenced_name(gen);
+            if (has_lifetime_arg && only_static_lifetime &&
+                ref_name == "str") {
+                return false;
+            }
+            if (origin_borrow_view_name(ref_name)) {
                 return true;
             }
             for (auto& arg : gen->types) {

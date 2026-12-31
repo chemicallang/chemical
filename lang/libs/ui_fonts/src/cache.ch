@@ -207,20 +207,20 @@ public unsafe func cache_find_entry(cache : *mut FontCache, family : string_view
                     Some(v) => { return Result.Ok<FontCacheRecord,FontError>(v) }
                     None() => { }
                 }
-                return Result.Err<FontCacheRecord,FontError>(FontError.NotFound(family))
+                return Result.Err<FontCacheRecord,FontError>(FontError.NotFound(string(family)))
             }
             i=i+1u
         }
         cache.misses=cache.misses+1u32
-        return Result.Err<FontCacheRecord,FontError>(FontError.NotFound(family))
+        return Result.Err<FontCacheRecord,FontError>(FontError.NotFound(string(family)))
     }
 }
 
 public unsafe func cache_load_entry(cache : *mut FontCache, family : string_view, style : string_view, variant_name : string_view) : Result<FontHandle,FontError> {
     unsafe {
         var rec=cache_find_entry(cache, family, style, variant_name)
-        if(rec is Result.Err) { return Result.Err<FontHandle,FontError>(FontError.NotFound(family)) }
-        var Ok(r)=rec else return Result.Err<FontHandle,FontError>(FontError.NotFound(family))
+        if(rec is Result.Err) { return Result.Err<FontHandle,FontError>(FontError.NotFound(string(family))) }
+        var Ok(r)=rec else return Result.Err<FontHandle,FontError>(FontError.NotFound(string(family)))
         return cache.provider.load_path(r.path)
     }
 }
@@ -237,7 +237,7 @@ public unsafe func cache_pin_family(cache : *mut FontCache, family : string_view
             if(family_equal(e.family.to_view(), family)) { e.pinned=true; n=n+1u32 }
             i=i+1u
         }
-        if(n==0u32) { return Result.Err<u32,FontError>(FontError.NotFound(family)) }
+        if(n==0u32) { return Result.Err<u32,FontError>(FontError.NotFound(string(family))) }
         var _m=write_manifest(cache)
         return Result.Ok<u32,FontError>(n)
     }
@@ -251,7 +251,7 @@ public unsafe func cache_unpin_family(cache : *mut FontCache, family : string_vi
             if(family_equal(e.family.to_view(), family)) { e.pinned=false; n=n+1u32 }
             i=i+1u
         }
-        if(n==0u32) { return Result.Err<u32,FontError>(FontError.NotFound(family)) }
+        if(n==0u32) { return Result.Err<u32,FontError>(FontError.NotFound(string(family))) }
         var _m=write_manifest(cache)
         return Result.Ok<u32,FontError>(n)
     }

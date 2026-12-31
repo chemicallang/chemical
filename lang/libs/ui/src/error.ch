@@ -16,9 +16,34 @@ public enum ErrorCode {
 
 public enum RetryHint { Never, Immediate, Backoff }
 
+// Allocation-free static string used by typed errors. Unlike `&'static str`
+// it is a plain pointer/length pair with no borrow-view type behind it, so an
+// error value can never be mistaken for a dynamic borrow carrier.
+@direct_init
+public struct StaticText {
+    private var ptr_value : *char
+    private var len_value : size_t
+
+    @implicit
+    @constructor
+    comptime func make(value : %literal_string) : StaticText {
+        var v = unsafe(string_view.make_no_len(value))
+        return StaticText { ptr_value : v.data(), len_value : v.size() }
+    }
+
+    @make
+    public func from_str(value : &'static str) : StaticText {
+        return StaticText { ptr_value : value.data(), len_value : value.size() }
+    }
+
+    public func data(&self) : *char { return self.ptr_value }
+    public func size(&self) : size_t { return self.len_value }
+    public func to_view(&self) : string_view { return unsafe(string_view(self.ptr_value, self.len_value)) }
+}
+
 @direct_init
 public struct SourceLocation {
-    var file : string_view
+    var file : StaticText
     var line : u32
     var col : u32
 }
@@ -26,8 +51,8 @@ public struct SourceLocation {
 @direct_init
 public struct ErrorDetail {
     var code : u32
-    var message : &'static str
-    var context : &'static str
+    var message : StaticText
+    var context : StaticText
 }
 
 // App-supplied codes classify as Expected or Internal. Fatal is reserved for
@@ -59,7 +84,7 @@ public struct UiError {
         return UiError {
             code_value : code,
             class_value : classify(code),
-            detail_value : ErrorDetail { code : code as u32, message : message, context : "" },
+            detail_value : ErrorDetail { code : code as u32, message : StaticText.from_str(message), context : StaticText.from_str("") },
             source_value : Option.None<SourceLocation>(),
             retry_value : default_retry(code)
         }
@@ -96,7 +121,7 @@ public struct UiError {
         return UiError {
             code_value : code,
             class_value : ErrorClass.Fatal,
-            detail_value : ErrorDetail { code : code as u32, message : message, context : "" },
+            detail_value : ErrorDetail { code : code as u32, message : StaticText.from_str(message), context : StaticText.from_str("") },
             source_value : Option.None<SourceLocation>(),
             retry_value : RetryHint.Never
         }

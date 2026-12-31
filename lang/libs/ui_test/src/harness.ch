@@ -941,6 +941,7 @@ public struct UiHarness<A : Application> {
     }
 
     @retained
+    @from(out_path)
     public func screenshot(&mut self, out_path : string_view) : Result<Screenshot, UiError> {
         self.rasterize()
         var p = path::PathBuf.from(out_path)

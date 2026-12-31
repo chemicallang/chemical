@@ -505,7 +505,8 @@ impl Application for RichApp {
 func run_rich(update : bool) : bool {
     var app=RichApp{nothing:0u8}
     var o=Options.make(); o.width=400; o.height=160; o.headless=true; o.fixed_time=true; o.max_frames=1u32; o.scale=1.0f; o.font_file=asset_font()
-    var shot=run_headless_shot(&mut app,o,png_path("rich_1x.png",update).as_view())
+    var shot_path=png_path("rich_1x.png",update)
+    var shot=run_headless_shot(&mut app,o,shot_path.as_view())
     if(shot is Result.Err){return fail("rich-shot")}
     if(update){return true}
     var out=png_path("rich_1x.png",false); var exp=png_path("rich_1x.png",true)
@@ -520,7 +521,8 @@ func run_rich(update : bool) : bool {
 func run_rich2(update : bool) : bool {
     var app=RichApp{nothing:0u8}
     var o=Options.make(); o.width=400; o.height=180; o.headless=true; o.fixed_time=true; o.max_frames=1u32; o.scale=2.0f; o.font_file=asset_font()
-    var shot=run_headless_shot(&mut app,o,png_path("rich_2x.png",update).as_view())
+    var shot_path=png_path("rich_2x.png",update)
+    var shot=run_headless_shot(&mut app,o,shot_path.as_view())
     if(shot is Result.Err){return fail("rich2-shot")}
     if(update){return true}
     var out=png_path("rich_2x.png",false); var exp=png_path("rich_2x.png",true)
@@ -558,7 +560,8 @@ func run_rich_style(scale : float, update : bool) : bool {
     var app=StyledRichApp{nothing:0u8}
     var o=Options.make(); o.width=400; o.height=170; o.headless=true; o.fixed_time=true; o.max_frames=1u32; o.scale=scale; o.font_file=asset_font()
     var name=string("rich_style_1x.png"); if(scale>1.5f){name=string("rich_style_2x.png")}
-    var shot=run_headless_shot(&mut app,o,png_path(name.to_view(),update).as_view())
+    var shot_path=png_path(name.to_view(),update)
+    var shot=run_headless_shot(&mut app,o,shot_path.as_view())
     if(shot is Result.Err){return fail("rich-style-shot")}
     if(update){return true}
     var out=png_path(name.to_view(),false); var exp=png_path(name.to_view(),true)

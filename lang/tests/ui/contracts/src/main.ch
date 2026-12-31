@@ -156,7 +156,7 @@ public struct FontHandle { }
 public struct ImageHandle { }
 @direct_init public struct FontCacheEntry { var family : string_view; var path : string_view; var sha256 : string_view; var bytes : u64; var license : string_view; var source_url : string_view; var version : string_view }
 public variant FontError {
-    NotFound(family : string_view)
+    NotFound(family : string)
     InvalidFormat()
     LicenseRequired()
     DownloadFailed()
@@ -261,10 +261,16 @@ public enum Breakpoint { Sm, Md, Lg, Xl }
 public struct TimerId { }
 public struct CommandId { private var value : u32 }
 @direct_init public struct Shortcut { var code : KeyCode; var mods : Modifiers }
-@direct_init public struct SourceLocation { var file : string_view; var line : u32; var col : u32 }
+@direct_init public struct StaticText {
+    private var ptr_value : *char; private var len_value : size_t
+    public func data(&self) : *char
+    public func size(&self) : size_t
+    public func to_view(&self) : string_view
+}
+@direct_init public struct SourceLocation { var file : StaticText; var line : u32; var col : u32 }
 public enum RetryHint { Never, Immediate, Backoff }
 @direct_init public struct ErrorDetail {
-    var code : u32; var message : &'static str; var context : &'static str
+    var code : u32; var message : StaticText; var context : StaticText
 }
 @direct_init public struct UserEvent {
     var tag : u64; var a : i64; var b : i64; var text : string_view

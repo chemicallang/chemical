@@ -359,11 +359,11 @@ public struct Harness {
         unsafe {
         var out = string("[")
         var i : size_t = 0
+        var buf : [160]char
         while(i < self.nodes.size()) {
             var n = self.nodes.get_ptr(i)
             if(n.visible) {
                 if(i > 0u) { out.append_view(", ") }
-                var buf : [160]char
                 unsafe {
                     sprintf(&raw mut buf[0],
                             "{\"id\":%u,\"key\":%lu,\"x\":%.2f,\"y\":%.2f,\"w\":%.2f,\"h\":%.2f}",
@@ -384,12 +384,12 @@ public struct Harness {
         var out = string("[")
         var first = true
         var i : size_t = 0
+        var buf : [256]char
         while(i < self.nodes.size()) {
             var n = self.nodes.get_ptr(i)
             if(n.visible) {
                 if(!first) { out.append_view(", ") }
                 first = false
-                var buf : [256]char
                 unsafe {
                     sprintf(&raw mut buf[0], "{\"id\":%u,\"role\":%u,\"label\":\"%s\"}",
                             n.id.index, n.semantics.role as u32, n.semantics.label.data())
@@ -413,8 +413,8 @@ func sha256_hex(data : &[u8]) : string {
     var digest = crypto::sha256(data)
     var out = string()
     var i : size_t = 0
+    var buf : [3]char
     while(i < 32u) {
-        var buf : [3]char
         unsafe { sprintf(&raw mut buf[0], "%02x", digest[i] as u32) }
         var sv = unsafe(std::string_view.make_no_len(unsafe(&raw mut buf[0])))
         out.append_view(&sv)

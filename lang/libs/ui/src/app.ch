@@ -182,7 +182,7 @@ public struct FontCacheEntry {
 public struct FontRequest { }
 
 public variant FontError {
-    NotFound(family : string_view)
+    NotFound(family : string)
     InvalidFormat()
     LicenseRequired()
     DownloadFailed()
@@ -1886,6 +1886,7 @@ public func headless_shot_hash(buf : &ui_internal::ColorBuffer) : u64 {
 }
 
 @retained
+@from(out_path)
 public func <A> headless_run_impl(app : &mut A, options : Options, out_path : string_view) : Result<Screenshot, UiError> where A : Application {
     var v = headless_validate(&options)
     if(v is Result.Err) { var Err(e) = v else return Result.Err<Screenshot,UiError>(UiError.make(ErrorCode.Internal, "validation result corrupt")); return Result.Err<Screenshot,UiError>(e) }
@@ -2161,6 +2162,7 @@ public func <A> run_headless(app : &mut A, options : Options) : Result<Unit, UiE
 // P1.10 screenshot path helper. The shot app and tests use this; P6.1's
 // UiHarness is the public long-term boundary and may wrap it.
 @retained
+@from(out_path)
 public func <A> run_headless_shot(app : &mut A, options : Options, out_path : string_view) : Result<Screenshot, UiError> where A : Application {
     return headless_run_impl(app, options, out_path)
 }

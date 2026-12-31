@@ -1654,18 +1654,39 @@ MIRBorrowCheckResult check_function_borrows(const MIRModule& module,
                         address_targets[inst.result_or_place] = t;
                     }
                 }
-                // Loading a reference local yields another value carrying its loan.
+                // Loading a reference/view local yields another value carrying
+                // its loan. A scalar field read out of a view-carrying variant
+                // (for example the `i64` payload of `Result<i64, string_view>`)
+                // does not inherit the carrier's view loan.
                 if (ops[0].kind() == MIROperandKind::Place) {
                     if (ops[0].id < function.places.size()) {
                         ensure_reference_parameter_loan(ops[0].id);
                     }
+                    bool load_carries_borrow = true;
+                    if (inst.result_or_place != MIR_INVALID_ID &&
+                        inst.result_or_place < function.values.size()) {
+                        const TypeId rtype =
+                            function.values[inst.result_or_place].type;
+                        if (rtype < module.types.types.size() &&
+                            module.types.types[rtype].kind !=
+                                MIRTypeKind::Reference &&
+                            !is_borrow_view_type(module, rtype) &&
+                            !contains_future_handle_type(module, rtype) &&
+                            !is_aggregate_kind(module, rtype)) {
+                            load_carries_borrow = false;
+                        }
+                    }
                     const auto it = place_loans.find(ops[0].id);
-                    if (it != place_loans.end() && inst.result_or_place != MIR_INVALID_ID) {
+                    if (it != place_loans.end() &&
+                        inst.result_or_place != MIR_INVALID_ID &&
+                        load_carries_borrow) {
                         value_loans[inst.result_or_place] = it->second;
                         loans[it->second].end = lin;
                     }
                     const auto pa = place_aliases.find(ops[0].id);
-                    if (pa != place_aliases.end()) {
+                    if (pa != place_aliases.end() &&
+                        inst.result_or_place != MIR_INVALID_ID &&
+                        load_carries_borrow) {
                         value_aliases[inst.result_or_place] = pa->second;
                         for (uint32_t alias : pa->second) {
                             if (alias < loans.size()) loans[alias].end = lin;
@@ -6358,6 +6379,13 @@ MIRBorrowCheckResult check_function_borrows(const MIRModule& module,
                             // dead even if a stale `place_loans` entry marks it.
                             if (!has_back_edge && loans[other].end != MIR_INVALID_ID &&
                                 loans[other].end < borrow_linear) {
+                                continue;
+                            }
+                            // A loan defined later in the function (its
+                            // defining instruction was not recorded as a
+                            // liveness kill) cannot conflict with this borrow.
+                            if (loans[other].start != MIR_INVALID_ID &&
+                                loans[other].start > borrow_linear) {
                                 continue;
                             }
                             if (!(loan.mutable_loan || loans[other].mutable_loan)) continue;

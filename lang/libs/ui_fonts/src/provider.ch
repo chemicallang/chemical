@@ -198,7 +198,7 @@ public struct FontProvider {
             }
             i = i + 1u
         }
-        if(best < 0i32) { self.cache_misses = self.cache_misses + 1u32; return Result.Err<FontHandle,FontError>(FontError.NotFound(family)) }
+        if(best < 0i32) { self.cache_misses = self.cache_misses + 1u32; return Result.Err<FontHandle,FontError>(FontError.NotFound(string(family))) }
         return self.load_record(best as u32)
     }
 
@@ -235,7 +235,7 @@ public struct FontProvider {
             i2 = i2 + 1u
         }
         self.cache_misses = self.cache_misses + 1u32
-        return Result.Err<FontHandle,FontError>(FontError.NotFound("script fallback"))
+        return Result.Err<FontHandle,FontError>(FontError.NotFound(string("script fallback")))
     }
 
 
@@ -275,7 +275,7 @@ public struct FontProvider {
     }
 
     func load_record(&mut self, record_index : u32) : Result<FontHandle,FontError> {
-        if(record_index as size_t >= self.faces.size()) { return Result.Err<FontHandle,FontError>(FontError.NotFound("font record")) }
+        if(record_index as size_t >= self.faces.size()) { return Result.Err<FontHandle,FontError>(FontError.NotFound(string("font record"))) }
         var r = unsafe(self.faces.get_ptr(record_index as size_t))
         var i : size_t = 0u
         while(i < self.loaded.size()) {
@@ -410,7 +410,7 @@ func read_bounded(path_text : string_view, limit : u64) : Result<vector<u8>, UiE
 
 public unsafe func provider_handle_at(provider : *mut FontProvider, index : u32) : Result<FontHandle,FontError> {
     unsafe {
-        if(index as size_t >= provider.faces.size()) { return Result.Err<FontHandle,FontError>(FontError.NotFound("face")) }
+        if(index as size_t >= provider.faces.size()) { return Result.Err<FontHandle,FontError>(FontError.NotFound(string("face"))) }
         return provider.load_record(index)
     }
 }

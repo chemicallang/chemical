@@ -52,7 +52,22 @@ static bool ast_contains_dynamic_view(BaseType* type,
     if (type == nullptr || depth > 8) return false;
     if (type->kind() == BaseTypeKind::Dynamic) return true;
     if (type->kind() == BaseTypeKind::Generic) {
-        for (auto& arg : type->as_generic_type_unsafe()->types) {
+        auto* gen = type->as_generic_type_unsafe();
+        bool has_lifetime_arg = false;
+        bool only_static_lifetime = true;
+        for (chem::string_view lifetime : gen->lifetime_args) {
+            if (lifetime.empty()) continue;
+            has_lifetime_arg = true;
+            if (lifetime != "static" && lifetime != "'static") {
+                only_static_lifetime = false;
+            }
+        }
+        if (has_lifetime_arg && only_static_lifetime &&
+            gen->referenced != nullptr && gen->referenced->linked != nullptr &&
+            gen->referenced->linked->get_node_identifier() == "str") {
+            return false;
+        }
+        for (auto& arg : gen->types) {
             if (ast_contains_dynamic_view(const_cast<BaseType*>(arg.getType()),
                                           visiting, depth + 1)) {
                 return true;
@@ -63,10 +78,16 @@ static bool ast_contains_dynamic_view(BaseType* type,
     if (canonical == nullptr || !visiting.insert(canonical).second) return false;
     if (canonical->kind() == BaseTypeKind::Dynamic) return true;
     switch (canonical->kind()) {
-        case BaseTypeKind::Reference:
+        case BaseTypeKind::Reference: {
+            const auto& lifetime =
+                canonical->as_reference_type_unsafe()->lifetime;
+            if (lifetime == "static" || lifetime == "'static") {
+                return false;
+            }
             return ast_contains_dynamic_view(
                 const_cast<BaseType*>(canonical->as_reference_type_unsafe()->type),
                 visiting, depth + 1);
+        }
         case BaseTypeKind::Pointer:
             return ast_contains_dynamic_view(
                 const_cast<BaseType*>(canonical->as_pointer_type_unsafe()->type),

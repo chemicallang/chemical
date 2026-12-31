@@ -969,7 +969,8 @@ func expected_modal_hash(name:string_view) : u64 {
 }
 func render_modal_gallery(name:string_view,dark:bool,compact:bool,scale:float,update:bool,sheet_mode:bool) : bool {
     ui_internal::style_store_reset()
-    var o=Options.make();o.width=520;o.height=600;o.headless=true;o.fixed_time=true;o.max_frames=1u32;o.scale=scale;o.font_file="lang/tests/ui/assets/fonts/LiberationSans-Regular.ttf";if(dark){o.theme=ThemeMode.Dark};var th=Theme.light();if(dark){th=Theme.dark()};if(compact){th.set_density(Density.Compact)};o.theme_override=Option.Some<Theme>(th)
+    var th=Theme.light();if(dark){th=Theme.dark()};if(compact){th.set_density(Density.Compact)}
+    var o=Options.make();o.width=520;o.height=600;o.headless=true;o.fixed_time=true;o.max_frames=1u32;o.scale=scale;o.font_file="lang/tests/ui/assets/fonts/LiberationSans-Regular.ttf";if(dark){o.theme=ThemeMode.Dark};o.theme_override=Option.Some<Theme>(th)
     var out=path::PathBuf.from("/tmp/modal_gallery.png");var dir=string("lang/tests/ui/fixtures/kit/");dir.append_view(&name);var expected=path::PathBuf.from(dir.to_view());if(update){out=expected}
     var shot=Result.Err<Screenshot,UiError>(UiError.make(ErrorCode.Internal,"modal"))
     if(sheet_mode){var app=SheetGalleryApp{none:0u8};shot=run_headless_shot(&mut app,o,out.as_view())}else{var app=DialogGalleryApp{none:0u8};shot=run_headless_shot(&mut app,o,out.as_view())}

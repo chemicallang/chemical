@@ -13,7 +13,7 @@ func ui_style() : ui_fonts::FontStyleSpec {
 func open_provider() : Result<ui_fonts::FontProvider,FontError> {
     var p=ui_fonts::FontProvider.new(512u32,8u32,512u32,33554432u64)
     var n=p.discover()
-    if(n==0u32){return Result.Err<ui_fonts::FontProvider,FontError>(FontError.NotFound("system fonts"))}
+    if(n==0u32){return Result.Err<ui_fonts::FontProvider,FontError>(FontError.NotFound(string("system fonts")))}
     return Result.Ok<ui_fonts::FontProvider,FontError>(p)
 }
 func want(provider : *mut ui_fonts::FontProvider, family : string_view) : Option<FontHandle> {

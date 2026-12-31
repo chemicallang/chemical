@@ -4675,7 +4675,7 @@ public unsafe func host_free_pending_text(hp : *mut GtkHost) {
 }
 
 @retained
-func host_store_pending_text(hp : *mut GtkHost, view : string_view) : string_view {
+func host_store_pending_text_ptr(hp : *mut GtkHost, view : string_view) : *char {
     unsafe {
         var chunk = string()
         chunk.reserve(64u)
@@ -4683,7 +4683,7 @@ func host_store_pending_text(hp : *mut GtkHost, view : string_view) : string_vie
         hp.pending_text.push(chunk)
         var last = hp.pending_text.size() - 1u
         var stored = hp.pending_text.get_ptr(last)
-        return stored.to_view()
+        return stored.data()
     }
 }
 
@@ -4703,6 +4703,8 @@ func host_enqueue_text_window(host : *mut GtkHost, text : string_view, mods : Mo
         // TextInput events at UTF-8 code-point boundaries rather than cutting a
         // multi-byte sequence or reusing a fixed ring of slots.
         var off : size_t = 0u
+        var text_chunks_need = hp.pending_text.size() + (text.size() / 64u) + 1u
+        hp.pending_text.reserve(text_chunks_need)
         while(off < text.size()) {
             var n : size_t = 64u
             var remaining = text.size() - off
@@ -4713,8 +4715,9 @@ func host_enqueue_text_window(host : *mut GtkHost, text : string_view, mods : Mo
                 n = n - 1u
             }
             var sv = unsafe(string_view(text.data() + off, n))
-            var view = host_store_pending_text(hp, sv)
-            if(view.size() == 0u) { break }
+            var stored_ptr = host_store_pending_text_ptr(hp, sv)
+            if(stored_ptr == null) { break }
+            var view = unsafe(string_view(stored_ptr, n))
             var e = headless_event_base(EventKind.TextInput, 0.0f, 0.0f, mods)
             e.window = window
             e.text_value = view
@@ -5875,7 +5878,7 @@ type GdkPixbufNewFromDataFn = unsafe (data : *mut u8, colorspace : int, has_alph
 @thread_local @never_destructed var g_pixbuf_new_fn : GdkPixbufNewFromDataFn = null
 
 @retained
-func gdk_pixbuf_unload() {
+public func gdk_pixbuf_unload() {
     unsafe {
         if(g_pixbuf_lib != null) {
             var _c = dlclose(g_pixbuf_lib)

@@ -533,12 +533,12 @@ func text_ime_checks() : bool {
     ok = check("text-focus-click", c is Result.Ok) && ok
     var s = h.settle()
     ok = check("text-focus-settle", s is Result.Ok) && ok
-    ok = check("text-focus-seen", app.focus_events >= 1u32) && ok
+    ok = check("text-focus-seen", h.app().focus_events >= 1u32) && ok
 
     var tt = h.type_text("hello")
     ok = check("text-type-ok", tt is Result.Ok) && ok
     s = h.settle()
-    ok = check("text-type-value", app.text.to_view().equals_with_len("hello", 5u)) && ok
+    ok = check("text-type-value", h.app().text.to_view().equals_with_len("hello", 5u)) && ok
 
     var pre = h.ime_preedit("にほ", 2u32)
     ok = check("text-ime-preedit", pre is Result.Ok) && ok
@@ -549,7 +549,7 @@ func text_ime_checks() : bool {
     ok = check("text-ime-commit", commit is Result.Ok) && ok
     s = h.settle()
     ok = check("text-ime-commit-settle", s is Result.Ok) && ok
-    ok = check("text-ime-value", app.text.to_view().size() > 5u) && ok
+    ok = check("text-ime-value", h.app().text.to_view().size() > 5u) && ok
 
     var cancel = h.ime_cancel()
     ok = check("text-ime-cancel", cancel is Result.Ok) && ok

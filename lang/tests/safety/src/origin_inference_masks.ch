@@ -114,3 +114,37 @@ func origin_mask_variant_legacy_lifetime(env : &mut TestEnv) {
         env.error("legacy lifetime variant return is no longer accepted")
     }
 }
+
+
+@test
+func static_reference_not_borrow_origin(env : &mut TestEnv) {
+    safety_init_work_dir()
+    var ch = "using std::Option\nusing std::Result\nusing std::Unit\nusing std::string_view\n@direct_init\nstruct SourceLocation { var file : &'static str; var line : u32; var col : u32 }\n@direct_init\nstruct UiError { var msg : &'static str; var source_value : Option<SourceLocation>\n    @make\n    func make(msg : &'static str) : UiError { return UiError { msg : msg, source_value : Option.None<SourceLocation>() } }\n}\nvariant ImeEvent { Preedit(text : string_view, caret : u32); Commit(text : string_view, rep : u32); Cancel() }\nstruct Ctx { var active : bool\n    @make\n    func make() : Ctx { return Ctx { active : true } }\n    func ime(&mut self, ev : ImeEvent) : Result<Unit,UiError> {\n        if(!self.active){return Result.Err<Unit,UiError>(UiError.make(\"no edit state\"))}\n        return Result.Ok<Unit,UiError>(Unit())\n    }\n    func cancel(&mut self) : Result<Unit,UiError> {\n        if(!self.active){return Result.Err<Unit,UiError>(UiError.make(\"no edit state\"))}\n        return self.ime(ImeEvent.Cancel())\n    }\n}\npublic func main() : int { var c = Ctx.make(); var r = c.cancel(); if(r is Result.Err) { return 1 } return 0 }\n"
+    var out = string()
+    var rc = safety_compile_and_run(env, "static_lifetime_view_wrapper", ch, &mut out)
+    if(rc != 0) {
+        env.error("static references inside a variant wrapper must not become dynamic borrow origins")
+    }
+}
+
+@test
+func variant_scalar_payload_load_does_not_inherit_view_loan(env : &mut TestEnv) {
+    safety_init_work_dir()
+    var ch = "using std::string\nusing std::string_view\nusing std::Result\npublic variant JV { Number(s : string_view); Str(s : string_view) }\nfunc numtext(o : JV) : string {\n    if(!(o is JV.Number)) { return string() }\n    var Number(s) = o else return string()\n    return string(s)\n}\npublic func parse_num(k : string_view) : i64 {\n    var o = JV.Number(k)\n    var text = numtext(o)\n    if(text.size() == 0u) { return 0i64 }\n    var parsed = text.to_i64()\n    if(parsed is Result.Err) { return 0i64 }\n    var Ok(v) = parsed else return 0i64\n    return v\n}\npublic func main() : int { if(parse_num(\"42\") != 42i64) { return 1 } return 0 }\n"
+    var out = string()
+    var rc = safety_compile_and_run(env, "variant_scalar_payload_load", ch, &mut out)
+    if(rc != 0) {
+        env.error("loading a scalar payload from a view-carrying variant must not inherit the variant's view loan")
+    }
+}
+
+@test
+func view_carrier_mutable_methods_after_later_view_use(env : &mut TestEnv) {
+    safety_init_work_dir()
+    var ch = "using std::string_view\n@direct_init\nstruct S { var name : string_view; var n : i32\n    @make func make() : S { return S { name : \"abc\", n : 1 } }\n    func set_n(&mut self, v : i32) { self.n = v }\n    func get_name(&self) : string_view { return self.name }\n}\npublic func main() : int {\n    var s = S.make()\n    s.set_n(2)\n    var a = s.get_name()\n    var alen = a.size()\n    s.set_n(3)\n    var b = s.get_name()\n    if(alen != 3u || b.size() != 3u || s.n != 3) { return 1 }\n    return 0\n}\n"
+    var out = string()
+    var rc = safety_compile_and_run(env, "view_carrier_mut_methods", ch, &mut out)
+    if(rc != 0) {
+        env.error("mutable methods on a view-carrying aggregate must not conflict with a later view use")
+    }
+}

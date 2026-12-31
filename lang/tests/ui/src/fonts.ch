@@ -45,18 +45,18 @@ func discovery_and_family() : bool {
     var n=p.discover()
     if(n == 0u32) { unsafe { printf("fonts BLOCKED no readable system fonts\n") }; return true }
     if(!has_label(&p,true,false,false)) { return fail("no-latin") }
-    var fam = string_view("Liberation Sans")
+    var fam = string("Liberation Sans")
     if(!has_path("lang/tests/ui/assets/fonts/LiberationSans-Regular.ttf")) { return fail("pinned-missing") }
-    if(p.find_face(fam).is_none()) {
-        fam = string_view("DejaVu Sans")
-        if(p.find_face(fam).is_none()) {
+    if(p.find_face(fam.to_view()).is_none()) {
+        fam = string("DejaVu Sans")
+        if(p.find_face(fam.to_view()).is_none()) {
             var f0=p.face_at(0)
             if(f0.is_none()) { return fail("no-family") }
             var Some(v)=f0 else return false
-            fam=v.family
+            fam=string(v.family)
         }
     }
-    var regular=p.find(fam,400u16,false)
+    var regular=p.find(fam.to_view(),400u16,false)
     if(regular is Result.Err) { return fail("find-regular") }
     var Ok(rh)=regular else return false
     var rfont=p.load_font(rh)
@@ -64,12 +64,12 @@ func discovery_and_family() : bool {
     var Ok(rf)=rfont else return false
     if(rf.glyph(0x41u32) is Result.Err) { return fail("loaded-glyph") }
     var st=p.stats()
-    var regular2=p.find(fam,400u16,false)
+    var regular2=p.find(fam.to_view(),400u16,false)
     if(regular2 is Result.Err) { return fail("find-cache") }
     var Ok(rh2)=regular2 else return false
     if(rh.index() != rh2.index() || rh2.generation() != rh.generation()) { return fail("cache-handle") }
     if(p.stats().cache_hits <= st.cache_hits) { return fail("cache-hit-counter") }
-    var bold=p.find(fam,700u16,false)
+    var bold=p.find(fam.to_view(),700u16,false)
     if(bold is Result.Ok) {
         var Ok(bh)=bold else return false
         var bf=p.face_for(bh)
@@ -79,7 +79,7 @@ func discovery_and_family() : bool {
     } else {
         unsafe { printf("fonts BOLD BLOCKED no bold face for selected family\n") }
     }
-    var italic=p.find(fam,400u16,true)
+    var italic=p.find(fam.to_view(),400u16,true)
     if(italic is Result.Ok) {
         var Ok(ih)=italic else return false
         var inf=p.face_for(ih)

@@ -316,6 +316,7 @@ func complex_checks() : bool {
 
 func icon_checks() : bool {
     style_store_reset()
+    if(!path_smooth_tests::run()) { return false }
     return icon_tests::run_icon_tests()
 }
 

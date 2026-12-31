@@ -73,10 +73,12 @@ public func path_flatten(path : &Path) : PathFlatten {
     unsafe {
     var out=PathFlatten{points:vector<Point>(),ends:vector<u32>(),bounds:Rect.zero(),valid:true}
     var cur=Point.zero();var start=Point.zero();var last_c:Point=Point.zero()
+    var prev_cubic=false;var prev_quad=false
     var contour_start:size_t=0u;var open=false
     var i:size_t=0u
     while(i<path.commands.size()) {
         var c=path.commands.get_ptr(i)[0]
+        var is_cubic=false;var is_quad=false
         switch(c) {
             MoveTo(p)=>{ if(open){out.ends.push((out.points.size()-1u) as u32)};cur=p;start=p;contour_start=out.points.size();path_add_point(&raw mut out,p);open=true }
             MoveBy(p)=>{ var np=Point.new(cur.x+p.x,cur.y+p.y);if(open){out.ends.push((out.points.size()-1u) as u32)};cur=np;start=np;contour_start=out.points.size();path_add_point(&raw mut out,np);open=true }
@@ -86,18 +88,19 @@ public func path_flatten(path : &Path) : PathFlatten {
             HorizontalBy(dx)=>{cur=Point.new(cur.x+dx,cur.y);path_add_point(&raw mut out,cur)}
             VerticalTo(y)=>{cur=Point.new(cur.x,y);path_add_point(&raw mut out,cur)}
             VerticalBy(dy)=>{cur=Point.new(cur.x,cur.y+dy);path_add_point(&raw mut out,cur)}
-            QuadTo(cp,p)=>{path_quad(&raw mut out,cur,cp,p,1.0f/16.0f,0u8);last_c=cp;cur=p}
-            QuadBy(cp,p)=>{var c2=Point.new(cur.x+cp.x,cur.y+cp.y);var p2=Point.new(cur.x+p.x,cur.y+p.y);path_quad(&raw mut out,cur,c2,p2,1.0f/16.0f,0u8);last_c=c2;cur=p2}
-            CubicTo(c1,c2,p)=>{path_cubic(&raw mut out,cur,c1,c2,p,1.0f/16.0f,0u8);last_c=c2;cur=p}
-            CubicBy(c1,c2,p)=>{var q1=Point.new(cur.x+c1.x,cur.y+c1.y);var q2=Point.new(cur.x+c2.x,cur.y+c2.y);var q3=Point.new(cur.x+p.x,cur.y+p.y);path_cubic(&raw mut out,cur,q1,q2,q3,1.0f/16.0f,0u8);last_c=q2;cur=q3}
-            SmoothQuadTo(p)=>{var c1=Point.new(2.0f*cur.x-last_c.x,2.0f*cur.y-last_c.y);path_quad(&raw mut out,cur,c1,p,1.0f/16.0f,0u8);last_c=c1;cur=p}
-            SmoothQuadBy(p)=>{var p2=Point.new(cur.x+p.x,cur.y+p.y);var c1=Point.new(2.0f*cur.x-last_c.x,2.0f*cur.y-last_c.y);path_quad(&raw mut out,cur,c1,p2,1.0f/16.0f,0u8);last_c=c1;cur=p2}
-            SmoothCubicTo(c2,p)=>{var c1=Point.new(2.0f*cur.x-last_c.x,2.0f*cur.y-last_c.y);path_cubic(&raw mut out,cur,c1,c2,p,1.0f/16.0f,0u8);last_c=c2;cur=p}
-            SmoothCubicBy(c2,p)=>{var q2=Point.new(cur.x+c2.x,cur.y+c2.y);var p3=Point.new(cur.x+p.x,cur.y+p.y);var c1=Point.new(2.0f*cur.x-last_c.x,2.0f*cur.y-last_c.y);path_cubic(&raw mut out,cur,c1,q2,p3,1.0f/16.0f,0u8);last_c=q2;cur=p3}
+            QuadTo(cp,p)=>{path_quad(&raw mut out,cur,cp,p,1.0f/16.0f,0u8);last_c=cp;cur=p;is_quad=true}
+            QuadBy(cp,p)=>{var c2=Point.new(cur.x+cp.x,cur.y+cp.y);var p2=Point.new(cur.x+p.x,cur.y+p.y);path_quad(&raw mut out,cur,c2,p2,1.0f/16.0f,0u8);last_c=c2;cur=p2;is_quad=true}
+            CubicTo(c1,c2,p)=>{path_cubic(&raw mut out,cur,c1,c2,p,1.0f/16.0f,0u8);last_c=c2;cur=p;is_cubic=true}
+            CubicBy(c1,c2,p)=>{var q1=Point.new(cur.x+c1.x,cur.y+c1.y);var q2=Point.new(cur.x+c2.x,cur.y+c2.y);var q3=Point.new(cur.x+p.x,cur.y+p.y);path_cubic(&raw mut out,cur,q1,q2,q3,1.0f/16.0f,0u8);last_c=q2;cur=q3;is_cubic=true}
+            SmoothQuadTo(p)=>{var c1=cur;if(prev_quad){c1=Point.new(2.0f*cur.x-last_c.x,2.0f*cur.y-last_c.y)};path_quad(&raw mut out,cur,c1,p,1.0f/16.0f,0u8);last_c=c1;cur=p;is_quad=true}
+            SmoothQuadBy(p)=>{var p2=Point.new(cur.x+p.x,cur.y+p.y);var c1=cur;if(prev_quad){c1=Point.new(2.0f*cur.x-last_c.x,2.0f*cur.y-last_c.y)};path_quad(&raw mut out,cur,c1,p2,1.0f/16.0f,0u8);last_c=c1;cur=p2;is_quad=true}
+            SmoothCubicTo(c2,p)=>{var c1=cur;if(prev_cubic){c1=Point.new(2.0f*cur.x-last_c.x,2.0f*cur.y-last_c.y)};path_cubic(&raw mut out,cur,c1,c2,p,1.0f/16.0f,0u8);last_c=c2;cur=p;is_cubic=true}
+            SmoothCubicBy(c2,p)=>{var q2=Point.new(cur.x+c2.x,cur.y+c2.y);var p3=Point.new(cur.x+p.x,cur.y+p.y);var c1=cur;if(prev_cubic){c1=Point.new(2.0f*cur.x-last_c.x,2.0f*cur.y-last_c.y)};path_cubic(&raw mut out,cur,c1,q2,p3,1.0f/16.0f,0u8);last_c=q2;cur=p3;is_cubic=true}
             ArcTo(rx,ry,rot,large,sweep,p)=>{path_arc(&raw mut out,cur,rx,ry,rot,large,sweep,p);cur=p}
             ArcBy(rx,ry,rot,large,sweep,p)=>{var p2=Point.new(cur.x+p.x,cur.y+p.y);path_arc(&raw mut out,cur,rx,ry,rot,large,sweep,p2);cur=p2}
             Close()=>{ if(open){path_add_point(&raw mut out,start);out.ends.push((out.points.size()-1u) as u32);open=false;cur=start} }
         }
+        prev_cubic=is_cubic;prev_quad=is_quad
         i=i+1u
     }
     if(open){out.ends.push((out.points.size()-1u) as u32)}

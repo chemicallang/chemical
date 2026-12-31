@@ -652,7 +652,8 @@ if [ "$FILTER" = "multiwindow" ]; then EXPECT="ui multiwindow PASS"; fi
 if [ "$FILTER" = "kit" ] || [ "$FILTER" = "catalog" ] || [ "$FILTER" = "primitives" ] || [ "$FILTER" = "controls" ]; then EXPECT="ui kit PASS"; fi
 if [ "$FILTER" = "shaper" ]; then EXPECT="ui shaper PASS"; fi
 if [ "$FILTER" = "bidi" ] || [ "$FILTER" = "complex_text" ]; then EXPECT="ui complex_text PASS"; fi
-if [ "$FILTER" = "icons" ] || [ "$FILTER" = "path" ]; then EXPECT="ui icons PASS"; fi
+if [ "$FILTER" = "icons" ]; then EXPECT="ui icons PASS"; fi
+if [ "$FILTER" = "path" ]; then EXPECT="ui path PASS"; fi
 if [ "$FILTER" = "images" ] || [ "$FILTER" = "image_scale" ]; then EXPECT="ui images PASS"; fi
 if [ "$FILTER" = "effects" ] || [ "$FILTER" = "gradient" ]; then EXPECT="ui effects PASS"; fi
 if [ "$FILTER" = "animation" ] || [ "$FILTER" = "anim" ]; then EXPECT="ui animation PASS"; fi

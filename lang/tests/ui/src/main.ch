@@ -320,6 +320,10 @@ func icon_checks() : bool {
     return icon_tests::run_icon_tests()
 }
 
+func path_smooth_checks() : bool {
+    return path_smooth_tests::run()
+}
+
 func image_checks() : bool {
     return image_tests::run_image_tests()
 }
@@ -540,7 +544,8 @@ func run_filter(filter : string_view) : bool {
     if(filter.equals_with_len("kit", 3u) || filter.equals_with_len("catalog", 7u) || filter.equals_with_len("primitives", 10u) || filter.equals_with_len("controls", 8u)) { return kit_checks() }
     if(filter.equals_with_len("shaper", 6u)) { return shaper_checks() }
     if(filter.equals_with_len("bidi", 4u) || filter.equals_with_len("complex_text", 12u)) { return complex_checks() }
-    if(filter.equals_with_len("icons", 5u) || filter.equals_with_len("path", 4u)) { return icon_checks() }
+    if(filter.equals_with_len("icons", 5u)) { return icon_checks() }
+    if(filter.equals_with_len("path", 4u)) { return path_smooth_checks() }
     if(filter.equals_with_len("images", 6u) || filter.equals_with_len("image_scale", 11u)) { return image_checks() }
     if(filter.equals_with_len("effects", 7u) || filter.equals_with_len("gradient", 8u)) { return effect_checks() }
     if(filter.equals_with_len("animation", 9u) || filter.equals_with_len("anim", 4u)) { return animation_checks() }
@@ -714,8 +719,10 @@ public func main(argc : int, argv : **char) : int {
             unsafe { write(1, "ui shaper PASS\n" as *void, 17u) }
         } else if(filter.equals_with_len("bidi", 4u) || filter.equals_with_len("complex_text", 12u)) {
             unsafe { write(1, "ui complex_text PASS\n" as *void, 23u) }
-        } else if(filter.equals_with_len("icons", 5u) || filter.equals_with_len("path", 4u)) {
+        } else if(filter.equals_with_len("icons", 5u)) {
             unsafe { write(1, "ui icons PASS\n" as *void, 14u) }
+        } else if(filter.equals_with_len("path", 4u)) {
+            unsafe { write(1, "ui path PASS\n" as *void, 13u) }
         } else if(filter.equals_with_len("images", 6u) || filter.equals_with_len("image_scale", 11u)) {
             unsafe { write(1, "ui images PASS\n" as *void, 15u) }
         } else if(filter.equals_with_len("effects", 7u) || filter.equals_with_len("gradient", 8u)) {

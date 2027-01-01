@@ -27,7 +27,7 @@ RADII = ["None", "XS", "SM", "MD", "LG", "XL", "XXL", "Full"]
 TEXT_ROLES = ["Display", "H1", "H2", "H3", "H4", "Body", "BodyStrong", "Label", "Caption", "Code"]
 ELEVATIONS = ["None", "Low", "Medium", "High"]
 MOTIONS = ["Fast", "Base", "Slow", "Spring"]
-WEIGHTS = {400: "Regular", 500: "Medium", 600: "Semibold", 700: "Bold"}
+WEIGHTS = {400: "Regular", 500: "Medium", 600: "Semibold", 700: "Bold", 800: "Heavy"}
 FAMILIES = {"Ui": "Ui", "Mono": "Mono", "System": "System"}
 TEXT_FEATURES = "TextFeatures { ligatures : false, tabular_numbers : false, slashed_zero : false, stylistic_set : 0u8, raw_tags : zeroed<[0]u32>() }"
 
@@ -161,7 +161,7 @@ def generate():
     lines.append("")
     lines.append("public enum ThemeMode { Light, Dark, HighContrast, System }")
     lines.append("public enum Density { Comfortable, Compact }")
-    lines.append("public enum FontWeight { Regular, Medium, Semibold, Bold }")
+    lines.append("public enum FontWeight { Regular, Medium, Semibold, Bold, Heavy }")
     lines.append("public enum FontFamily { Ui, Mono, System }")
     lines.append("public enum MotionToken { Fast, Base, Slow, Spring }")
     lines.append("")
@@ -244,6 +244,9 @@ def generate():
     lines.append("    var letter_spacing : float")
     lines.append("    var features : TextFeatures")
     lines.append("    var tab_size : u8")
+    lines.append("    // When true the line box is exactly `size * line_height` even if that is")
+    lines.append("    // smaller than the font's natural ascent+descent (CSS-like tight leading).")
+    lines.append("    var exact_line_height : bool = false")
     lines.append("}")
     lines.append("")
     lines.append("public struct Theme {")

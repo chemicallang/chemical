@@ -449,7 +449,7 @@ public func skeleton(b : &mut ViewBuilder, key : Key, props : SkeletonProps) : N
 public func link(b : &mut ViewBuilder, key : Key, props : LinkProps) : NodeId {
     var dec=0u8;if(props.underline){dec=TEXT_DECORATION_UNDERLINE}
     var spans=vector<RichSpan>()
-    spans.push(RichSpan{text:props.text,style:rich_style_inherit(),color:ColorToken.Primary,background:ColorToken.Transparent,link:Option.Some<string_view>(props.href),decoration:dec,color_raw:Color{r:0u8,g:0u8,b:0u8,a:0u8},background_raw:Color{r:0u8,g:0u8,b:0u8,a:0u8},use_raw_color:false,use_raw_background:false})
+    spans.push(rich_span(props.text,rich_style_inherit(),ColorToken.Primary,ColorToken.Transparent,Option.Some<string_view>(props.href),dec))
     var tst=Style.new().text(props.text_role).foreground(ColorToken.Primary)
     var n : NodeId
     if(props.icon!=0u32) {

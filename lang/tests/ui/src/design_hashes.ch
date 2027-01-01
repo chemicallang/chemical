@@ -2,10 +2,10 @@
 using std::string_view;
 public namespace design_hashes {
 public func expected(name : string_view) : u64 {
-    if(name.equals_with_len("chat_dark",9u)){return 0x22ba9df596e3633au64}
-    if(name.equals_with_len("chat_high_contrast",18u)){return 0x1fc2693cb332481au64}
-    if(name.equals_with_len("chat_light",10u)){return 0x73b7dab44723b7c1u64}
-    if(name.equals_with_len("chat_light_compact",18u)){return 0x8862e33003cbd1d1u64}
+    if(name.equals_with_len("chat_dark",9u)){return 0x98497d88fecfca0au64}
+    if(name.equals_with_len("chat_high_contrast",18u)){return 0x2a0dd07ad1424f62u64}
+    if(name.equals_with_len("chat_light",10u)){return 0xd4c6cdd764e93ebdu64}
+    if(name.equals_with_len("chat_light_compact",18u)){return 0xb45938bd1ed1874au64}
     if(name.equals_with_len("dashboard_dark",14u)){return 0xc1d1df38cbbe0f3bu64}
     if(name.equals_with_len("dashboard_high_contrast",23u)){return 0xa6e3f6ad89a83193u64}
     if(name.equals_with_len("dashboard_light",15u)){return 0x78e45b0f661c0be5u64}

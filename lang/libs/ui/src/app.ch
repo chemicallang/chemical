@@ -1211,7 +1211,7 @@ public func headless_nav_sibling(state : &HeadlessState, k : Key, code : KeyCode
     i=0u32
     while(i<state.builder.node_count_value){
         var vn=state.builder.node_base+(i as size_t)
-        if(vn.parent_index==parent && vn.meta_index!=VIEW_NONE){var m=state.builder.metas.get_ptr(vn.meta_index as size_t);if(m.has_command && !m.disabled && !(m.has_semantics && (m.semantics.states.disabled || m.semantics.states.busy || m.semantics.states.readonly))){if(first==0xFFFFFFFFu32){first=i};last=i;if(i<cur){prev=i};if(i>cur && next==0xFFFFFFFFu32){next=i}}}
+        if(vn.parent_index==parent && vn.meta_index!=VIEW_NONE){var m=state.builder.metas.get_ptr(vn.meta_index as size_t);if(m.has_command && !m.disabled && !(m.has_semantics && (m.semantics.states.disabled || m.semantics.states.busy || m.semantics.states.readonly)) && ui_internal::hit_focusable_by_key(&state.display, vn.key).is_some()){if(first==0xFFFFFFFFu32){first=i};last=i;if(i<cur){prev=i};if(i>cur && next==0xFFFFFFFFu32){next=i}}}
         i=i+1u
     }
     var target:u32=0xFFFFFFFFu32

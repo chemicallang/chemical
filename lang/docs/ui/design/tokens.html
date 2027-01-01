@@ -35,6 +35,9 @@
   --color-chart4: #7C3AED;
   --color-chart5: #DB2777;
   --color-chart6: #64748B;
+  --color-success-soft: #DCFCE7;
+  --color-danger-soft: #FEE2E2;
+  --color-warning-soft: #FEF3C7;
   --focus-width: 2px;
   --focus-offset: 2px;
   --border-width: 1px;
@@ -103,6 +106,7 @@
   --radius-md: 6px;
   --radius-lg: 8px;
   --radius-xl: 12px;
+  --radius-xxl: 20px;
   --radius-full: 999px;
   --space-none: 0px;
   --space-xxs: 2px;
@@ -173,6 +177,9 @@
   --color-chart4: #A78BFA;
   --color-chart5: #F472B6;
   --color-chart6: #94A3B8;
+  --color-success-soft: #052E16;
+  --color-danger-soft: #450A0A;
+  --color-warning-soft: #451A03;
   --focus-width: 2px;
   --focus-offset: 2px;
   --border-width: 1px;
@@ -215,6 +222,9 @@
   --color-chart4: #FFFFFF;
   --color-chart5: #FFD400;
   --color-chart6: #69F0AE;
+  --color-success-soft: #000000;
+  --color-danger-soft: #000000;
+  --color-warning-soft: #000000;
   --focus-width: 3px;
   --focus-offset: 2px;
   --border-width: 2px;
@@ -434,6 +444,9 @@ button { cursor: pointer; }
 <div class="swatch"><span class="chip" style="background:var(--color-chart4)"></span><span class="swatch-name">Chart4</span><span class="mono faint">#7C3AED</span></div>
 <div class="swatch"><span class="chip" style="background:var(--color-chart5)"></span><span class="swatch-name">Chart5</span><span class="mono faint">#DB2777</span></div>
 <div class="swatch"><span class="chip" style="background:var(--color-chart6)"></span><span class="swatch-name">Chart6</span><span class="mono faint">#64748B</span></div>
+<div class="swatch"><span class="chip" style="background:var(--color-success-soft)"></span><span class="swatch-name">SuccessSoft</span><span class="mono faint">#DCFCE7</span></div>
+<div class="swatch"><span class="chip" style="background:var(--color-danger-soft)"></span><span class="swatch-name">DangerSoft</span><span class="mono faint">#FEE2E2</span></div>
+<div class="swatch"><span class="chip" style="background:var(--color-warning-soft)"></span><span class="swatch-name">WarningSoft</span><span class="mono faint">#FEF3C7</span></div>
 </div></div>
 <div class="swatch-column">
 <div class="label">Dark</div><div class="swatches">
@@ -469,6 +482,9 @@ button { cursor: pointer; }
 <div class="swatch"><span class="chip" style="background:var(--color-chart4)"></span><span class="swatch-name">Chart4</span><span class="mono faint">#A78BFA</span></div>
 <div class="swatch"><span class="chip" style="background:var(--color-chart5)"></span><span class="swatch-name">Chart5</span><span class="mono faint">#F472B6</span></div>
 <div class="swatch"><span class="chip" style="background:var(--color-chart6)"></span><span class="swatch-name">Chart6</span><span class="mono faint">#94A3B8</span></div>
+<div class="swatch"><span class="chip" style="background:var(--color-success-soft)"></span><span class="swatch-name">SuccessSoft</span><span class="mono faint">#052E16</span></div>
+<div class="swatch"><span class="chip" style="background:var(--color-danger-soft)"></span><span class="swatch-name">DangerSoft</span><span class="mono faint">#450A0A</span></div>
+<div class="swatch"><span class="chip" style="background:var(--color-warning-soft)"></span><span class="swatch-name">WarningSoft</span><span class="mono faint">#451A03</span></div>
 </div></div>
 <div class="swatch-column">
 <div class="label">High contrast</div><div class="swatches">
@@ -504,6 +520,9 @@ button { cursor: pointer; }
 <div class="swatch"><span class="chip" style="background:var(--color-chart4)"></span><span class="swatch-name">Chart4</span><span class="mono faint">#FFFFFF</span></div>
 <div class="swatch"><span class="chip" style="background:var(--color-chart5)"></span><span class="swatch-name">Chart5</span><span class="mono faint">#FFD400</span></div>
 <div class="swatch"><span class="chip" style="background:var(--color-chart6)"></span><span class="swatch-name">Chart6</span><span class="mono faint">#69F0AE</span></div>
+<div class="swatch"><span class="chip" style="background:var(--color-success-soft)"></span><span class="swatch-name">SuccessSoft</span><span class="mono faint">#000000</span></div>
+<div class="swatch"><span class="chip" style="background:var(--color-danger-soft)"></span><span class="swatch-name">DangerSoft</span><span class="mono faint">#000000</span></div>
+<div class="swatch"><span class="chip" style="background:var(--color-warning-soft)"></span><span class="swatch-name">WarningSoft</span><span class="mono faint">#000000</span></div>
 </div></div>
 </div></section>
 <section class="sheet-section">
@@ -553,6 +572,7 @@ button { cursor: pointer; }
 <div class="scale-row"><span class="mono faint">MD</span><span style="width:48px;height:22px;background:var(--color-selection);border:1px solid var(--color-border-strong);border-radius:6px"></span><span class="mono">6px</span></div>
 <div class="scale-row"><span class="mono faint">LG</span><span style="width:48px;height:22px;background:var(--color-selection);border:1px solid var(--color-border-strong);border-radius:8px"></span><span class="mono">8px</span></div>
 <div class="scale-row"><span class="mono faint">XL</span><span style="width:48px;height:22px;background:var(--color-selection);border:1px solid var(--color-border-strong);border-radius:12px"></span><span class="mono">12px</span></div>
+<div class="scale-row"><span class="mono faint">XXL</span><span style="width:48px;height:22px;background:var(--color-selection);border:1px solid var(--color-border-strong);border-radius:20px"></span><span class="mono">20px</span></div>
 <div class="scale-row"><span class="mono faint">Full</span><span style="width:48px;height:22px;background:var(--color-selection);border:1px solid var(--color-border-strong);border-radius:999px"></span><span class="mono">999px</span></div>
 </div><div><div class="label">Elevation</div>
 <div class="elev-card" style="box-shadow:var(--shadow-low)">Low</div>

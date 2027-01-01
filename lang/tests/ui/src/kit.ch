@@ -949,22 +949,22 @@ impl Application for SheetGalleryApp {
     public func on_close(&mut self, frame:&FrameInfo, ctx:&mut UiCtx) : CloseAction { return CloseAction.Allow }
 }
 func expected_modal_hash(name:string_view) : u64 {
-    if(name.equals_with_len("dialog_light_1x.png",19u)){return 0xbdd56162d48b678bu64}
-    if(name.equals_with_len("dialog_light_2x.png",19u)){return 0xdd679b4243744b6au64}
-    if(name.equals_with_len("dialog_dark_1x.png",18u)){return 0x101773bf83f5f45fu64}
-    if(name.equals_with_len("dialog_dark_2x.png",18u)){return 0xa19eae005dfbfbc0u64}
-    if(name.equals_with_len("dialog_light_compact_1x.png",27u)){return 0x673abf47a4af4a73u64}
-    if(name.equals_with_len("dialog_light_compact_2x.png",27u)){return 0xc45f14ff65666b5au64}
-    if(name.equals_with_len("dialog_dark_compact_1x.png",26u)){return 0x0a20a62f6a8f6defu64}
-    if(name.equals_with_len("dialog_dark_compact_2x.png",26u)){return 0x1dd6fd61e9c2e0e0u64}
-    if(name.equals_with_len("sheet_light_1x.png",18u)){return 0xa90eb45c82fe4d4cu64}
-    if(name.equals_with_len("sheet_light_2x.png",18u)){return 0x1fa59684d53c0815u64}
-    if(name.equals_with_len("sheet_dark_1x.png",17u)){return 0xdc5cbd100c14cc0fu64}
-    if(name.equals_with_len("sheet_dark_2x.png",17u)){return 0x94214d68bb6be793u64}
-    if(name.equals_with_len("sheet_light_compact_1x.png",26u)){return 0xf85b17f047e3be14u64}
-    if(name.equals_with_len("sheet_light_compact_2x.png",26u)){return 0xb325ea56984f9df1u64}
-    if(name.equals_with_len("sheet_dark_compact_1x.png",25u)){return 0x7deb3668e8f576f3u64}
-    if(name.equals_with_len("sheet_dark_compact_2x.png",25u)){return 0x66f0e46f6849cd2bu64}
+    if(name.equals_with_len("dialog_light_1x.png",19u)){return 0xc98cd2ca52d79d4bu64}
+    if(name.equals_with_len("dialog_light_2x.png",19u)){return 0x3a8671f949fa5beau64}
+    if(name.equals_with_len("dialog_dark_1x.png",18u)){return 0x8a37a9542301a0ffu64}
+    if(name.equals_with_len("dialog_dark_2x.png",18u)){return 0x78b419bafeb071d8u64}
+    if(name.equals_with_len("dialog_light_compact_1x.png",27u)){return 0x9bb58679dbaa6d13u64}
+    if(name.equals_with_len("dialog_light_compact_2x.png",27u)){return 0x9dfcf4e8de4d7edau64}
+    if(name.equals_with_len("dialog_dark_compact_1x.png",26u)){return 0xbabc3ccbb68567cfu64}
+    if(name.equals_with_len("dialog_dark_compact_2x.png",26u)){return 0x70db9a8c4ce04e58u64}
+    if(name.equals_with_len("sheet_light_1x.png",18u)){return 0x18e057bdc158c34cu64}
+    if(name.equals_with_len("sheet_light_2x.png",18u)){return 0xf45ae14e14908295u64}
+    if(name.equals_with_len("sheet_dark_1x.png",17u)){return 0x6efca184ea5989bfu64}
+    if(name.equals_with_len("sheet_dark_2x.png",17u)){return 0x9d73ed46ef1ba90bu64}
+    if(name.equals_with_len("sheet_light_compact_1x.png",26u)){return 0x62e3508102f929c4u64}
+    if(name.equals_with_len("sheet_light_compact_2x.png",26u)){return 0x91438d6cd59df831u64}
+    if(name.equals_with_len("sheet_dark_compact_1x.png",25u)){return 0x2df121957c8ffe2bu64}
+    if(name.equals_with_len("sheet_dark_compact_2x.png",25u)){return 0x54c790f4063e75c3u64}
     return 0u64
 }
 func render_modal_gallery(name:string_view,dark:bool,compact:bool,scale:float,update:bool,sheet_mode:bool) : bool {

@@ -353,7 +353,14 @@ func display_command_bounds(c : DisplayCommand, viewport : Size) : Option<Rect> 
     }
     if(r.w <= 0.0f || r.h <= 0.0f) { return Option.None<Rect>() }
     var tr = display_transform_rect(c.transform, r)
-    if(c.has_clip) { tr = display_rect_intersect(tr, c.clip, true) }
+    if(c.has_clip) {
+        // c.clip is stored in command space (inverse linear transform); map it
+        // back to device space before intersecting. Intersecting a device-space
+        // rect with the raw command-space clip cut damage off by the scale factor
+        // (half-screen/quarter-screen stale pixels on HiDPI targets).
+        var dev_clip = display_clip_xf(c.transform, c.clip)
+        tr = display_rect_intersect(tr, dev_clip, true)
+    }
     tr = display_rect_intersect(tr, Rect.new(0.0f,0.0f,viewport.width,viewport.height), true)
     if(tr.w <= 0.0f || tr.h <= 0.0f) { return Option.None<Rect>() }
     return Option.Some<Rect>(tr)

@@ -333,6 +333,38 @@ func measured_path() : bool {
     }
     return true
 }
+func scaled_clip_bounds_checks() : bool {
+    // A clipped command under a 2x transform must report its full device-space
+    // damage bounds, not intersection with the command-space clip rect.
+    var theme=Theme.light()
+    var a=DisplayState.new(8u32); a.list.viewport=Size.new(2560.0f,1600.0f)
+    var pa=unsafe(new_painter(&raw mut a.list,&raw mut theme,Size.new(1280.0f,800.0f)))
+    { var gt=pa.push_transform(Transform2D.scale(2.0f,2.0f))
+      pa.rect(Rect.new(0.0f,0.0f,1280.0f,800.0f),Color.rgba(240u8,240u8,240u8,255u8))
+      var g=pa.push_clip(Rect.new(100.0f,100.0f,400.0f,300.0f),0.0f)
+      pa.rect(Rect.new(300.0f,200.0f,100.0f,50.0f),Color.rgba(30u8,60u8,90u8,255u8)) }
+    var b=DisplayState.new(8u32); b.list.viewport=Size.new(2560.0f,1600.0f)
+    var pb=unsafe(new_painter(&raw mut b.list,&raw mut theme,Size.new(1280.0f,800.0f)))
+    { var gt2=pb.push_transform(Transform2D.scale(2.0f,2.0f))
+      pb.rect(Rect.new(0.0f,0.0f,1280.0f,800.0f),Color.rgba(240u8,240u8,240u8,255u8))
+      var g2=pb.push_clip(Rect.new(100.0f,100.0f,400.0f,300.0f),0.0f)
+      pb.rect(Rect.new(300.0f,200.0f,100.0f,50.0f),Color.rgba(190u8,60u8,30u8,255u8)) }
+    var d=DamageState.new()
+    var _n=damage_update(&a,&mut d,Size.new(2560.0f,1600.0f),ThemeMode.Light,1.0f,true)
+    var n=damage_update(&b,&mut d,Size.new(2560.0f,1600.0f),ThemeMode.Light,1.0f,false)
+    if(n==0u32){return fail("scaled-clip-damage-missing")}
+    var covered=false
+    var target=Rect.new(606.0f,406.0f,188.0f,88.0f)
+    var i=0u32
+    while(i<n){
+        var pr=damage_present_rect(&d,i)
+        if(pr.x<=target.x && pr.y<=target.y && pr.x2()>=target.x2() && pr.y2()>=target.y2()){covered=true}
+        i=i+1u32
+    }
+    if(!covered){return fail("scaled-clip-bounds-cut")}
+    return true
+}
+
 func hover_clip_shift_not_full() : bool {
     // Replacing/shortening a clipped draw (hover/focus ring changes or moved
     // clips) changes clips at equal command counts. That must stay a bounded
@@ -371,6 +403,7 @@ func run() : bool {
     if(!tile_damage_seams()){return false}
     if(!present_conversion_partial()){return false}
     if(!measured_path()){return false}
+    if(!scaled_clip_bounds_checks()){return false}
     if(!hover_clip_shift_not_full()){return false}
     return true
 }

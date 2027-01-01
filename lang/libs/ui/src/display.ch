@@ -654,20 +654,6 @@ func damage_tile_rects(raw : &vector<Rect>, viewport : Size, tile : u32) : vecto
     }
     return out
 }
-func damage_clip_changed(old : &DamageTrack, st : &DisplayState) : bool {
-    if(old.has_clips.size() != st.list.commands.size()) { return false }
-    var i : size_t = 0u
-    unsafe {
-        while(i < st.list.commands.size()) {
-            var c = st.list.commands.get_ptr(i)[0]
-            var oh = old.has_clips.data()[i] != 0u8
-            if(oh != c.has_clip) { return true }
-            if(oh && c.has_clip && !damage_rect_close(old.clips.data()[i], c.clip)) { return true }
-            i = i + 1u
-        }
-    }
-    return false
-}
 func damage_structural_safe(c : DisplayCommand, region : Rect) : bool {
     // An unchanged command drawn before translated content is safe to blit over
     // only when it is a uniform opaque rectangle covering the scroll region.
@@ -748,11 +734,15 @@ public func damage_update(st : &DisplayState, d : &mut DamageState, viewport : S
     d.last_change_count = 0u32; d.last_tiles = 0u32
     var n = st.list.commands.size()
     var tr = damage_build_track(st, viewport)
+    // Per-command signatures already include has_clip and the clip rect, so a
+    // clip edit is attributed to exactly the affected command bounds. Do NOT
+    // compare clip arrays by index here: inserting/removing a command (e.g. a
+    // hover/focus ring) shifts every later index and used to force a full
+    // frame on ordinary hovers in scenes with many commands.
     var full = force_full || !d.initialized ||
         !damage_close(viewport.width, d.viewport.width) ||
         !damage_close(viewport.height, d.viewport.height) ||
-        theme_mode != d.theme_mode || !damage_close(text_scale, d.text_scale) ||
-        damage_clip_changed(&d.prev, st)
+        theme_mode != d.theme_mode || !damage_close(text_scale, d.text_scale)
     if(full) {
         damage_mark_full(d, viewport)
         damage_store_track(&mut d.prev, &tr); d.initialized = true

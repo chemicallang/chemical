@@ -40,7 +40,7 @@ public struct MaskCache {
     var evictions : u64
     var closed : bool
 
-    public func new(max_bytes_ : size_t = 8388608u, max_entries_ : u32 = 256u32) : MaskCache {
+    public func new(max_bytes_ : size_t = 8388608u, max_entries_ : u32 = 8192u32) : MaskCache {
         return MaskCache { entries : vector<MaskEntry>(), bytes : 0u, max_bytes : max_bytes_,
             max_entries : max_entries_, age : 0u64, hits : 0u64, misses : 0u64,
             evictions : 0u64, closed : false }

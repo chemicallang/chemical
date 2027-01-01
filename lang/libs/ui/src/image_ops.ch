@@ -466,7 +466,10 @@ func ui_gradient_rect_fast(dst : *mut u8, dw : u32, dh : u32, dstride : u32,
         if(x0 >= x1 || y0 >= y1 || x1 > dw || y1 > dh) { return -1i32 }
         if(offs == null || cols == null || count == 0u32 || count > 8u32) { return -1i32 }
         if(m0 <= 0.000001f || m3 <= 0.000001f) { return -1i32 }
-        if(absf32(m0 - m3) > 0.0001f) { return -1i32 }
+        // Rounded-rect coverage below assumes uniform device scaling. Plain
+        // rect gradients (including elliptical radial washes authored with a
+        // non-uniform scale transform) are handled for arbitrary m0/m3.
+        if(radius > 0.0f && absf32(m0 - m3) > 0.0001f) { return -1i32 }
         var det = m0 * m3
         if(absf32(det) < 0.000001f) { return -1i32 }
         var op = opacity

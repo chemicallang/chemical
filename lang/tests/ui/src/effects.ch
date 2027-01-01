@@ -61,6 +61,23 @@ func gradient_scale_checks() : bool {
     if(inside.a!=255u8){return fail("grad-scale-rounded-inside")}
     var cut=raster_pixel(&b,21u32,21u32)
     if(cut.a!=0u8){return fail("grad-scale-rounded-corner")}
+    // Non-uniform device scale (elliptical radial wash): must use the fast
+    // gradient path yet keep the logical circular falloff.
+    var ds2=DisplayState.new(8u32); ds2.list.viewport=Size.new(200.0f,120.0f)
+    var p2=unsafe(new_painter(&raw mut ds2.list,&raw mut theme,Size.new(100.0f,120.0f)))
+    var g2=p2.push_transform(Transform2D.scale(2.0f,1.0f))
+    var rs=vector<GradientStop>()
+    rs.push(GradientStop{offset:0.0f,color:Color.rgba(255u8,0u8,0u8,255u8)})
+    rs.push(GradientStop{offset:1.0f,color:Color.rgba(255u8,0u8,0u8,0u8)})
+    p2.gradient_rect(Rect.new(0.0f,0.0f,100.0f,60.0f),Gradient.Radial(Point.new(50.0f,30.0f),30.0f,rs))
+    var b2=ColorBuffer.new(200u32,120u32); var r2=unsafe(Rasterizer.new(&raw mut b2)); var st2=r2.render(&ds2.list)
+    if(st2.drawn==0u32){return fail("grad-nonuniform-draw")}
+    var c2=raster_pixel(&b2,100u32,30u32)
+    if(c2.r<200u8 || c2.a<200u8){return fail("grad-nonuniform-center")}
+    var mid2=raster_pixel(&b2,150u32,30u32)
+    if(mid2.a<10u8 || mid2.a>160u8){return fail("grad-nonuniform-mid")}
+    var out2=raster_pixel(&b2,190u32,30u32)
+    if(out2.a>20u8){return fail("grad-nonuniform-edge")}
     return true
 }
 func shadow_checks() : bool {
@@ -120,6 +137,25 @@ func shadow_clip_checks() : bool {
     if(outside!=0u8){return fail("shadow-clip-leak")}
     var far=raster_pixel(&b,90u32,96u32).a
     if(far==0u8){return fail("shadow-clip-unclipped")}
+    return true
+}
+func clipped_shadow_mask_checks() : bool {
+    // A tall sheet shadow clipped to a small viewport must only build a mask
+    // for the visible clip region, not for the full off-screen shadow extent.
+    var theme=Theme.light()
+    var ds=DisplayState.new(8u32)
+    ds.list.viewport=Size.new(200.0f,160.0f)
+    var p=unsafe(new_painter(&raw mut ds.list,&raw mut theme,Size.new(200.0f,160.0f)))
+    p.rect(Rect.new(0.0f,0.0f,200.0f,160.0f),Color.rgba(240u8,240u8,240u8,255u8))
+    {var g=p.push_clip(Rect.new(20.0f,20.0f,60.0f,50.0f),0.0f)
+     p.shadow(Rect.new(10.0f,10.0f,300.0f,2000.0f),10.0f,Shadow{x:0.0f,y:24.0f,blur:60.0f,spread:-28.0f,color:Color.rgba(24u8,22u8,33u8,120u8)})}
+    var b=ColorBuffer.new(200u32,160u32)
+    var r=unsafe(Rasterizer.new_with_atlas_cache(&raw mut b,&raw mut ds.atlas,&raw mut ds.list.mask_cache))
+    var st=r.render(&ds.list)
+    if(st.drawn==0u32){return fail("clipped-shadow-draw")}
+    var ms=ds.list.mask_cache.stats()
+    if(ms.entries==0u32||ms.bytes==0u){return fail("clipped-shadow-mask-missing")}
+    if(ms.bytes > 20000u){return fail("clipped-shadow-mask-too-large")}
     return true
 }
 func transform_opacity_checks() : bool {
@@ -208,6 +244,7 @@ func perf() : bool {
 public func run_effect_tests() : bool {
     if(!gradient_checks()){return false}
     if(!gradient_scale_checks()){return false}
+    if(!clipped_shadow_mask_checks()){return false}
     if(!shadow_checks()){return false}
     if(!shadow_falloff_checks()){return false}
     if(!shadow_clip_checks()){return false}

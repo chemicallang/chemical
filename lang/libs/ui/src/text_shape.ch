@@ -67,10 +67,12 @@ func text_shape_clone(src : &TextShapeResult) : TextShapeResult {
     return text_shape_clone_parts(&src.glyphs,&src.lines,src.metrics,src.truncated)
 }
 
-// Bounded LRU. 64 entries / 1 MiB is enough for every real frame's run set
-// (labels, roles, captions, table cells) while remaining a few tens of KB.
-const TEXT_SHAPE_CACHE_MAX_ENTRIES : size_t = 64u
-const TEXT_SHAPE_CACHE_MAX_BYTES : u64 = 1048576u64
+// Bounded LRU. Wrapped text measurement creates many substring candidates per
+// frame (headings, descriptions, truncated labels); 64 entries thrashed and
+// re-shaped nearly every string on large Canvas views. 2048 entries / 8 MiB
+// keeps a whole screen's measurement set warm while still bounded.
+const TEXT_SHAPE_CACHE_MAX_ENTRIES : size_t = 2048u
+const TEXT_SHAPE_CACHE_MAX_BYTES : u64 = 8388608u64
 
 func text_shape_cache_find(set : *mut TextFontSet, key : u64) : i32 {
     unsafe {

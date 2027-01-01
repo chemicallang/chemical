@@ -376,43 +376,48 @@ public struct Rasterizer {
         if(self.buffer == null) { self.stats = total; return total }
         unsafe {
             if(!self.buffer.valid()) { self.stats = total; return total }
-            var ts : u32 = tile_size
-            if(ts == 0u32) { ts = 64u32 }
+            var _ts = tile_size
             var bw = self.buffer.width
             var bh = self.buffer.height
+            // Replay the command list once for the union of the damage rects
+            // instead of once per 64x64 tile (and per fragmented rect). Tiling
+            // replayed every command, path flatten, gradient and mask lookup
+            // for every tile, so a normal partial redraw of a command-heavy
+            // canvas could cost seconds and starve the event loop. The union
+            // box is cleared and fully re-rendered, which is pixel-equivalent
+            // to a full render inside that box.
+            var x0 = bw; var y0 = bh; var x1 = 0u32; var y1 = 0u32
             var i : size_t = 0u
+            var have = false
             while(i < damage.size()) {
                 var r = damage.data()[i]
-                var x0 = glyph_floor(max32(r.x, 0.0f)) as u32
-                var y0 = glyph_floor(max32(r.y, 0.0f)) as u32
-                var x1 = glyph_ceil(min32(r.x2(), bw as float)) as u32
-                var y1 = glyph_ceil(min32(r.y2(), bh as float)) as u32
-                if(x0 < x1 && y0 < y1) {
-                    var ty = (y0 / ts) * ts
-                    while(ty < y1) {
-                        var ty_end = ty + ts; if(ty_end > bh) { ty_end = bh }
-                        var dy0 = ty; if(dy0 < y0) { dy0 = y0 }
-                        var dy1 = ty_end; if(dy1 > y1) { dy1 = y1 }
-                        var tx = (x0 / ts) * ts
-                        while(tx < x1) {
-                            var tx_end = tx + ts; if(tx_end > bw) { tx_end = bw }
-                            var dx0 = tx; if(dx0 < x0) { dx0 = x0 }
-                            var dx1 = tx_end; if(dx1 > x1) { dx1 = x1 }
-                            if(dx0 < dx1 && dy0 < dy1) {
-                                self.buffer.clear_rect(dx0, dy0, dx1, dy1)
-                                var s = self.render_tile(list, Rect.new(dx0 as float, dy0 as float, (dx1 - dx0) as float, (dy1 - dy0) as float), false)
-                                total.commands = total.commands + s.commands
-                                total.drawn = total.drawn + s.drawn
-                                total.skipped = total.skipped + s.skipped
-                                total.clipped = total.clipped + s.clipped
-                                total.pixels = total.pixels + s.pixels
-                            }
-                            tx = tx_end
-                        }
-                        ty = ty_end
-                    }
+                var rx0 = glyph_floor(max32(r.x, 0.0f)) as u32
+                var ry0 = glyph_floor(max32(r.y, 0.0f)) as u32
+                var rx1 = glyph_ceil(min32(r.x2(), bw as float)) as u32
+                var ry1 = glyph_ceil(min32(r.y2(), bh as float)) as u32
+                if(rx0 < rx1 && ry0 < ry1) {
+                    if(rx0 < x0) { x0 = rx0 }
+                    if(ry0 < y0) { y0 = ry0 }
+                    if(rx1 > x1) { x1 = rx1 }
+                    if(ry1 > y1) { y1 = ry1 }
+                    have = true
                 }
                 i = i + 1u
+            }
+            if(have) {
+                if(x0 >= bw) { x0 = bw - 1u32 }
+                if(y0 >= bh) { y0 = bh - 1u32 }
+                if(x1 > bw) { x1 = bw }
+                if(y1 > bh) { y1 = bh }
+                if(x0 < x1 && y0 < y1) {
+                    self.buffer.clear_rect(x0, y0, x1, y1)
+                    var s = self.render_tile(list, Rect.new(x0 as float, y0 as float, (x1 - x0) as float, (y1 - y0) as float), false)
+                    total.commands = s.commands
+                    total.drawn = s.drawn
+                    total.skipped = s.skipped
+                    total.clipped = s.clipped
+                    total.pixels = s.pixels
+                }
             }
         }
         self.stats = total
@@ -552,40 +557,12 @@ public struct Rasterizer {
         var xa=x0;if(xa<cx0){xa=cx0};var ya=y0;if(ya<cy0){ya=cy0}
         var xb=x0+(e.width as i32);var yb=y0+(e.height as i32);if(xb>cx1){xb=cx1};if(yb>cy1){yb=cy1}
         if(xa>=xb||ya>=yb){return}
-        var full=(self.clip.x<=0.0f && self.clip.y<=0.0f && self.clip.x2()>=self.buffer.width as float && self.clip.y2()>=self.buffer.height as float)
-        if(full && x0==xa && y0==ya && xb==x0+(e.width as i32) && yb==y0+(e.height as i32)){
-            ui_raster_blend_alpha_mask(self.buffer.pixels.mutable_data(),self.buffer.width,self.buffer.height,self.buffer.stride,
-                e.alpha.data(),e.width,e.height,0u32,0u32,e.width,e.height,x0,y0,color.r,color.g,color.b,color.a,opacity)
-            return
-        }
-        var buf=self.buffer
-        var stride=buf.stride as size_t
-        var pixels=buf.pixels.mutable_data()
-        var y=ya
-        while(y<yb){
-            var x=xa
-            var srcrow=((y-y0) as size_t)*(e.width as size_t)
-            while(x<xb){
-                var a=e.alpha.get_ptr(srcrow+((x-x0) as size_t))[0]
-                if(a>0u8){
-                    var sa=(color.a as u32)*(a as u32)/255u32
-                    sa=(sa*op8)/255u32
-                    if(sa>0u32){
-                        var off=(y as size_t)*stride+(x as size_t)*4u
-                        var sr=(color.r as u32)*sa/255u32
-                        var sg=(color.g as u32)*sa/255u32
-                        var sb=(color.b as u32)*sa/255u32
-                        var ia=255u32-sa
-                        pixels[off]=raster_clamp_u8(sr+raster_div255((pixels[off] as u32)*ia))
-                        pixels[off+1u]=raster_clamp_u8(sg+raster_div255((pixels[off+1u] as u32)*ia))
-                        pixels[off+2u]=raster_clamp_u8(sb+raster_div255((pixels[off+2u] as u32)*ia))
-                        pixels[off+3u]=raster_clamp_u8(sa+raster_div255((pixels[off+3u] as u32)*ia))
-                    }
-                }
-                x=x+1i32
-            }
-            y=y+1i32
-        }
+        // Use the table-driven clipped blit for partial clips too. The
+        // scalar div255 path was only taken for full-surface draw and made
+        // large clipped shadow masks (e.g. scrolled sheets) very slow.
+        ui_raster_blend_alpha_mask(self.buffer.pixels.mutable_data(),self.buffer.width,self.buffer.height,self.buffer.stride,
+            e.alpha.data(),e.width,e.height,(xa-x0) as u32,(ya-y0) as u32,(xb-xa) as u32,(yb-ya) as u32,
+            xa,ya,color.r,color.g,color.b,color.a,opacity)
         }
     }
     func icon_mask_key(&self, c : DisplayCommand, width : u32, height : u32, sx : float, sy : float) : u64 {
@@ -605,7 +582,7 @@ public struct Rasterizer {
         }
         return out
     }
-    func path_mask_key(&self, flat : *PathFlatten, c : DisplayCommand, even : bool) : u64 {
+    func path_raw_mask_key(path : *mut Path, c : DisplayCommand, even : bool) : u64 {
         unsafe {
         var h:u64=1469598103934665603u64
         h=mask_mix(h,f32_bits(c.width) as u64);h=mask_mix(h,c.stroke_cap as u64);h=mask_mix(h,c.stroke_join as u64)
@@ -613,7 +590,36 @@ public struct Rasterizer {
         h=mask_mix(h,f32_bits(c.transform.m[0]) as u64);h=mask_mix(h,f32_bits(c.transform.m[1]) as u64)
         h=mask_mix(h,f32_bits(c.transform.m[2]) as u64);h=mask_mix(h,f32_bits(c.transform.m[3]) as u64)
         h=mask_mix(h,f32_bits(c.transform.m[4]) as u64);h=mask_mix(h,f32_bits(c.transform.m[5]) as u64)
-        if(flat!=null){var i:size_t=0u;while(i<flat.points.size()){var p=flat.points.get_ptr(i)[0];h=mask_mix(h,f32_bits(p.x) as u64);h=mask_mix(h,f32_bits(p.y) as u64);i=i+1u}}
+        if(path!=null){
+            var i:size_t=0u
+            while(i<path.commands.size()){
+                var cmd=path.commands.get_ptr(i)[0]
+                var tag:u64=0u64
+                switch(cmd) {
+                    MoveTo(p)=>{tag=1u64;h=mask_mix(h,f32_bits(p.x) as u64);h=mask_mix(h,f32_bits(p.y) as u64)}
+                    MoveBy(p)=>{tag=2u64;h=mask_mix(h,f32_bits(p.x) as u64);h=mask_mix(h,f32_bits(p.y) as u64)}
+                    LineTo(p)=>{tag=3u64;h=mask_mix(h,f32_bits(p.x) as u64);h=mask_mix(h,f32_bits(p.y) as u64)}
+                    LineBy(p)=>{tag=4u64;h=mask_mix(h,f32_bits(p.x) as u64);h=mask_mix(h,f32_bits(p.y) as u64)}
+                    HorizontalTo(x)=>{tag=5u64;h=mask_mix(h,f32_bits(x) as u64)}
+                    HorizontalBy(x)=>{tag=6u64;h=mask_mix(h,f32_bits(x) as u64)}
+                    VerticalTo(y)=>{tag=7u64;h=mask_mix(h,f32_bits(y) as u64)}
+                    VerticalBy(y)=>{tag=8u64;h=mask_mix(h,f32_bits(y) as u64)}
+                    QuadTo(a,b)=>{tag=9u64;h=mask_mix(h,f32_bits(a.x) as u64);h=mask_mix(h,f32_bits(a.y) as u64);h=mask_mix(h,f32_bits(b.x) as u64);h=mask_mix(h,f32_bits(b.y) as u64)}
+                    QuadBy(a,b)=>{tag=10u64;h=mask_mix(h,f32_bits(a.x) as u64);h=mask_mix(h,f32_bits(a.y) as u64);h=mask_mix(h,f32_bits(b.x) as u64);h=mask_mix(h,f32_bits(b.y) as u64)}
+                    CubicTo(a,b,d)=>{tag=11u64;h=mask_mix(h,f32_bits(a.x) as u64);h=mask_mix(h,f32_bits(a.y) as u64);h=mask_mix(h,f32_bits(b.x) as u64);h=mask_mix(h,f32_bits(b.y) as u64);h=mask_mix(h,f32_bits(d.x) as u64);h=mask_mix(h,f32_bits(d.y) as u64)}
+                    CubicBy(a,b,d)=>{tag=12u64;h=mask_mix(h,f32_bits(a.x) as u64);h=mask_mix(h,f32_bits(a.y) as u64);h=mask_mix(h,f32_bits(b.x) as u64);h=mask_mix(h,f32_bits(b.y) as u64);h=mask_mix(h,f32_bits(d.x) as u64);h=mask_mix(h,f32_bits(d.y) as u64)}
+                    SmoothQuadTo(p)=>{tag=13u64;h=mask_mix(h,f32_bits(p.x) as u64);h=mask_mix(h,f32_bits(p.y) as u64)}
+                    SmoothQuadBy(p)=>{tag=14u64;h=mask_mix(h,f32_bits(p.x) as u64);h=mask_mix(h,f32_bits(p.y) as u64)}
+                    SmoothCubicTo(a,b)=>{tag=15u64;h=mask_mix(h,f32_bits(a.x) as u64);h=mask_mix(h,f32_bits(a.y) as u64);h=mask_mix(h,f32_bits(b.x) as u64);h=mask_mix(h,f32_bits(b.y) as u64)}
+                    SmoothCubicBy(a,b)=>{tag=16u64;h=mask_mix(h,f32_bits(a.x) as u64);h=mask_mix(h,f32_bits(a.y) as u64);h=mask_mix(h,f32_bits(b.x) as u64);h=mask_mix(h,f32_bits(b.y) as u64)}
+                    ArcTo(rx,ry,rot,large,sweep,p)=>{tag=17u64;h=mask_mix(h,f32_bits(rx) as u64);h=mask_mix(h,f32_bits(ry) as u64);h=mask_mix(h,f32_bits(rot) as u64);var lf:u64=0u64;if(large){lf=1u64};var sf:u64=0u64;if(sweep){sf=1u64};h=mask_mix(h,lf);h=mask_mix(h,sf);h=mask_mix(h,f32_bits(p.x) as u64);h=mask_mix(h,f32_bits(p.y) as u64)}
+                    ArcBy(rx,ry,rot,large,sweep,p)=>{tag=18u64;h=mask_mix(h,f32_bits(rx) as u64);h=mask_mix(h,f32_bits(ry) as u64);h=mask_mix(h,f32_bits(rot) as u64);var lf2:u64=0u64;if(large){lf2=1u64};var sf2:u64=0u64;if(sweep){sf2=1u64};h=mask_mix(h,lf2);h=mask_mix(h,sf2);h=mask_mix(h,f32_bits(p.x) as u64);h=mask_mix(h,f32_bits(p.y) as u64)}
+                    Close()=>{tag=19u64}
+                }
+                h=mask_mix(h,tag)
+                i=i+1u
+            }
+        }
         return h
         }
     }
@@ -783,8 +789,9 @@ public struct Rasterizer {
         var clip=raster_command_clip(c,self.clip)
         var x0=glyph_floor(max32(minx,clip.x)) as u32;var y0=glyph_floor(max32(miny,clip.y)) as u32;var x1=glyph_ceil(min32(maxx,clip.x2())) as u32;var y1=glyph_ceil(min32(maxy,clip.y2())) as u32
         if(x0>=x1||y0>=y1){return true}
-        var axis_uniform = tr.m[1]==0.0f && tr.m[2]==0.0f && tr.m[0]>0.000001f && tr.m[3]>0.000001f && absf32(tr.m[0]-tr.m[3])<=0.0001f
-        if(!has_path && axis_uniform) {
+        var axis_aligned = tr.m[1]==0.0f && tr.m[2]==0.0f && tr.m[0]>0.000001f && tr.m[3]>0.000001f
+        var uniform_scale = absf32(tr.m[0]-tr.m[3])<=0.0001f
+        if(!has_path && axis_aligned && (c.radius<=0.0f || uniform_scale)) {
             var opac = c.opacity * self.opacity
             switch(gptr) {
                 Linear(a,b,ss)=>{
@@ -979,12 +986,13 @@ public struct Rasterizer {
         if(cov<0.0f) { cov=0.0f }; if(cov>1.0f) { cov=1.0f }
         return cov
     }
-    func shadow_mask_key(&self, c : DisplayCommand, w : u32, h : u32, s : float) : u64 {
+    func shadow_mask_key(&self, c : DisplayCommand, w : u32, h : u32, s : float, relx : i32, rely : i32) : u64 {
         var hh:u64=1469598103934665603u64
         hh=mask_mix(hh,w as u64);hh=mask_mix(hh,h as u64)
         hh=mask_mix(hh,f32_bits(c.rect.w) as u64);hh=mask_mix(hh,f32_bits(c.rect.h) as u64)
         hh=mask_mix(hh,f32_bits(c.radius) as u64);hh=mask_mix(hh,f32_bits(c.p1.x) as u64);hh=mask_mix(hh,f32_bits(c.p1.y) as u64)
         hh=mask_mix(hh,f32_bits(s) as u64)
+        hh=mask_mix(hh,((relx as u32) as u64) | (((rely as u32) as u64) << 32u64))
         return mask_mix(hh,0x53484457u64)
     }
     func draw_shadow(&mut self, c : DisplayCommand) : bool {
@@ -1005,33 +1013,53 @@ public struct Rasterizer {
             var us=tr.m[0]; var utx=tr.m[4]; var uty=tr.m[5]
             var dminx=minx*us+utx; var dminy=miny*us+uty; var dmaxx=maxx*us+utx; var dmaxy=maxy*us+uty
             var dox=glyph_floor(dminx) as i32; var doy=glyph_floor(dminy) as i32
-            var dmw=glyph_ceil(dmaxx) as i32-dox; var dmh=glyph_ceil(dmaxy) as i32-doy
-            if(dmw>0 && dmh>0){
-                // Cached shadow masks are shared between identical shadow
-                // params at different positions, so blending must honor this
-                // command's clip exactly like the uncached per-pixel path.
-                var cclip=raster_command_clip(c,self.clip)
-                var saved_clip=self.clip
-                var key=self.shadow_mask_key(c,dmw as u32,dmh as u32,us)
-                var hit=(*self.mask_cache).get(key)
-                if(hit is Option.Some){var Some(hi)=hit else return false;var e=(*self.mask_cache).entry_ptr(hi);if(e!=null){self.clip=cclip;self.blend_mask(e,dox,doy,c.color,c.opacity*self.opacity);self.clip=saved_clip;return true}}
-                var alpha=vector<u8>();var yy:u32=0u32
-                var sigma=blur*0.5f;if(sigma<0.0f){sigma=0.0f};if(sigma>128.0f){sigma=128.0f}
-                while(yy<dmh as u32){var xx:u32=0u32
-                    while(xx<dmw as u32){
-                        var ddx=dox as float+xx as float+0.5f; var ddy=doy as float+yy as float+0.5f
-                        var lp=Point.new((ddx-utx)/us,(ddy-uty)/us)
-                        var cx=rect.x+rect.w*0.5f+c.p0.x;var cy=rect.y+rect.h*0.5f+c.p0.y;var hx=rect.w*0.5f+spread;var hy=rect.h*0.5f+spread;var rad=c.radius+spread
-                        var lim=min32(hx,hy);if(rad>lim){rad=lim};if(rad<0.0f){rad=0.0f}
-                        var qx=absf32(lp.x-cx)-(hx-rad);var qy=absf32(lp.y-cy)-(hy-rad)
-                        var outside=sqrt32(max32(qx,0.0f)*max32(qx,0.0f)+max32(qy,0.0f)*max32(qy,0.0f));var inside=min32(max32(qx,qy),0.0f);var sdf=outside+inside-rad
-                        var cov=self.shadow_coverage(sdf,sigma)
-                        alpha.push((cov*255.0f) as u8);xx=xx+1u32}
-                    yy=yy+1u32}
-                var put_ok=self.mask_cache.put(key,alpha,dmw as u32,dmh as u32,0,0)
-                if(put_ok){
-                    var hit2=(*self.mask_cache).get(key)
-                    if(hit2 is Option.Some){var Some(hi2)=hit2 else return false;var e2=(*self.mask_cache).entry_ptr(hi2);if(e2!=null){self.clip=cclip;self.blend_mask(e2,dox,doy,c.color,c.opacity*self.opacity);self.clip=saved_clip;return true}}
+            var dfullw=glyph_ceil(dmaxx) as i32-dox; var dfullh=glyph_ceil(dmaxy) as i32-doy
+            if(dfullw>0 && dfullh>0){
+                // Clip the cached mask to the visible buffer/command clip (NOT
+                // the current damage tile) so huge off-screen shadow extents do
+                // not allocate multi-megabyte masks, and the same clipped mask
+                // is reused across every tile of a partial frame. Including the
+                // clip offset in the key keeps differently clipped masks distinct.
+                var mask_clip = Rect.new(0.0f, 0.0f, self.buffer.width as float, self.buffer.height as float)
+                if(c.has_clip) { mask_clip = display_rect_intersect(mask_clip, raster_clip_xf(c.clip, tr), true) }
+                var ci0 = glyph_floor(mask_clip.x) as i32; var ci1 = glyph_ceil(mask_clip.x2()) as i32
+                var cj0 = glyph_floor(mask_clip.y) as i32; var cj1 = glyph_ceil(mask_clip.y2()) as i32
+                var ix0 = dox; if(ix0 < ci0) { ix0 = ci0 }
+                var iy0 = doy; if(iy0 < cj0) { iy0 = cj0 }
+                var ix1 = dox + dfullw; if(ix1 > ci1) { ix1 = ci1 }
+                var iy1 = doy + dfullh; if(iy1 > cj1) { iy1 = cj1 }
+                var dmw=ix1-ix0; var dmh=iy1-iy0
+                if(dmw>0 && dmh>0){
+                    var relx = ix0 - dox; var rely = iy0 - doy
+                    var cclip=raster_command_clip(c,self.clip)
+                    var saved_clip=self.clip
+                    var key=self.shadow_mask_key(c,dmw as u32,dmh as u32,us,relx,rely)
+                    var hit=(*self.mask_cache).get(key)
+                    if(hit is Option.Some){var Some(hi)=hit else return false;var e=(*self.mask_cache).entry_ptr(hi);if(e!=null){self.clip=cclip;self.blend_mask(e,ix0,iy0,c.color,c.opacity*self.opacity);self.clip=saved_clip;return true}}
+                    var alpha=vector<u8>()
+                    alpha.resize((dmw as size_t) * (dmh as size_t))
+                    var ap=alpha.mutable_data()
+                    var yy:u32=0u32
+                    var sigma=blur*0.5f;if(sigma<0.0f){sigma=0.0f};if(sigma>128.0f){sigma=128.0f}
+                    while(yy<dmh as u32){
+                        var xx:u32=0u32
+                        var rowbase=(yy as size_t)*(dmw as size_t)
+                        while(xx<dmw as u32){
+                            var ddx=ix0 as float+xx as float+0.5f; var ddy=iy0 as float+yy as float+0.5f
+                            var lp=Point.new((ddx-utx)/us,(ddy-uty)/us)
+                            var cx=rect.x+rect.w*0.5f+c.p0.x;var cy=rect.y+rect.h*0.5f+c.p0.y;var hx=rect.w*0.5f+spread;var hy=rect.h*0.5f+spread;var rad=c.radius+spread
+                            var lim=min32(hx,hy);if(rad>lim){rad=lim};if(rad<0.0f){rad=0.0f}
+                            var qx=absf32(lp.x-cx)-(hx-rad);var qy=absf32(lp.y-cy)-(hy-rad)
+                            var outside=sqrt32(max32(qx,0.0f)*max32(qx,0.0f)+max32(qy,0.0f)*max32(qy,0.0f));var inside=min32(max32(qx,qy),0.0f);var sdf=outside+inside-rad
+                            var cov=self.shadow_coverage(sdf,sigma)
+                            ap[rowbase + (xx as size_t)] = (cov*255.0f) as u8
+                            xx=xx+1u32}
+                        yy=yy+1u32}
+                    var put_ok=self.mask_cache.put(key,alpha,dmw as u32,dmh as u32,ix0,iy0)
+                    if(put_ok){
+                        var hit2=(*self.mask_cache).get(key)
+                        if(hit2 is Option.Some){var Some(hi2)=hit2 else return false;var e2=(*self.mask_cache).entry_ptr(hi2);if(e2!=null){self.clip=cclip;self.blend_mask(e2,ix0,iy0,c.color,c.opacity*self.opacity);self.clip=saved_clip;return true}}
+                    }
                 }
             }
         }
@@ -1059,18 +1087,27 @@ public struct Rasterizer {
         unsafe {
         if(c.path_index>=list.paths.size()){return false}
         var pth=list.paths.get_ptr(c.path_index as size_t)
-        var flat=path_flatten(unsafe(&*pth)); if(!flat.valid){return false}
-        if(c.width>0.0f){flat=raster_stroke_flat(&flat,c.width,c.stroke_cap,c.stroke_join)}
         var even=pth.fill_rule==1u8
+        var key : u64 = 0u64
         if(self.mask_cache!=null){
-            var key=self.path_mask_key(&raw mut flat,c,even)
+            // Hash raw path commands so a cache hit can return before the
+            // expensive arc/cubic flatten (and before rebuilding a tile).
+            key=self.path_raw_mask_key(pth,c,even)
             var hit=(*self.mask_cache).get(key)
             if(hit is Option.Some){var Some(hi)=hit else return false;var e=(*self.mask_cache).entry_ptr(hi);if(e!=null){var saved_clip=self.clip;if(c.has_clip){self.clip=display_rect_intersect(saved_clip,raster_clip_xf(c.clip,c.transform),true)};self.blend_mask(e,e.x,e.y,c.color,c.opacity);self.clip=saved_clip;return true}}
+        }
+        var flat=path_flatten(unsafe(&*pth)); if(!flat.valid){return false}
+        if(c.width>0.0f){flat=raster_stroke_flat(&flat,c.width,c.stroke_cap,c.stroke_join)}
+        if(self.mask_cache!=null){
             // Build a device-space alpha mask for the next frame from a fresh
             // flatten; the original flat is still needed for the cold draw.
+            var cclip=self.clip
+            if(c.has_clip){cclip=display_rect_intersect(cclip,raster_clip_xf(c.clip,c.transform),true)}
             var mflat=path_flatten(unsafe(&*pth));if(mflat.valid){if(c.width>0.0f){mflat=raster_stroke_flat(&mflat,c.width,c.stroke_cap,c.stroke_join)}
                 var minx=1000000.0f;var miny=1000000.0f;var maxx=-1000000.0f;var maxy=-1000000.0f;var pi:size_t=0u
                 while(pi<mflat.points.size()){var p=mflat.points.get_ptr(pi)[0];var q=c.transform.transform_point(p);if(q.x<minx){minx=q.x};if(q.x>maxx){maxx=q.x};if(q.y<miny){miny=q.y};if(q.y>maxy){maxy=q.y};pi=pi+1u}
+                // Skip mask generation for paths completely outside the visible clip.
+                if(maxx<cclip.x||minx>cclip.x2()||maxy<cclip.y||miny>cclip.y2()){return true}
                 var mx0=glyph_floor(minx) as i32;var my0=glyph_floor(miny) as i32;var mx1=glyph_ceil(maxx) as i32;var my1=glyph_ceil(maxy) as i32
                 if(mx1>mx0 && my1>my0){var mw=(mx1-mx0) as u32;var mh=(my1-my0) as u32;if((mw as u64)*(mh as u64)<=4000000u64){var local=Transform2D.translate(0.0f-mx0 as float,0.0f-my0 as float).multiply(c.transform);var mask=self.make_alpha_mask(&raw mut mflat,mw,mh,local,even);if(mask.size()>0u32){var _=self.mask_cache.put(key,mask,mw,mh,mx0,my0)}}}}
         }

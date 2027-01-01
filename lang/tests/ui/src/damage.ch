@@ -234,7 +234,10 @@ func tile_damage_seams() : bool {
     rl.push(Rect.new(64.0f,32.0f,128.0f,96.0f))
     rl.push(Rect.new(0.0f,96.0f,96.0f,128.0f))
     rl.push(Rect.new(8.0f,8.0f,44.0f,30.0f))
-    var rb=unsafe(Rasterizer.new(&raw mut buf));var _sd=rb.render_damage(&b.list,rl.as_span(),64u32)
+    var rb=unsafe(Rasterizer.new(&raw mut buf));var sd=rb.render_damage(&b.list,rl.as_span(),64u32)
+    // A fragmented damage frame must replay the display list once (union box),
+    // never once per 64x64 tile.
+    if(sd.commands > b.list.commands.size() as u32){return fail("damage-command-replay")}
     // Only the changed rect lies in these regions, so the rest of buf is already
     // correct; compare the damage region against the full render.
     var y=8u32
@@ -330,6 +333,33 @@ func measured_path() : bool {
     }
     return true
 }
+func hover_clip_shift_not_full() : bool {
+    // Replacing/shortening a clipped draw (hover/focus ring changes or moved
+    // clips) changes clips at equal command counts. That must stay a bounded
+    // partial update instead of forcing a full frame.
+    var theme=Theme.light()
+    var a=DisplayState.new(8u32)
+    var pa=unsafe(new_painter(&raw mut a.list,&raw mut theme,Size.new(200.0f,160.0f)))
+    pa.rect(Rect.new(0.0f,0.0f,200.0f,160.0f),Color.rgba(240u8,240u8,240u8,255u8))
+    {var g=pa.push_clip(Rect.new(10.0f,10.0f,30.0f,30.0f),0.0f);pa.rect(Rect.new(12.0f,12.0f,12.0f,12.0f),Color.rgba(200u8,40u8,40u8,255u8))}
+    {var g=pa.push_clip(Rect.new(120.0f,90.0f,30.0f,30.0f),0.0f);pa.rect(Rect.new(124.0f,94.0f,12.0f,12.0f),Color.rgba(40u8,80u8,200u8,255u8))}
+    a.list.viewport=Size.new(200.0f,160.0f)
+    var d=DamageState.new()
+    var _n=damage_update(&a,&mut d,Size.new(200.0f,160.0f),ThemeMode.Light,1.0f,true)
+    var b=DisplayState.new(8u32)
+    var pb=unsafe(new_painter(&raw mut b.list,&raw mut theme,Size.new(200.0f,160.0f)))
+    pb.rect(Rect.new(0.0f,0.0f,200.0f,160.0f),Color.rgba(240u8,240u8,240u8,255u8))
+    // Same command count, changed clip at index 1 and changed colour.
+    {var g=pb.push_clip(Rect.new(14.0f,14.0f,34.0f,34.0f),0.0f);pb.rect(Rect.new(16.0f,16.0f,12.0f,12.0f),Color.rgba(40u8,190u8,60u8,255u8))}
+    {var g=pb.push_clip(Rect.new(120.0f,90.0f,30.0f,30.0f),0.0f);pb.rect(Rect.new(124.0f,94.0f,12.0f,12.0f),Color.rgba(40u8,80u8,200u8,255u8))}
+    b.list.viewport=Size.new(200.0f,160.0f)
+    var n=damage_update(&b,&mut d,Size.new(200.0f,160.0f),ThemeMode.Light,1.0f,false)
+    if(damage_is_full(&d)){return fail("hover-clip-full")}
+    if(n==0u32){return fail("hover-clip-damage")}
+    var area=rects_area(n,&d)
+    if(area >= 200u64*160u64/2u64){return fail("hover-clip-area")}
+    return true
+}
 func run() : bool {
     if(!unchanged_and_small_change()){return false}
     if(!reorder_zero()){return false}
@@ -341,6 +371,7 @@ func run() : bool {
     if(!tile_damage_seams()){return false}
     if(!present_conversion_partial()){return false}
     if(!measured_path()){return false}
+    if(!hover_clip_shift_not_full()){return false}
     return true
 }
 }

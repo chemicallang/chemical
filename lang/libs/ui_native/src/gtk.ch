@@ -5727,12 +5727,18 @@ public func <A> run_gtk_selected(app : &mut A, options : Options, selection : &u
         unsafe {
             var hp = g_gtk_host as *mut GtkHost
             if(hp != null) {
+                var changed = hp.focused != focused
                 hp.focused = focused
                 if(focused) { hp.ctx.focus_window(hp.primary); hp.ime_bridge.focus_in() } else { hp.ime_bridge.focus_out() }
                 gtk_host_drain_ime(hp)
-                if(focused) { hp.force_full_present = true }
-                hp.state.dirty = true
-                host_queue_draw(hp)
+                // The initial focus-in often arrives after the host already
+                // started with focused=true; never force a redundant full
+                // frame for an unchanged focus state (it doubled startup).
+                if(changed) {
+                    if(focused) { hp.force_full_present = true }
+                    hp.state.dirty = true
+                    host_queue_draw(hp)
+                }
             }
         }
     })

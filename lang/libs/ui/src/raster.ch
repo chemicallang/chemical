@@ -900,9 +900,14 @@ public struct Rasterizer {
             var dox=glyph_floor(dminx) as i32; var doy=glyph_floor(dminy) as i32
             var dmw=glyph_ceil(dmaxx) as i32-dox; var dmh=glyph_ceil(dmaxy) as i32-doy
             if(dmw>0 && dmh>0){
+                // Cached shadow masks are shared between identical shadow
+                // params at different positions, so blending must honor this
+                // command's clip exactly like the uncached per-pixel path.
+                var cclip=raster_command_clip(c,self.clip)
+                var saved_clip=self.clip
                 var key=self.shadow_mask_key(c,dmw as u32,dmh as u32,us)
                 var hit=(*self.mask_cache).get(key)
-                if(hit is Option.Some){var Some(hi)=hit else return false;var e=(*self.mask_cache).entry_ptr(hi);if(e!=null){self.blend_mask(e,dox,doy,c.color,c.opacity*self.opacity);return true}}
+                if(hit is Option.Some){var Some(hi)=hit else return false;var e=(*self.mask_cache).entry_ptr(hi);if(e!=null){self.clip=cclip;self.blend_mask(e,dox,doy,c.color,c.opacity*self.opacity);self.clip=saved_clip;return true}}
                 var alpha=vector<u8>();var yy:u32=0u32
                 var sigma=blur*0.5f;if(sigma<0.0f){sigma=0.0f};if(sigma>128.0f){sigma=128.0f}
                 while(yy<dmh as u32){var xx:u32=0u32
@@ -919,7 +924,7 @@ public struct Rasterizer {
                 var put_ok=self.mask_cache.put(key,alpha,dmw as u32,dmh as u32,0,0)
                 if(put_ok){
                     var hit2=(*self.mask_cache).get(key)
-                    if(hit2 is Option.Some){var Some(hi2)=hit2 else return false;var e2=(*self.mask_cache).entry_ptr(hi2);if(e2!=null){self.blend_mask(e2,dox,doy,c.color,c.opacity*self.opacity);return true}}
+                    if(hit2 is Option.Some){var Some(hi2)=hit2 else return false;var e2=(*self.mask_cache).entry_ptr(hi2);if(e2!=null){self.clip=cclip;self.blend_mask(e2,dox,doy,c.color,c.opacity*self.opacity);self.clip=saved_clip;return true}}
                 }
             }
         }

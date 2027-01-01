@@ -71,6 +71,31 @@ func shadow_falloff_checks() : bool {
     if(at_edge<out4){return fail("shadow-falloff-inverted")}
     return true
 }
+// A cached shadow mask must still be clipped by the shadow command's clip:
+// otherwise a clipped shadow (preview sheet, dialog body) paints its full
+// blurred extent over unrelated pixels once the mask cache is warm.
+func shadow_clip_checks() : bool {
+    var theme=Theme.light()
+    var ds=DisplayState.new(8u32)
+    ds.list.viewport=Size.new(128.0f,128.0f)
+    var p=unsafe(new_painter(&raw mut ds.list,&raw mut theme,Size.new(128.0f,128.0f)))
+    var sh=Shadow{x:0.0f,y:2.0f,blur:8.0f,spread:0.0f,color:Color.rgba(0u8,0u8,0u8,255u8)}
+    // Warm the mask cache with an identical unclipped shadow far away.
+    p.shadow(Rect.new(80.0f,80.0f,20.0f,20.0f),2.0f,sh)
+    // Identical parameters (same cache key) but clipped to 10..30 x 10..30.
+    {var g=p.push_clip(Rect.new(10.0f,10.0f,20.0f,20.0f),0.0f);p.shadow(Rect.new(20.0f,20.0f,20.0f,20.0f),2.0f,sh)}
+    var b=ColorBuffer.new(128u32,128u32)
+    var r=unsafe(Rasterizer.new_with_cache(&raw mut b,&raw mut ds.list.mask_cache))
+    var st=r.render(&ds.list)
+    if(st.drawn==0u32){return fail("shadow-clip-draw")}
+    var inside=raster_pixel(&b,25u32,25u32).a
+    if(inside==0u8){return fail("shadow-clip-inside")}
+    var outside=raster_pixel(&b,34u32,34u32).a
+    if(outside!=0u8){return fail("shadow-clip-leak")}
+    var far=raster_pixel(&b,90u32,96u32).a
+    if(far==0u8){return fail("shadow-clip-unclipped")}
+    return true
+}
 func transform_opacity_checks() : bool {
     var theme=Theme.light();var ds=DisplayState.new(8u32);ds.list.viewport=Size.new(64.0f,64.0f);var p=unsafe(new_painter(&raw mut ds.list,&raw mut theme,Size.new(64.0f,64.0f)))
     {var g=p.push_transform(Transform2D.rotate(0.35f));p.rect(Rect.new(20.0f,20.0f,24.0f,12.0f),Color.rgba(220u8,20u8,20u8,255u8))}
@@ -155,6 +180,7 @@ public func run_effect_tests() : bool {
     if(!gradient_checks()){return false}
     if(!shadow_checks()){return false}
     if(!shadow_falloff_checks()){return false}
+    if(!shadow_clip_checks()){return false}
     if(!transform_opacity_checks()){return false}
     if(!text_transform_checks()){return false}
     if(!sheets()){return false}

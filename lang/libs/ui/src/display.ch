@@ -90,7 +90,8 @@ public struct GlyphQuad {
 
 public enum DisplayCommandKind {
     Rect, RoundedRect, Border, Line, Path, Gradient, Shadow, Image, Icon, Text,
-    ClipPush, ClipPop, LayerPush, LayerPop, TransformPush, TransformPop, Canvas
+    ClipPush, ClipPop, LayerPush, LayerPop, TransformPush, TransformPop, Canvas,
+    BackdropBlur
 }
 
 @direct_init
@@ -952,6 +953,7 @@ func display_kind_name(k : DisplayCommandKind) : string_view {
         DisplayCommandKind.TransformPush => return "transformpush"
         DisplayCommandKind.TransformPop => return "transformpop"
         DisplayCommandKind.Canvas => return "canvas"
+        DisplayCommandKind.BackdropBlur => return "backdropblur"
     }
     return "unknown"
 }
@@ -2155,6 +2157,17 @@ public struct Painter {
         unsafe { idx = self.list.gradients.size() as u32; self.list.gradients.push(g) }
         var c = ui_internal::display_empty_command(ui_internal::DisplayCommandKind.Gradient)
         c.rect = r; c.gradient_index = idx; c.transform = self.transform; c.clip = self.command_clip(); c.has_clip = self.has_clip; c.opacity = self.opacity
+        ui_internal::display_emit(self.list, c)
+    }
+    // Blur the already-painted pixels underneath `r` (CSS backdrop-filter:
+    // blur(radius)). `radius` is the blur sigma in logical pixels; the
+    // rasterizer applies an approximate Gaussian (three box passes). Call
+    // before painting a translucent scrim or panel over the same rect.
+    public func backdrop_blur(&mut self, r : Rect, radius : float) {
+        if(radius <= 0.0f) { return }
+        var c = ui_internal::display_empty_command(ui_internal::DisplayCommandKind.BackdropBlur)
+        c.rect = r; c.radius = radius
+        c.transform = self.transform; c.clip = self.command_clip(); c.has_clip = self.has_clip; c.opacity = self.opacity
         ui_internal::display_emit(self.list, c)
     }
     public func shadow(&mut self, r : Rect, radius : float, s : Shadow) {

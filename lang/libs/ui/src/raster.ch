@@ -1082,10 +1082,149 @@ public struct Rasterizer {
         return true
         }
     }
+    // CSS-like backdrop blur: three separable box-blur passes over the
+    // already-rendered pixels under c.rect. The full command rect is blurred
+    // (including pixels outside the current tile) and only the current clip
+    // is written back, so tiled/damage repaints stay seamless.
+    func apply_backdrop_blur(&mut self, c : DisplayCommand) {
+        unsafe {
+        if(self.buffer == null) { return }
+        var buf = self.buffer
+        if(!buf.valid()) { return }
+        var tr = c.transform
+        var p0 = tr.transform_point(Point.new(c.rect.x, c.rect.y))
+        var p1 = tr.transform_point(Point.new(c.rect.x2(), c.rect.y2()))
+        var minx = min32(p0.x, p1.x); var maxx = max32(p0.x, p1.x)
+        var miny = min32(p0.y, p1.y); var maxy = max32(p0.y, p1.y)
+        var full = Rect.new(0.0f, 0.0f, buf.width as float, buf.height as float)
+        var src_clip = full
+        if(c.has_clip) { src_clip = display_rect_intersect(full, raster_clip_xf(c.clip, tr), true) }
+        var rgn = display_rect_intersect(Rect.new(minx, miny, maxx - minx, maxy - miny), src_clip, true)
+        if(rgn.w <= 0.0f || rgn.h <= 0.0f) { return }
+        var radf = c.radius
+        if(radf < 0.5f) { return }
+        var x0 = glyph_floor(rgn.x); var y0 = glyph_floor(rgn.y)
+        var x1 = glyph_ceil(rgn.x2()); var y1 = glyph_ceil(rgn.y2())
+        if(x0 >= x1 || y0 >= y1) { return }
+        var rw = (x1 - x0) as i32; var rh = (y1 - y0) as i32
+        if((rw as i64) * (rh as i64) > 12000000i64) { return }
+        var rad = radf as i32
+        if(rad < 1) { rad = 1 }
+        if(rad > 64) { rad = 64 }
+        var stride = buf.stride as i32
+        var pix = buf.pixels.mutable_data()
+        var nbytes = (rw as size_t) * (rh as size_t) * 4u
+        var a = vector<u8>(); a.resize(nbytes)
+        var b = vector<u8>(); b.resize(nbytes)
+        var ap = a.mutable_data(); var bp = b.mutable_data()
+        var yy = 0i32
+        while(yy < rh) {
+            var src = ((y0 as i32 + yy) * stride + (x0 as i32) * 4) as size_t
+            var dst = (yy * rw * 4) as size_t
+            var xx = 0i32
+            while(xx < rw * 4) { bp[dst + xx as size_t] = pix[src + xx as size_t]; xx = xx + 1i32 }
+            yy = yy + 1i32
+        }
+        var pass = 0i32
+        var win = 2i32 * rad + 1i32
+        while(pass < 3i32) {
+            // horizontal: bp -> ap
+            yy = 0i32
+            while(yy < rh) {
+                var base = (yy * rw * 4) as size_t
+                var sr = 0i32; var sg = 0i32; var sb = 0i32; var sa = 0i32
+                var k = -rad
+                while(k <= rad) {
+                    var xi = k
+                    if(xi < 0) { xi = 0 }
+                    if(xi >= rw) { xi = rw - 1 }
+                    var idx = base + (xi * 4) as size_t
+                    sr = sr + (bp[idx] as i32); sg = sg + (bp[idx + 1u] as i32); sb = sb + (bp[idx + 2u] as i32); sa = sa + (bp[idx + 3u] as i32)
+                    k = k + 1i32
+                }
+                var xx = 0i32
+                while(xx < rw) {
+                    var di = base + (xx * 4) as size_t
+                    ap[di] = (sr / win) as u8; ap[di + 1u] = (sg / win) as u8; ap[di + 2u] = (sb / win) as u8; ap[di + 3u] = (sa / win) as u8
+                    var xout = xx - rad
+                    if(xout < 0) { xout = 0 }
+                    var xin = xx + rad + 1i32
+                    if(xin >= rw) { xin = rw - 1 }
+                    var oi = base + (xout * 4) as size_t
+                    var ii = base + (xin * 4) as size_t
+                    sr = sr - (bp[oi] as i32) + (bp[ii] as i32)
+                    sg = sg - (bp[oi + 1u] as i32) + (bp[ii + 1u] as i32)
+                    sb = sb - (bp[oi + 2u] as i32) + (bp[ii + 2u] as i32)
+                    sa = sa - (bp[oi + 3u] as i32) + (bp[ii + 3u] as i32)
+                    xx = xx + 1i32
+                }
+                yy = yy + 1i32
+            }
+            // vertical: ap -> bp
+            var xx2 = 0i32
+            while(xx2 < rw) {
+                var sr2 = 0i32; var sg2 = 0i32; var sb2 = 0i32; var sa2 = 0i32
+                var k2 = -rad
+                while(k2 <= rad) {
+                    var yi = k2
+                    if(yi < 0) { yi = 0 }
+                    if(yi >= rh) { yi = rh - 1 }
+                    var idx2 = (yi * rw * 4 + xx2 * 4) as size_t
+                    sr2 = sr2 + (ap[idx2] as i32); sg2 = sg2 + (ap[idx2 + 1u] as i32); sb2 = sb2 + (ap[idx2 + 2u] as i32); sa2 = sa2 + (ap[idx2 + 3u] as i32)
+                    k2 = k2 + 1i32
+                }
+                var yy2 = 0i32
+                while(yy2 < rh) {
+                    var di2 = (yy2 * rw * 4 + xx2 * 4) as size_t
+                    bp[di2] = (sr2 / win) as u8; bp[di2 + 1u] = (sg2 / win) as u8; bp[di2 + 2u] = (sb2 / win) as u8; bp[di2 + 3u] = (sa2 / win) as u8
+                    var yout = yy2 - rad
+                    if(yout < 0) { yout = 0 }
+                    var yin = yy2 + rad + 1i32
+                    if(yin >= rh) { yin = rh - 1 }
+                    var oi2 = (yout * rw * 4 + xx2 * 4) as size_t
+                    var ii2 = (yin * rw * 4 + xx2 * 4) as size_t
+                    sr2 = sr2 - (ap[oi2] as i32) + (ap[ii2] as i32)
+                    sg2 = sg2 - (ap[oi2 + 1u] as i32) + (ap[ii2 + 1u] as i32)
+                    sb2 = sb2 - (ap[oi2 + 2u] as i32) + (ap[ii2 + 2u] as i32)
+                    sa2 = sa2 - (ap[oi2 + 3u] as i32) + (ap[ii2 + 3u] as i32)
+                    yy2 = yy2 + 1i32
+                }
+                xx2 = xx2 + 1i32
+            }
+            pass = pass + 1i32
+        }
+        // write only the visible clip region back
+        var out_clip = self.clip
+        if(c.has_clip) { out_clip = display_rect_intersect(out_clip, raster_clip_xf(c.clip, tr), true) }
+        var wx0 = (x0 as i32)
+        var wy0 = (y0 as i32)
+        var wx1 = (x1 as i32)
+        var wy1 = (y1 as i32)
+        var ocx0 = glyph_ceil(out_clip.x) as i32
+        var ocy0 = glyph_ceil(out_clip.y) as i32
+        var ocx1 = glyph_floor(out_clip.x2()) as i32
+        var ocy1 = glyph_floor(out_clip.y2()) as i32
+        if(ocx0 > wx0) { wx0 = ocx0 }
+        if(ocy0 > wy0) { wy0 = ocy0 }
+        if(ocx1 < wx1) { wx1 = ocx1 }
+        if(ocy1 < wy1) { wy1 = ocy1 }
+        var wy = wy0
+        while(wy < wy1) {
+            var di3 = (wy * stride + wx0 * 4) as size_t
+            var si3 = (((wy - y0 as i32) * rw) + (wx0 - x0 as i32)) * 4
+            var wlen = (wx1 - wx0) * 4
+            var xx3 = 0i32
+            while(xx3 < wlen) { pix[di3 + xx3 as size_t] = bp[si3 as size_t + xx3 as size_t]; xx3 = xx3 + 1i32 }
+            wy = wy + 1i32
+        }
+        self.stats.pixels = self.stats.pixels + ((wx1 - wx0) as u64) * ((wy1 - wy0) as u64)
+        }
+    }
     func draw_command(&mut self, list : &DisplayList, c : DisplayCommand) {
         if(c.kind == DisplayCommandKind.ClipPush) { return }
         if(c.kind == DisplayCommandKind.ClipPop) { return }
         if(c.kind == DisplayCommandKind.Canvas) { return }
+        if(c.kind == DisplayCommandKind.BackdropBlur) { self.apply_backdrop_blur(c); return }
         if(c.kind == DisplayCommandKind.Line) {
             var flat=PathFlatten{points:vector<Point>(),ends:vector<u32>(),bounds:Rect.zero(),valid:true}
             flat.points.push(Point.new(c.p0.x,c.p0.y));flat.points.push(Point.new(c.p1.x,c.p1.y));flat.ends.push(1u32)

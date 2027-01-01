@@ -1911,6 +1911,7 @@ public struct Painter {
     public func gradient_rounded_rect(&mut self, r : Rect, radius : float, g : Gradient)
     public func gradient_path(&mut self, path : &Path, g : Gradient)
     public func shadow(&mut self, r : Rect, radius : float, s : Shadow)
+    public func backdrop_blur(&mut self, r : Rect, radius : float)
     public func image(&mut self, img : ImageHandle, r : Rect, fit : ImageFit)
     public func image_ex(&mut self, img : ImageHandle, r : Rect, fit : ImageFit, filter : ImageFilter, ns : NineSlice)
     public func text(&mut self, text : string_view, pos : Point, style : TextStyle, color : Color)
@@ -2522,6 +2523,10 @@ These additions are backward compatible; existing declarations are unchanged.
   font-weight 800/900 titles, labels and buttons can select a real Heavy/Black
   face when one is loaded (falls back to the nearest weight otherwise);
   `semantics.text_bold` treats `Heavy` as bold.
+- `Painter.backdrop_blur(r, radius)`: emits a `DisplayCommandKind.BackdropBlur`
+  command that blurs already-painted pixels underneath `r` (approximate
+  Gaussian via three separable box passes), matching CSS
+  `backdrop-filter: blur(radius)` for translucent palettes/scrims.
 - `ui_test`: `make_harness_ptr(app_ptr : *mut A, options)` builds a harness from
   a raw app pointer; `make_harness(&mut app, options)` keeps its existing
   signature and delegates to it. `UiHarness::app()/app_mut()` expose the app

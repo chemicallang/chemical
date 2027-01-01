@@ -672,6 +672,28 @@ func canvas_splice_transform_clip() : bool {
     if(outside.r==255u8 && outside.g==0u8 && outside.b==0u8){return fail("canvas-xform-outside")}
     return true
 }
+func backdrop_blur_command() : bool {
+    var ds=DisplayState.new(32u32); var theme=Theme.light(); var p=unsafe(new_painter(&raw mut ds.list,&raw mut theme,Size.new(40.0f,10.0f)))
+    p.rect(Rect.new(0.0f,0.0f,20.0f,10.0f),Color.rgba(0u8,0u8,0u8,255u8))
+    p.rect(Rect.new(20.0f,0.0f,20.0f,10.0f),Color.rgba(255u8,255u8,255u8,255u8))
+    p.backdrop_blur(Rect.new(0.0f,0.0f,40.0f,10.0f),2.0f)
+    var has=false
+    var i=0u32
+    var n=ds.list.commands.size() as u32
+    while(i<n) {
+        if(display_kind(&ds,i) == DisplayCommandKind.BackdropBlur) { has=true }
+        i=i+1u32
+    }
+    if(!has) { return fail("backdrop-blur-command") }
+    var buf=ColorBuffer.new(40u32,10u32)
+    var r=unsafe(Rasterizer.new(&raw mut buf))
+    var _=r.render(&ds.list)
+    var mid=raster_pixel(&buf,20u32,5u32)
+    if(mid.r <= 20u8 || mid.r >= 235u8) { return fail("backdrop-blur-smooth") }
+    var far=raster_pixel(&buf,1u32,5u32)
+    if(far.r > 20u8) { return fail("backdrop-blur-edge") }
+    return true
+}
 func run_display() : bool {
     if(!painter_text_measure()) { return false }
     if(!node_commands()) { return false }
@@ -679,6 +701,7 @@ func run_display() : bool {
     if(!painter_progress_arc()) { return false }
     if(!per_side_borders()) { return false }
     if(!shadow_extent()) { return false }
+    if(!backdrop_blur_command()) { return false }
     if(!canvas_splice_clip()) { return false }
     if(!canvas_splice_transform_clip()) { return false }
     if(!canvas_splice_two(false)) { return false }

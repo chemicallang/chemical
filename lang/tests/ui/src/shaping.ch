@@ -42,7 +42,9 @@ func make_rich_style(weight : FontWeight, italic : bool, family : FontFamily, si
     return r
 }
 func make_rich(text : string_view, style : RichStyle, color : ColorToken, bg : ColorToken, link : Option<string_view>, decor : u8) : RichSpan {
-    return RichSpan { text:text, style:style, color:color, background:bg, link:link, decoration:decor }
+    return RichSpan { text:text, style:style, color:color, background:bg, link:link, decoration:decor,
+        color_raw:Color{r:0u8,g:0u8,b:0u8,a:0u8}, background_raw:Color{r:0u8,g:0u8,b:0u8,a:0u8},
+        use_raw_color:false, use_raw_background:false }
 }
 func color_eq(a : Color, b : Color) : bool { return a.r==b.r && a.g==b.g && a.b==b.b && a.a==b.a }
 func repeated(ch : string_view, n : u32) : string {

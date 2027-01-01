@@ -9,6 +9,7 @@ using ui_internal::DisplayState;
 using ui_internal::DisplayCommandKind;
 using ui_internal::DisplayList;
 using ui_internal::new_painter;
+using ui_internal::new_painter_with_text;
 using ui_internal::display_build;
 using ui_internal::display_command_count;
 using ui_internal::display_kind;
@@ -611,7 +612,34 @@ func painter_progress_arc() : bool {
     if(raster_pixel(&buf,50u32,50u32).a!=0u8) { return fail("progress-arc-center") }
     return true
 }
+func painter_text_measure() : bool {
+    var theme = Theme.light()
+    var ds = DisplayState.new(64u32)
+    var style = theme.text(TextRole.Body)
+    style.size = 20.0f
+    style.line_height = 1.2f
+    var p = unsafe(new_painter(&raw mut ds.list, &raw mut theme, Size.new(100.0f, 50.0f)))
+    if(!close(p.text_width("iiii", style), 4.0f * 20.0f * 0.56f)) { return fail("fallback-measure") }
+    var fset = ui_internal::text_font_set_new()
+    if(!unsafe(ui_internal::text_font_set_add_path(&raw mut fset, "lang/tests/ui/assets/fonts/LiberationSans-Regular.ttf"))) { return fail("measure-font") }
+    var tc = unsafe(ui_internal::text_context_from_set(&raw mut fset))
+    var p2 = unsafe(new_painter_with_text(&raw mut ds.list, &raw mut theme, Size.new(100.0f, 50.0f), &raw mut tc))
+    var wi = p2.text_width("iiii", style)
+    var ww = p2.text_width("WWWW", style)
+    if(wi <= 0.0f || ww <= wi + 1.0f) { return fail("measured-width") }
+    if(p2.line_height(style) <= 0.0f) { return fail("measured-line-height") }
+    var m = p2.measure_text("hello world", style, 40.0f, WrapMode.Wrap, 4u16, TextOverflow.Clip)
+    if(m.lines < 2u32) { return fail("measured-wrap") }
+    var b2 = new_view_builder(16u32, 100.0f, 50.0f)
+    b2.text_ctx = &raw mut tc
+    var vbw = b2.text_width("iiii", style)
+    if(!close(vbw, wi)) { return fail("view-text-width") }
+    if(b2.text_block_height("hello world", style, 40.0f, 4u16) <= p2.line_height(style)) { return fail("view-text-height") }
+    fset.close()
+    return true
+}
 func run_display() : bool {
+    if(!painter_text_measure()) { return false }
     if(!node_commands()) { return false }
     if(!gradient_background_paints()) { return false }
     if(!painter_progress_arc()) { return false }

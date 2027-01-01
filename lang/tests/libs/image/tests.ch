@@ -1042,3 +1042,24 @@ public func image_load_ppm_nonexistent(env : &mut TestEnv) {
     var result = unsafe(image::raw::load_ppm(ppm_path.data()))
     if(result is Result.Ok) { env.error("should fail on nonexistent file") }
 }
+
+@test
+public func image_parse_dynamic_huffman_png_and_base64(env : &mut TestEnv) {
+    var b64 = string("iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAC+UlEQVR42g3MMWjVeBzA8YfLTRE7CCV2itBAJyV/vEKHEgilQ811eOGGHA4dQgoORUgDggXj8h+KGVyMBHR4w0sGDwcDklMOUnAJDg8Hl6CbWCTcoFDkwfd+w2f9TCaTCSvCEo7wRCAikQotClGLVvRiEKNATCaGBMZvWMZlHOMqnrFGYFwnMjZIjZtoY5PC2KY2dmiN2/TGlMEIGY0DMA4lMCUwL2OZazjmBp65SWDuEJlTUvMAbR5RmCfU5imt+YzenDOYDaN5BuZCAlsC+yqWvYFjb+PZUwL7kMg+IbWfoO05hf2W2l7Q2l/p7SWDvcJor4O9JYGSQK1hqU0cNcVTRwTqlEjNSdUZWn2hUEtqtUqrFL3aZ1B3GZUGNZPAlcC9juXu4LiHeO4pgfs3kbsgdX+i3VUKd4vavUPrPqR3Zwzue0b3HFxDAl8CfwPLn+L4J3j+nMBfEPlLUn8d7e9T+Pep/Rmt/4Hev2DwLUZ/D/xjCUIJwptY4QFO+AQvPCMIfxKF66Thn+hQU4RvqMNz2vAafbjHED5gDF9C+FmCWIJ4Eys+wonnePEXgniVKN4njTU6/pcivqCOb9DGMX38giH+xBhfgXhXgkSCZBsrOcFJ3uIlS4Jkiyi5T5q8QScXFMnv1MkxbfKaPvnBkDiMyT1IXkmQSZDtYGWnONkCL1slyO4QZTPS7Byd3aDIjqmzf2izS/TZLkP2mDH7CJkpQS5Bfhsrf4aTf8XLFUH+kCj/QJpfQ+cxRf6aOr9Em/9Bn5cM+TfG/BbkjyQoJSinWOUcp1zilfsE5YyovCAt99DlC4ryB3W5S1uW9OV/DKXHWD6F8rsElQRViFU1ONUKXnWXoHpPVFmk1QN09Ymicqirx7TVN/rKY6ieM1a/oAokaCRoDrCaM5xmHa/RBM05UbNH2rxEN1comnvUzUfa5hZ985Sh+cXY/AXNOwk6CbpDrG6B023hdTOCziDqjkm7z+hul6J7Rd2ZtN0j+u47Qxcwdu+gs/kfWkxM3+LiqPYAAAAASUVORK5CYII=")
+    var decoded = encoding::raw::base64_decode_to_vec(b64.to_view())
+    if(decoded is Result.Err) { env.error("padded base64 decode should succeed"); return }
+    var Ok(bytes) = decoded else return
+    if(bytes.size() != 818u) { env.error("base64 decoded size with padding"); return }
+    var parsed = unsafe(image::raw::parse_png(bytes.data(), bytes.size()))
+    if(parsed is Result.Err) { env.error("dynamic-huffman PNG parse should succeed"); return }
+    var Ok(img) = parsed else return
+    if(unsafe(image::raw::image_width(&raw mut img)) != 16 || unsafe(image::raw::image_height(&raw mut img)) != 16) { env.error("dynamic PNG dims"); return }
+    var p0 = unsafe(image::raw::image_get_rgba(&raw mut img, 0, 0))
+    if(p0 is Result.Err) { env.error("dynamic PNG pixel 0"); return }
+    var Ok(c0) = p0 else return
+    if(c0.r != 0u8 || c0.g != 0u8 || c0.b != 0u8 || c0.a != 255u8) { env.error("dynamic PNG pixel 0 value"); return }
+    var p1 = unsafe(image::raw::image_get_rgba(&raw mut img, 15, 15))
+    if(p1 is Result.Err) { env.error("dynamic PNG pixel 15"); return }
+    var Ok(c1) = p1 else return
+    if(c1.r != 255u8 || c1.g != 195u8 || c1.b != 39u8 || c1.a != 255u8) { env.error("dynamic PNG pixel 15 value"); return }
+}

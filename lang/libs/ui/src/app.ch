@@ -365,6 +365,10 @@ public struct Options {
     var gpu_frames_in_flight : u8 = 2
     var font_stack : FontStack
     var font_file : string_view = ""
+    // Additional font bundles loaded after `font_file` (for example a display
+    // serif next to a UI sans). Each path's Bold/Italic siblings load too; the
+    // theme's `family_name` selects which loaded family a text role uses.
+    var extra_fonts : std::span<string_view>
     var font_cache : string_view = ""
     var font_size_scale : float = 1.0f
     // P2.5d: Builtin stays the default so existing Latin/CJK goldens are
@@ -384,7 +388,7 @@ public struct Options {
             max_fps : 0u8, reveal_secrets : false, renderer : Renderer.Auto,
             gpu_backend : GpuBackend.Auto, gpu_prefer : GpuPreference.Auto,
             allow_software_gpu : false, gpu_frames_in_flight : 2u8,
-            font_stack : FontStack.system(), font_file : "", font_cache : "",
+            font_stack : FontStack.system(), font_file : "", extra_fonts : std::span<string_view>.empty_make(), font_cache : "",
             font_size_scale : 1.0f, shaper : ShaperKind.Builtin,
             state_hook : zeroed<AppStateHook>()
         }
@@ -540,6 +544,7 @@ public struct UiCtx {
     public func scale(&self) : float { return self.frame_value.scale }
     public func text_scale(&self) : float { return self.text_scale_value }
     public func text_context(&self) : &TextContext { return &self.textctx_value }
+    public func metrics(&self) : TextMetrics { return TextMetrics { ctx : unsafe(&self.textctx_value as *mut TextContext), enabled : true } }
 
     public func text_state(&self, key : Key) : Option<TextEditState> {
         if(self.edit_active_value && self.edit_key_value.equals_key(key)){return Option.Some<TextEditState>(edit_snapshot(&self.edit_value))}
@@ -1477,7 +1482,7 @@ public func <A> headless_paint_node(app : &A, state : &mut HeadlessState, index 
                 var rect = headless_option_rect(rct, Rect.zero())
                 var pf = headless_fault_take(6u8)
                 if(pf.is_some()) { return pf }
-                var painter = unsafe(ui_internal::new_painter(&raw mut state.display.list, &raw mut state.theme, Size.new(state.viewport.size.width, state.viewport.size.height)))
+                var painter = unsafe(ui_internal::new_painter_state(&raw mut state.display, &raw mut state.theme, Size.new(state.viewport.size.width, state.viewport.size.height), &raw mut state.layout_ctx.text))
                 var nk = unsafe(n.key)
                 var cp = CanvasPaint { node : id, key : nk, id : cv, bounds : rect, scale : scale }
                 var cmd_start = state.display.list.commands.size() as u32
@@ -1662,12 +1667,18 @@ public unsafe func headless_font_set_into(set : *mut TextFontSet, options : &Opt
         // ignored; the pinned face remains the primary.
         if(!ui_internal::text_font_set_add_bundle(set, options.font_file)) { return false }
         var pinned=string(options.font_file)
-        var slash=pinned.find_last(string_view("/"))
-        if(slash is Option.Some) {
-            var Some(pos)=slash else return true
+        var extra_slash=pinned.find_last(string_view("/"))
+        if(extra_slash is Option.Some) {
+            var Some(pos)=extra_slash else return true
             var dir=pinned.to_view().subview(0u,pos+1u)
             var mono=string(dir); mono.append_view("LiberationMono-Regular.ttf")
             var _=ui_internal::text_font_set_add_path(set,mono.to_view())
+        }
+        var ei : size_t = 0u
+        while(ei < options.extra_fonts.size()) {
+            var path = options.extra_fonts.at(ei)[0]
+            var _ = ui_internal::text_font_set_add_bundle(set, path)
+            ei = ei + 1u
         }
         return true
     }
@@ -1979,6 +1990,7 @@ public func <A> headless_run_impl(app : &mut A, options : Options, out_path : st
         if(options.fixed_time) { state.frame.now_ms = 0.0 } else { state.frame.now_ms = state.frame_no as double * 16.0 }
         state.builder.frame_data = state.frame
         state.builder.viewport_data = state.viewport
+        state.builder.text_ctx = &raw mut state.layout_ctx.text
         var card_frame = state.error_active
         if(!card_frame) {
             var view_fault = headless_fault_take(2u8)

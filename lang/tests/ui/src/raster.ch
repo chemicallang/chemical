@@ -618,9 +618,50 @@ func present_edge_and_validation() : bool {
     if(mc.put(1u64,alpha,65536u32,65536u32,0i32,0i32)){return fail("mask-dim-overflow")}
     return true
 }
+func bilinear_alpha_composite() : bool {
+    // A mostly-opaque 2x2 RGBA sprite with one transparent corner must still
+    // render its opaque texels as their true colour (not saturated white).
+    var img = image::Image.new_rgba(2, 2)
+    if(img is Result.Err) { return fail("blit-img") }
+    var Ok(im) = img else return false
+    var px = im.pixels_mut()
+    px[0] = 0u8; px[1] = 0u8; px[2] = 0u8; px[3] = 0u8
+    var off : size_t = 0u
+    var slots : [3]size_t = [4u, 8u, 12u]
+    var si : size_t = 0u
+    while(si < 3u) {
+        var o = slots[si]
+        px[o] = 20u8; px[o + 1u] = 40u8; px[o + 2u] = 60u8; px[o + 3u] = 255u8
+        si = si + 1u
+    }
+    var enc = unsafe(image::raw::encode_png(&raw mut im))
+    if(enc is Result.Err) { return fail("blit-encode") }
+    var Ok(bytes) = enc else return false
+    ui_internal::image_store_reset()
+    var loaded = ui_internal::image_store_load_bytes(bytes.as_span(), 0u64)
+    if(loaded is ImageState.Failed) { return fail("blit-load") }
+    var Ready(handle) = loaded else return fail("blit-ready")
+    var ds = DisplayState.new(32u32)
+    var theme = Theme.light()
+    var p = unsafe(new_painter(&raw mut ds.list, &raw mut theme, Size.new(40.0f, 40.0f)))
+    p.rect(Rect.new(0.0f, 0.0f, 40.0f, 40.0f), Color.rgba(255u8, 255u8, 255u8, 255u8))
+    p.image_ex(handle, Rect.new(0.0f, 0.0f, 40.0f, 40.0f), ImageFit.Fill, ImageFilter.Bilinear, NineSlice.none())
+    var buf = ColorBuffer.new(40u32, 40u32)
+    var r = unsafe(Rasterizer.new(&raw mut buf))
+    var _st = r.render(&ds.list)
+    // Sample a point well inside the opaque quadrant: before the fix this was
+    // saturated to white because premultiplied samples were not un-premultiplied.
+    var col = raster_pixel(&buf, 30u32, 30u32)
+    if(col.r != 20u8 || col.g != 40u8 || col.b != 60u8 || col.a != 255u8) {
+        unsafe { printf("blit pixel got %u,%u,%u,%u\n", col.r as int, col.g as int, col.b as int, col.a as int) }
+        return fail("blit-bilinear-unpremultiply")
+    }
+    return true
+}
 func run_raster() : bool {
     if(!icon_open_path_strokes()){return false}
     if(!present_edge_and_validation()){return false}
+    if(!bilinear_alpha_composite()){return false}
     var update=false; var e=environment::get("CHEMICAL_UI_UPDATE_GOLDENS")
     if(e is Option.Some){var Some(v)=e else return false; update=v.to_view().equals_with_len("1",1u)}
     if(!render_torture(1u32,update)){return false}

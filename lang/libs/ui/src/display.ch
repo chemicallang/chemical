@@ -189,6 +189,8 @@ public struct PaintProps {
     var gradient_from : Color
     var gradient_to : Color
     var gradient_axis : GradientAxis
+    var gradient_angle : float
+    var gradient_stop : float
 }
 func display_empty_paint() : PaintProps {
     return PaintProps {
@@ -204,7 +206,8 @@ func display_empty_paint() : PaintProps {
         text_overflow : TextOverflow.Clip, text_align : TextAlign.Start, direction : Direction.Auto,
         cursor : Cursor.Arrow,
         background_gradient : false, gradient_from : Color { r : 0u8, g : 0u8, b : 0u8, a : 0u8 },
-        gradient_to : Color { r : 0u8, g : 0u8, b : 0u8, a : 0u8 }, gradient_axis : GradientAxis.Vertical
+        gradient_to : Color { r : 0u8, g : 0u8, b : 0u8, a : 0u8 }, gradient_axis : GradientAxis.Vertical,
+        gradient_angle : 0.0f, gradient_stop : 1.0f
     }
 }
 func display_resolve(st : &mut DisplayState, style_id : u32, theme : &Theme) : PaintProps {
@@ -222,7 +225,8 @@ func display_resolve(st : &mut DisplayState, style_id : u32, theme : &Theme) : P
         wrap : r.wrap, max_lines : r.max_lines, text_overflow : r.text_overflow, text_align : r.text_align, direction : r.direction,
         cursor : r.cursor,
         background_gradient : r.background_gradient, gradient_from : r.gradient_from,
-        gradient_to : r.gradient_to, gradient_axis : r.gradient_axis
+        gradient_to : r.gradient_to, gradient_axis : r.gradient_axis,
+        gradient_angle : r.gradient_angle, gradient_stop : r.gradient_stop
     }
     st.last_style_id = style_id; st.last_paint = p; st.has_paint = true
     return p
@@ -1221,11 +1225,21 @@ func display_build_rich_run(state : &mut DisplayState, textctx : &TextContext, b
         var sp=b.spans.get_ptr((meta_start as size_t)+i)[0]
         var run_style=rich_style_from_text_span(sp)
         var run_bg=ColorToken.Transparent
+        var run_color_raw=Color { r : 0u8, g : 0u8, b : 0u8, a : 0u8 }
+        var run_bg_raw=Color { r : 0u8, g : 0u8, b : 0u8, a : 0u8 }
+        var run_use_color_raw=false; var run_use_bg_raw=false
         var ri=(meta_start as size_t)+i
-        if(ri<b.span_runs.size()) { run_style=b.span_runs.get_ptr(ri).style; run_bg=b.span_runs.get_ptr(ri).background }
+        if(ri<b.span_runs.size()) {
+            var run=b.span_runs.get_ptr(ri)[0]
+            run_style=run.style; run_bg=run.background
+            run_color_raw=run.color_raw; run_bg_raw=run.background_raw
+            run_use_color_raw=run.use_raw_color; run_use_bg_raw=run.use_raw_background
+        }
         spans.push(sp)
         richspans.push(RichSpan { text : sp.text, style : run_style, color : sp.color,
-            background : run_bg, link : sp.link, decoration : sp.decoration })
+            background : run_bg, link : sp.link, decoration : sp.decoration,
+            color_raw : run_color_raw, background_raw : run_bg_raw,
+            use_raw_color : run_use_color_raw, use_raw_background : run_use_bg_raw })
         i=i+1u
     }
     var size=rs.text.size; if(size<=0.0f||size!=size){size=14.0f}
@@ -1279,8 +1293,11 @@ func display_build_rich_run(state : &mut DisplayState, textctx : &TextContext, b
                 var sp=spans.get_ptr(sg.span as size_t)[0]
                 col=theme.color(sp.color); decor=sp.decoration
                 if(sp.link is Option.Some){switch(sp.link){Some(l)=>{link=l}None()=>{}}}
-                if(sg.span<spans.size() && ((meta_start as size_t)+(sg.span as size_t))<b.span_runs.size()) {
-                    bg=theme.color(b.span_runs.get_ptr((meta_start as size_t)+(sg.span as size_t)).background)
+                if(((meta_start as size_t)+(sg.span as size_t))<b.span_runs.size()) {
+                    var run=b.span_runs.get_ptr((meta_start as size_t)+(sg.span as size_t))[0]
+                    if(run.use_raw_color) { col=run.color_raw }
+                    bg=theme.color(run.background)
+                    if(run.use_raw_background) { bg=run.background_raw }
                 }
             }
             var adv=(sg.advance_q as float)/64.0f
@@ -1451,15 +1468,28 @@ func display_paint_background_gradient(state : &mut DisplayState, r : Rect, radi
     if(rs.gradient_from.a == 0u8 && rs.gradient_to.a == 0u8) { return }
     var a = Point { x : r.x, y : r.y }
     var b = Point { x : r.x, y : r.y2() }
-    switch(rs.gradient_axis) {
-        GradientAxis.Vertical => { a = Point { x : r.x, y : r.y }; b = Point { x : r.x, y : r.y2() } }
-        GradientAxis.Horizontal => { a = Point { x : r.x, y : r.y }; b = Point { x : r.x2(), y : r.y } }
-        GradientAxis.DiagonalDown => { a = Point { x : r.x, y : r.y }; b = Point { x : r.x2(), y : r.y2() } }
-        GradientAxis.DiagonalUp => { a = Point { x : r.x, y : r.y2() }; b = Point { x : r.x2(), y : r.y } }
+    if(rs.gradient_angle != 0.0f) {
+        // CSS linear-gradient angle: 0deg points up, 90deg right, 180deg down.
+        var rad = rs.gradient_angle * 3.14159265358979323846f / 180.0f
+        var dx = sin32(rad); var dy = 0.0f - cos32(rad)
+        var len = absf32(r.w * dx) + absf32(r.h * dy)
+        var cx = r.x + r.w * 0.5f; var cy = r.y + r.h * 0.5f
+        a = Point { x : cx - dx * len * 0.5f, y : cy - dy * len * 0.5f }
+        b = Point { x : cx + dx * len * 0.5f, y : cy + dy * len * 0.5f }
+    } else {
+        switch(rs.gradient_axis) {
+            GradientAxis.Vertical => { a = Point { x : r.x, y : r.y }; b = Point { x : r.x, y : r.y2() } }
+            GradientAxis.Horizontal => { a = Point { x : r.x, y : r.y }; b = Point { x : r.x2(), y : r.y } }
+            GradientAxis.DiagonalDown => { a = Point { x : r.x, y : r.y }; b = Point { x : r.x2(), y : r.y2() } }
+            GradientAxis.DiagonalUp => { a = Point { x : r.x, y : r.y2() }; b = Point { x : r.x2(), y : r.y } }
+        }
     }
     var stops = vector<GradientStop>()
     stops.push(GradientStop { offset : 0.0f, color : rs.gradient_from })
-    stops.push(GradientStop { offset : 1.0f, color : rs.gradient_to })
+    var stop2 = rs.gradient_stop
+    if(stop2 <= 0.0f || stop2 > 1.0f) { stop2 = 1.0f }
+    stops.push(GradientStop { offset : stop2, color : rs.gradient_to })
+    if(stop2 < 1.0f) { stops.push(GradientStop { offset : 1.0f, color : rs.gradient_to }) }
     var idx : u32 = 0u32
     unsafe { idx = state.list.gradients.size() as u32; state.list.gradients.push(Gradient.Linear(a, b, stops)) }
     var gc = display_empty_command(DisplayCommandKind.Gradient)
@@ -1822,9 +1852,21 @@ public func display_splice_canvas(st : &mut DisplayState, ui_before : u32) {
                                     // marker's clip onto them so canvas content
                                     // inside a ScrollView stays inside the
                                     // viewport instead of spilling over chrome.
+                                    // Marker and paint clips live in their own
+                                    // command spaces; intersect them in device
+                                    // space, then store back in the paint
+                                    // command's space. Intersecting raw command
+                                    // rects broke Canvas painting when the app
+                                    // pushed its own translate/scale transform.
                                     if(mc.has_clip) {
-                                        if(cc.has_clip) { cc.clip = display_rect_intersect(cc.clip, mc.clip, true) }
-                                        else { cc.clip = mc.clip; cc.has_clip = true }
+                                        var marker_dev = display_clip_xf(mc.transform, mc.clip)
+                                        var dev = marker_dev
+                                        if(cc.has_clip) {
+                                            var paint_dev = display_clip_xf(cc.transform, cc.clip)
+                                            dev = display_rect_intersect(paint_dev, marker_dev, true)
+                                        }
+                                        cc.clip = display_space_clip(cc.transform, dev)
+                                        cc.has_clip = true
                                     }
                                     merged.push(cc); ci=ci+1u32
                                 }
@@ -1967,6 +2009,9 @@ public struct Painter {
     internal var clip_count : u32
     internal var transform_count : u32
     internal var opacity_count : u32
+    internal var text_ctx : *TextContext
+    internal var has_text : bool
+    internal var state_ptr : *mut ui_internal::DisplayState
 
     public func size(&self) : Size { return self.size_value }
     public func theme(&self) : &Theme { unsafe { return &*self.theme_ptr } }
@@ -2128,10 +2173,47 @@ public struct Painter {
         ui_internal::display_emit(self.list, c)
     }
     public func text(&mut self, text : string_view, pos : Point, style : TextStyle, color : Color) {
+        if(self.state_ptr != null && self.has_text && self.text_ctx != null) {
+            var st = self.state_ptr
+            var tc = self.text_ctx
+            var _ = ui_internal::display_build_text_run(unsafe(&mut *st), unsafe(&*tc), text, style,
+                Rect.new(pos.x, pos.y, 0.0f, 0.0f), 0.0f, color, self.transform,
+                self.command_clip(), self.has_clip, self.opacity,
+                WrapMode.NoWrap, 1u16, TextOverflow.Clip, TextAlign.Start, Direction.Ltr)
+            return
+        }
         var c = ui_internal::display_empty_command(ui_internal::DisplayCommandKind.Text)
         c.p0 = pos; c.text = text; c.text_style = style; c.color = color
         c.transform = self.transform; c.clip = self.command_clip(); c.has_clip = self.has_clip; c.opacity = self.opacity
         ui_internal::display_emit(self.list, c)
+    }
+
+    // Measure a string with the same font context the display list uses for
+    // painting. Use this before `text()` to centre, right-align, ellipsize, or
+    // wrap painted canvas text without guessing glyph widths. `max_width = 0`
+    // means unbounded; when no text context is attached the result is a
+    // deterministic estimate (0.56 em per byte).
+    public func measure_text(&self, text : string_view, style : TextStyle, max_width : float, wrap : WrapMode, max_lines : u16, overflow : TextOverflow) : TextLayoutMetrics {
+        var constraints = TextConstraints { max_width : max_width, max_lines : max_lines, wrap : wrap, overflow : overflow, tab_size : style.tab_size, direction : Direction.Ltr }
+        if(self.has_text && self.text_ctx != null) {
+            return unsafe(self.text_ctx.measure(text, style, constraints))
+        }
+        return ui_internal::text_measure_fallback(text, style, constraints)
+    }
+
+    // Reusable measurement handle for layout helpers that also run in view/update.
+    public func metrics(&self) : TextMetrics {
+        return TextMetrics { ctx : self.text_ctx, enabled : self.has_text && self.text_ctx != null }
+    }
+
+    // Single-line width of `text` in logical pixels.
+    public func text_width(&self, text : string_view, style : TextStyle) : float {
+        return self.measure_text(text, style, 0.0f, WrapMode.NoWrap, 1u16, TextOverflow.Clip).width
+    }
+
+    // Height of one line of `style` (font size times line-height multiplier).
+    public func line_height(&self, style : TextStyle) : float {
+        return self.measure_text("Ag", style, 0.0f, WrapMode.NoWrap, 1u16, TextOverflow.Clip).height
     }
 
     internal func pop_clip(&mut self) {
@@ -2181,7 +2263,39 @@ public unsafe func new_painter(list : *mut DisplayList, theme : *Theme, size : S
         transform : Transform2D.identity(), clip : Rect.zero(),
         has_clip : false, opacity : 1.0f, clip_stack : zeroed<[16]Rect>(),
         transform_stack : zeroed<[16]Transform2D>(), opacity_stack : zeroed<[16]float>(),
-        clip_count : 0u32, transform_count : 0u32, opacity_count : 0u32 }
+        clip_count : 0u32, transform_count : 0u32, opacity_count : 0u32,
+        text_ctx : null, has_text : false, state_ptr : null }
+}
+// Full painter: owns the DisplayState pointer so `Painter.text` shapes real
+// glyphs (with wrapping/ellipsis-free single lines; use measure_text to lay out
+// lines) and `measure_text` uses the frame's text context.
+public unsafe func new_painter_state(state : *mut DisplayState, theme : *Theme, size : Size, text : *TextContext) : Painter {
+    var p = unsafe(ui_internal::new_painter(&raw mut state.list, theme, size))
+    p.state_ptr = state
+    p.text_ctx = text
+    p.has_text = text != null
+    return p
+}
+// Like `new_painter`, but also attaches the frame's text context so
+// `Painter.measure_text` / `text_width` return real shaped metrics. The
+// context must outlive the painter (the runtime passes its layout context).
+public unsafe func new_painter_with_text(list : *mut DisplayList, theme : *Theme, size : Size, text : *TextContext) : Painter {
+    var p = unsafe(ui_internal::new_painter(list, theme, size))
+    p.text_ctx = text
+    p.has_text = text != null
+    return p
+}
+// Deterministic fallback metrics used when a Painter has no text context
+// (e.g. semantic helpers that only emit rectangles): 0.56 em per byte and a
+// single line height from the style's line-height multiplier.
+public func text_measure_fallback(text : string_view, style : TextStyle, constraints : TextConstraints) : TextLayoutMetrics {
+    var line_h = style.size * style.line_height
+    if(line_h <= 0.0f) { line_h = style.size * 1.2f }
+    var width = (text.size() as float) * style.size * 0.56f
+    if(constraints.max_width > 0.0f && width > constraints.max_width) { width = constraints.max_width }
+    return TextLayoutMetrics { width : width, height : line_h, first_baseline : style.size * 0.8f,
+        last_baseline : style.size * 0.8f, line_gap : 0.0f, lines : 1u32, truncated : false,
+        cap_height : style.size * 0.7f, x_height : style.size * 0.5f }
 }
 public func display_command_count(st : &DisplayState) : u32 { return st.list.commands.size() as u32 }
 public func display_kind(st : &DisplayState, i : u32) : DisplayCommandKind {

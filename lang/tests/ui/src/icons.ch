@@ -92,7 +92,7 @@ func check_path_raster() : bool {
     return true
 }
 func check_registry() : bool {
-    var names=ui_icons::list();if(names.size()!=76u){return fail("icon-count")}
+    var names=ui_icons::list();if(names.size()!=137u){return fail("icon-count")}
     // Registry ids are positional: existing entries must never shift when new
     // glyphs are appended.
     var first=ui_icons::find(unsafe(names.get_ptr(0u)[0]));if(first is Option.None){return fail("icon-first")}

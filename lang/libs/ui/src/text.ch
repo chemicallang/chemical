@@ -236,6 +236,25 @@ public struct TextContext {
     }
 }
 
+// A lightweight handle for measuring text with the frame's font context.
+// Obtain one from a ViewBuilder, UiCtx or Painter; it is valid for that
+// callback and copies freely. All methods return deterministic fallback
+// metrics when no text context is attached.
+public struct TextMetrics {
+    internal var ctx : *TextContext
+    internal var enabled : bool
+    public func width(&self, text : string_view, style : TextStyle) : float {
+        return self.measure(text, style, 0.0f, WrapMode.NoWrap, 1u16, TextOverflow.Clip).width
+    }
+    public func measure(&self, text : string_view, style : TextStyle, max_width : float,
+                        wrap : WrapMode, max_lines : u16, overflow : TextOverflow) : TextLayoutMetrics {
+        var constraints = TextConstraints { max_width : max_width, max_lines : max_lines, wrap : wrap, overflow : overflow, tab_size : style.tab_size, direction : Direction.Ltr }
+        if(self.enabled && self.ctx != null) {
+            return unsafe(self.ctx.measure(text, style, constraints))
+        }
+        return ui_internal::text_measure_fallback(text, style, constraints)
+    }
+}
 public namespace ui_internal {
 public func empty_text_context() : TextContext {
     return TextContext { font_value : font::Font.make(), has_font : false, fallback_advance_em : 0.5f, font_set : null, shaper_kind : ShaperKind.Builtin }
@@ -581,9 +600,9 @@ func text_measure_impl(ctx : &TextContext, text : string_view, style : TextStyle
     if(x_u > 0i16) { x_height = (x_u as float) * scale }
     var font_line = ascent + descent + line_gap
     var line_box = size * ratio
-    if(line_box < font_line) { line_box = font_line }
+    if(!style.exact_line_height && line_box < font_line) { line_box = font_line }
     var first_baseline = ascent
-    if(line_box > font_line) { first_baseline = ascent + (line_box - font_line) * 0.5f }
+    if(style.exact_line_height || line_box > font_line) { first_baseline = ascent + (line_box - font_line) * 0.5f }
     var fallback = size * ctx.fallback_advance_em
     var data = text.data()
     var len = text.size()

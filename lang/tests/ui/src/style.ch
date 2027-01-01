@@ -271,6 +271,36 @@ func check_additive() : bool {
     if(style_id(s) == style_id(s.background_gradient(GradientBackground.diagonal(ColorToken.Primary, ColorToken.Danger, true)))) { return fail("gradient-intern") }
     return true
 }
+func check_raw_geometry() : bool {
+    var t = Theme.light()
+    var sh = Shadow { x : 1.0f, y : 2.0f, blur : 12.0f, spread : -4.0f, color : Color.rgba(10u8, 20u8, 30u8, 64u8) }
+    var from = Color.rgba(200u8, 80u8, 40u8, 255u8)
+    var to = Color.rgba(250u8, 240u8, 230u8, 255u8)
+    var s = Style.new().gap_px(7.5f).radius_px(13.5f).max_height(140.0f).shadow_raw(sh).background_gradient_angle(from, to, 164.0f, 0.72f)
+    var r = style_resolve(s, &t)
+    if(!close(r.gap, 7.5f) || !close(r.radius, 13.5f) || !close(r.max_height, 140.0f)) { return fail("raw-geometry") }
+    if(!close(r.shadow.x, 1.0f) || !close(r.shadow.y, 2.0f) || !close(r.shadow.blur, 12.0f) || !close(r.shadow.spread, -4.0f) || !expect_color("raw-shadow-color", r.shadow.color, sh.color)) { return false }
+    if(!r.background_gradient || !expect_color("raw-grad-from", r.gradient_from, from) || !expect_color("raw-grad-to", r.gradient_to, to) || !close(r.gradient_angle, 164.0f) || !close(r.gradient_stop, 0.72f)) { return false }
+    // Interning is field-sensitive and stable across many distinct styles.
+    var same = Style.new().gap_px(7.5f).radius_px(13.5f).max_height(140.0f).shadow_raw(sh).background_gradient_angle(from, to, 164.0f, 0.72f)
+    if(style_id(s) != style_id(same)) { return fail("raw-geometry-intern") }
+    if(style_id(s) == style_id(s.gap_px(8.0f)) || style_id(s) == style_id(s.radius_px(14.0f)) || style_id(s) == style_id(s.max_height(141.0f))) { return fail("raw-geometry-distinct") }
+    if(style_id(s) == style_id(s.background_gradient_angle(from, to, 165.0f, 0.72f)) || style_id(s) == style_id(s.background_gradient_angle(from, to, 164.0f, 0.70f))) { return fail("raw-gradient-angle-distinct") }
+    var m = style_resolve(s.merge(Style.new().gap_px(9.0f).max_height(80.0f)), &t)
+    if(!close(m.gap, 9.0f) || !close(m.max_height, 80.0f) || !close(m.radius, 13.5f) || !close(m.gradient_angle, 164.0f)) { return fail("raw-geometry-merge") }
+    // Hash-table interning keeps lookups correct after resizing past the initial bucket count.
+    style_store_reset()
+    var i : u32 = 0u32
+    while(i < 1500u32) {
+        var gf = i as float
+        var rf = (i % 31u32) as float
+        var _id = style_id(Style.new().gap_px(gf * 0.5f).radius_px(rf))
+        i = i + 1u32
+    }
+    var last = Style.new().gap_px(749.5f).radius_px(29.0f)
+    if(style_resolve(last, &t).gap != 749.5f || !close(style_resolve(last, &t).radius, 29.0f)) { return fail("intern-resize-lookup") }
+    return true
+}
 public func run_style() : bool {
     if(!check_merge()) { return false }
     if(!check_raw_color_merge()) { return false }
@@ -278,6 +308,7 @@ public func run_style() : bool {
     if(!check_default_and_compact()) { return false }
     if(!check_intern_bound()) { return false }
     if(!check_additive()) { return false }
+    if(!check_raw_geometry()) { return false }
     return true
 }
 }

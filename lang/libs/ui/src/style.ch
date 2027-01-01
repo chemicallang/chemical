@@ -43,6 +43,16 @@ struct StyleData {
     internal var f_bg_raw : Color
     internal var f_fg_raw : Color
     internal var f_border_raw : Color
+    // Explicit pixel geometry overrides (additive; zero/unset keeps tokens).
+    internal var f_gap_px : float
+    internal var f_radius_px : float
+    internal var f_max_height : float
+    internal var f_shadow_raw : Shadow
+    // Raw two-stop linear gradient with an optional CSS angle and solid stop.
+    internal var f_gradient_raw_from : Color
+    internal var f_gradient_raw_to : Color
+    internal var f_gradient_angle : float
+    internal var f_gradient_stop : float
     internal var f_opacity : float
     internal var f_clip : bool
     internal var f_overflow : Overflow
@@ -68,18 +78,119 @@ struct StyleData {
 }
 func make_default_style_data() : StyleData {
     return StyleData {
-        f_padding : Insets.zero(), f_padding_space : Space.None, f_padding_from_space : false, f_gap : Space.None, f_width : Dim.Auto(), f_height : Dim.Auto(), f_min_width : 0.0f, f_max_width : 0.0f, f_min_height : 0.0f, f_margin : Insets.zero(), f_background_gradient : GradientBackground.none(), f_grow : 0.0f, f_shrink : 0.0f, f_basis : Dim.Auto(), f_align_items : Align.Start, f_justify : Justify.Start, f_align_self : Align.Start, f_background : ColorToken.Transparent, f_foreground : ColorToken.OnSurface, f_border : Border { width : 0.0f, color : ColorToken.Transparent }, f_border_top : Border { width : 0.0f, color : ColorToken.Transparent }, f_border_right : Border { width : 0.0f, color : ColorToken.Transparent }, f_border_bottom : Border { width : 0.0f, color : ColorToken.Transparent }, f_border_left : Border { width : 0.0f, color : ColorToken.Transparent }, f_radius : Radius.None, f_shadow : Elevation.None, f_bg_raw : Color { r : 0u8, g : 0u8, b : 0u8, a : 0u8 }, f_fg_raw : Color { r : 0u8, g : 0u8, b : 0u8, a : 0u8 }, f_border_raw : Color { r : 0u8, g : 0u8, b : 0u8, a : 0u8 }, f_opacity : 1.0f, f_clip : false, f_overflow : Overflow.Visible, f_text : TextRole.Body, f_weight : FontWeight.Regular, f_cursor : Cursor.Arrow, f_z : 0i32, f_aspect : 0.0f, f_position : Position.Relative(), f_inset : Insets.zero(), f_grid_col : 0u16, f_grid_col_span : 1u16, f_grid_row : 0u16, f_grid_row_span : 1u16, f_direction : Direction.Auto,
+        f_padding : Insets.zero(), f_padding_space : Space.None, f_padding_from_space : false, f_gap : Space.None, f_width : Dim.Auto(), f_height : Dim.Auto(), f_min_width : 0.0f, f_max_width : 0.0f, f_min_height : 0.0f, f_margin : Insets.zero(), f_background_gradient : GradientBackground.none(), f_grow : 0.0f, f_shrink : 0.0f, f_basis : Dim.Auto(), f_align_items : Align.Start, f_justify : Justify.Start, f_align_self : Align.Start, f_background : ColorToken.Transparent, f_foreground : ColorToken.OnSurface, f_border : Border { width : 0.0f, color : ColorToken.Transparent }, f_border_top : Border { width : 0.0f, color : ColorToken.Transparent }, f_border_right : Border { width : 0.0f, color : ColorToken.Transparent }, f_border_bottom : Border { width : 0.0f, color : ColorToken.Transparent }, f_border_left : Border { width : 0.0f, color : ColorToken.Transparent }, f_radius : Radius.None, f_shadow : Elevation.None, f_bg_raw : Color { r : 0u8, g : 0u8, b : 0u8, a : 0u8 }, f_fg_raw : Color { r : 0u8, g : 0u8, b : 0u8, a : 0u8 }, f_border_raw : Color { r : 0u8, g : 0u8, b : 0u8, a : 0u8 }, f_gap_px : 0.0f, f_radius_px : 0.0f, f_max_height : 0.0f, f_shadow_raw : Shadow { x : 0.0f, y : 0.0f, blur : 0.0f, spread : 0.0f, color : Color { r : 0u8, g : 0u8, b : 0u8, a : 0u8 } }, f_gradient_raw_from : Color { r : 0u8, g : 0u8, b : 0u8, a : 0u8 }, f_gradient_raw_to : Color { r : 0u8, g : 0u8, b : 0u8, a : 0u8 }, f_gradient_angle : 0.0f, f_gradient_stop : 1.0f, f_opacity : 1.0f, f_clip : false, f_overflow : Overflow.Visible, f_text : TextRole.Body, f_weight : FontWeight.Regular, f_cursor : Cursor.Arrow, f_z : 0i32, f_aspect : 0.0f, f_position : Position.Relative(), f_inset : Insets.zero(), f_grid_col : 0u16, f_grid_col_span : 1u16, f_grid_row : 0u16, f_grid_row_span : 1u16, f_direction : Direction.Auto,
         f_text_style : TextStyle { family : FontFamily.Ui, family_name : "", size : 14.0f, weight : FontWeight.Regular, italic : false, line_height : 20.0f / 14.0f, letter_spacing : 0.0f, features : TextFeatures { ligatures : false, tabular_numbers : false, slashed_zero : false, stylistic_set : 0u8, raw_tags : zeroed<[0]u32>() }, tab_size : 4u8 },
         f_text_align : TextAlign.Start, f_wrap : WrapMode.NoWrap, f_max_lines : 0u16, f_text_overflow : TextOverflow.Clip, f_tab_size : 4u8, set_mask : 0u64
     }
 }
 @thread_local @never_destructed
 var STYLE_STORE : vector<StyleData> = zeroed:unsafe<vector<StyleData>>()
+@thread_local @never_destructed
+var STYLE_BUCKETS : vector<u32> = zeroed:unsafe<vector<u32>>()
+@thread_local var STYLE_BUCKET_COUNT : u32 = 0u32
 @thread_local var STYLE_COUNT : u32 = 0u32
 @thread_local var STYLE_HITS : u32 = 0u32
 @thread_local var STYLE_MISSES : u32 = 0u32
 @thread_local var STYLE_OVERFLOW : u32 = 0u32
-func style_init() { if(STYLE_COUNT == 0u32) { unsafe { STYLE_STORE.push(make_default_style_data()) }; STYLE_COUNT = 1u32 } }
+func style_hash_mix(h : u64, v : u64) : u64 { return (h ^ v) * 1099511628211u64 }
+func style_hash_f32(h : u64, v : float) : u64 { return style_hash_mix(h, f32_bits(v) as u64) }
+func style_hash_dim(h : u64, d : Dim) : u64 {
+    switch(d) {
+        Auto() => { return style_hash_mix(h, 1u64) }
+        Fill() => { return style_hash_mix(h, 2u64) }
+        Px(x) => { return style_hash_f32(style_hash_mix(h, 3u64), x) }
+        Percent(x) => { return style_hash_f32(style_hash_mix(h, 4u64), x) }
+    }
+    return h
+}
+func style_data_hash(d : &StyleData) : u64 {
+    var h : u64 = 1469598103934665603u64
+    h = style_hash_mix(h, d.set_mask)
+    h = style_hash_f32(h, d.f_padding.left)
+    h = style_hash_f32(h, d.f_padding.top)
+    h = style_hash_f32(h, d.f_padding.right)
+    h = style_hash_f32(h, d.f_padding.bottom)
+    h = style_hash_mix(h, d.f_gap as u64)
+    h = style_hash_f32(h, d.f_gap_px)
+    h = style_hash_dim(h, d.f_width)
+    h = style_hash_dim(h, d.f_height)
+    h = style_hash_mix(h, d.f_background as u64)
+    h = style_hash_mix(h, d.f_foreground as u64)
+    h = style_hash_mix(h, d.f_border.color as u64)
+    h = style_hash_f32(h, d.f_border.width)
+    h = style_hash_mix(h, d.f_radius as u64)
+    h = style_hash_f32(h, d.f_radius_px)
+    h = style_hash_mix(h, d.f_shadow as u64)
+    h = style_hash_f32(h, d.f_shadow_raw.x)
+    h = style_hash_f32(h, d.f_shadow_raw.y)
+    h = style_hash_f32(h, d.f_shadow_raw.blur)
+    h = style_hash_f32(h, d.f_shadow_raw.spread)
+    h = style_hash_mix(h, d.f_bg_raw.to_u32() as u64)
+    h = style_hash_mix(h, d.f_fg_raw.to_u32() as u64)
+    h = style_hash_mix(h, d.f_border_raw.to_u32() as u64)
+    h = style_hash_f32(h, d.f_text_style.size)
+    h = style_hash_f32(h, d.f_text_style.line_height)
+    h = style_hash_f32(h, d.f_text_style.letter_spacing)
+    h = style_hash_mix(h, d.f_text_style.weight as u64)
+    h = style_hash_mix(h, d.f_text_style.family as u64)
+    h = style_hash_mix(h, d.f_text as u64)
+    h = style_hash_mix(h, d.f_weight as u64)
+    h = style_hash_f32(h, d.f_opacity)
+    h = style_hash_mix(h, d.f_clip as u64)
+    h = style_hash_mix(h, d.f_overflow as u64)
+    h = style_hash_mix(h, d.f_z as u64)
+    h = style_hash_f32(h, d.f_aspect)
+    h = style_hash_mix(h, d.f_text_align as u64)
+    h = style_hash_mix(h, d.f_wrap as u64)
+    h = style_hash_mix(h, d.f_max_lines as u64)
+    h = style_hash_mix(h, d.f_text_overflow as u64)
+    h = style_hash_mix(h, d.f_gradient_raw_from.to_u32() as u64)
+    h = style_hash_mix(h, d.f_gradient_raw_to.to_u32() as u64)
+    h = style_hash_f32(h, d.f_gradient_angle)
+    h = style_hash_f32(h, d.f_gradient_stop)
+    return h
+}
+func style_buckets_init() {
+    if(STYLE_BUCKET_COUNT == 0u32) {
+        unsafe { STYLE_BUCKETS.clear() }
+        var k : size_t = 0u
+        while(k < 1024u) { unsafe { STYLE_BUCKETS.push(0u32) }; k = k + 1u }
+        STYLE_BUCKET_COUNT = 1024u32
+    }
+}
+func style_buckets_grow() {
+    var newcap = STYLE_BUCKET_COUNT * 2u32
+    unsafe { STYLE_BUCKETS.clear() }
+    var k : size_t = 0u
+    while(k < newcap as size_t) { unsafe { STYLE_BUCKETS.push(0u32) }; k = k + 1u }
+    STYLE_BUCKET_COUNT = newcap
+    var mask = STYLE_BUCKET_COUNT - 1u32
+    var i : size_t = 0u
+    while(i < STYLE_COUNT as size_t) {
+        var d = unsafe(&*STYLE_STORE.get_ptr(i))
+        var slot = (style_data_hash(d) as u32) & mask
+        while(unsafe(STYLE_BUCKETS.get_ptr(slot as size_t)[0]) != 0u32) { slot = (slot + 1u32) & mask }
+        unsafe { STYLE_BUCKETS.get_ptr(slot as size_t)[0] = (i as u32) + 1u32 }
+        i = i + 1u
+    }
+}
+func style_bucket_insert(id : u32) {
+    style_buckets_init()
+    if(((STYLE_COUNT + 1u32) * 10u32) > (STYLE_BUCKET_COUNT * 7u32)) { style_buckets_grow() }
+    var mask = STYLE_BUCKET_COUNT - 1u32
+    var d = unsafe(&*STYLE_STORE.get_ptr(id as size_t))
+    var slot = (style_data_hash(d) as u32) & mask
+    while(unsafe(STYLE_BUCKETS.get_ptr(slot as size_t)[0]) != 0u32) { slot = (slot + 1u32) & mask }
+    unsafe { STYLE_BUCKETS.get_ptr(slot as size_t)[0] = id + 1u32 }
+}
+func style_init() {
+    if(STYLE_COUNT == 0u32) {
+        unsafe { STYLE_STORE.push(make_default_style_data()) }
+        STYLE_COUNT = 1u32
+        style_buckets_init()
+        style_bucket_insert(0u32)
+    }
+}
 func style_data(id : u32) : StyleData { style_init(); if(id >= STYLE_COUNT) { return unsafe(STYLE_STORE.get_ptr(0u)[0]) }; return unsafe(STYLE_STORE.get_ptr(id as size_t)[0]) }
 func style_data_equal(a : &StyleData, b : &StyleData) : bool { return (a.set_mask == b.set_mask &&
            (a.f_padding.left == b.f_padding.left && a.f_padding.top == b.f_padding.top && a.f_padding.right == b.f_padding.right && a.f_padding.bottom == b.f_padding.bottom) &&
@@ -111,6 +222,12 @@ func style_data_equal(a : &StyleData, b : &StyleData) : bool { return (a.set_mas
            (a.f_bg_raw.r == b.f_bg_raw.r && a.f_bg_raw.g == b.f_bg_raw.g && a.f_bg_raw.b == b.f_bg_raw.b && a.f_bg_raw.a == b.f_bg_raw.a) &&
            (a.f_fg_raw.r == b.f_fg_raw.r && a.f_fg_raw.g == b.f_fg_raw.g && a.f_fg_raw.b == b.f_fg_raw.b && a.f_fg_raw.a == b.f_fg_raw.a) &&
            (a.f_border_raw.r == b.f_border_raw.r && a.f_border_raw.g == b.f_border_raw.g && a.f_border_raw.b == b.f_border_raw.b && a.f_border_raw.a == b.f_border_raw.a) &&
+           a.f_gap_px == b.f_gap_px && a.f_radius_px == b.f_radius_px &&
+           a.f_max_height == b.f_max_height &&
+           (a.f_shadow_raw.x == b.f_shadow_raw.x && a.f_shadow_raw.y == b.f_shadow_raw.y && a.f_shadow_raw.blur == b.f_shadow_raw.blur && a.f_shadow_raw.spread == b.f_shadow_raw.spread && a.f_shadow_raw.color.r == b.f_shadow_raw.color.r && a.f_shadow_raw.color.g == b.f_shadow_raw.color.g && a.f_shadow_raw.color.b == b.f_shadow_raw.color.b && a.f_shadow_raw.color.a == b.f_shadow_raw.color.a) &&
+           (a.f_gradient_raw_from.r == b.f_gradient_raw_from.r && a.f_gradient_raw_from.g == b.f_gradient_raw_from.g && a.f_gradient_raw_from.b == b.f_gradient_raw_from.b && a.f_gradient_raw_from.a == b.f_gradient_raw_from.a) &&
+           (a.f_gradient_raw_to.r == b.f_gradient_raw_to.r && a.f_gradient_raw_to.g == b.f_gradient_raw_to.g && a.f_gradient_raw_to.b == b.f_gradient_raw_to.b && a.f_gradient_raw_to.a == b.f_gradient_raw_to.a) &&
+           a.f_gradient_angle == b.f_gradient_angle && a.f_gradient_stop == b.f_gradient_stop &&
            a.f_opacity == b.f_opacity &&
            a.f_clip == b.f_clip &&
            a.f_overflow == b.f_overflow &&
@@ -134,11 +251,32 @@ func style_data_equal(a : &StyleData, b : &StyleData) : bool { return (a.set_mas
            a.f_tab_size == b.f_tab_size) }
 func style_intern(d : StyleData) : Style {
     style_init()
-    var i : size_t = 0
-    while(i < STYLE_COUNT as size_t) { if(style_data_equal(unsafe(&*STYLE_STORE.get_ptr(i)), &d)) { STYLE_HITS = STYLE_HITS + 1u32; return Style { id : i as u32 } } i = i + 1u }
-    var idx = STYLE_COUNT
-    unsafe { STYLE_STORE.push(d) }
-    STYLE_COUNT = STYLE_COUNT + 1u32; STYLE_MISSES = STYLE_MISSES + 1u32; return Style { id : idx }
+    var mask = STYLE_BUCKET_COUNT - 1u32
+    var slot = (style_data_hash(&d) as u32) & mask
+    var probes : u32 = 0u32
+    while(probes < STYLE_BUCKET_COUNT) {
+        var stored = unsafe(STYLE_BUCKETS.get_ptr(slot as size_t)[0])
+        if(stored == 0u32) {
+            if(((STYLE_COUNT + 1u32) * 10u32) > (STYLE_BUCKET_COUNT * 7u32)) {
+                style_buckets_grow()
+                mask = STYLE_BUCKET_COUNT - 1u32
+                slot = (style_data_hash(&d) as u32) & mask
+                while(unsafe(STYLE_BUCKETS.get_ptr(slot as size_t)[0]) != 0u32) { slot = (slot + 1u32) & mask }
+            }
+            var idx = STYLE_COUNT
+            unsafe { STYLE_STORE.push(d) }
+            unsafe { STYLE_BUCKETS.get_ptr(slot as size_t)[0] = idx + 1u32 }
+            STYLE_COUNT = STYLE_COUNT + 1u32; STYLE_MISSES = STYLE_MISSES + 1u32; return Style { id : idx }
+        }
+        var id = stored - 1u32
+        if(style_data_equal(unsafe(&*STYLE_STORE.get_ptr(id as size_t)), &d)) {
+            STYLE_HITS = STYLE_HITS + 1u32
+            return Style { id : id }
+        }
+        slot = (slot + 1u32) & mask
+        probes = probes + 1u32
+    }
+    return Style { id : 0u32 }
 }
 func style_mask_by_id(id : u32) : u64 { style_init(); if(id >= STYLE_COUNT) { return 0u64 }; return unsafe(STYLE_STORE.get_ptr(id as size_t).set_mask) }
 @direct_init
@@ -157,7 +295,16 @@ public struct Style {
     public func gap(&self, s : Space) : Style {
         var d = style_data(self.id)
         d.f_gap = s
-        d.set_mask = d.set_mask | (1u64 << 1u64)
+        d.set_mask = (d.set_mask & (0xFFFFFFFFFFFFFFFFu64 ^ (1u64 << 48u64))) | (1u64 << 1u64)
+        return style_intern(d)
+    }
+
+    // Explicit pixel gap between children. Overrides `gap()` when both are set;
+    // calling `gap()` later clears the explicit distance.
+    public func gap_px(&self, px : float) : Style {
+        var d = style_data(self.id)
+        d.f_gap_px = px
+        d.set_mask = d.set_mask | (1u64 << 48u64)
         return style_intern(d)
     }
 
@@ -198,6 +345,14 @@ public struct Style {
         return style_intern(d)
     }
 
+    // Explicit maximum height in logical pixels; 0 (the default) is unbounded.
+    public func max_height(&self, px : float) : Style {
+        var d = style_data(self.id)
+        d.f_max_height = px
+        d.set_mask = d.set_mask | (1u64 << 50u64)
+        return style_intern(d)
+    }
+
     public func margin(&self, m : Insets) : Style {
         var d = style_data(self.id)
         d.f_margin = m
@@ -210,7 +365,7 @@ public struct Style {
     public func background_gradient(&self, g : GradientBackground) : Style {
         var d = style_data(self.id)
         d.f_background_gradient = g
-        d.set_mask = d.set_mask | (1u64 << 44u64)
+        d.set_mask = (d.set_mask & (0xFFFFFFFFFFFFFFFFu64 ^ (1u64 << 52u64))) | (1u64 << 44u64)
         return style_intern(d)
     }
 
@@ -316,15 +471,52 @@ public struct Style {
     public func radius(&self, r : Radius) : Style {
         var d = style_data(self.id)
         d.f_radius = r
-        d.set_mask = d.set_mask | (1u64 << 15u64)
+        d.set_mask = (d.set_mask & (0xFFFFFFFFFFFFFFFFu64 ^ (1u64 << 49u64))) | (1u64 << 15u64)
+        return style_intern(d)
+    }
+
+    // Explicit corner radius in logical pixels. Unlike `radius()` this accepts
+    // any value (for example 18px cards or 14px popovers) and wins over the
+    // token radius.
+    public func radius_px(&self, px : float) : Style {
+        var d = style_data(self.id)
+        d.f_radius_px = px
+        d.set_mask = d.set_mask | (1u64 << 49u64)
         return style_intern(d)
     }
 
     public func shadow(&self, e : Elevation) : Style {
         var d = style_data(self.id)
         d.f_shadow = e
-        d.set_mask = d.set_mask | (1u64 << 16u64)
+        d.set_mask = (d.set_mask & (0xFFFFFFFFFFFFFFFFu64 ^ (1u64 << 51u64))) | (1u64 << 16u64)
         return style_intern(d)
+    }
+
+    // Explicit shadow (offset, blur, spread, color) for designs whose depth
+    // does not match the four theme elevation steps.
+    public func shadow_raw(&self, s : Shadow) : Style {
+        var d = style_data(self.id)
+        d.f_shadow_raw = s
+        d.set_mask = d.set_mask | (1u64 << 51u64)
+        return style_intern(d)
+    }
+
+    // Raw two-stop gradient with an explicit CSS-style angle in degrees
+    // (0 = up, 90 = right, 180 = down). `solid_stop` is the offset (0..1) at
+    // which the second color is reached and held to the end (1 = no hold).
+    public func background_gradient_angle(&self, from : Color, to : Color, angle_deg : float, solid_stop : float) : Style {
+        var d = style_data(self.id)
+        d.f_gradient_raw_from = from
+        d.f_gradient_raw_to = to
+        d.f_gradient_angle = angle_deg
+        d.f_gradient_stop = solid_stop
+        d.set_mask = d.set_mask | (1u64 << 52u64)
+        return style_intern(d)
+    }
+
+    // Raw two-stop vertical gradient (top -> bottom) using concrete colors.
+    public func background_gradient_vertical(&self, from : Color, to : Color) : Style {
+        return self.background_gradient_angle(from, to, 180.0f, 1.0f)
     }
 
     // Additive explicit-color overrides. These record a concrete caller-supplied
@@ -518,6 +710,17 @@ public struct Style {
         if((overlay_data.set_mask & (1u64 << 45u64)) != 0u64) { merged.f_bg_raw = overlay_data.f_bg_raw; merged.set_mask = merged.set_mask | (1u64 << 45u64) }
         if((overlay_data.set_mask & (1u64 << 46u64)) != 0u64) { merged.f_fg_raw = overlay_data.f_fg_raw; merged.set_mask = merged.set_mask | (1u64 << 46u64) }
         if((overlay_data.set_mask & (1u64 << 47u64)) != 0u64) { merged.f_border_raw = overlay_data.f_border_raw; merged.set_mask = merged.set_mask | (1u64 << 47u64) }
+        if((overlay_data.set_mask & (1u64 << 48u64)) != 0u64) { merged.f_gap_px = overlay_data.f_gap_px; merged.set_mask = merged.set_mask | (1u64 << 48u64) }
+        if((overlay_data.set_mask & (1u64 << 49u64)) != 0u64) { merged.f_radius_px = overlay_data.f_radius_px; merged.set_mask = merged.set_mask | (1u64 << 49u64) }
+        if((overlay_data.set_mask & (1u64 << 50u64)) != 0u64) { merged.f_max_height = overlay_data.f_max_height; merged.set_mask = merged.set_mask | (1u64 << 50u64) }
+        if((overlay_data.set_mask & (1u64 << 51u64)) != 0u64) { merged.f_shadow_raw = overlay_data.f_shadow_raw; merged.set_mask = merged.set_mask | (1u64 << 51u64) }
+        if((overlay_data.set_mask & (1u64 << 52u64)) != 0u64) {
+            merged.f_gradient_raw_from = overlay_data.f_gradient_raw_from
+            merged.f_gradient_raw_to = overlay_data.f_gradient_raw_to
+            merged.f_gradient_angle = overlay_data.f_gradient_angle
+            merged.f_gradient_stop = overlay_data.f_gradient_stop
+            merged.set_mask = merged.set_mask | (1u64 << 52u64)
+        }
         if((overlay_data.set_mask & (1u64 << 15u64)) != 0u64) { merged.f_radius = overlay_data.f_radius; merged.set_mask = merged.set_mask | (1u64 << 15u64) }
         if((overlay_data.set_mask & (1u64 << 16u64)) != 0u64) { merged.f_shadow = overlay_data.f_shadow; merged.set_mask = merged.set_mask | (1u64 << 16u64) }
         if((overlay_data.set_mask & (1u64 << 17u64)) != 0u64) { merged.f_opacity = overlay_data.f_opacity; merged.set_mask = merged.set_mask | (1u64 << 17u64) }
@@ -549,7 +752,7 @@ public struct Style {
     }
 }
 public namespace ui_internal {
-public func style_store_reset() { unsafe { STYLE_STORE.clear() }; STYLE_COUNT = 0u32; STYLE_HITS = 0u32; STYLE_MISSES = 0u32; STYLE_OVERFLOW = 0u32; style_init() }
+public func style_store_reset() { unsafe { STYLE_STORE.clear(); STYLE_BUCKETS.clear() }; STYLE_BUCKET_COUNT = 0u32; STYLE_COUNT = 0u32; STYLE_HITS = 0u32; STYLE_MISSES = 0u32; STYLE_OVERFLOW = 0u32; style_init() }
 public func style_store_size() : u32 { style_init(); return STYLE_COUNT }
 public func style_store_hits() : u32 { return STYLE_HITS }
 public func style_store_misses() : u32 { return STYLE_MISSES }
@@ -612,6 +815,9 @@ public struct ResolvedStyle {
     var max_lines : u16
     var text_overflow : TextOverflow
     var tab_size : u8
+    var max_height : float
+    var gradient_angle : float
+    var gradient_stop : float
     // Effective per-side borders: the uniform `border_width/color` unless a
     // side was overridden with `border_top/right/bottom/left` or
     // `border_sides`.
@@ -685,22 +891,34 @@ public func style_resolve(s : Style, t : &Theme) : ResolvedStyle {
     if((d.set_mask & (1u64 << 39u64)) != 0u64) { cright = t.color(d.f_border_right.color) }
     if((d.set_mask & (1u64 << 40u64)) != 0u64) { cbottom = t.color(d.f_border_bottom.color) }
     if((d.set_mask & (1u64 << 41u64)) != 0u64) { cleft = t.color(d.f_border_left.color) }
+    var gap = t.space(d.f_gap)
+    if((d.set_mask & (1u64 << 48u64)) != 0u64) { gap = d.f_gap_px }
+    var radius = t.radius(d.f_radius)
+    if((d.set_mask & (1u64 << 49u64)) != 0u64) { radius = d.f_radius_px }
+    var shadow = t.elevation(d.f_shadow)
+    if((d.set_mask & (1u64 << 51u64)) != 0u64) { shadow = d.f_shadow_raw }
+    var raw_gradient = (d.set_mask & (1u64 << 52u64)) != 0u64
+    var grad_from = t.color(d.f_background_gradient.from)
+    var grad_to = t.color(d.f_background_gradient.to)
+    if(raw_gradient) { grad_from = d.f_gradient_raw_from; grad_to = d.f_gradient_raw_to }
     return ResolvedStyle {
         background : bg, foreground : fg,
-        padding : padding, gap : t.space(d.f_gap), radius : t.radius(d.f_radius),
+        padding : padding, gap : gap, radius : radius,
         border_width : d.f_border.width, border_color : bc,
         border_top_width : bt.width, border_right_width : br.width,
         border_bottom_width : bb.width, border_left_width : bl.width,
         border_top_color : ctop, border_right_color : cright,
         border_bottom_color : cbottom, border_left_color : cleft,
-        shadow : t.elevation(d.f_shadow), opacity : d.f_opacity,
+        shadow : shadow, opacity : d.f_opacity,
         text : text, text_color : fg, text_role : d.f_text, text_weight : text.weight,
         width : d.f_width, height : d.f_height, min_width : d.f_min_width,
         max_width : d.f_max_width, min_height : d.f_min_height, margin : d.f_margin,
-        background_gradient : (d.set_mask & (1u64 << 44u64)) != 0u64,
-        gradient_from : t.color(d.f_background_gradient.from),
-        gradient_to : t.color(d.f_background_gradient.to),
+        background_gradient : (d.set_mask & (1u64 << 44u64)) != 0u64 || raw_gradient,
+        gradient_from : grad_from,
+        gradient_to : grad_to,
         gradient_axis : d.f_background_gradient.axis,
+        gradient_angle : d.f_gradient_angle,
+        gradient_stop : d.f_gradient_stop,
         grow : d.f_grow, shrink : d.f_shrink,
         basis : d.f_basis, align_items : d.f_align_items, justify : d.f_justify,
         align_self : d.f_align_self, overflow : d.f_overflow, clip : d.f_clip,
@@ -708,7 +926,8 @@ public func style_resolve(s : Style, t : &Theme) : ResolvedStyle {
         inset : d.f_inset, grid_col : d.f_grid_col, grid_col_span : d.f_grid_col_span,
         grid_row : d.f_grid_row, grid_row_span : d.f_grid_row_span,
         direction : d.f_direction, text_align : d.f_text_align, wrap : d.f_wrap,
-        max_lines : d.f_max_lines, text_overflow : d.f_text_overflow, tab_size : d.f_tab_size
+        max_lines : d.f_max_lines, text_overflow : d.f_text_overflow, tab_size : d.f_tab_size,
+        max_height : d.f_max_height
     }
 }
 

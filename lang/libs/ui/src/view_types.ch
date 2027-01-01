@@ -234,6 +234,34 @@ public struct RichSpan {
     var background : ColorToken
     var link : Option<string_view>
     var decoration : u8
+    // Additive raw overrides: when `use_raw_color` / `use_raw_background` is
+    // true the concrete Color wins over the token lookup for that span.
+    var color_raw : Color
+    var background_raw : Color
+    var use_raw_color : bool
+    var use_raw_background : bool
+}
+
+// Convenience constructor for a plain token-colored rich span.
+public func rich_span(text : string_view, style : RichStyle, color : ColorToken,
+                      background : ColorToken, link : Option<string_view>,
+                      decoration : u8) : RichSpan {
+    return RichSpan { text : text, style : style, color : color, background : background,
+        link : link, decoration : decoration,
+        color_raw : Color { r : 0u8, g : 0u8, b : 0u8, a : 0u8 },
+        background_raw : Color { r : 0u8, g : 0u8, b : 0u8, a : 0u8 },
+        use_raw_color : false, use_raw_background : false }
+}
+
+// Convenience constructor for a rich span with concrete colors (for example a
+// highlight color or a document palette color that has no theme token). Pass
+// Color.rgba(0,0,0,0) for `background` with has_background=false for none.
+public func rich_span_raw(text : string_view, style : RichStyle, color : Color,
+                          background : Color, has_background : bool, decoration : u8) : RichSpan {
+    return RichSpan { text : text, style : style, color : ColorToken.OnSurface,
+        background : ColorToken.Transparent, link : Option.None<string_view>(),
+        decoration : decoration, color_raw : color, background_raw : background,
+        use_raw_color : true, use_raw_background : has_background }
 }
 
 public const TEXT_DECORATION_UNDERLINE : u8 = 1u8
@@ -263,6 +291,10 @@ public func rich_style_from_text_span(span : TextSpan) : RichStyle {
 public struct RichTextRun {
     var style : RichStyle
     var background : ColorToken
+    var color_raw : Color
+    var background_raw : Color
+    var use_raw_color : bool
+    var use_raw_background : bool
 }
 
 @direct_init

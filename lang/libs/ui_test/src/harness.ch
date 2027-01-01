@@ -187,7 +187,7 @@ protected func golden_pixel_masked(masks : &[Rect], x : u32, y : u32) : bool {
 
 @retained
 public struct UiHarness<A : Application> {
-    internal var app_value : &mut A
+    internal var app_value : *mut A
     internal var options : Options
     internal var state_hook : AppStateHook
     internal var state : HeadlessState
@@ -211,9 +211,9 @@ public struct UiHarness<A : Application> {
     }
 
     @retained
-    public func app(&self) : &A { return self.app_value }
+    public func app(&self) : &A { unsafe { return &*self.app_value } }
     @retained
-    public func app_mut(&mut self) : &mut A { return self.app_value }
+    public func app_mut(&mut self) : &mut A { unsafe { return &mut *self.app_value } }
     @retained
     public func size(&self) : Size { return self.viewport.size }
     @retained
@@ -285,6 +285,7 @@ public struct UiHarness<A : Application> {
         self.state.viewport = self.viewport
         self.state.layout_ctx = ui_internal::new_layout_context(unsafe(ui_internal::text_context_from_set(&raw mut self.state.font_set)), w, h)
         self.state.layout_ctx.text.set_shaper(self.options.shaper)
+        self.state.builder.text_ctx = &raw mut self.state.layout_ctx.text
         self.physical_w = (w * self.scale) as u32
         self.physical_h = (h * self.scale) as u32
         self.state.buffer = ui_internal::ColorBuffer.new(self.physical_w, self.physical_h)
@@ -296,13 +297,13 @@ public struct UiHarness<A : Application> {
     // focus transition; scroll is applied to the real layout state.
     @retained
     public func focus_key(&mut self, k : Key) : Result<Unit, UiError> {
-        var r = headless_set_focus(self.app_value, &mut self.state, &mut self.ctx, Option.Some<Key>(k))
+        var r = headless_set_focus(unsafe(&mut *self.app_value), &mut self.state, &mut self.ctx, Option.Some<Key>(k))
         if(r is Result.Ok) { self.state.dirty = true }
         return r
     }
     @retained
     public func clear_focus(&mut self) : Result<Unit, UiError> {
-        var r = headless_set_focus(self.app_value, &mut self.state, &mut self.ctx, Option.None<Key>())
+        var r = headless_set_focus(unsafe(&mut *self.app_value), &mut self.state, &mut self.ctx, Option.None<Key>())
         if(r is Result.Ok) { self.state.dirty = true }
         return r
     }
@@ -360,9 +361,11 @@ public struct UiHarness<A : Application> {
         // copy; TCC keeps that stale pointer and crashes in text shaping.
         self.state.layout_ctx.text = unsafe(ui_internal::text_context_from_set(&raw mut self.state.font_set))
         self.state.layout_ctx.text.set_shaper(self.options.shaper)
+        self.state.builder.text_ctx = &raw mut self.state.layout_ctx.text
 
         ui_internal::reset_view_builder(&mut self.state.builder)
-        var vr = self.app_value.view(&frame, &mut self.state.builder)
+        var app_ref = unsafe(&mut *self.app_value)
+        var vr = app_ref.view(&frame, &mut self.state.builder)
         if(vr is Result.Err) {
             var Err(ve) = vr else return Result.Err<FrameStats, UiError>(UiError.make(ErrorCode.Internal, "view corrupt"))
             return Result.Err<FrameStats, UiError>(ve)
@@ -403,7 +406,7 @@ public struct UiHarness<A : Application> {
         }
         var _commands = ui_internal::display_build(&mut self.state.display, &self.state.builder, &self.state.layout, &self.state.theme, &self.state.layout_ctx.text, Size.new(self.physical_w as float, self.physical_h as float))
         var ui_before_cmds = self.state.display.list.commands.size() as u32
-        var paint_err = headless_paint_and_splice(self.app_value, &mut self.state, self.scale, ui_before_cmds)
+        var paint_err = headless_paint_and_splice(unsafe(&mut *self.app_value), &mut self.state, self.scale, ui_before_cmds)
         if(paint_err.is_some()) {
             return Result.Err<FrameStats, UiError>(headless_option_error(paint_err, UiError.make(ErrorCode.Internal, "paint result corrupt")))
         }
@@ -435,14 +438,14 @@ public struct UiHarness<A : Application> {
         ui_ctx_set_focus(&mut self.ctx, self.state.focus_key)
         ui_ctx_clear_dirty(&mut self.ctx)
         if(headless_queue_size() > 0u32) {
-            var er = headless_dispatch_events(self.app_value, &mut self.state, &mut self.ctx)
+            var er = headless_dispatch_events(unsafe(&mut *self.app_value), &mut self.state, &mut self.ctx)
             if(er is Result.Err) {
                 var Err(ee) = er else return Result.Err<FrameStats, UiError>(UiError.make(ErrorCode.Internal, "event corrupt"))
                 return Result.Err<FrameStats, UiError>(ee)
             }
         } else {
             var tick = make_frame_event(self.state.frame.now_ms, self.state.frame_no - 1u64)
-            var ur = headless_call_update(self.app_value, &mut self.state, &mut self.ctx, &tick)
+            var ur = headless_call_update(unsafe(&mut *self.app_value), &mut self.state, &mut self.ctx, &tick)
             if(ur is Result.Err) {
                 var Err(ue) = ur else return Result.Err<FrameStats, UiError>(UiError.make(ErrorCode.Internal, "update corrupt"))
                 return Result.Err<FrameStats, UiError>(ue)
@@ -507,7 +510,7 @@ public struct UiHarness<A : Application> {
     public func wait_until(&mut self, pred : (x : &A) => bool, timeout_ms : u32) : Result<Unit, UiError> {
         var limit = frames_for_timeout(timeout_ms)
         var frames = 0u32
-        if(pred(self.app_value)) { return Result.Ok<Unit, UiError>(Unit{}) }
+        if(pred(unsafe(&*self.app_value))) { return Result.Ok<Unit, UiError>(Unit{}) }
         while(frames < limit) {
             var r = self.frame()
             if(r is Result.Err) {
@@ -515,7 +518,7 @@ public struct UiHarness<A : Application> {
                 return Result.Err<Unit, UiError>(e)
             }
             frames = frames + 1u32
-            if(pred(self.app_value)) { return Result.Ok<Unit, UiError>(Unit{}) }
+            if(pred(unsafe(&*self.app_value))) { return Result.Ok<Unit, UiError>(Unit{}) }
         }
         return Result.Err<Unit, UiError>(UiError.make(ErrorCode.Timeout, "wait_until exceeded frame budget"))
     }
@@ -678,7 +681,7 @@ public struct UiHarness<A : Application> {
     // -----------------------------------------------------------------------
     @retained
     protected func dispatch(&mut self, ev : &UiEvent) : Result<Unit, UiError> {
-        return headless_dispatch_event(self.app_value, &mut self.state, &mut self.ctx, ev)
+        return headless_dispatch_event(unsafe(&mut *self.app_value), &mut self.state, &mut self.ctx, ev)
     }
 
     @retained
@@ -849,7 +852,7 @@ public struct UiHarness<A : Application> {
     @retained
     public func command(&mut self, k : Key) : Result<Unit, UiError> {
         var mods = Modifiers { shift : false, ctrl : false, alt : false, meta : false, caps : false }
-        var r = headless_dispatch_command(self.app_value, &mut self.state, &mut self.ctx, k, mods)
+        var r = headless_dispatch_command(unsafe(&mut *self.app_value), &mut self.state, &mut self.ctx, k, mods)
         if(r is Result.Ok) { self.state.dirty = true }
         return r
     }
@@ -1052,6 +1055,11 @@ public struct UiHarness<A : Application> {
 
 @retained
 public func <A> make_harness(app : &mut A, options : Options) : Result<UiHarness<A>, UiError> where A : Application {
+        return make_harness_ptr(unsafe(app as *mut A), options)
+}
+
+@retained
+public func <A> make_harness_ptr(app_ptr : *mut A, options : Options) : Result<UiHarness<A>, UiError> where A : Application {
         var opts = options
         opts.headless = true
         var valid = headless_validate(&opts)
@@ -1078,14 +1086,15 @@ public func <A> make_harness(app : &mut A, options : Options) : Result<UiHarness
         var ctx = ui_ctx_new(hstate.frame, hstate.viewport, hstate.theme,
                                  unsafe(ui_internal::text_context_from_set(&raw mut hstate.font_set)),
                                  hstate.stats, hstate.focus_key, hstate.frame.text_scale)
-        var start = app.on_start(&hstate.frame, &mut ctx)
+        var app_init = unsafe(&mut *app_ptr)
+        var start = app_init.on_start(&hstate.frame, &mut ctx)
         if(start is Result.Err) {
             var Err(e) = start else return Result.Err<UiHarness<A>, UiError>(UiError.make(ErrorCode.Internal, "start corrupt"))
             hstate.font_set.close()
             return Result.Err<UiHarness<A>, UiError>(e)
         }
         var h = UiHarness<A> {
-            app_value : app, options : opts, state_hook : opts.state_hook,
+            app_value : app_ptr, options : opts, state_hook : opts.state_hook,
             state : hstate, ctx : ctx,
             tree : ui_internal::SemanticsTree.new(), viewport : viewport,
             scale : scale, physical_w : physical_w, physical_h : physical_h,

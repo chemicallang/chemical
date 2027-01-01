@@ -29,6 +29,7 @@ public struct LayoutSpec {
     var min_width : float
     var max_width : float
     var min_height : float
+    var max_height : float
     var grow : float
     var shrink : float
     var basis : Dim
@@ -206,7 +207,7 @@ func layout_find_node(st : &LayoutState, k : Key) : u32 { unsafe {
 func layout_empty_spec() : LayoutSpec {
     return LayoutSpec {
         padding : Insets.zero(), margin : Insets.zero(), border_top : 0.0f, border_right : 0.0f, border_bottom : 0.0f, border_left : 0.0f, gap : 0.0f, width : Dim.Auto(),
-        height : Dim.Auto(), min_width : 0.0f, max_width : 0.0f, min_height : 0.0f,
+        height : Dim.Auto(), min_width : 0.0f, max_width : 0.0f, min_height : 0.0f, max_height : 0.0f,
         grow : 0.0f, shrink : 0.0f, basis : Dim.Auto(),
         align_items : Align.Start, justify : Justify.Start, align_self : Align.Start,
         position : Position.Relative(), inset : Insets.zero(),
@@ -304,6 +305,7 @@ func layout_make_spec(state : &mut LayoutState, node : u32, r : &ResolvedStyle) 
         min_width : layout_finite(state, node, r.min_width, 2u32),
         max_width : layout_finite(state, node, r.max_width, 3u32),
         min_height : layout_finite(state, node, r.min_height, 7u32),
+        max_height : layout_finite(state, node, r.max_height, 8u32),
         grow : layout_finite(state, node, r.grow, 4u32),
         shrink : layout_finite(state, node, r.shrink, 5u32),
         basis : layout_dim(state, node, r.basis),
@@ -327,7 +329,7 @@ func layout_spec_equal(a : LayoutSpec, b : LayoutSpec) : bool {
         a.border_bottom == b.border_bottom && a.border_left == b.border_left &&
         a.gap == b.gap &&
         dim_equal(a.width,b.width) && dim_equal(a.height,b.height) &&
-        a.min_width == b.min_width && a.max_width == b.max_width && a.min_height == b.min_height &&
+        a.min_width == b.min_width && a.max_width == b.max_width && a.min_height == b.min_height && a.max_height == b.max_height &&
         a.grow == b.grow && a.shrink == b.shrink && dim_equal(a.basis,b.basis) &&
         a.align_items == b.align_items && a.justify == b.justify &&
         a.align_self == b.align_self && pos_equal(a.position,b.position) &&
@@ -495,8 +497,18 @@ func layout_measure_text(ctx : &LayoutContext, b : &ViewBuilder, n : *mut Layout
                 var sp=b.spans.get_ptr((n.span_start as size_t)+i)[0]
                 var st=rich_style_from_text_span(sp)
                 var bg=ColorToken.Transparent
-                if((n.span_start as size_t)+i < b.span_runs.size()) { st=b.span_runs.get_ptr((n.span_start as size_t)+i).style; bg=b.span_runs.get_ptr((n.span_start as size_t)+i).background }
-                rich.push(RichSpan { text : sp.text, style : st, color : sp.color, background : bg, link : sp.link, decoration : sp.decoration })
+                var color_raw=Color { r : 0u8, g : 0u8, b : 0u8, a : 0u8 }
+                var background_raw=Color { r : 0u8, g : 0u8, b : 0u8, a : 0u8 }
+                var use_raw_color=false; var use_raw_background=false
+                if((n.span_start as size_t)+i < b.span_runs.size()) {
+                    var run=b.span_runs.get_ptr((n.span_start as size_t)+i)[0]
+                    st=run.style; bg=run.background
+                    color_raw=run.color_raw; background_raw=run.background_raw
+                    use_raw_color=run.use_raw_color; use_raw_background=run.use_raw_background
+                }
+                rich.push(RichSpan { text : sp.text, style : st, color : sp.color, background : bg, link : sp.link, decoration : sp.decoration,
+                    color_raw : color_raw, background_raw : background_raw,
+                    use_raw_color : use_raw_color, use_raw_background : use_raw_background })
                 i=i+1u
             }
             var m=ctx.text.measure_rich_styled(rich.as_span(),rs.text,c)
@@ -550,6 +562,7 @@ func layout_intrinsic(state : &mut LayoutState, b : &ViewBuilder, index : u32, c
                 default => {}
             }
             if(n.spec.min_height > 0.0f && th < n.spec.min_height) { th = n.spec.min_height }
+            if(n.spec.max_height > 0.0f && th > n.spec.max_height) { th = n.spec.max_height }
             n.intrinsic_width = tw
             n.intrinsic_height = th
             n.baseline_offset = n.spec.padding.top + n.spec.border_top + m.first_baseline
@@ -605,6 +618,7 @@ func layout_intrinsic(state : &mut LayoutState, b : &ViewBuilder, index : u32, c
             if(n.spec.min_width > 0.0f && total_w < n.spec.min_width) { total_w = n.spec.min_width }
             if(n.spec.max_width > 0.0f && total_w > n.spec.max_width) { total_w = n.spec.max_width }
             if(n.spec.min_height > 0.0f && total_h < n.spec.min_height) { total_h = n.spec.min_height }
+            if(n.spec.max_height > 0.0f && total_h > n.spec.max_height) { total_h = n.spec.max_height }
             n.intrinsic_width = total_w
             n.intrinsic_height = total_h
             n.baseline_offset = total_h
@@ -737,6 +751,7 @@ func layout_intrinsic(state : &mut LayoutState, b : &ViewBuilder, index : u32, c
         if(n.spec.min_width > 0.0f && total_w < n.spec.min_width) { total_w = n.spec.min_width }
         if(n.spec.max_width > 0.0f && total_w > n.spec.max_width) { total_w = n.spec.max_width }
         if(n.spec.min_height > 0.0f && total_h < n.spec.min_height) { total_h = n.spec.min_height }
+        if(n.spec.max_height > 0.0f && total_h > n.spec.max_height) { total_h = n.spec.max_height }
         n.intrinsic_width = total_w
         n.intrinsic_height = total_h
         n.baseline_offset = total_h
@@ -771,6 +786,7 @@ func layout_main_base(state : &mut LayoutState, index : u32, parent_main : float
             if(n.spec.max_width > 0.0f && base > n.spec.max_width) { base = n.spec.max_width }
         } else {
             if(n.spec.min_height > 0.0f && base < n.spec.min_height) { base = n.spec.min_height }
+            if(n.spec.max_height > 0.0f && base > n.spec.max_height) { base = n.spec.max_height }
         }
         n.main_size = base
         return base
@@ -795,6 +811,7 @@ func layout_cross_size(state : &mut LayoutState, index : u32, content_cross : fl
             if(n.spec.max_width > 0.0f && size > n.spec.max_width) { size = n.spec.max_width }
         } else {
             if(n.spec.min_height > 0.0f && size < n.spec.min_height) { size = n.spec.min_height }
+            if(n.spec.max_height > 0.0f && size > n.spec.max_height) { size = n.spec.max_height }
         }
         n.cross_size = size
         return size
@@ -915,7 +932,7 @@ func layout_place_linear(state : &mut LayoutState, index : u32, ctx : &LayoutCon
                         // min-width/min-height is a floor on the final flexed
                         // size, not just on the pre-shrink base.
                         if(row) { if(cp.spec.min_width > 0.0f && cp.main_size < cp.spec.min_width) { cp.main_size = cp.spec.min_width } }
-                        else { if(cp.spec.min_height > 0.0f && cp.main_size < cp.spec.min_height) { cp.main_size = cp.spec.min_height } }
+                        else { if(cp.spec.min_height > 0.0f && cp.main_size < cp.spec.min_height) { cp.main_size = cp.spec.min_height }; if(cp.spec.max_height > 0.0f && cp.main_size > cp.spec.max_height) { cp.main_size = cp.spec.max_height } }
                     }
                     cur = cp.next_sibling
                 }
@@ -970,12 +987,13 @@ func layout_place_linear(state : &mut LayoutState, index : u32, ctx : &LayoutCon
                 var y = content.y + c_before + off
                 var w = cs
                 var h = cp.main_size
-                if(row) { x = cursor; y = content.y + c_before + off; w = cp.main_size; h = cs }
+                var advance = cp.main_size
+                if(row) { x = cursor; y = content.y + c_before + off; w = advance; h = cs }
                 else { x = content.x + c_before + off; y = cursor }
                 cp.rect = Rect.new(x, y, w, h)
                 state.result.nodes.get_ptr(cur as size_t).baseline = y + cp.baseline_offset
                 layout_place(state, cur, ctx, b, theme)
-                cursor = cursor + cp.main_size + m_after + gap + extra
+                cursor = cursor + advance + m_after + gap + extra
                 var end = cp.rect.y2() - content.y
                 if(row) { end = cp.rect.x2() - content.x }
                 if(end > main_extent) { main_extent = end }
@@ -997,6 +1015,7 @@ func layout_place_linear(state : &mut LayoutState, index : u32, ctx : &LayoutCon
                 if(row) { need = main_extent + n.spec.padding.left + n.spec.padding.right + n.spec.border_left + n.spec.border_right }
                 var have = n.rect.h
                 if(row) { have = n.rect.w }
+                if(!row && n.spec.max_height > 0.0f && need > n.spec.max_height) { need = n.spec.max_height }
                 if(need > have) {
                     if(row) { n.rect.w = need } else { n.rect.h = need }
                     n.main_size = need
@@ -1048,6 +1067,7 @@ func layout_place_stack(state : &mut LayoutState, index : u32, ctx : &LayoutCont
                 if(cp.spec.min_width > 0.0f && w < cp.spec.min_width) { w = cp.spec.min_width }
                 if(cp.spec.max_width > 0.0f && w > cp.spec.max_width) { w = cp.spec.max_width }
                 if(cp.spec.min_height > 0.0f && h < cp.spec.min_height) { h = cp.spec.min_height }
+                if(cp.spec.max_height > 0.0f && h > cp.spec.max_height) { h = cp.spec.max_height }
                 var ox = 0.0f; var oy = 0.0f
                 switch(n.spec.align_items) { Align.Center => { ox = (cw - w) * 0.5f } Align.End => { ox = cw - w } default => { } }
                 switch(n.spec.justify) { Justify.Center => { oy = (ch - h) * 0.5f } Justify.End => { oy = ch - h } default => { } }
@@ -1090,6 +1110,7 @@ func layout_place_absolute(state : &mut LayoutState, index : u32, ctx : &LayoutC
         if(n.spec.height is Dim.Auto && top_set && bottom_set) { h = content.h - top - bottom; if(h < 0.0f) { h = 0.0f } }
         if(n.spec.min_width > 0.0f && w < n.spec.min_width) { w = n.spec.min_width }
         if(n.spec.min_height > 0.0f && h < n.spec.min_height) { h = n.spec.min_height }
+        if(n.spec.max_height > 0.0f && h > n.spec.max_height) { h = n.spec.max_height }
         // Re-break text at the resolved width unless both vertical insets pin
         // its height. Negative insets are legitimate (handles overlapping a
         // parent edge), so the width can exceed the parent content box.
@@ -1138,6 +1159,7 @@ func layout_place_overlay(state : &mut LayoutState, index : u32, ctx : &LayoutCo
         if(n.spec.min_width > 0.0f && w < n.spec.min_width) { w = n.spec.min_width }
         if(n.spec.max_width > 0.0f && w > n.spec.max_width) { w = n.spec.max_width }
         if(n.spec.min_height > 0.0f && h < n.spec.min_height) { h = n.spec.min_height }
+        if(n.spec.max_height > 0.0f && h > n.spec.max_height) { h = n.spec.max_height }
         var gap=n.overlay_gap
         var x=base.x;var y=base.y2()+gap
         var placement=n.overlay_placement
@@ -1194,7 +1216,12 @@ func layout_place_scroll(state : &mut LayoutState, index : u32, ctx : &LayoutCon
         var content = layout_content_rect(n)
         n.content_width = content.w
         n.content_height = content.h
-        n.clip = content
+        // CSS overflow clips at the padding box: padding is scrollable viewport
+        // space, not a clipped dead zone. Keep children placed in the content
+        // box while the clip covers the padding too.
+        n.clip = Rect.new(n.rect.x + n.spec.border_left, n.rect.y + n.spec.border_top,
+            n.rect.w - n.spec.border_left - n.spec.border_right,
+            n.rect.h - n.spec.border_top - n.spec.border_bottom)
         n.has_clip = true
         var normal_count = 0u32
         var cur = n.first_child
@@ -1223,6 +1250,7 @@ func layout_place_scroll(state : &mut LayoutState, index : u32, ctx : &LayoutCon
                 if(cp.spec.min_width > 0.0f && w < cp.spec.min_width) { w = cp.spec.min_width }
                 if(cp.spec.max_width > 0.0f && w > cp.spec.max_width) { w = cp.spec.max_width }
                 if(cp.spec.min_height > 0.0f && h < cp.spec.min_height) { h = cp.spec.min_height }
+                if(cp.spec.max_height > 0.0f && h > cp.spec.max_height) { h = cp.spec.max_height }
                 cp.rect = Rect.new(content.x, content.y, w, h)
                 cp.baseline_offset = h
                 cp.baseline = content.y + h

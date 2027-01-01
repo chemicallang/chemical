@@ -16,6 +16,7 @@ using ui_internal::new_layout_context;
 using ui_internal::layout_run;
 using ui_internal::layout_rect;
 using ui_internal::layout_rect_for_key;
+using ui_internal::layout_clip;
 using ui_internal::layout_baseline;
 using ui_internal::layout_pass_count;
 using ui_internal::layout_warning_count;
@@ -426,6 +427,58 @@ func wrapped_text_rebreak() : bool {
     if(!close(aar.y, tar.y + tar.h)) { return fail("rebreak-auto-follow-y") }
     return true
 }
+func max_height_row_advance_and_scroll_clip() : bool {
+    // max_height clamps a column to its preview budget.
+    var b = new_view_builder(64u32, 200.0f, 100.0f)
+    var root = view_root(&b)
+    var col = b.column(key("capcol"), Style.new().width(Dim.Px(100.0f)).height(Dim.Auto()).max_height(30.0f).overflow(Overflow.Clip))
+    b.child(root, col)
+    var tall = b.row(key("tall"), Style.new().width(Dim.Px(100.0f)).height(Dim.Px(80.0f)))
+    b.child(col, tall)
+    var theme = Theme.light(); var ctx = new_layout_context(empty_text_context(), 200.0f, 100.0f)
+    var st = new_layout_state(64u32)
+    var _ = layout_run(&mut st, &b, &ctx, &theme)
+    if(!rect_eq(get_rect(&st, col), 0.0f, 0.0f, 100.0f, 30.0f)) { return fail("max-height-column") }
+
+    // A row's cursor advances by the child's base size even when a child is
+    // a column whose own auto height is resolved during placement.
+    var b2 = new_view_builder(64u32, 400.0f, 100.0f)
+    var root2 = view_root(&b2)
+    var row2 = b2.row(key("row2"), Style.new().width(Dim.Px(300.0f)).height(Dim.Auto()).align_items(Align.Start))
+    b2.child(root2, row2)
+    var ca = b2.column(key("ca"), Style.new().width(Dim.Px(100.0f)).height(Dim.Auto()))
+    b2.child(row2, ca)
+    var ac = b2.row(key("ac"), Style.new().width(Dim.Px(100.0f)).height(Dim.Px(30.0f)))
+    b2.child(ca, ac)
+    var cb = b2.column(key("cb"), Style.new().width(Dim.Px(100.0f)).height(Dim.Auto()))
+    b2.child(row2, cb)
+    var bc = b2.row(key("bc"), Style.new().width(Dim.Px(100.0f)).height(Dim.Px(60.0f)))
+    b2.child(cb, bc)
+    var st2 = new_layout_state(64u32)
+    var ctx2 = new_layout_context(empty_text_context(), 400.0f, 100.0f)
+    var _2 = layout_run(&mut st2, &b2, &ctx2, &Theme.light())
+    if(!rect_eq(get_rect(&st2, ca), 0.0f, 0.0f, 100.0f, 30.0f)) { return fail("row-col-a") }
+    if(!rect_eq(get_rect(&st2, cb), 100.0f, 0.0f, 100.0f, 60.0f)) { return fail("row-col-b-advance") }
+    if(!rect_eq(get_rect(&st2, row2), 0.0f, 0.0f, 300.0f, 60.0f)) { return fail("row-col-height") }
+
+    // Scroll clipping covers the padding box, so bottom padding does not hide
+    // content painted inside the scrollport.
+    var b3 = new_view_builder(64u32, 200.0f, 200.0f)
+    var root3 = view_root(&b3)
+    var sc = b3.scroll(key("sc"), Style.new().width(Dim.Px(100.0f)).height(Dim.Px(100.0f)).padding(Insets.all(10.0f)), Axis.Vertical)
+    b3.child(root3, sc)
+    var inner = b3.column(key("scinner"), Style.new().width(Dim.Fill()).height(Dim.Px(200.0f)))
+    b3.child(sc, inner)
+    var st3 = new_layout_state(64u32)
+    var ctx3 = new_layout_context(empty_text_context(), 200.0f, 200.0f)
+    var _3 = layout_run(&mut st3, &b3, &ctx3, &Theme.light())
+    if(!rect_eq(get_rect(&st3, inner), 10.0f, 10.0f, 80.0f, 200.0f)) { return fail("scroll-content-padding") }
+    var clip = layout_clip(&st3, sc)
+    if(clip is Option.None) { return fail("scroll-clip-present") }
+    var Some(cr) = clip else return false
+    if(!rect_eq(cr, 0.0f, 0.0f, 100.0f, 100.0f)) { return fail("scroll-clip-padding-box") }
+    return true
+}
 func run_structural() : bool {
     if(!basic_fixtures()) { return false }
     if(!grow_shrink_padding()) { return false }
@@ -438,6 +491,7 @@ func run_structural() : bool {
     if(!wrapped_text_rebreak()) { return false }
     if(!percent_forms_margin_and_min_height()) { return false }
     if(!regressions()) { return false }
+    if(!max_height_row_advance_and_scroll_clip()) { return false }
     return true
 }
 func is_llvm() : bool {

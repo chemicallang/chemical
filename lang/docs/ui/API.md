@@ -186,6 +186,7 @@ public struct Options {
     // platform UI stack; see ui_fonts for the optional download/pin package.
     var font_stack : FontStack       // Options.make() sets FontStack.system()
     var font_file : string_view = ""       // optional app-pinned font
+    var extra_fonts : std::span<string_view> // extra font bundles loaded after font_file
     var font_cache : string_view = ""      // default: platform cache dir
     var font_size_scale : float = 1.0
 
@@ -1267,6 +1268,12 @@ public struct ViewBuilder {
     public func frame(&self) : &FrameInfo
     public func viewport(&self) : Viewport
     public func scroll_offset(&self, key : Key) : Point
+    // Text metrics for custom layouts (same shaper as layout/paint).
+    public func measure_text(&self, text : string_view, style : TextStyle, max_width : float,
+                             wrap : WrapMode, max_lines : u16, overflow : TextOverflow) : TextLayoutMetrics
+    public func text_width(&self, text : string_view, style : TextStyle) : float
+    public func text_block_height(&self, text : string_view, style : TextStyle,
+                                  max_width : float, max_lines : u16) : float
 
     // Containers (layout is set by Style; the method is a shorthand for display/direction).
     public func row(&mut self, key : Key, style : Style) : NodeId
@@ -1907,8 +1914,20 @@ public struct Painter {
     public func image(&mut self, img : ImageHandle, r : Rect, fit : ImageFit)
     public func image_ex(&mut self, img : ImageHandle, r : Rect, fit : ImageFit, filter : ImageFilter, ns : NineSlice)
     public func text(&mut self, text : string_view, pos : Point, style : TextStyle, color : Color)
+    public func measure_text(&mut self, text : string_view, style : TextStyle, max_width : float,
+                             wrap : WrapMode, max_lines : u16, overflow : TextOverflow) : TextLayoutMetrics
+    public func text_width(&mut self, text : string_view, style : TextStyle) : float
+    public func line_height(&mut self, style : TextStyle) : float
 }
 ```
+
+`measure_text`, `text_width`, and `line_height` measure with the frame's
+`TextContext` (the same shaper and font faces used for painting), so painted
+text can be centred, right-aligned, wrapped, or ellipsized without guessing
+glyph widths. Without a text context they return deterministic fallback
+metrics (0.56 em per byte, one line). `Options.extra_fonts` loads additional
+font bundles after `Options.font_file`; select a family through
+`TextStyle.family_name` or `Theme.text_family_names`.
 
 `Path` is a command list (absolute and relative move/line/H/V/quad/cubic/smooth/arc/close, nonzero or even-odd fill, butt/round/square caps, miter/round/bevel joins); `Gradient` is
 linear/radial with premultiplied sRGB stop interpolation and clamped offsets. Painting is immediate into the display list, clipped
@@ -2456,3 +2475,56 @@ P5.4a commands/behaviour are normative in [`PROTOCOL.md`](PROTOCOL.md) §3.1.
 MCP, WASM relay, visual diff, `state.snapshot/restore`, pointer/IME input, and
 window targeting remain P5.4b; the CLI returns a typed `Unsupported` error for
 them.
+
+---
+
+## Additive extensions (design-parity round)
+
+These additions are backward compatible; existing declarations are unchanged.
+
+- `Style`:
+  - `gap_px(px : float)`, `radius_px(px : float)`, `max_height(px : float)`:
+    exact pixel overrides that take precedence over the token `Space`/`Radius`.
+  - `shadow_raw(s : Shadow)`: explicit `Shadow{x,y,blur,spread,color}` without an
+    elevation token.
+  - `background_gradient_angle(from : Color, to : Color, angle_deg : float,
+    solid_stop : float)` and `background_gradient_vertical(from, to)`: raw
+    two-stop linear gradients. `ResolvedStyle` exposes `gradient_angle`,
+    `gradient_stop`, `gradient_from`, `gradient_to` and `background_gradient`.
+    `solid_stop < 1` clamps the second colour from that fraction onward.
+  - Style interning uses an open-addressed hash table keyed by every resolved
+    field (including the raw/max-height fields above), so long-lived apps with
+    thousands of distinct styles keep O(1) interning.
+- `layout`: `max_height` clamps column/absolute/overlay/scroll child sizes and
+  intrinsic measurement. Scroll containers clip to the padding box (CSS
+  `overflow` semantics), so bottom/right padding stays visible. Row placement
+  advances by each child's pre-placement main size, fixing rows whose columns
+  resolve their auto height during placement.
+- `RichSpan` / `RichTextRun`: optional raw colour overrides
+  `color_raw : Color`, `background_raw : Color`, `use_raw_color : bool`,
+  `use_raw_background : bool`. Existing token-only spans are unchanged;
+  `rich_span_raw(text, style, color, background, has_background, decoration)`
+  is the convenience constructor.
+- `TextStyle.exact_line_height : bool = false`: when true the line box is exactly
+  `size * line_height` (CSS-like tight leading) rather than expanding to the
+  font's natural ascent+descent. Rich runs inherit it from the paragraph style.
+- Text shaping: a trailing space at a soft break opportunity may hang past the
+  measure instead of forcing the preceding word to wrap.
+- `Options.extra_fonts : std::span<string_view>` loads extra font bundles after
+  `font_file`; `TextMetrics` (from `ViewBuilder.metrics()`, `UiCtx.metrics()`
+  and `Painter.metrics()`) exposes `width`/`measure` with the frame's real
+  shaper; `ViewBuilder.measure_text/text_width/text_block_height` and
+  `Painter.measure_text/text_width/line_height` use it.
+- `geometry`: `Point`, `Size`, `Rect`, `Color` and `Shadow` are `Copy`.
+- `icons`: 61 append-only `tl-*` icons (ids 77..137) covering the Timeline
+  reference set; `icon_list()` returns 137 names.
+- `ui_test`: `make_harness_ptr(app_ptr : *mut A, options)` builds a harness from
+  a raw app pointer; `make_harness(&mut app, options)` keeps its existing
+  signature and delegates to it. `UiHarness::app()/app_mut()` expose the app
+  while the harness is alive (the harness no longer holds a borrow of `app`).
+- `image`: PNG dynamic-Huffman decoding fixed (Huffman code construction,
+  repeat symbol index, move-safe table construction). `image_ops` bilinear image
+  blitting now un-premultiplies sampled RGBA before compositing non-opaque
+  images, so translucent/rounded images no longer saturate to white.
+- `encoding`: `raw::base64_decode_to_vec` computes its output capacity from the
+  padded effective length, fixing `BufferTooSmall` errors on padded input.

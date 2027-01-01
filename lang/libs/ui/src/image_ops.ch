@@ -322,20 +322,8 @@ func ui_image_blit_bilinear(dst : *mut u8, dw : u32, dh : u32, dstride : u32,
                                    (r0[o10 + 2u] as u32) * a10 * w10 +
                                    (r1[o00 + 2u] as u32) * a01 * w01 +
                                    (r1[o10 + 2u] as u32) * a11 * w11 + 32768u32) >> 16u32)
-                        var ia = ((255u32 - sa) * op8) / 255u32
                         var d = drow + (x as size_t) * 4u
-                        var n0 = (d[0] as u32) * ia + 128u32
-                        var n1 = (d[1] as u32) * ia + 128u32
-                        var n2 = (d[2] as u32) * ia + 128u32
-                        var n3 = (d[3] as u32) * ia + 128u32
-                        var v0 = (sr * op8 / 255u32) + ((n0 + (n0 >> 8u32)) >> 8u32)
-                        var v1 = (sg * op8 / 255u32) + ((n1 + (n1 >> 8u32)) >> 8u32)
-                        var v2 = (sb * op8 / 255u32) + ((n2 + (n2 >> 8u32)) >> 8u32)
-                        var v3 = (sa * op8 / 255u32) + ((n3 + (n3 >> 8u32)) >> 8u32)
-                        if(v0 > 255u32) { d[0] = 255u8 } else { d[0] = v0 as u8 }
-                        if(v1 > 255u32) { d[1] = 255u8 } else { d[1] = v1 as u8 }
-                        if(v2 > 255u32) { d[2] = 255u8 } else { d[2] = v2 as u8 }
-                        if(v3 > 255u32) { d[3] = 255u8 } else { d[3] = v3 as u8 }
+                        img_blend_op8(d, (sr / sa) as u8, (sg / sa) as u8, (sb / sa) as u8, sa as u8, op8)
                         count = count + 1i32
                     }
                 }

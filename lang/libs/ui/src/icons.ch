@@ -29,6 +29,8 @@ func icon_names() : vector<string_view> {
     // refresh arrow, a card and the Apple Pay / PayPal brand marks. Still
     // append-only: these continue the positional id sequence after "cloud".
     out.push("gear");out.push("refresh");out.push("credit-card");out.push("apple-pay");out.push("paypal")
+    // Timeline reference set (append-only; ids continue after 76).
+    out.push("tl-search")out.push("tl-plus")out.push("tl-minus")out.push("tl-x")out.push("tl-check")out.push("tl-chevron-down")out.push("tl-chevron-left")out.push("tl-chevron-right")out.push("tl-chevrons-up-down")out.push("tl-arrow-up")out.push("tl-arrow-down")out.push("tl-arrow-left")out.push("tl-more")out.push("tl-grip")out.push("tl-moon")out.push("tl-sun")out.push("tl-grid")out.push("tl-list")out.push("tl-pin")out.push("tl-bell")out.push("tl-archive")out.push("tl-trash")out.push("tl-restore")out.push("tl-file-text")out.push("tl-tag")out.push("tl-settings")out.push("tl-cloud-check")out.push("tl-cloud")out.push("tl-refresh")out.push("tl-panel-right")out.push("tl-marker")out.push("tl-link")out.push("tl-list-bullet")out.push("tl-list-ordered")out.push("tl-check-square")out.push("tl-quote")out.push("tl-code")out.push("tl-table")out.push("tl-image")out.push("tl-divider")out.push("tl-undo")out.push("tl-redo")out.push("tl-sparkles")out.push("tl-lightbulb")out.push("tl-calendar")out.push("tl-clock")out.push("tl-repeat")out.push("tl-download")out.push("tl-copy")out.push("tl-file-code")out.push("tl-file-json")out.push("tl-globe")out.push("tl-palette")out.push("tl-type")out.push("tl-sliders")out.push("tl-log-out")out.push("tl-alert")out.push("tl-info")out.push("tl-keyboard")out.push("tl-folder")out.push("tl-sort")
     return out
 }
 func icon_titles() : vector<string_view> {
@@ -39,6 +41,8 @@ func icon_titles() : vector<string_view> {
     out.push("Undo");out.push("Redo");out.push("Show");out.push("Crop");out.push("Grid");out.push("List");out.push("Send")
     out.push("GitHub");out.push("Sun");out.push("Moon");out.push("Copy");out.push("Edit");out.push("Cloud")
     out.push("Gear");out.push("Refresh");out.push("Card");out.push("Apple Pay");out.push("PayPal")
+    out.push("Search")out.push("Plus")out.push("Minus")out.push("X")out.push("Check")out.push("Chevron down")out.push("Chevron left")out.push("Chevron right")out.push("Chevrons up down")out.push("Arrow up")out.push("Arrow down")out.push("Arrow left")out.push("More")out.push("Grip")out.push("Moon")out.push("Sun")out.push("Grid")out.push("List")out.push("Pin")out.push("Bell")out.push("Archive")out.push("Trash")out.push("Restore")out.push("File text")out.push("Tag")out.push("Settings")out.push("Cloud check")out.push("Cloud")out.push("Refresh")out.push("Panel right")out.push("Marker")out.push("Link")out.push("List bullet")out.push("List ordered")out.push("Check square")out.push("Quote")out.push("Code")out.push("Table")out.push("Image")out.push("Divider")out.push("Undo")out.push("Redo")out.push("Sparkles")out.push("Lightbulb")out.push("Calendar")out.push("Clock")out.push("Repeat")out.push("Download")out.push("Copy")out.push("File code")out.push("File json")out.push("Globe")out.push("Palette")out.push("Type")out.push("Sliders")out.push("Log out")out.push("Alert")out.push("Info")out.push("Keyboard")out.push("Folder")out.push("Sort")
+    out.push("Search")out.push("Plus")out.push("Minus")out.push("X")out.push("Check")out.push("Chevron down")out.push("Chevron left")out.push("Chevron right")out.push("Chevrons up down")out.push("Arrow up")out.push("Arrow down")out.push("Arrow left")out.push("More")out.push("Grip")out.push("Moon")out.push("Sun")out.push("Grid")out.push("List")out.push("Pin")out.push("Bell")out.push("Archive")out.push("Trash")out.push("Restore")out.push("File text")out.push("Tag")out.push("Settings")out.push("Cloud check")out.push("Cloud")out.push("Refresh")out.push("Panel right")out.push("Marker")out.push("Link")out.push("List bullet")out.push("List ordered")out.push("Check square")out.push("Quote")out.push("Code")out.push("Table")out.push("Image")out.push("Divider")out.push("Undo")out.push("Redo")out.push("Sparkles")out.push("Lightbulb")out.push("Calendar")out.push("Clock")out.push("Repeat")out.push("Download")out.push("Copy")out.push("File code")out.push("File json")out.push("Globe")out.push("Palette")out.push("Type")out.push("Sliders")out.push("Log out")out.push("Alert")out.push("Info")out.push("Keyboard")out.push("Folder")out.push("Sort")
     return out
 }
 func icon_path(commands : vector<PathCommand>) : Path {
@@ -145,6 +149,67 @@ func icon_svg(id : u32) : string_view {
     if(id==74u32){return "M 19.5 5 L 20.46 5.19 L 21.27 5.73 L 21.81 6.54 L 22 7.5 L 22 16.5 L 21.81 17.46 L 21.27 18.27 L 20.46 18.81 L 19.5 19 L 4.5 19 L 3.54 18.81 L 2.73 18.27 L 2.19 17.46 L 2 16.5 L 2 7.5 L 2.19 6.54 L 2.73 5.73 L 3.54 5.19 L 4.5 5 Z M 5.5 7 L 4.93 7.11 L 4.44 7.44 L 4.11 7.93 L 4 8.5 L 4 15.5 L 4.11 16.07 L 4.44 16.56 L 4.93 16.89 L 5.5 17 L 18.5 17 L 19.07 16.89 L 19.56 16.56 L 19.89 16.07 L 20 15.5 L 20 8.5 L 19.89 7.93 L 19.56 7.44 L 19.07 7.11 L 18.5 7 Z M 4 10 L 20 10 L 20 12 L 4 12 Z"}
     if(id==75u32){return "M 10 18 L 8.96 17.8 L 8 17.2 L 7.17 16.24 L 6.54 15 L 6.14 13.55 L 6 12 L 6.14 10.45 L 6.54 9 L 7.17 7.76 L 8 6.8 L 8.96 6.2 L 10 6 L 14 6 L 15.04 6.2 L 16 6.8 L 16.83 7.76 L 17.46 9 L 17.86 10.45 L 18 12 L 17.86 13.55 L 17.46 15 L 16.83 16.24 L 16 17.2 L 15.04 17.8 L 14 18 Z M 16.1 4.7 L 16.4 5.09 L 16.5 5.5 L 16.4 5.91 L 16.1 6.3 L 15.62 6.63 L 15 6.89 L 14.28 7.05 L 13.5 7.1 L 12.72 7.05 L 12 6.89 L 11.38 6.63 L 10.9 6.3 Z"}
     if(id==76u32){return "M 6 3 L 14 3 L 18 5 L 19 9 L 17 13 L 13 14 L 11 14 L 10 21 L 6 21 Z M 15 7 L 16 9 L 14 11 L 10 11 L 10 7 Z"}
+    if(id==77u32){return "M 4 11 A 7 7 0 1 0 18 11 A 7 7 0 1 0 4 11 Z M 20 20 L 16.7 16.7"}
+    if(id==78u32){return "M 12 5 L 12 19 M 5 12 L 19 12"}
+    if(id==79u32){return "M 5 12 L 19 12"}
+    if(id==80u32){return "M 6 6 L 18 18 M 18 6 L 6 18"}
+    if(id==81u32){return "M 5 12.5 L 9.5 17 L 19 7"}
+    if(id==82u32){return "M 6 9 L 12 15 L 18 9"}
+    if(id==83u32){return "M 15 6 L 9 12 L 15 18"}
+    if(id==84u32){return "M 9 6 L 15 12 L 9 18"}
+    if(id==85u32){return "M 7 15 L 12 20 L 17 15 M 7 9 L 12 4 L 17 9"}
+    if(id==86u32){return "M 12 19 L 12 5 M 6 11 L 12 5 L 18 11"}
+    if(id==87u32){return "M 12 5 L 12 19 M 6 13 L 12 19 L 18 13"}
+    if(id==88u32){return "M 19 12 L 5 12 M 11 6 L 5 12 L 11 18"}
+    if(id==89u32){return "M 3.6 12 A 1.4 1.4 0 1 0 6.4 12 A 1.4 1.4 0 1 0 3.6 12 Z M 10.6 12 A 1.4 1.4 0 1 0 13.4 12 A 1.4 1.4 0 1 0 10.6 12 Z M 17.6 12 A 1.4 1.4 0 1 0 20.4 12 A 1.4 1.4 0 1 0 17.6 12 Z"}
+    if(id==90u32){return "M 7.7 6 A 1.3 1.3 0 1 0 10.3 6 A 1.3 1.3 0 1 0 7.7 6 Z M 13.7 6 A 1.3 1.3 0 1 0 16.3 6 A 1.3 1.3 0 1 0 13.7 6 Z M 7.7 12 A 1.3 1.3 0 1 0 10.3 12 A 1.3 1.3 0 1 0 7.7 12 Z M 13.7 12 A 1.3 1.3 0 1 0 16.3 12 A 1.3 1.3 0 1 0 13.7 12 Z M 7.7 18 A 1.3 1.3 0 1 0 10.3 18 A 1.3 1.3 0 1 0 7.7 18 Z M 13.7 18 A 1.3 1.3 0 1 0 16.3 18 A 1.3 1.3 0 1 0 13.7 18 Z"}
+    if(id==91u32){return "M 20 14.5 A 8.5 8.5 0 0 1 9.5 4 A 8.5 8.5 0 1 0 20 14.5 Z"}
+    if(id==92u32){return "M 8 12 A 4 4 0 1 0 16 12 A 4 4 0 1 0 8 12 Z M 12 2.5 L 12 4.5 M 12 19.5 L 12 21.5 M 4.9 4.9 L 6.3 6.3 M 17.7 17.7 L 19.1 19.1 M 2.5 12 L 4.5 12 M 19.5 12 L 21.5 12 M 4.9 19.1 L 6.3 17.7 M 17.7 6.3 L 19.1 4.9"}
+    if(id==93u32){return "M 4.6 3 L 8.9 3 A 1.6 1.6 0 0 1 10.5 4.6 L 10.5 8.9 A 1.6 1.6 0 0 1 8.9 10.5 L 4.6 10.5 A 1.6 1.6 0 0 1 3 8.9 L 3 4.6 A 1.6 1.6 0 0 1 4.6 3 Z M 15.1 3 L 19.4 3 A 1.6 1.6 0 0 1 21 4.6 L 21 8.9 A 1.6 1.6 0 0 1 19.4 10.5 L 15.1 10.5 A 1.6 1.6 0 0 1 13.5 8.9 L 13.5 4.6 A 1.6 1.6 0 0 1 15.1 3 Z M 4.6 13.5 L 8.9 13.5 A 1.6 1.6 0 0 1 10.5 15.1 L 10.5 19.4 A 1.6 1.6 0 0 1 8.9 21 L 4.6 21 A 1.6 1.6 0 0 1 3 19.4 L 3 15.1 A 1.6 1.6 0 0 1 4.6 13.5 Z M 15.1 13.5 L 19.4 13.5 A 1.6 1.6 0 0 1 21 15.1 L 21 19.4 A 1.6 1.6 0 0 1 19.4 21 L 15.1 21 A 1.6 1.6 0 0 1 13.5 19.4 L 13.5 15.1 A 1.6 1.6 0 0 1 15.1 13.5 Z"}
+    if(id==94u32){return "M 8.5 6 L 20.5 6 M 8.5 12 L 20.5 12 M 8.5 18 L 20.5 18 M 2.9 6 A 1.1 1.1 0 1 0 5.1 6 A 1.1 1.1 0 1 0 2.9 6 Z M 2.9 12 A 1.1 1.1 0 1 0 5.1 12 A 1.1 1.1 0 1 0 2.9 12 Z M 2.9 18 A 1.1 1.1 0 1 0 5.1 18 A 1.1 1.1 0 1 0 2.9 18 Z"}
+    if(id==95u32){return "M 12 17.5 L 12 22 M 9 10.7 L 9 6 A 1 1 0 0 1 10 5 L 14 5 A 1 1 0 0 1 15 6 L 15 10.7 L 17.2 13.5 L 17.2 15 L 6.8 15 L 6.8 13.5 L 9 10.7 Z"}
+    if(id==96u32){return "M 18 8.5 A 6 6 0 0 0 6 8.5 C 6 14.5 3.5 15.5 3.5 15.5 L 20.5 15.5 C 20.5 15.5 18 14.5 18 8.5 Z M 10.2 19.5 A 2 2 0 0 0 13.8 19.5"}
+    if(id==97u32){return "M 4.6 3.5 L 19.4 3.5 A 1.6 1.6 0 0 1 21 5.1 L 21 6.9 A 1.6 1.6 0 0 1 19.4 8.5 L 4.6 8.5 A 1.6 1.6 0 0 1 3 6.9 L 3 5.1 A 1.6 1.6 0 0 1 4.6 3.5 Z M 5 8.5 L 5 19 A 1.5 1.5 0 0 0 6.5 20.5 L 17.5 20.5 A 1.5 1.5 0 0 0 19 19 L 19 8.5 M 10 13 L 14 13"}
+    if(id==98u32){return "M 4 7 L 20 7 M 9.5 7 L 9.5 5.2 A 1.2 1.2 0 0 1 10.7 4 L 13.3 4 A 1.2 1.2 0 0 1 14.5 5.2 L 14.5 7 M 6.5 7 L 7.3 19 A 1.5 1.5 0 0 0 8.8 20.4 L 15.2 20.4 A 1.5 1.5 0 0 0 16.7 19 L 17.5 7 M 10 11 L 10 16.5 M 14 11 L 14 16.5"}
+    if(id==99u32){return "M 3.5 12 A 8.5 8.5 0 1 0 6.3 5.7 L 3.5 8 M 3.5 3.5 L 3.5 8 L 8 8"}
+    if(id==100u32){return "M 14 3 L 7 3 A 2 2 0 0 0 5 5 L 5 19 A 2 2 0 0 0 7 21 L 17 21 A 2 2 0 0 0 19 19 L 19 8 L 14 3 Z M 14 3 L 14 8 L 19 8 M 8.5 13 L 15.5 13 M 8.5 17 L 13 17"}
+    if(id==101u32){return "M 20.6 13.4 L 12.4 21.6 A 2 2 0 0 1 9.6 21.6 L 3 15 L 3 3 L 15 3 L 20.6 8.6 A 2 2 0 0 1 20.6 11.4 Z M 6.2 7.5 A 1.3 1.3 0 1 0 8.8 7.5 A 1.3 1.3 0 1 0 6.2 7.5 Z"}
+    if(id==102u32){return "M 9 12 A 3 3 0 1 0 15 12 A 3 3 0 1 0 9 12 Z M 19.4 15 A 1.7 1.7 0 0 0 19.74 16.87 L 19.8 16.93 A 2 2 0 1 1 16.97 19.76 L 16.91 19.7 A 1.7 1.7 0 0 0 15.04 19.36 A 1.7 1.7 0 0 0 14.04 20.91 L 14.04 21 A 2 2 0 1 1 10.04 21 L 10.04 20.91 A 1.7 1.7 0 0 0 8.93 19.36 A 1.7 1.7 0 0 0 7.06 19.7 L 7 19.76 A 2 2 0 1 1 4.17 16.93 L 4.23 16.87 A 1.7 1.7 0 0 0 4.57 15 A 1.7 1.7 0 0 0 3.02 14 L 3 14 A 2 2 0 1 1 3 10 L 3.09 10 A 1.7 1.7 0 0 0 4.64 8.89 A 1.7 1.7 0 0 0 4.3 7.02 L 4.24 6.96 A 2 2 0 1 1 7.07 4.13 L 7.13 4.19 A 1.7 1.7 0 0 0 9 4.53 L 9.01 4.53 A 1.7 1.7 0 0 0 10.01 2.98 L 10.01 3 A 2 2 0 1 1 14.01 3 L 14.01 3.09 A 1.7 1.7 0 0 0 15.01 4.64 A 1.7 1.7 0 0 0 16.88 4.3 L 16.94 4.24 A 2 2 0 1 1 19.77 7.07 L 19.71 7.13 A 1.7 1.7 0 0 0 19.37 9 L 19.37 9.01 A 1.7 1.7 0 0 0 20.92 10.01 L 21 10.01 A 2 2 0 1 1 21 14.01 L 20.91 14.01 A 1.7 1.7 0 0 0 19.4 15.01 Z"}
+    if(id==103u32){return "M 17.5 19 L 7 19 A 4.5 4.5 0 0 1 6.4 10.04 A 6 6 0 0 1 18 9.5 A 4.75 4.75 0 0 1 17.5 19 Z M 9 14.2 L 11.2 16.4 L 15.5 11.7"}
+    if(id==104u32){return "M 17.5 19 L 7 19 A 4.5 4.5 0 0 1 6.4 10.04 A 6 6 0 0 1 18 9.5 A 4.75 4.75 0 0 1 17.5 19 Z"}
+    if(id==105u32){return "M 20 11 A 8 8 0 0 0 5.7 6.8 L 4 8.5 M 4 4 L 4 8.5 L 8.5 8.5 M 4 13 A 8 8 0 0 0 18.3 17.2 L 20 15.5 M 20 20 L 20 15.5 L 15.5 15.5"}
+    if(id==106u32){return "M 5.6 4 L 18.4 4 A 2.6 2.6 0 0 1 21 6.6 L 21 17.4 A 2.6 2.6 0 0 1 18.4 20 L 5.6 20 A 2.6 2.6 0 0 1 3 17.4 L 3 6.6 A 2.6 2.6 0 0 1 5.6 4 Z M 15 4 L 15 20"}
+    if(id==107u32){return "M 12.5 3.5 L 6.2 9.8 L 10 13.6 L 16.3 7.3 L 12.5 3.5 Z M 6.2 9.8 L 4.3 17 L 10.7 14.6 M 13 20.5 L 20.5 20.5"}
+    if(id==108u32){return "M 10 13 A 5 5 0 0 0 17.5 13.5 L 20.5 10.5 A 5 5 0 0 0 13.5 3.5 L 11.8 5.2 M 14 11 A 5 5 0 0 0 6.5 10.5 L 3.5 13.5 A 5 5 0 0 0 10.5 20.5 L 12.2 18.8"}
+    if(id==109u32){return "M 9 6 L 21 6 M 9 12 L 21 12 M 9 18 L 21 18 M 2.8 6 A 1.2 1.2 0 1 0 5.2 6 A 1.2 1.2 0 1 0 2.8 6 Z M 2.8 12 A 1.2 1.2 0 1 0 5.2 12 A 1.2 1.2 0 1 0 2.8 12 Z M 2.8 18 A 1.2 1.2 0 1 0 5.2 18 A 1.2 1.2 0 1 0 2.8 18 Z"}
+    if(id==110u32){return "M 10 6 L 21 6 M 10 12 L 21 12 M 10 18 L 21 18 M 4 4.5 L 5.2 4.5 L 5.2 8.5 M 4 8.5 L 6.4 8.5 M 4 14.2 C 4 13.2 6 13.1 6 14.1 C 6 14.9 4 15.5 4 16.6 L 6.2 16.6"}
+    if(id==111u32){return "M 7.2 3 L 16.8 3 A 4.2 4.2 0 0 1 21 7.2 L 21 16.8 A 4.2 4.2 0 0 1 16.8 21 L 7.2 21 A 4.2 4.2 0 0 1 3 16.8 L 3 7.2 A 4.2 4.2 0 0 1 7.2 3 Z M 8 12.4 L 11 15.4 L 16.5 9.4"}
+    if(id==112u32){return "M 9.5 7 C 6.5 8 5 10.3 5 13.5 L 5 17 L 10 17 L 10 12 L 7.6 12 C 7.8 10.4 8.6 9.3 10.2 8.7 L 9.5 7 Z M 18.5 7 C 15.5 8 14 10.3 14 13.5 L 14 17 L 19 17 L 19 12 L 16.6 12 C 16.8 10.4 17.6 9.3 19.2 8.7 L 18.5 7 Z"}
+    if(id==113u32){return "M 9 8 L 5 12 L 9 16 M 15 8 L 19 12 L 15 16"}
+    if(id==114u32){return "M 5.6 4.5 L 18.4 4.5 A 2.6 2.6 0 0 1 21 7.1 L 21 16.9 A 2.6 2.6 0 0 1 18.4 19.5 L 5.6 19.5 A 2.6 2.6 0 0 1 3 16.9 L 3 7.1 A 2.6 2.6 0 0 1 5.6 4.5 Z M 3 9.5 L 21 9.5 M 3 14.5 L 21 14.5 M 9 4.5 L 9 19.5 M 15 4.5 L 15 19.5"}
+    if(id==115u32){return "M 5.6 4 L 18.4 4 A 2.6 2.6 0 0 1 21 6.6 L 21 17.4 A 2.6 2.6 0 0 1 18.4 20 L 5.6 20 A 2.6 2.6 0 0 1 3 17.4 L 3 6.6 A 2.6 2.6 0 0 1 5.6 4 Z M 6.9 9.3 A 1.5 1.5 0 1 0 9.9 9.3 A 1.5 1.5 0 1 0 6.9 9.3 Z M 4 17.5 L 9 12.5 L 12.6 16.1 L 15.2 13.5 L 20 18.3"}
+    if(id==116u32){return "M 4 12 L 20 12 M 8 7 L 16 7 M 8 17 L 16 17"}
+    if(id==117u32){return "M 9 14 L 4 9 L 9 4 M 4 9 L 14.5 9 A 5.5 5.5 0 0 1 20 14.5 A 5.5 5.5 0 0 1 14.5 20 L 11 20"}
+    if(id==118u32){return "M 15 14 L 20 9 L 15 4 M 20 9 L 9.5 9 A 5.5 5.5 0 0 0 4 14.5 A 5.5 5.5 0 0 0 9.5 20 L 13 20"}
+    if(id==119u32){return "M 11 3.5 L 12.6 8.4 L 17.5 10 L 12.6 11.6 L 11 16.5 L 9.4 11.6 L 4.5 10 L 9.4 8.4 L 11 3.5 Z M 18.3 14 L 19.2 16.3 L 21.5 17.2 L 19.2 18.1 L 18.3 20.4 L 17.4 18.1 L 15.1 17.2 L 17.4 16.3 L 18.3 14 Z"}
+    if(id==120u32){return "M 9.5 18 L 14.5 18 M 10.5 21 L 13.5 21 M 12 3 A 6 6 0 0 0 8.2 13.6 C 8.9 14.2 9.4 15 9.6 15.9 L 14.4 15.9 C 14.6 15 15.1 14.2 15.8 13.6 A 6 6 0 0 0 12 3 Z"}
+    if(id==121u32){return "M 5.6 5 L 18.4 5 A 2.6 2.6 0 0 1 21 7.6 L 21 18.4 A 2.6 2.6 0 0 1 18.4 21 L 5.6 21 A 2.6 2.6 0 0 1 3 18.4 L 3 7.6 A 2.6 2.6 0 0 1 5.6 5 Z M 3 10 L 21 10 M 8 3 L 8 7 M 16 3 L 16 7"}
+    if(id==122u32){return "M 3 12 A 9 9 0 1 0 21 12 A 9 9 0 1 0 3 12 Z M 12 7 L 12 12.2 L 15.3 14.2"}
+    if(id==123u32){return "M 17 3 L 21 7 L 17 11 M 3 11 L 3 9 A 2 2 0 0 1 5 7 L 21 7 M 7 21 L 3 17 L 7 13 M 21 13 L 21 15 A 2 2 0 0 1 19 17 L 3 17"}
+    if(id==124u32){return "M 12 4 L 12 15.5 M 7.5 11.5 L 12 16 L 16.5 11.5 M 5 20 L 19 20"}
+    if(id==125u32){return "M 11.6 9 L 17.9 9 A 2.6 2.6 0 0 1 20.5 11.6 L 20.5 17.9 A 2.6 2.6 0 0 1 17.9 20.5 L 11.6 20.5 A 2.6 2.6 0 0 1 9 17.9 L 9 11.6 A 2.6 2.6 0 0 1 11.6 9 Z M 5.5 15 L 4.8 15 A 1.8 1.8 0 0 1 3 13.2 L 3 5.8 A 1.8 1.8 0 0 1 4.8 4 L 12.2 4 A 1.8 1.8 0 0 1 14 5.8 L 14 6.5"}
+    if(id==126u32){return "M 14 3 L 7 3 A 2 2 0 0 0 5 5 L 5 19 A 2 2 0 0 0 7 21 L 17 21 A 2 2 0 0 0 19 19 L 19 8 L 14 3 Z M 14 3 L 14 8 L 19 8 M 10 12.5 L 8 14.5 L 10 16.5 M 14 12.5 L 16 14.5 L 14 16.5"}
+    if(id==127u32){return "M 14 3 L 7 3 A 2 2 0 0 0 5 5 L 5 19 A 2 2 0 0 0 7 21 L 17 21 A 2 2 0 0 0 19 19 L 19 8 L 14 3 Z M 14 3 L 14 8 L 19 8 M 10 12.2 C 9 12.2 8.8 13 8.8 13.8 C 8.8 14.6 8.4 15.1 7.5 15.1 C 8.4 15.1 8.8 15.6 8.8 16.4 C 8.8 17.2 9 18 10 18 M 14 18 C 15 18 15.2 17.2 15.2 16.4 C 15.2 15.6 15.6 15.1 16.5 15.1 C 15.6 15.1 15.2 14.6 15.2 13.8 C 15.2 13 15 12.2 14 12.2"}
+    if(id==128u32){return "M 3 12 A 9 9 0 1 0 21 12 A 9 9 0 1 0 3 12 Z M 3 12 L 21 12 M 12 3 C 14.5 5.6 15.8 8.6 15.8 12 C 15.8 15.4 14.5 18.4 12 21 C 9.5 18.4 8.2 15.4 8.2 12 C 8.2 8.6 9.5 5.6 12 3 Z"}
+    if(id==129u32){return "M 12 3 A 9 9 0 1 0 12 21 C 13.4 21 14 20.1 14 19.2 C 14 17.7 13 17.5 13 16.3 C 13 15.3 13.8 14.5 15 14.5 L 16.7 14.5 A 4.3 4.3 0 0 0 21 10.2 C 21 6.2 17 3 12 3 Z M 6.5 11.2 A 1.1 1.1 0 1 0 8.7 11.2 A 1.1 1.1 0 1 0 6.5 11.2 Z M 9.1 7.4 A 1.1 1.1 0 1 0 11.3 7.4 A 1.1 1.1 0 1 0 9.1 7.4 Z M 13.3 7.1 A 1.1 1.1 0 1 0 15.5 7.1 A 1.1 1.1 0 1 0 13.3 7.1 Z M 16.3 10.6 A 1.1 1.1 0 1 0 18.5 10.6 A 1.1 1.1 0 1 0 16.3 10.6 Z"}
+    if(id==130u32){return "M 4 7 L 4 5 L 20 5 L 20 7 M 9 19 L 15 19 M 12 5 L 12 19"}
+    if(id==131u32){return "M 4 7 L 13 7 M 17 7 L 20 7 M 4 17 L 7 17 M 11 17 L 20 17 M 12.8 7 A 2.2 2.2 0 1 0 17.2 7 A 2.2 2.2 0 1 0 12.8 7 Z M 6.8 17 A 2.2 2.2 0 1 0 11.2 17 A 2.2 2.2 0 1 0 6.8 17 Z"}
+    if(id==132u32){return "M 9 21 L 6 21 A 2 2 0 0 1 4 19 L 4 5 A 2 2 0 0 1 6 3 L 9 3 M 15 16 L 19 12 L 15 8 M 19 12 L 9 12"}
+    if(id==133u32){return "M 12 4 L 3 20 L 21 20 L 12 4 Z M 12 10 L 12 14.5 M 12 17.4 L 12.01 17.4"}
+    if(id==134u32){return "M 3 12 A 9 9 0 1 0 21 12 A 9 9 0 1 0 3 12 Z M 12 11 L 12 16 M 12 7.8 L 12.01 7.8"}
+    if(id==135u32){return "M 5.1 6 L 18.9 6 A 2.6 2.6 0 0 1 21.5 8.6 L 21.5 15.4 A 2.6 2.6 0 0 1 18.9 18 L 5.1 18 A 2.6 2.6 0 0 1 2.5 15.4 L 2.5 8.6 A 2.6 2.6 0 0 1 5.1 6 Z M 6.5 10 L 6.51 10 M 10 10 L 10.01 10 M 13.5 10 L 13.51 10 M 17 10 L 17.01 10 M 7.5 14 L 16.5 14"}
+    if(id==136u32){return "M 3 7 A 2 2 0 0 1 5 5 L 9 5 L 11 7.5 L 19 7.5 A 2 2 0 0 1 21 9.5 L 21 18 A 2 2 0 0 1 19 20 L 5 20 A 2 2 0 0 1 3 18 L 3 7 Z"}
+    if(id==137u32){return "M 7 4 L 7 20 M 3.5 16.5 L 7 20 L 10.5 16.5 M 17 20 L 17 4 M 13.5 7.5 L 17 4 L 20.5 7.5"}
     return "M0 0"
 }
 public func icon_def_for(id : u32) : IconDef {

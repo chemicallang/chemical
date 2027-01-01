@@ -2833,6 +2833,7 @@ func host_extra_render(hp : *mut GtkHost, ew : *mut GtkExtraWindow) : bool {
         st.frame.text_scale = hp.ctx.text_scale()
         st.builder.frame_data = st.frame
         st.builder.viewport_data = st.viewport
+        st.builder.text_ctx = &raw mut st.layout_ctx.text
         ui_internal::reset_view_builder(&mut st.builder)
         if(st.last_error.is_some()) {
             host_extra_error_view(hp, ew)
@@ -4317,6 +4318,7 @@ func host_render(host : *mut GtkHost) : bool {
         hp.state.frame.text_scale = hp.ctx.text_scale()
         hp.state.builder.frame_data = hp.state.frame
         hp.state.builder.viewport_data = hp.state.viewport
+        hp.state.builder.text_ctx = &raw mut hp.state.layout_ctx.text
         ui_internal::reset_view_builder(&mut hp.state.builder)
         if(hp.state.last_error.is_some()) {
             host_error_view(hp)

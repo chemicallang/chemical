@@ -231,6 +231,7 @@ public struct ViewBuilder {
     var style_misses : u32
     var layout_epoch : u64
     var layout_dirty_node : u32
+    var text_ctx : *mut TextContext
 
     func make_internal(capacity : u32, width : float, height : float, debug_duplicate : bool) : ViewBuilder {
         unsafe {
@@ -261,7 +262,7 @@ public struct ViewBuilder {
             frame_data : frame, viewport_data : viewport,
             node_count_value : 0u32, diagnostic_count : 0u32,
             diagnostic_code : ErrorCode.Other, style_hits : 0u32, style_misses : 0u32,
-            layout_epoch : 0u64, layout_dirty_node : 0u32
+            layout_epoch : 0u64, layout_dirty_node : 0u32, text_ctx : null
         }
         b.nodes.reserve(capacity as size_t)
         b.node_base = b.nodes.mutable_data()
@@ -445,6 +446,27 @@ public struct ViewBuilder {
         return id
     }
 
+    public func metrics(&self) : TextMetrics {
+        var m = TextMetrics { ctx : self.text_ctx, enabled : self.text_ctx != null }
+        return m
+    }
+    // Text metrics for custom layouts (same shaper as layout/paint).
+    public func measure_text(&self, text : string_view, style : TextStyle, max_width : float, wrap : WrapMode, max_lines : u16, overflow : TextOverflow) : TextLayoutMetrics {
+        var constraints = TextConstraints { max_width : max_width, max_lines : max_lines, wrap : wrap, overflow : overflow, tab_size : style.tab_size, direction : Direction.Ltr }
+        if(self.text_ctx != null) {
+            return unsafe(self.text_ctx.measure(text, style, constraints))
+        }
+        return ui_internal::text_measure_fallback(text, style, constraints)
+    }
+    // Single-line width of `text` in logical pixels.
+    public func text_width(&self, text : string_view, style : TextStyle) : float {
+        return self.measure_text(text, style, 0.0f, WrapMode.NoWrap, 1u16, TextOverflow.Clip).width
+    }
+    // Height of the wrapped line block for `text` at `max_width`.
+    public func text_block_height(&self, text : string_view, style : TextStyle, max_width : float, max_lines : u16) : float {
+        return self.measure_text(text, style, max_width, WrapMode.Wrap, max_lines, TextOverflow.Clip).height
+    }
+
     @inline
     public func fragment(&mut self, k : Key) : NodeId { return self.add_node(ui_internal::ViewKind.Fragment, k, 0u32) }
 
@@ -505,7 +527,10 @@ public struct ViewBuilder {
             var copied = self.copy_span(spans[i])
             self.spans.push(copied)
             self.span_runs.push(RichTextRun { style : self.copy_rich_style(rich_style_from_text_span(spans[i])),
-                background : ColorToken.Transparent })
+                background : ColorToken.Transparent,
+                color_raw : Color { r : 0u8, g : 0u8, b : 0u8, a : 0u8 },
+                background_raw : Color { r : 0u8, g : 0u8, b : 0u8, a : 0u8 },
+                use_raw_color : false, use_raw_background : false })
             i = i + 1u
         }
         var mp = self.meta_for(id)
@@ -535,7 +560,9 @@ public struct ViewBuilder {
                 link : rs.link, decoration : rs.decoration
             }
             self.spans.push(self.copy_span(ts))
-            self.span_runs.push(RichTextRun { style : self.copy_rich_style(rs.style), background : rs.background })
+            self.span_runs.push(RichTextRun { style : self.copy_rich_style(rs.style), background : rs.background,
+                color_raw : rs.color_raw, background_raw : rs.background_raw,
+                use_raw_color : rs.use_raw_color, use_raw_background : rs.use_raw_background })
             i = i + 1u
         }
         var mp = self.meta_for(id)

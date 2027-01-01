@@ -647,3 +647,11 @@ public struct Color {
 public struct Shadow {
     var x : float; var y : float; var blur : float; var spread : float; var color : Color
 }
+
+// Value geometry/colour types contain only plain scalars, so copying them is
+// safe and convenient for custom canvas code and layout helpers.
+impl Copy for Point {}
+impl Copy for Size {}
+impl Copy for Rect {}
+impl Copy for Color {}
+impl Copy for Shadow {}

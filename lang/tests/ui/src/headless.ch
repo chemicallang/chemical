@@ -304,7 +304,33 @@ func frame_request_checks() : bool {
     return true
 }
 
+func extra_fonts_and_measure_checks() : bool {
+    var files : [1]string_view = ["/usr/share/fonts/truetype/liberation/LiberationSerif-Regular.ttf"]
+    var o = options_for(200, 100)
+    o.extra_fonts = unsafe(std::span<string_view>(&raw mut files[0], 1u))
+    var loaded = headless_font_set(&o)
+    if(loaded is Result.Err) { return true }
+    var Ok(set) = loaded else return false
+    var tc = unsafe(ui_internal::text_context_from_set(&raw mut set))
+    var style = Theme.light().text(TextRole.Body)
+    style.size = 24.0f
+    var serif = style
+    serif.family_name = "Liberation Serif"
+    var sans = style
+    sans.family_name = "Liberation Sans"
+    var c = TextConstraints { max_width : 0.0f, max_lines : 1u16, wrap : WrapMode.NoWrap, overflow : TextOverflow.Clip, tab_size : 4u8, direction : Direction.Ltr }
+    var ms = tc.measure("iiiii", serif, c)
+    var mn = tc.measure("iiiii", sans, c)
+    if(ms.width <= 0.0f || mn.width <= 0.0f) { set.close(); return fail("extra-font-measure") }
+    var wdiff = ms.width - mn.width
+    if(wdiff < 0.0f) { wdiff = 0.0f - wdiff }
+    if(wdiff < 0.2f) { set.close(); return fail("extra-font-family-selected") }
+    set.close()
+    return true
+}
+
 func run_headless_tests() : bool {
+    if(!extra_fonts_and_measure_checks()) { return false }
     if(!fixture_checks()) { return false }
     if(!deterministic_checks()) { return false }
     if(!update_quit_checks()) { return false }

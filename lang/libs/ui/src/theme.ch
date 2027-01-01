@@ -121,6 +121,9 @@ public struct TextStyle {
     var letter_spacing : float
     var features : TextFeatures
     var tab_size : u8
+    // When true the line box is exactly `size * line_height` even if that is
+    // smaller than the font's natural ascent+descent (CSS-like tight leading).
+    var exact_line_height : bool = false
 }
 
 public struct Theme {

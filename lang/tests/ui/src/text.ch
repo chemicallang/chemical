@@ -224,6 +224,24 @@ func check_wrap_and_rich() : bool {
     var ml = sctx.measure("one\ntwo", st, TextConstraints { max_width : 0.0f, max_lines : 1u16,
         wrap : WrapMode.NoWrap, overflow : TextOverflow.Ellipsis, tab_size : 4u8, direction : Direction.Ltr })
     if(ml.lines != 1u32 || !ml.truncated) { return fail("nowrap-max-lines") }
+    // A trailing space may hang past the measure at the break opportunity: it
+    // must not force the preceding word onto the next line.
+    var pair_w = ctx.measure("aa bb", st, constraints(0.0f, 0u16, WrapMode.NoWrap)).width
+    var hang = ctx.measure("aa bb cc", st, constraints(pair_w + 1.0f, 0u16, WrapMode.Wrap))
+    if(hang.lines != 2u32) { return fail("trailing-space-hang") }
+    // Exact line-height makes line boxes equal size * line_height (CSS-like
+    // tight leading) instead of expanding to the font's natural line.
+    var tight = st
+    tight.size = 10.0f
+    tight.line_height = 0.5f
+    tight.exact_line_height = true
+    var tm = ctx.measure("A\nB", tight, constraints(0.0f, 0u16, WrapMode.NoWrap))
+    if(tm.lines != 2u32 || !close(tm.height, 10.0f)) { return fail("exact-line-height") }
+    var loose = st
+    loose.size = 10.0f
+    loose.line_height = 0.5f
+    var lm = ctx.measure("A\nB", loose, constraints(0.0f, 0u16, WrapMode.NoWrap))
+    if(!(lm.height > tm.height + 1.0f)) { return fail("exact-line-height-diff") }
     return true
 }
 func styled_width(ctx : &TextContext, t : string_view, st : TextStyle) : float {

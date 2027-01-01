@@ -35,6 +35,7 @@ func text_shape_key(ctx : &TextContext, text : string_view, style : TextStyle, c
     h = (h ^ (f32_bits(style.line_height) as u64)) * 1099511628211u64
     h = (h ^ (f32_bits(style.letter_spacing) as u64)) * 1099511628211u64
     h = (h ^ (style.italic as u64)) * 1099511628211u64
+    h = (h ^ (style.exact_line_height as u64)) * 1099511628211u64
     h = (h ^ (style.features.ligatures as u64)) * 1099511628211u64
     h = (h ^ (style.features.tabular_numbers as u64)) * 1099511628211u64
     h = (h ^ (style.features.slashed_zero as u64)) * 1099511628211u64
@@ -222,7 +223,7 @@ func text_letter_spacing_q(style : TextStyle, size : float) : i32 {
     return text_q(ls * s)
 }
 
-func text_line_geometry(ctx : &TextContext, size : float, ratio : float) : [5]float {
+func text_line_geometry(ctx : &TextContext, size : float, ratio : float, exact : bool) : [5]float {
     unsafe {
     var upem : u16 = 0u16
     var ascent_u : i16 = 0i16; var descent_u : i16 = 0i16; var gap_u : i16 = 0i16
@@ -243,9 +244,8 @@ func text_line_geometry(ctx : &TextContext, size : float, ratio : float) : [5]fl
     if(x_u>0i16){xh=(x_u as float)*scale}
     var font_line=ascent+descent+gap
     var box=size*ratio
-    if(box<font_line){box=font_line}
-    var first=ascent
-    if(box>font_line){first=ascent+(box-font_line)*0.5f}
+    if(!exact && box<font_line){box=font_line}
+    var first=ascent+(box-font_line)*0.5f
     return [first, box, cap, xh, gap]
     }
 }
@@ -298,7 +298,7 @@ public func text_shape_run(ctx : &TextContext, text : string_view, style : TextS
     }
     var size=style.size; if(size<=0.0f||size!=size){size=14.0f}
     var ratio=style.line_height; if(ratio<=0.0f||ratio!=ratio){ratio=1.2f}
-    var geom=text_line_geometry(ctx,size,ratio)
+    var geom=text_line_geometry(ctx,size,ratio,style.exact_line_height)
     var first_baseline=geom[0]; var line_box=geom[1]; var cap_h=geom[2]; var x_h=geom[3]; var gap=geom[4]
     var clusters=text_shape_clusters(ctx,text,style)
     var glyphs=vector<ShapedGlyph>()
@@ -391,6 +391,17 @@ public func text_shape_run(ctx : &TextContext, text : string_view, style : TextS
             if(cl.newline) { break }
             var next_w=width_q+cl.width_q
             if(wrap!=WrapMode.NoWrap && max_q>0 && !first_cluster && next_w>max_q) {
+                // A trailing space may hang past the measure at a soft wrap
+                // opportunity; it must not itself force the previous word onto
+                // the next line. Keep consuming spaces and break when the next
+                // non-space cluster arrives, then trim the space at line end.
+                if(cl.space) {
+                    width_q=next_w
+                    if(cl.break_after) { last_ok=line_end+1u }
+                    line_end=line_end+1u
+                    first_cluster=false
+                    continue
+                }
                 if(cl.no_break || (line_end>line_start && clusters.get_ptr(line_end-1u).no_break)) {
                     width_q=next_w; line_end=line_end+1u; first_cluster=false; continue
                 }
@@ -532,6 +543,7 @@ func text_rich_hash_style(h_in : u64, st : TextStyle) : u64 {
     h = (h ^ (f32_bits(st.size) as u64)) * 1099511628211u64
     h = (h ^ (f32_bits(st.line_height) as u64)) * 1099511628211u64
     h = (h ^ (f32_bits(st.letter_spacing) as u64)) * 1099511628211u64
+    h = (h ^ (st.exact_line_height as u64)) * 1099511628211u64
     h = (h ^ (st.features.ligatures as u64)) * 1099511628211u64
     h = (h ^ (st.features.tabular_numbers as u64)) * 1099511628211u64
     h = (h ^ (st.features.slashed_zero as u64)) * 1099511628211u64
@@ -586,9 +598,7 @@ func text_line_metrics(ctx : &TextContext, size : float, ratio : float) : [6]flo
     if(gap_u>0i16){gap=(gap_u as float)*scale}
     if(cap_u>0i16){cap=(cap_u as float)*scale}
     if(x_u>0i16){xh=(x_u as float)*scale}
-    var font_line=ascent+descent+gap
     var box=size*ratio
-    if(box<font_line){box=font_line}
     return [ascent, descent, gap, box, cap, xh]
     }
 }
@@ -676,9 +686,8 @@ public func text_shape_rich_styled(ctx : &TextContext, spans : &[RichSpan], styl
     }
     var font_line=max_ascent+max_descent+max_gap
     var line_box=max_box
-    if(line_box<font_line){line_box=font_line}
-    var first_baseline=max_ascent
-    if(line_box>font_line){first_baseline=max_ascent+(line_box-font_line)*0.5f}
+    if(!style.exact_line_height && line_box<font_line){line_box=font_line}
+    var first_baseline=max_ascent+(line_box-font_line)*0.5f
     var gap=max_gap
     var cap_h=max_cap; var x_h=max_x
     var clusters=text_rich_clusters(ctx,joined.to_view(),spans,&starts,style)
@@ -767,6 +776,17 @@ public func text_shape_rich_styled(ctx : &TextContext, spans : &[RichSpan], styl
             if(cl.newline) { break }
             var next_w=width_q+cl.width_q
             if(wrap!=WrapMode.NoWrap && max_q>0 && !first_cluster && next_w>max_q) {
+                // A trailing space may hang past the measure at a soft wrap
+                // opportunity; it must not itself force the previous word onto
+                // the next line. Keep consuming spaces and break when the next
+                // non-space cluster arrives, then trim the space at line end.
+                if(cl.space) {
+                    width_q=next_w
+                    if(cl.break_after) { last_ok=line_end+1u }
+                    line_end=line_end+1u
+                    first_cluster=false
+                    continue
+                }
                 if(cl.no_break || (line_end>line_start && clusters.get_ptr(line_end-1u).no_break)) {
                     width_q=next_w; line_end=line_end+1u; first_cluster=false; continue
                 }
@@ -884,7 +904,10 @@ public func text_shape_rich(ctx : &TextContext, spans : &[TextSpan], style : Tex
     while(i<spans.size()) {
         var sp=spans[i]
         rich.push(RichSpan { text : sp.text, style : rich_style_from_text_span(sp), color : sp.color,
-            background : ColorToken.Transparent, link : sp.link, decoration : sp.decoration })
+            background : ColorToken.Transparent, link : sp.link, decoration : sp.decoration,
+            color_raw : Color { r : 0u8, g : 0u8, b : 0u8, a : 0u8 },
+            background_raw : Color { r : 0u8, g : 0u8, b : 0u8, a : 0u8 },
+            use_raw_color : false, use_raw_background : false })
         i=i+1u
     }
     var out=text_shape_rich_styled(ctx,rich.as_span(),style,c)

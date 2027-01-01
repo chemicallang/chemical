@@ -140,13 +140,18 @@ struct PngHuffEntry {
     var value : u16
 }
 
+@direct_init
 struct PngHuffTable {
     var entries : vector<PngHuffEntry>
     var min_bits : int
     var max_bits : int
 }
 
-func png_build_huff(lengths : *u8, num : int, out : *mut PngHuffTable) : Result<std::Unit, ImageError> {
+func png_huff_table_empty() : PngHuffTable {
+    return PngHuffTable { entries : vector<PngHuffEntry>(), min_bits : 0, max_bits : 0 }
+}
+
+func png_build_huff(lengths : *u8, num : int, out : &mut PngHuffTable) : Result<std::Unit, ImageError> {
         unsafe {
         var bl_count : [PNG_MAX_HUFF_BITS + 1]u32
         var i : int = 0
@@ -175,7 +180,7 @@ func png_build_huff(lengths : *u8, num : int, out : *mut PngHuffTable) : Result<
             i += 1
         }
 
-        var entries = vector<PngHuffEntry>()
+        out.entries.clear()
         var min_bits = PNG_MAX_HUFF_BITS + 1
         if(max_bits > 0) { min_bits = max_bits }
 
@@ -187,13 +192,13 @@ func png_build_huff(lengths : *u8, num : int, out : *mut PngHuffTable) : Result<
                 e.code = next_code[l] as u16
                 e.bits = l as u8
                 e.value = i as u16
-                entries.push(e)
+                next_code[l] = next_code[l] + 1u32
+                out.entries.push(e)
                 if(l < min_bits) { min_bits = l }
             }
             i += 1
         }
 
-        out.entries = entries
         out.min_bits = min_bits
         out.max_bits = max_bits
         return Result.Ok(std::Unit{})
@@ -201,7 +206,7 @@ func png_build_huff(lengths : *u8, num : int, out : *mut PngHuffTable) : Result<
         }
     }
 
-func png_decode_huff(reader : *mut PngBitReader, table : *mut PngHuffTable) : u16 {
+func png_decode_huff(reader : *mut PngBitReader, table : &PngHuffTable) : u16 {
         unsafe {
         var code : u32 = 0
         var found : int = 0
@@ -283,14 +288,14 @@ func png_raw_deflate(input : *u8, input_len : size_t, output : *mut u8, out_capa
                         k += 1
                     }
 
-                    var cl_table : PngHuffTable
-                    var cl_res = png_build_huff(&raw cl_lens[0], 19, unsafe(&raw mut cl_table))
+                    var cl_table = png_huff_table_empty()
+                    var cl_res = png_build_huff(&raw cl_lens[0], 19, &mut cl_table)
                     if(cl_res is Result.Err) { return Result.Err(ImageError.InvalidFormat(string("bad code length huffman table"))) }
 
                     var total = hlit + hdist
                     var idx = 0
                     while(idx < total) {
-                        var sym = png_decode_huff(&raw mut reader, unsafe(&raw mut cl_table)) as int
+                        var sym = png_decode_huff(&raw mut reader, &cl_table) as int
                         if(sym <= 15) {
                             if(idx < hlit) { lit_lens[idx] = sym as u8 }
                             else { dist_lens[idx - hlit] = sym as u8 }
@@ -299,7 +304,7 @@ func png_raw_deflate(input : *u8, input_len : size_t, output : *mut u8, out_capa
                             var rep = reader.read_bits(2) as int + 3
                             var prev : u8 = 0
                             if(idx > 0) {
-                                if(idx - 1 < hlit) { prev = lit_lens[idx - 1] }
+                                if(idx <= hlit) { prev = lit_lens[idx - 1] }
                                 else { prev = dist_lens[idx - 1 - hlit] }
                             }
                             var r : int = 0
@@ -328,16 +333,16 @@ func png_raw_deflate(input : *u8, input_len : size_t, output : *mut u8, out_capa
                     }
                 }
 
-                var lit_table : PngHuffTable
-                var lit_res = png_build_huff(&raw lit_lens[0], num_lit, unsafe(&raw mut lit_table))
+                var lit_table = png_huff_table_empty()
+                var lit_res = png_build_huff(&raw lit_lens[0], num_lit, &mut lit_table)
                 if(lit_res is Result.Err) { return Result.Err(ImageError.InvalidFormat(string("bad literal huffman table"))) }
 
-                var dist_table : PngHuffTable
-                var dist_res = png_build_huff(&raw dist_lens[0], num_dist, unsafe(&raw mut dist_table))
+                var dist_table = png_huff_table_empty()
+                var dist_res = png_build_huff(&raw dist_lens[0], num_dist, &mut dist_table)
                 if(dist_res is Result.Err) { return Result.Err(ImageError.InvalidFormat(string("bad distance huffman table"))) }
 
                 loop {
-                    var sym = png_decode_huff(&raw mut reader, unsafe(&raw mut lit_table))
+                    var sym = png_decode_huff(&raw mut reader, &lit_table)
                     if(sym < 256) {
                         if(out_pos >= out_capacity) {
                             return Result.Err(ImageError.InvalidFormat(string("deflate output full")))
@@ -355,7 +360,7 @@ func png_raw_deflate(input : *u8, input_len : size_t, output : *mut u8, out_capa
                         }
                         var length = len_base[li] + reader.read_bits(len_extra[li]) as int
 
-                        var dist_sym = png_decode_huff(&raw mut reader, unsafe(&raw mut dist_table))
+                        var dist_sym = png_decode_huff(&raw mut reader, &dist_table)
                         var dist_extra : [30]int = [0,0,0,0,1,1,2,2,3,3,4,4,5,5,6,6,7,7,8,8,9,9,10,10,11,11,12,12,13,13]
                         var dist_base : [30]int = [1,2,3,4,5,7,9,13,17,25,33,49,65,97,129,193,257,385,513,769,1025,1537,2049,3073,4097,6145,8193,12289,16385,24577]
                         var di = dist_sym as int

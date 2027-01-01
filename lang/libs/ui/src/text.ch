@@ -393,6 +393,7 @@ func text_weight_units(w : FontWeight) : i32 {
         FontWeight.Medium => return 500i32
         FontWeight.Semibold => return 600i32
         FontWeight.Bold => return 700i32
+        FontWeight.Heavy => return 800i32
     }
     return 400i32
 }

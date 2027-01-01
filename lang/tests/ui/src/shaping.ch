@@ -342,6 +342,29 @@ func check_rich_inheritance() : bool {
     return true
 }
 
+func check_heavy_weight() : bool {
+    // FontWeight.Heavy (CSS 800) must resolve to a real 800-weight face when
+    // one is loaded; with only Regular+Bold available it picks the closer Bold
+    // face rather than falling back to Regular.
+    var loaded=load_styled_set()
+    if(loaded is Result.Err){return fail("heavy-set")}
+    var Ok(set)=loaded else return false
+    var ctx=unsafe(ui_internal::text_context_from_set(&raw mut set))
+    var heavy_style=Theme.light().text(TextRole.Body)
+    heavy_style.weight=FontWeight.Heavy
+    var heavy_shape=ui_internal::text_shape_run(&ctx,string_view("A"),heavy_style,c_none())
+    if(heavy_shape.glyphs.size()!=1u){return fail("heavy-glyphs")}
+    var hg=unsafe(heavy_shape.glyphs.get_ptr(0)[0])
+    if(hg.face!=1u32){unsafe{printf("heavy face=%u\n",hg.face as int)};return fail("heavy-face")}
+    // The style layer must keep the enum value intact.
+    var st=Style.new().text_style(heavy_style)
+    var th=Theme.light()
+    var rs=ui_internal::style_resolve(st,&th)
+    if(rs.text.weight!=FontWeight.Heavy){return fail("heavy-resolve")}
+    heavy_shape.close(); set.close()
+    return true
+}
+
 func check_rich_cache() : bool {
     var loaded=load_styled_set()
     if(loaded is Result.Err){return fail("rich-cache-set")}
@@ -601,6 +624,7 @@ public func run_shaping_tests() : bool {
     if(!check_rich_display()){return false}
     if(!check_mixed_faces()){return false}
     if(!check_rich_inheritance()){return false}
+    if(!check_heavy_weight()){return false}
     if(!check_rich_cache()){return false}
     if(!check_rich_decor()){return false}
     if(!check_cache()){return false}

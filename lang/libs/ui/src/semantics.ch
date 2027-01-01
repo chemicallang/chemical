@@ -318,7 +318,7 @@ func sem_visit(tree : &mut SemanticsTree, b : &ViewBuilder, layout : &LayoutStat
             clipped : clipped, focusable : focusable,
             scroll_offset : Point { x : n.scroll_x, y : n.scroll_y },
             foreground : fg, background : bg, text_size : rs.text.size,
-            text_bold : rs.text.weight == FontWeight.Bold || rs.text.weight == FontWeight.Semibold,
+            text_bold : rs.text.weight == FontWeight.Bold || rs.text.weight == FontWeight.Semibold || rs.text.weight == FontWeight.Heavy,
             component : sem_copy(tree, component_name), component_root : component_root,
             clip : clip, has_clip : has_clip, in_scroll : parent_in_scroll,
             scrollable : n.kind == ViewKind.Scroll || n.spec.overflow == Overflow.Scroll

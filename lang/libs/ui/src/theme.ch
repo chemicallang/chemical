@@ -6,7 +6,7 @@ using std::string_view;
 
 public enum ThemeMode { Light, Dark, HighContrast, System }
 public enum Density { Comfortable, Compact }
-public enum FontWeight { Regular, Medium, Semibold, Bold }
+public enum FontWeight { Regular, Medium, Semibold, Bold, Heavy }
 public enum FontFamily { Ui, Mono, System }
 public enum MotionToken { Fast, Base, Slow, Spring }
 

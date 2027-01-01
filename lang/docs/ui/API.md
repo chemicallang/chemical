@@ -1387,7 +1387,7 @@ public enum Space { None, XXS, XS, SM, MD, LG, XL, XXL, XXXL }
 public enum Radius { None, XS, SM, MD, LG, XL, Full }
 public enum Elevation { None, Low, Medium, High }
 public enum TextRole { Display, H1, H2, H3, H4, Body, BodyStrong, Caption, Code, Label }
-public enum FontWeight { Regular, Medium, Semibold, Bold }
+public enum FontWeight { Regular, Medium, Semibold, Bold, Heavy }
 public enum Overflow { Visible, Clip, Scroll }
 public enum Align { Start, Center, End, Stretch, Baseline }
 public enum Justify { Start, Center, End, SpaceBetween, SpaceAround, SpaceEvenly }
@@ -2518,6 +2518,10 @@ These additions are backward compatible; existing declarations are unchanged.
 - `geometry`: `Point`, `Size`, `Rect`, `Color` and `Shadow` are `Copy`.
 - `icons`: 61 append-only `tl-*` icons (ids 77..137) covering the Timeline
   reference set; `icon_list()` returns 137 names.
+- `FontWeight`: append-only `Heavy` variant (target weight 800) so CSS
+  font-weight 800/900 titles, labels and buttons can select a real Heavy/Black
+  face when one is loaded (falls back to the nearest weight otherwise);
+  `semantics.text_bold` treats `Heavy` as bold.
 - `ui_test`: `make_harness_ptr(app_ptr : *mut A, options)` builds a harness from
   a raw app pointer; `make_harness(&mut app, options)` keeps its existing
   signature and delegates to it. `UiHarness::app()/app_mut()` expose the app

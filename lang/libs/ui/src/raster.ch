@@ -958,7 +958,7 @@ public struct Rasterizer {
         if(self.mask_cache!=null){
             var key=self.path_mask_key(&raw mut flat,c,even)
             var hit=(*self.mask_cache).get(key)
-            if(hit is Option.Some){var Some(hi)=hit else return false;var e=(*self.mask_cache).entry_ptr(hi);if(e!=null){self.blend_mask(e,e.x,e.y,c.color,c.opacity);return true}}
+            if(hit is Option.Some){var Some(hi)=hit else return false;var e=(*self.mask_cache).entry_ptr(hi);if(e!=null){var saved_clip=self.clip;if(c.has_clip){self.clip=display_rect_intersect(saved_clip,raster_clip_xf(c.clip,c.transform),true)};self.blend_mask(e,e.x,e.y,c.color,c.opacity);self.clip=saved_clip;return true}}
             // Build a device-space alpha mask for the next frame from a fresh
             // flatten; the original flat is still needed for the cold draw.
             var mflat=path_flatten(unsafe(&*pth));if(mflat.valid){if(c.width>0.0f){mflat=raster_stroke_flat(&mflat,c.width,c.stroke_cap,c.stroke_join)}
@@ -986,7 +986,7 @@ public struct Rasterizer {
             var mw=glyph_ceil(24.0f*sx) as u32;var mh=glyph_ceil(24.0f*sy) as u32
             if(mw>0u32 && mh>0u32){var key=self.icon_mask_key(c,mw,mh,sx,sy)
                 var hit=(*self.mask_cache).get(key)
-                if(hit is Option.Some){var Some(hi)=hit else return false;var e=(*self.mask_cache).entry_ptr(hi);if(e!=null){self.blend_mask(e,ox,oy,c.color,c.opacity*self.opacity);return true}}
+                if(hit is Option.Some){var Some(hi)=hit else return false;var e=(*self.mask_cache).entry_ptr(hi);if(e!=null){var saved_clip=self.clip;if(c.has_clip){self.clip=display_rect_intersect(saved_clip,raster_clip_xf(c.clip,c.transform),true)};self.blend_mask(e,ox,oy,c.color,c.opacity*self.opacity);self.clip=saved_clip;return true}}
                 // Cold: preserve the exact existing raster for the first frame,
                 // then build the reusable local alpha mask. The icon's local
                 // placement is baked into the flattened points instead of into

@@ -658,8 +658,67 @@ func bilinear_alpha_composite() : bool {
     }
     return true
 }
+func cached_path_respects_clip() : bool {
+    // Frame 2 reuses a cached path mask: the mask cache hit must still honor
+    // the command's clip rect (registered path and icon masks used to ignore
+    // c.clip and spill outside rounded/scrolled clips on later frames).
+    var ds = DisplayState.new(16u32)
+    var theme = Theme.light()
+    var p = unsafe(new_painter(&raw mut ds.list, &raw mut theme, Size.new(64.0f, 64.0f)))
+    p.rect(Rect.new(0.0f, 0.0f, 64.0f, 64.0f), Color.rgba(255u8, 255u8, 255u8, 255u8))
+    var pth = Path { commands : vector<PathCommand>(), fill_rule : 0u8 }
+    pth.commands.push(PathCommand.MoveTo(Point.new(0.0f, 0.0f)))
+    pth.commands.push(PathCommand.LineTo(Point.new(64.0f, 0.0f)))
+    pth.commands.push(PathCommand.LineTo(Point.new(64.0f, 64.0f)))
+    pth.commands.push(PathCommand.LineTo(Point.new(0.0f, 64.0f)))
+    pth.commands.push(PathCommand.Close())
+    {
+        var g = p.push_clip(Rect.new(10.0f, 10.0f, 20.0f, 20.0f), 0.0f)
+        p.path(&pth, Color.rgba(220u8, 20u8, 30u8, 255u8))
+    }
+    var cache = ui_internal::MaskCache.new(1048576u, 16u32)
+    var buf = ColorBuffer.new(64u32, 64u32)
+    var ri = 0
+    while(ri < 2) {
+        var r = unsafe(Rasterizer.new_with_cache(&raw mut buf, &raw mut cache))
+        var _st = r.render(&ds.list)
+        ri = ri + 1
+    }
+    var inside = raster_pixel(&buf, 20u32, 20u32)
+    var outside = raster_pixel(&buf, 45u32, 45u32)
+    if(inside.r < 180u8 || inside.g > 80u8) { return fail("cached-path-clip-inside") }
+    if(outside.r != 255u8 || outside.g != 255u8 || outside.b != 255u8) {
+        unsafe { printf("cached path clip leaked: outside=%u,%u,%u\n", outside.r as int, outside.g as int, outside.b as int) }
+        return fail("cached-path-clip-outside")
+    }
+    // Icon mask cache hit must honor the command clip as well.
+    var dsi = DisplayState.new(8u32)
+    var thi = Theme.light()
+    var pi = unsafe(new_painter(&raw mut dsi.list, &raw mut thi, Size.new(64.0f, 64.0f)))
+    pi.rect(Rect.new(0.0f, 0.0f, 64.0f, 64.0f), Color.rgba(255u8, 255u8, 255u8, 255u8))
+    unsafe(display_push_test_icon(&raw mut dsi, IconId.make(11u32), Rect.new(8.0f, 8.0f, 24.0f, 24.0f), Color.rgba(20u8, 20u8, 20u8, 255u8)))
+    var icmd = dsi.list.commands.get_ptr(1u)
+    unsafe { icmd.clip = Rect.new(10.0f, 10.0f, 20.0f, 20.0f); icmd.has_clip = true }
+    var cache2 = ui_internal::MaskCache.new(1048576u, 16u32)
+    var buf2 = ColorBuffer.new(64u32, 64u32)
+    var rj = 0
+    while(rj < 2) {
+        var r2 = unsafe(Rasterizer.new_with_cache(&raw mut buf2, &raw mut cache2))
+        var _st2 = r2.render(&dsi.list)
+        rj = rj + 1
+    }
+    var hi = raster_pixel(&buf2, 20u32, 20u32)
+    var ho = raster_pixel(&buf2, 40u32, 40u32)
+    if(hi.r > 200u8) { return fail("cached-icon-clip-inside") }
+    if(ho.r != 255u8) {
+        unsafe { printf("cached icon clip leaked: outside=%u,%u,%u\n", ho.r as int, ho.g as int, ho.b as int) }
+        return fail("cached-icon-clip-outside")
+    }
+    return true
+}
 func run_raster() : bool {
     if(!icon_open_path_strokes()){return false}
+    if(!cached_path_respects_clip()){return false}
     if(!present_edge_and_validation()){return false}
     if(!bilinear_alpha_composite()){return false}
     var update=false; var e=environment::get("CHEMICAL_UI_UPDATE_GOLDENS")

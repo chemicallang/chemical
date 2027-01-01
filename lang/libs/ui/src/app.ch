@@ -1483,6 +1483,12 @@ public func <A> headless_paint_node(app : &A, state : &mut HeadlessState, index 
                 var pf = headless_fault_take(6u8)
                 if(pf.is_some()) { return pf }
                 var painter = unsafe(ui_internal::new_painter_state(&raw mut state.display, &raw mut state.theme, Size.new(state.viewport.size.width, state.viewport.size.height), &raw mut state.layout_ctx.text))
+                // Canvas paint commands are authored in logical coordinates like
+                // the widget tree; apply the same DPI scale transform so canvas
+                // content fills and hit-tests correctly on scaled displays.
+                if(scale > 0.0f && scale != 1.0f && scale == scale) {
+                    painter.transform = Transform2D.scale(scale, scale)
+                }
                 var nk = unsafe(n.key)
                 var cp = CanvasPaint { node : id, key : nk, id : cv, bounds : rect, scale : scale }
                 var cmd_start = state.display.list.commands.size() as u32

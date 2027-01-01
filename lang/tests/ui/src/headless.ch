@@ -104,6 +104,25 @@ impl Application for HeadlessApp {
     }
 }
 
+@direct_init
+public struct CanvasScaleApp { var dummy : u8 }
+impl Application for CanvasScaleApp {
+    public func on_start(&mut self, frame : &FrameInfo, ctx : &mut UiCtx) : Result<Unit, UiError> { return Result.Ok<Unit, UiError>(Unit{}) }
+    public func view(&self, frame : &FrameInfo, b : &mut ViewBuilder) : Result<NodeId, UiError> {
+        var root = ui_internal::view_root(b)
+        var c = b.canvas(key("scale_canvas"), Style.new().width(Dim.Fill()).height(Dim.Fill()), CanvasId.zero())
+        b.child(root, c)
+        return Result.Ok<NodeId, UiError>(root)
+    }
+    public func update(&mut self, ev : &UiEvent, ctx : &mut UiCtx) : Result<Unit, UiError> { return Result.Ok<Unit, UiError>(Unit{}) }
+    public func paint(&self, frame : &FrameInfo, canvas : CanvasPaint, p : &mut Painter) : Result<Unit, UiError> {
+        var vp = frame.viewport.size
+        p.rect(Rect.new(0.0f, 0.0f, vp.width, vp.height), p.theme().color(ColorToken.Danger))
+        return Result.Ok<Unit, UiError>(Unit{})
+    }
+    public func on_close(&mut self, frame : &FrameInfo, ctx : &mut UiCtx) : CloseAction { return CloseAction.Allow }
+}
+
 func run_scene(name : string_view, scene : u8, w : i32, h : i32, update : bool) : bool {
     var expected = fixture(name)
     var out = path::PathBuf.from("/tmp/ui_headless_test.png")
@@ -179,6 +198,26 @@ func scale_checks() : bool {
     if(shot is Result.Err) { return fail("scale-run") }
     var Ok(s) = shot else return false
     if(s.width != 320u32 || s.height != 200u32) { return fail("scale-size") }
+    // Canvas paint commands authored in logical coordinates must receive the
+    // same DPI scale transform as the widget tree. A full-canvas fill must land
+    // on the far corner of the physical buffer, not stay in the top-left quadrant.
+    var cap = CanvasScaleApp { dummy : 0u8 }
+    var cout = path::PathBuf.from("/tmp/ui_headless_canvas_scale.png")
+    var cshot = run_headless_shot(&mut cap, opts, cout.as_view())
+    if(cshot is Result.Err) { return fail("canvas-scale-run") }
+    var cread = fs::read(&cout.as_path())
+    if(cread is Result.Err) { return fail("canvas-scale-read") }
+    var Ok(bytes) = cread else return false
+    var dec = image::Image.from_png(bytes.as_span())
+    if(dec is Result.Err) { return fail("canvas-scale-decode") }
+    var Ok(img) = dec else return false
+    if(img.width() != 320 || img.height() != 200) { return fail("canvas-scale-dims") }
+    var px = img.pixels()
+    var o = ((180u as size_t) * 320u + 300u) * 4u
+    var danger = Theme.light().color(ColorToken.Danger)
+    if(px[o] != danger.r || px[o+1u] != danger.g || px[o+2u] != danger.b || px[o+3u] != 255u8) {
+        return fail("canvas-scale-fill")
+    }
     return true
 }
 

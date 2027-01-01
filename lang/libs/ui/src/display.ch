@@ -2343,9 +2343,18 @@ public struct Painter {
         if(self.state_ptr != null && self.has_text && self.text_ctx != null) {
             var st = self.state_ptr
             var tc = self.text_ctx
+            // display_build_text_run pre-transforms glyph positions into device
+            // space for non-rotated runs and emits the Text command with an
+            // identity transform, so its clip must be the device-space clip.
+            // Rotated runs keep a local-space clip because the command carries
+            // the rotation transform. This matters when a Canvas Painter has a
+            // DPI-scale transform pushed.
+            var text_clip = self.command_clip()
+            var rotated = absf32(self.transform.m[1]) > 0.0001f || absf32(self.transform.m[2]) > 0.0001f
+            if(!rotated) { text_clip = self.clip }
             var _ = ui_internal::display_build_text_run(unsafe(&mut *st), unsafe(&*tc), text, style,
                 Rect.new(pos.x, pos.y, 0.0f, 0.0f), 0.0f, color, self.transform,
-                self.command_clip(), self.has_clip, self.opacity,
+                text_clip, self.has_clip, self.opacity,
                 WrapMode.NoWrap, 1u16, TextOverflow.Clip, TextAlign.Start, Direction.Ltr)
             return
         }

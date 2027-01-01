@@ -61,10 +61,12 @@ public unsafe func <A> run(app : &mut A, argc : int, argv : **char) : int where 
 
 // Same argv entry with a meaningful accessible window title. Example apps use
 // this so AT-SPI/Orca announce "Settings"/"Chat" instead of a generic title.
-public unsafe func <A> run_titled(app : &mut A, argc : int, argv : **char,
-                           window_title : string_view) : int where A : Application {
+public unsafe func <A> run_titled_defaults(app : &mut A, argc : int, argv : **char,
+                           window_title : string_view, default_width : int, default_height : int) : int where A : Application {
     var options = Options.make()
     options.title = window_title
+    options.width = default_width
+    options.height = default_height
     options.headless = false
     options.max_frames = 0u32
     var i = 1
@@ -89,4 +91,18 @@ public unsafe func <A> run_titled(app : &mut A, argc : int, argv : **char,
     var r = run_with(app, options)
     if(r is Result.Ok) { return 0 }
     return 1
+}
+
+public unsafe func <A> run_titled(app : &mut A, argc : int, argv : **char,
+                           window_title : string_view) : int where A : Application {
+    return unsafe(run_titled_defaults(app, argc, argv, window_title, 960, 640))
+}
+
+// Same argv entry with an explicit default logical window size. Apps designed
+// for a concrete desktop viewport (for example 1280x800) should use this so the
+// live window opens at the same size their seeded screen layouts and
+// `--ui-headless` screenshots use. `--ui-width`/`--ui-height` still override it.
+public unsafe func <A> run_titled_sized(app : &mut A, argc : int, argv : **char,
+                           window_title : string_view, width : int, height : int) : int where A : Application {
+    return unsafe(run_titled_defaults(app, argc, argv, window_title, width, height))
 }

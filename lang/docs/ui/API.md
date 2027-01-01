@@ -1903,6 +1903,7 @@ public struct Painter {
     public func rect(&mut self, r : Rect, color : Color)
     public func rounded_rect(&mut self, r : Rect, radius : float, color : Color)
     public func border(&mut self, r : Rect, radius : float, width : float, color : Color)
+    public func dashed_border(&mut self, r : Rect, radius : float, width : float, dash : float, gap : float, color : Color)
     public func line(&mut self, a : Point, b : Point, width : float, color : Color)
     public func path(&mut self, path : &Path, color : Color)
     public func path_stroke(&mut self, path : &Path, width : float, color : Color)
@@ -2534,6 +2535,11 @@ These additions are backward compatible; existing declarations are unchanged.
   command that blurs already-painted pixels underneath `r` (approximate
   Gaussian via three separable box passes), matching CSS
   `backdrop-filter: blur(radius)` for translucent palettes/scrims.
+- `Painter.dashed_border(r, radius, width, dash, gap, color)`: paints a dashed
+  rounded-rectangle border inside `r` using butt-capped segments around the
+  perimeter, matching CSS `border: <width> dashed <color>` with
+  `border-radius` (Chromium's 1px dashed pattern is about dash 3, gap 2).
+  The interior stays untouched; `gap <= 0` falls back to a solid `border`.
 - `ui_test`: `make_harness_ptr(app_ptr : *mut A, options)` builds a harness from
   a raw app pointer; `make_harness(&mut app, options)` keeps its existing
   signature and delegates to it. `UiHarness::app()/app_mut()` expose the app

@@ -1649,9 +1649,18 @@ func display_build_node(state : &mut DisplayState, b : &ViewBuilder, layout : &L
         }
         // Node paint primitives.
         if(rs.shadow.blur > 0.0f || rs.shadow.spread > 0.0f || rs.shadow.color.a > 0u8) {
+            // CSS box-shadow is not clipped by the element's own overflow/clip
+            // (only by ancestor clips). Using `command_clip` here hid every
+            // dialog shadow whose root has `overflow: clip`.
+            var shadow_clip = Rect.zero()
+            var has_shadow_clip = false
+            if(has_parent_clip) {
+                shadow_clip = display_space_clip(tr, parent_clip)
+                has_shadow_clip = true
+            }
             var sc = display_empty_command(DisplayCommandKind.Shadow)
             sc.rect = n.rect; sc.radius = rs.radius; sc.color = rs.shadow.color
-            sc.transform = tr; sc.clip = command_clip; sc.has_clip = has_clip
+            sc.transform = tr; sc.clip = shadow_clip; sc.has_clip = has_shadow_clip
             sc.p0 = Point { x : rs.shadow.x, y : rs.shadow.y }
             sc.p1 = Point { x : rs.shadow.blur, y : rs.shadow.spread }
             display_emit(&raw mut state.list, sc)
@@ -1997,6 +2006,101 @@ func display_emit_color(list : *mut DisplayList, kind : DisplayCommandKind, r : 
 
 } // namespace ui_internal
 
+// Dashed rounded-rectangle perimeter sampling helpers (used by
+// `Painter.dashed_border`). Kept private to the display module.
+func dashed_path_push(pts : &mut vector<Point>, cum : &mut vector<float>, p : Point) {
+    if(pts.size() > 0u) {
+        var prev = pts.at(pts.size() - 1u)
+        var dx = p.x - prev.x
+        var dy = p.y - prev.y
+        var d = sqrt32(dx * dx + dy * dy)
+        if(d < 0.00001f) { return }
+        cum.push(cum.at(cum.size() - 1u) + d)
+    } else {
+        cum.push(0.0f)
+    }
+    pts.push(p)
+}
+
+func dashed_round_rect_perimeter(r : Rect, rad : float, pts : &mut vector<Point>, cum : &mut vector<float>) {
+    var segs : i32 = 6
+    if(rad > 0.0f) {
+        var s = rad * 1.5707963f / 2.0f
+        if(s < 4.0f) { s = 4.0f }
+        if(s > 24.0f) { s = 24.0f }
+        segs = s as i32
+    }
+    // Clockwise from the top edge, matching CSS border painting.
+    dashed_path_push(pts, cum, Point.new(r.x + rad, r.y))
+    dashed_path_push(pts, cum, Point.new(r.x + r.w - rad, r.y))
+    if(rad > 0.0f) {
+        var cx = r.x + r.w - rad
+        var cy = r.y + rad
+        var k = 1
+        while(k <= segs) {
+            var a = -1.5707963f + ((k as float) / (segs as float)) * 1.5707963f
+            dashed_path_push(pts, cum, Point.new(cx + cos32(a) * rad, cy + sin32(a) * rad))
+            k = k + 1
+        }
+    }
+    dashed_path_push(pts, cum, Point.new(r.x + r.w, r.y + r.h - rad))
+    if(rad > 0.0f) {
+        var cx = r.x + r.w - rad
+        var cy = r.y + r.h - rad
+        var k = 1
+        while(k <= segs) {
+            var a = ((k as float) / (segs as float)) * 1.5707963f
+            dashed_path_push(pts, cum, Point.new(cx + cos32(a) * rad, cy + sin32(a) * rad))
+            k = k + 1
+        }
+    }
+    dashed_path_push(pts, cum, Point.new(r.x + rad, r.y + r.h))
+    if(rad > 0.0f) {
+        var cx = r.x + rad
+        var cy = r.y + r.h - rad
+        var k = 1
+        while(k <= segs) {
+            var a = 1.5707963f + ((k as float) / (segs as float)) * 1.5707963f
+            dashed_path_push(pts, cum, Point.new(cx + cos32(a) * rad, cy + sin32(a) * rad))
+            k = k + 1
+        }
+    }
+    dashed_path_push(pts, cum, Point.new(r.x, r.y + rad))
+    if(rad > 0.0f) {
+        var cx = r.x + rad
+        var cy = r.y + rad
+        var k = 1
+        while(k <= segs) {
+            var a = 3.1415927f + ((k as float) / (segs as float)) * 1.5707963f
+            dashed_path_push(pts, cum, Point.new(cx + cos32(a) * rad, cy + sin32(a) * rad))
+            k = k + 1
+        }
+    }
+    // Close the loop so the last dash wraps cleanly to the start.
+    if(pts.size() > 0u) {
+        var first = pts.at(0u)
+        dashed_path_push(pts, cum, first)
+    }
+}
+
+func dashed_point_at(pts : &vector<Point>, cum : &vector<float>, d : float) : Point {
+    var i : size_t = 0u
+    while(i + 1u < pts.size()) {
+        if(d <= cum.at(i + 1u)) {
+            var c0 = cum.at(i)
+            var c1 = cum.at(i + 1u)
+            var span = c1 - c0
+            var t = 0.0f
+            if(span > 0.000001f) { t = (d - c0) / span }
+            var p0 = pts.at(i)
+            var p1 = pts.at(i + 1u)
+            return Point.new(p0.x + (p1.x - p0.x) * t, p0.y + (p1.y - p0.y) * t)
+        }
+        i = i + 1u
+    }
+    return pts.at(pts.size() - 1u)
+}
+
 public struct Painter {
     internal var list : *mut ui_internal::DisplayList
     internal var theme_ptr : *Theme
@@ -2169,6 +2273,56 @@ public struct Painter {
         c.rect = r; c.radius = radius
         c.transform = self.transform; c.clip = self.command_clip(); c.has_clip = self.has_clip; c.opacity = self.opacity
         ui_internal::display_emit(self.list, c)
+    }
+    // Dashed rounded-rectangle border inside `r`, styled like CSS
+    // `border: width dashed <color>; border-radius: radius`. `dash` and `gap`
+    // are segment lengths in logical pixels (Chromium's 1px dashed pattern is
+    // roughly dash 3, gap 2). Dash caps are butt; corners follow the arc.
+    public func dashed_border(&mut self, r : Rect, radius : float, width : float, dash : float, gap : float, color : Color) {
+        if(r.w <= 0.0f || r.h <= 0.0f || width <= 0.0f) { return }
+        var half = width * 0.5f
+        var inner = Rect.new(r.x + half, r.y + half, r.w - width, r.h - width)
+        if(inner.w <= 0.0f || inner.h <= 0.0f) { return }
+        var rad = radius - half
+        if(rad < 0.0f) { rad = 0.0f }
+        var lim = inner.w * 0.5f
+        if(inner.h * 0.5f < lim) { lim = inner.h * 0.5f }
+        if(rad > lim) { rad = lim }
+        var d = dash
+        if(d <= 0.0f) { d = width * 3.0f }
+        var g = gap
+        if(g < 0.0f) { g = 0.0f }
+        if(g <= 0.000001f) {
+            self.border(r, radius, width, color)
+            return
+        }
+        var pts = vector<Point>()
+        var cum = vector<float>()
+        dashed_round_rect_perimeter(inner, rad, &mut pts, &mut cum)
+        if(pts.size() < 2u) { return }
+        var total = cum.at(cum.size() - 1u)
+        if(total <= 0.0f) { return }
+        var path = Path { commands : vector<PathCommand>(), fill_rule : 0u8 }
+        var period = d + g
+        var pos = 0.0f
+        while(pos < total) {
+            var e = pos + d
+            if(e > total) { e = total }
+            if(e > pos) {
+                path.commands.push(PathCommand.MoveTo(dashed_point_at(&pts, &cum, pos)))
+                var i : size_t = 0u
+                while(i < cum.size()) {
+                    var cd = cum.at(i)
+                    if(cd > pos && cd < e) { path.commands.push(PathCommand.LineTo(pts.at(i))) }
+                    i = i + 1u
+                }
+                path.commands.push(PathCommand.LineTo(dashed_point_at(&pts, &cum, e)))
+            }
+            pos = pos + period
+        }
+        if(path.commands.size() >= 2u) {
+            self.path_stroke_style(&path, width, StrokeCap.Butt, StrokeJoin.Miter, color)
+        }
     }
     public func shadow(&mut self, r : Rect, radius : float, s : Shadow) {
         var c = ui_internal::display_empty_command(ui_internal::DisplayCommandKind.Shadow)

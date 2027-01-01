@@ -612,6 +612,30 @@ func painter_progress_arc() : bool {
     if(raster_pixel(&buf,50u32,50u32).a!=0u8) { return fail("progress-arc-center") }
     return true
 }
+// Dashed rounded border: paints alternating dash/gap runs along the perimeter,
+// honors corner radius (corner pixels stay empty), and leaves the interior
+// untouched.
+func painter_dashed_border() : bool {
+    var theme=Theme.light(); var ds=DisplayState.new(64u32)
+    var p=unsafe(new_painter(&raw mut ds.list,&raw mut theme,Size.new(80.0f,40.0f)))
+    p.dashed_border(Rect.new(4.0f,4.0f,72.0f,32.0f),8.0f,1.0f,3.0f,2.0f,Color.rgba(255u8,0u8,0u8,255u8))
+    if(display_path_count(&ds) != 1u32) { return fail("dashed-border-path") }
+    var buf=ColorBuffer.new(80u32,40u32); var r=unsafe(Rasterizer.new(&raw mut buf)); var st=r.render(&ds.list)
+    if(st.drawn==0u32) { return fail("dashed-border-draw") }
+    var on=0u32; var off=0u32
+    var x=16u32
+    while(x<64u32) {
+        var px=raster_pixel(&buf,x,4u32)
+        if(px.a>128u8 && px.r>128u8 && px.g<80u8) { on=on+1u32 } else { off=off+1u32 }
+        x=x+1u32
+    }
+    if(on<8u32 || off<4u32) { return fail("dashed-border-pattern") }
+    var mid=raster_pixel(&buf,40u32,20u32)
+    if(mid.a!=0u8) { return fail("dashed-border-interior") }
+    var corner=raster_pixel(&buf,4u32,4u32)
+    if(corner.a!=0u8) { return fail("dashed-border-radius") }
+    return true
+}
 func painter_text_measure() : bool {
     var theme = Theme.light()
     var ds = DisplayState.new(64u32)
@@ -672,6 +696,29 @@ func canvas_splice_transform_clip() : bool {
     if(outside.r==255u8 && outside.g==0u8 && outside.b==0u8){return fail("canvas-xform-outside")}
     return true
 }
+// CSS box-shadow must escape the element's own overflow: clip so modal/dialog
+// shadows stay visible outside the clipped box (they are still clipped by
+// ancestor clips).
+func shadow_escapes_own_clip() : bool {
+    var b=new_view_builder(64u32,100.0f,100.0f); var root=view_root(&b)
+    b.style(root,Style.new().width(Dim.Px(100.0f)).height(Dim.Px(100.0f)).background_color(Color.rgba(255u8,255u8,255u8,255u8)))
+    var box=b.row(key("box"),Style.new().width(Dim.Px(40.0f)).height(Dim.Px(20.0f)).margin(Insets{left:30.0f,top:30.0f,right:0.0f,bottom:0.0f}).background_color(Color.rgba(0u8,0u8,255u8,255u8)).shadow_raw(Shadow{x:0.0f,y:0.0f,blur:0.0f,spread:10.0f,color:Color.rgba(255u8,0u8,0u8,255u8)}).clip(true).overflow(Overflow.Clip))
+    b.child(root,box)
+    var theme=Theme.light(); var ctx=new_layout_context(empty_text_context(),100.0f,100.0f); var ls=new_layout_state(64u32)
+    var _=layout_run(&mut ls,&b,&ctx,&theme)
+    var ds=DisplayState.new(64u32)
+    var _n=display_build(&mut ds,&b,&ls,&theme,&empty_text_context(),Size.new(100.0f,100.0f))
+    var buf=ColorBuffer.new(100u32,100u32)
+    var r=unsafe(Rasterizer.new(&raw mut buf))
+    var _st=r.render(&ds.list)
+    var outside=raster_pixel(&buf,25u32,40u32)
+    if(!(outside.r>200u8 && outside.g<60u8 && outside.b<60u8)) { return fail("shadow-outside-clip") }
+    var inside=raster_pixel(&buf,50u32,40u32)
+    if(!(inside.b>200u8 && inside.r<60u8)) { return fail("shadow-node-fill") }
+    var far=raster_pixel(&buf,5u32,5u32)
+    if(!(far.r>240u8 && far.g>240u8 && far.b>240u8)) { return fail("shadow-extent") }
+    return true
+}
 func backdrop_blur_command() : bool {
     var ds=DisplayState.new(32u32); var theme=Theme.light(); var p=unsafe(new_painter(&raw mut ds.list,&raw mut theme,Size.new(40.0f,10.0f)))
     p.rect(Rect.new(0.0f,0.0f,20.0f,10.0f),Color.rgba(0u8,0u8,0u8,255u8))
@@ -699,8 +746,10 @@ func run_display() : bool {
     if(!node_commands()) { return false }
     if(!gradient_background_paints()) { return false }
     if(!painter_progress_arc()) { return false }
+    if(!painter_dashed_border()) { return false }
     if(!per_side_borders()) { return false }
     if(!shadow_extent()) { return false }
+    if(!shadow_escapes_own_clip()) { return false }
     if(!backdrop_blur_command()) { return false }
     if(!canvas_splice_clip()) { return false }
     if(!canvas_splice_transform_clip()) { return false }

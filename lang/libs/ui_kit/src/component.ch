@@ -899,6 +899,16 @@ public func slider(b:&mut ViewBuilder,key:Key,props:SliderProps) : NodeId {
 
 // P4.4 text input family. The builder is controlled: `value` is the app's
 // value, while the P2.4 edit model is seeded by `text_input_begin` on focus.
+public func text_input_default_style() : TextStyle {
+    return TextStyle {
+        family : FontFamily.Ui, family_name : string_view(""), size : 0.0f,
+        weight : FontWeight.Regular, italic : false, line_height : 0.0f,
+        letter_spacing : 0.0f,
+        features : TextFeatures { ligatures : false, tabular_numbers : false, slashed_zero : false, stylistic_set : 0u8, raw_tags : zeroed<[0]u32>() },
+        tab_size : 4u8
+    }
+}
+
 public struct TextInputProps {
     var label : string_view
     var hint : string_view
@@ -929,8 +939,10 @@ public struct TextInputProps {
     var label_visible : bool
     // Additive: merged over the inner field row (background, radius, border...).
     var field_style : Style
+    // Additive: when size > 0, overrides the value/placeholder text style.
+    var text_override : TextStyle
     @make func make(label : string_view, value : string_view, command : CommandId, change_command : CommandId, clear_command : CommandId, placeholder : string_view = "", hint : string_view = "", error : string_view = "", prefix : string_view = "", suffix : string_view = "", max_length : u32 = 0u32, show_count : bool = false, clearable : bool = false, read_only : bool = false, disabled : bool = false, secure : bool = false, required : bool = false, invalid : bool = false, test_id : string_view = "", leading_icon : u32 = 0u32, size : ControlSize = ControlSize.Md, label_visible : bool = true, field_style : Style = zeroed<Style>()) : TextInputProps {
-        return TextInputProps{label:label,hint:hint,error:error,placeholder:placeholder,prefix:prefix,suffix:suffix,value:value,max_length:max_length,show_count:show_count,clearable:clearable,read_only:read_only,disabled:disabled,secure:secure,required:required,invalid:invalid,command:command,change_command:change_command,clear_command:clear_command,test_id:test_id,leading_icon:leading_icon,size:size,label_visible:label_visible,field_style:field_style}
+        return TextInputProps{label:label,hint:hint,error:error,placeholder:placeholder,prefix:prefix,suffix:suffix,value:value,max_length:max_length,show_count:show_count,clearable:clearable,read_only:read_only,disabled:disabled,secure:secure,required:required,invalid:invalid,command:command,change_command:change_command,clear_command:clear_command,test_id:test_id,leading_icon:leading_icon,size:size,label_visible:label_visible,field_style:field_style,text_override:text_input_default_style()}
     }
 }
 public struct NumberFieldProps {
@@ -1015,6 +1027,7 @@ func text_field(b : &mut ViewBuilder, key : Key, props : TextInputProps, rows : 
     if(shown.size()==0u && props.placeholder.size()>0u) { shown=props.placeholder;placeholder=true }
     var value_color=ColorToken.OnSurface;if(placeholder){value_color=ColorToken.OnSurfaceFaint}
     var vstyle=Style.new().height(Dim.Px(20.0f*ts)).width(Dim.Fill()).text(TextRole.Body).foreground(value_color)
+    if(props.text_override.size>0.0f){vstyle=vstyle.text_style(props.text_override)}
     if(rows>1u32) { vstyle=vstyle.height(Dim.Px((rows as float*20.0f)*ts)).wrap(WrapMode.Wrap) }
     else { vstyle=vstyle.wrap(WrapMode.NoWrap).max_lines(1u16).text_overflow(TextOverflow.Clip) }
     var edit_key=text_input_edit_key(key)

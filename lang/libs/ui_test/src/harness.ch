@@ -405,6 +405,7 @@ public struct UiHarness<A : Application> {
             return Result.Err<FrameStats, UiError>(UiError.make(ErrorCode.Layout, "layout produced warnings"))
         }
         var _commands = ui_internal::display_build(&mut self.state.display, &self.state.builder, &self.state.layout, &self.state.theme, &self.state.layout_ctx.text, Size.new(self.physical_w as float, self.physical_h as float))
+        unsafe(self.ctx.render_edit_overlay(&raw mut self.state.display, &self.state.builder, &self.state.layout, &self.state.layout_ctx.text, &self.state.theme, self.state.frame.now_ms, self.state.options.reduced_motion))
         var ui_before_cmds = self.state.display.list.commands.size() as u32
         var paint_err = headless_paint_and_splice(unsafe(&mut *self.app_value), &mut self.state, self.scale, ui_before_cmds)
         if(paint_err.is_some()) {

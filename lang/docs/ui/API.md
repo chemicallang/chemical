@@ -2523,6 +2523,13 @@ These additions are backward compatible; existing declarations are unchanged.
   font-weight 800/900 titles, labels and buttons can select a real Heavy/Black
   face when one is loaded (falls back to the nearest weight otherwise);
   `semantics.text_bold` treats `Heavy` as bold.
+- `TextInputProps.text_override : TextStyle`: when `size > 0`, overrides the
+  value/placeholder text style of `text_input`, `text_area`, `search_field`,
+  `password_field`, and `number_field` (family, weight, size, italic, line
+  height, letter spacing) without changing the field chrome.
+- `ui_test` harness frames render the active edit overlay (`selection`/`caret`)
+  through `UiCtx.render_edit_overlay`, matching the live host after
+  `display_build`.
 - `Painter.backdrop_blur(r, radius)`: emits a `DisplayCommandKind.BackdropBlur`
   command that blurs already-painted pixels underneath `r` (approximate
   Gaussian via three separable box passes), matching CSS

@@ -179,6 +179,14 @@ func input_builder_checks() : bool {
     // Baseline fix: no synthetic ascent lift transform is needed.
     if(key_has_transform(&sb,vk)){return ifail("bare-search-unexpected-lift")}
     if(ui_internal::view_node_for_key(&sb,key_of("clear",sk.id())) is Option.Some){return ifail("bare-search-clear-hidden")}
+    // TextInputProps.text_override applies an explicit TextStyle to the value text.
+    var obp=TextInputProps.make("Override","xy",CommandId.make(0u32),CommandId.make(0u32),CommandId.make(0u32),"","","","","",0u32,false,false,false,false,false,false,false,"override-input")
+    obp.text_override=TextStyle{family:FontFamily.Ui,family_name:string_view("Lato"),size:18.0f,weight:FontWeight.Bold,italic:false,line_height:1.2f,letter_spacing:0.0f,features:TextFeatures{ligatures:false,tabular_numbers:false,slashed_zero:false,stylistic_set:0u8,raw_tags:zeroed<[0]u32>()},tab_size:4u8}
+    var on=text_input(&mut b,key_of("override_input",56u64),obp);b.child(root,on)
+    var orow=ui_internal::view_child_at(&b,on,1u32);var Some(orown)=orow else return ifail("override-field")
+    var ocontent=ui_internal::view_child_at(&b,orown,0u32);var Some(ocontentn)=ocontent else return ifail("override-content")
+    var oval=ui_internal::view_child_at(&b,ocontentn,0u32);var Some(ovaln)=oval else return ifail("override-value")
+    if((ui_internal::view_style_mask(&b,ovaln) & (1u64 << 32u64)) == 0u64){return ifail("text-override-style")}
     return true
 }
 func typing_checks() : bool {
@@ -198,6 +206,21 @@ func submit_clear_checks() : bool {
     var sclr=base_app();sclr.focus=7u8;headless_input_reset();headless_input_key(EventKind.KeyDown,KeyCode.Space,Modifiers{shift:false,ctrl:false,alt:false,meta:false,caps:false},false,"");if(!run_app(&mut sclr)){return ifail("search-clear-run")};if(sclr.clears!=1u32||sclr.search.size()!=0u){return ifail("search-clear-result")}
     var dis=base_app();dis.disabled=true;headless_input_reset();headless_input_text("X");if(!run_app(&mut dis)){return ifail("disabled-run")};if(dis.name.size()!=3u){return ifail("disabled-change")}
     var ro=base_app();ro.read_only=true;headless_input_reset();headless_input_text("X");if(!run_app(&mut ro)){return ifail("readonly-run")};if(ro.name.size()!=3u){return ifail("readonly-change")}
+    // UiHarness frames include the edit overlay (selection/caret) like the live host.
+    var happ=base_app()
+    var h_r=make_harness(&mut happ, opts())
+    if(h_r is Result.Err){return ifail("harness-edit-new")}
+    var Ok(h)=h_r else return false
+    var s0=h.settle()
+    if(s0 is Result.Err){h.close();return ifail("harness-edit-settle")}
+    var c0=h.stats().commands
+    var ctrl_a=Modifiers{shift:false,ctrl:true,alt:false,meta:false,caps:false}
+    var kr=h.key(KeyCode.A,ctrl_a)
+    var s1=h.settle()
+    var c1=h.stats().commands
+    h.close()
+    if(kr is Result.Err || s1 is Result.Err){return ifail("harness-edit-key")}
+    if(c1 <= c0){return ifail("harness-edit-selection")}
     return true
 }
 func change_command_checks() : bool {

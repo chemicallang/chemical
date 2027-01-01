@@ -189,6 +189,13 @@ func update_quit_checks() : bool {
     return true
 }
 
+func standard_fonts_checks() : bool {
+    var o=Options.make()
+    apply_standard_system_fonts(&mut o)
+    if(o.font_file.size()==0u){return fail("std-fonts-primary")}
+    if(o.extra_fonts.size()<5u){return fail("std-fonts-extra")}
+    return true
+}
 func scale_checks() : bool {
     var app = HeadlessApp { start_calls : 0u32, update_calls : 0u32, quit_after : 0u32, scene : 0u8, fail_view : false, last_commands : 0u32, last_nodes : 0u32, last_paint_bytes : 0u64 }
     var opts = options_for(160, 100)
@@ -375,6 +382,7 @@ func run_headless_tests() : bool {
     if(!update_quit_checks()) { return false }
     if(!pipeline_checks()) { return false }
     if(!scale_checks()) { return false }
+    if(!standard_fonts_checks()) { return false }
     if(!invalid_options()) { return false }
     if(!error_path()) { return false }
     if(!frame_request_checks()) { return false }

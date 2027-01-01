@@ -411,4 +411,325 @@ func ui_gradient_linear2(dst : *mut u8, dw : u32, dh : u32, dstride : u32,
         }
         return count
     }
+
+
+}
+
+// Fast gradient fill for axis-aligned uniform-scale rectangles with optional
+// rounded corners and no path. It mirrors gradient_stops_color's integer
+// interpolation (segment LUT) and raster_blend's source-over math, but evaluates
+// linear gradients incrementally and supersamples only boundary/corner pixels.
+// Full-window background/glow gradients previously spent seconds in the scalar
+// 4x4-per-pixel fallback.
+func gd_div255(x : u32) : u32 {
+    var n = x + 128u32
+    return (n + (n >> 8u32)) >> 8u32
+}
+func gd_mix_u8_i(a : u32, b : u32, ti : u32) : u32 {
+    var t = ti
+    if(t > 255u32) { t = 255u32 }
+    var inv = 255u32 - t
+    return (a * inv + b * t + 127u32) / 255u32
+}
+func gd_clamp8(v : u32) : u8 {
+    if(v > 255u32) { return 255u8 }
+    return v as u8
+}
+func gd_round_inside(px : float, py : float, rectx : float, recty : float, rectw : float, recth : float, radius : float) : bool {
+    var rad = radius
+    if(rad < 0.0f) { rad = 0.0f }
+    var lim = min32(rectw, recth) * 0.5f
+    if(rad > lim) { rad = lim }
+    var cx = rectx + rectw * 0.5f
+    var cy = recty + recth * 0.5f
+    var hx = rectw * 0.5f
+    var hy = recth * 0.5f
+    var qx = absf32(px - cx) - (hx - rad)
+    var qy = absf32(py - cy) - (hy - rad)
+    var ox = max32(qx, 0.0f)
+    var oy = max32(qy, 0.0f)
+    var outside = sqrt32(ox * ox + oy * oy)
+    var inside = min32(max32(qx, qy), 0.0f)
+    return outside + inside - rad <= 0.0f
+}
+func ui_gradient_rect_fast(dst : *mut u8, dw : u32, dh : u32, dstride : u32,
+                           x0 : u32, y0 : u32, x1 : u32, y1 : u32,
+                           mode : u32,
+                           m0 : float, m3 : float, m4 : float, m5 : float,
+                           gax : float, gay : float, gbx : float, gby : float,
+                           rrad : float,
+                           rectx : float, recty : float, rectw : float, recth : float, radius : float,
+                           offs : *mut float, cols : *mut u8, count : u32,
+                           opacity : float) : i32 {
+    unsafe {
+        if(dst == null || dw == 0u32 || dh == 0u32 || dstride < dw * 4u32) { return -1i32 }
+        if(x0 >= x1 || y0 >= y1 || x1 > dw || y1 > dh) { return -1i32 }
+        if(offs == null || cols == null || count == 0u32 || count > 8u32) { return -1i32 }
+        if(m0 <= 0.000001f || m3 <= 0.000001f) { return -1i32 }
+        if(absf32(m0 - m3) > 0.0001f) { return -1i32 }
+        var det = m0 * m3
+        if(absf32(det) < 0.000001f) { return -1i32 }
+        var op = opacity
+        if(op != op || op < 0.0f) { op = 0.0f }
+        if(op > 1.0f) { op = 1.0f }
+        var op8 = (op * 255.0f) as u32
+        if(op8 == 0u32) { return 0i32 }
+        var cl_off : [8]float = zeroed<[8]float>()
+        var cr : [8]u8 = zeroed<[8]u8>()
+        var cg : [8]u8 = zeroed<[8]u8>()
+        var cb : [8]u8 = zeroed<[8]u8>()
+        var ca : [8]u8 = zeroed<[8]u8>()
+        var si : u32 = 0u32
+        while(si < count) {
+            var of = offs[si as size_t]
+            if(of < 0.0f) { of = 0.0f }
+            if(of > 1.0f) { of = 1.0f }
+            cl_off[si as size_t] = of
+            cr[si as size_t] = cols[(si as size_t) * 4u]
+            cg[si as size_t] = cols[(si as size_t) * 4u + 1u]
+            cb[si as size_t] = cols[(si as size_t) * 4u + 2u]
+            ca[si as size_t] = cols[(si as size_t) * 4u + 3u]
+            si = si + 1u32
+        }
+        // Per-segment LUT: segment i-1 covers [stops[i-1], stops[i]].
+        var lut : [7168]u8 = zeroed<[7168]u8>()
+        var li : u32 = 1u32
+        while(li < count) {
+            var pa_r = gd_div255((cr[(li - 1u32) as size_t] as u32) * (ca[(li - 1u32) as size_t] as u32))
+            var pa_g = gd_div255((cg[(li - 1u32) as size_t] as u32) * (ca[(li - 1u32) as size_t] as u32))
+            var pa_b = gd_div255((cb[(li - 1u32) as size_t] as u32) * (ca[(li - 1u32) as size_t] as u32))
+            var pa_a = ca[(li - 1u32) as size_t] as u32
+            var pb_r = gd_div255((cr[li as size_t] as u32) * (ca[li as size_t] as u32))
+            var pb_g = gd_div255((cg[li as size_t] as u32) * (ca[li as size_t] as u32))
+            var pb_b = gd_div255((cb[li as size_t] as u32) * (ca[li as size_t] as u32))
+            var pb_a = ca[li as size_t] as u32
+            var ti : u32 = 0u32
+            while(ti < 256u32) {
+                var mr = gd_mix_u8_i(pa_r, pb_r, ti)
+                var mg = gd_mix_u8_i(pa_g, pb_g, ti)
+                var mb = gd_mix_u8_i(pa_b, pb_b, ti)
+                var ma = gd_mix_u8_i(pa_a, pb_a, ti)
+                var ur : u8 = 0u8
+                var ug : u8 = 0u8
+                var ub : u8 = 0u8
+                if(ma != 0u32) {
+                    ur = gd_clamp8((mr * 255u32 + ma / 2u32) / ma)
+                    ug = gd_clamp8((mg * 255u32 + ma / 2u32) / ma)
+                    ub = gd_clamp8((mb * 255u32 + ma / 2u32) / ma)
+                }
+                var lb = (((li - 1u32) * 256u32 + ti) * 4u32) as size_t
+                lut[lb] = ur
+                lut[lb + 1u] = ug
+                lut[lb + 2u] = ub
+                lut[lb + 3u] = ma as u8
+                ti = ti + 1u32
+            }
+            li = li + 1u32
+        }
+        var is_radial = mode != 0u32
+        var gdx = gbx - gax
+        var gdy = gby - gay
+        var gdd = gdx * gdx + gdy * gdy
+        if(!is_radial && gdd <= 0.000001f) { return -1i32 }
+        var first_off = cl_off[0]
+        var first_r = cr[0] as u32
+        var first_g = cg[0] as u32
+        var first_b = cb[0] as u32
+        var first_a = ca[0] as u32
+        var last_idx = (count - 1u32) as size_t
+        var last_r = cr[last_idx] as u32
+        var last_g = cg[last_idx] as u32
+        var last_b = cb[last_idx] as u32
+        var last_a = ca[last_idx] as u32
+        // Last t that can still contribute nonzero alpha (for radial span clipping).
+        var tmax = 1.0f
+        var has_any_alpha = false
+        var nzi : u32 = 0u32
+        while(nzi < count) {
+            if(ca[nzi as size_t] != 0u8) { has_any_alpha = true }
+            nzi = nzi + 1u32
+        }
+        if(!has_any_alpha) { return 0i32 }
+        if(is_radial) {
+            var lastnz : i32 = -1i32
+            var mi : u32 = 0u32
+            while(mi < count) {
+                if(ca[mi as size_t] != 0u8) { lastnz = mi as i32 }
+                mi = mi + 1u32
+            }
+            if(lastnz >= 0) {
+                if((lastnz as u32) + 1u32 < count) {
+                    var noff = cl_off[((lastnz as u32) + 1u32) as size_t]
+                    var zok = true
+                    var zj : u32 = (lastnz as u32) + 1u32
+                    while(zj < count) {
+                        if(ca[zj as size_t] != 0u8) { zok = false }
+                        zj = zj + 1u32
+                    }
+                    if(zok) { tmax = noff }
+                } else {
+                    tmax = 1.0f
+                }
+            }
+        }
+        // Device-space rounded-rect geometry for interior skipping.
+        var has_round = radius > 0.0f
+        var drx = rectx * m0 + m4
+        var dry = recty * m3 + m5
+        var drw = rectw * m0
+        var drh = recth * m3
+        var drad = radius * m0
+        var dlim = min32(drw, drh) * 0.5f
+        if(drad > dlim) { drad = dlim }
+        if(drad < 0.0f) { drad = 0.0f }
+        var lx0 = (m3 * (((x0 as float) + 0.5f) - m4)) / det
+        var dlx = m3 / det
+        var step_t = (dlx * gdx) / gdd
+        var count_px : i32 = 0i32
+        var y = y0
+        var radial_cut = is_radial && tmax < 0.99999f && rrad > 0.000001f
+        var cut_r = rrad * tmax
+        var cut_r2 = cut_r * cut_r
+        while(y < y1) {
+            var ly = (m0 * (((y as float) + 0.5f) - m5)) / det
+            var row = (y as size_t) * (dstride as size_t)
+            var t = 0.0f
+            if(is_radial) { t = 0.0f } else { t = ((lx0 - gax) * gdx + (ly - gay) * gdy) / gdd }
+            var row_x0 = x0
+            var row_x1 = x1
+            if(radial_cut) {
+                var rdy = ly - gay
+                var rem = cut_r2 - rdy * rdy
+                if(rem <= 0.0f) { y = y + 1u32; continue }
+                var hspan = sqrt32(rem)
+                var lxf = m4 + m0 * (gax - hspan)
+                var rxf = m4 + m0 * (gax + hspan)
+                var lo_i = img_floor_i32(lxf - 0.5f) - 1i32
+                var hi_i = img_floor_i32(rxf + 0.5f) + 2i32
+                if(lo_i < x0 as i32) { lo_i = x0 as i32 }
+                if(hi_i > x1 as i32) { hi_i = x1 as i32 }
+                if(lo_i >= hi_i) { y = y + 1u32; continue }
+                row_x0 = lo_i as u32
+                row_x1 = hi_i as u32
+            }
+            var lx = lx0 + (((row_x0 - x0) as float) * dlx)
+            var yf = y as float
+            var x = row_x0
+            while(x < row_x1) {
+                var tcur = t
+                if(is_radial) {
+                    if(rrad > 0.000001f) {
+                        var rx = lx - gax
+                        var ry = ly - gay
+                        tcur = sqrt32(rx * rx + ry * ry) / rrad
+                    } else {
+                        tcur = 0.0f
+                    }
+                }
+                if(tcur < 0.0f) { tcur = 0.0f }
+                if(tcur > 1.0f) { tcur = 1.0f }
+                // Coverage: full interior pixels skip supersampling.
+                var cov8 = 255u32
+                if(has_round) {
+                    var xf = x as float
+                    var inside_box = xf >= drx && (xf + 1.0f) <= (drx + drw) && yf >= dry && (yf + 1.0f) <= (dry + drh)
+                    var corner = false
+                    if(inside_box) {
+                        if(xf < drx + drad && yf < dry + drad) { corner = true }
+                        else if((xf + 1.0f) > (drx + drw - drad) && yf < dry + drad) { corner = true }
+                        else if(xf < drx + drad && (yf + 1.0f) > (dry + drh - drad)) { corner = true }
+                        else if((xf + 1.0f) > (drx + drw - drad) && (yf + 1.0f) > (dry + drh - drad)) { corner = true }
+                    }
+                    if(!(inside_box && !corner)) {
+                        var cov = 0u32
+                        var syi : u32 = 0u32
+                        while(syi < 4u32) {
+                            var py = yf + ((syi as float) + 0.5f) / 4.0f
+                            var lyy = (m0 * (py - m5)) / det
+                            var sxi : u32 = 0u32
+                            while(sxi < 4u32) {
+                                var px = xf + ((sxi as float) + 0.5f) / 4.0f
+                                var lxx = (m3 * (px - m4)) / det
+                                if(gd_round_inside(lxx, lyy, rectx, recty, rectw, recth, radius)) { cov = cov + 1u32 }
+                                sxi = sxi + 1u32
+                            }
+                            syi = syi + 1u32
+                        }
+                        if(cov == 0u32) {
+                            x = x + 1u32
+                            lx = lx + dlx
+                            t = t + step_t
+                            continue
+                        }
+                        cov8 = (cov * 255u32) / 16u32
+                    }
+                }
+                var sr8 : u32 = 0u32
+                var sg8 : u32 = 0u32
+                var sb8 : u32 = 0u32
+                var sa8 : u32 = 0u32
+                if(count == 1u32 || tcur <= first_off) {
+                    sr8 = first_r; sg8 = first_g; sb8 = first_b; sa8 = first_a
+                } else {
+                    var got = false
+                    var prev_off = first_off
+                    var k : u32 = 1u32
+                    while(k < count) {
+                        var off = cl_off[k as size_t]
+                        if(tcur <= off) {
+                            var span = off - prev_off
+                            var u = 0.0f
+                            if(span > 0.000001f) { u = (tcur - prev_off) / span }
+                            var ti2 = (u * 255.0f) as u32
+                            if(ti2 > 255u32) { ti2 = 255u32 }
+                            var lb2 = (((k - 1u32) * 256u32 + ti2) * 4u32) as size_t
+                            sr8 = lut[lb2] as u32
+                            sg8 = lut[lb2 + 1u] as u32
+                            sb8 = lut[lb2 + 2u] as u32
+                            sa8 = lut[lb2 + 3u] as u32
+                            got = true
+                            break
+                        }
+                        prev_off = off
+                        k = k + 1u32
+                    }
+                    if(!got) {
+                        sr8 = last_r; sg8 = last_g; sb8 = last_b; sa8 = last_a
+                    }
+                }
+                // raster_blend math with cov8 and opacity.
+                var sa = (sa8 * cov8) / 255u32
+                sa = (sa * op8) / 255u32
+                if(sa != 0u32) {
+                    var sr = (sr8 * sa) / 255u32
+                    var sg = (sg8 * sa) / 255u32
+                    var sb = (sb8 * sa) / 255u32
+                    var idx = row + (x as size_t) * 4u
+                    var dr = dst[idx] as u32
+                    var dg = dst[idx + 1u] as u32
+                    var db = dst[idx + 2u] as u32
+                    var da = dst[idx + 3u] as u32
+                    var ia = 255u32 - sa
+                    var nr = sr + gd_div255(dr * ia)
+                    var ng = sg + gd_div255(dg * ia)
+                    var nb = sb + gd_div255(db * ia)
+                    var na = sa + gd_div255(da * ia)
+                    if(nr > 255u32) { nr = 255u32 }
+                    if(ng > 255u32) { ng = 255u32 }
+                    if(nb > 255u32) { nb = 255u32 }
+                    if(na > 255u32) { na = 255u32 }
+                    dst[idx] = nr as u8
+                    dst[idx + 1u] = ng as u8
+                    dst[idx + 2u] = nb as u8
+                    dst[idx + 3u] = na as u8
+                    count_px = count_px + 1i32
+                }
+                x = x + 1u32
+                lx = lx + dlx
+                t = t + step_t
+            }
+            y = y + 1u32
+        }
+        return count_px
+    }
 }

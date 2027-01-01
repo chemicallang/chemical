@@ -4394,7 +4394,7 @@ func host_render(host : *mut GtkHost) : bool {
         // Force the full path while it is enabled so old overlay pixels cannot
         // ghost outside the damaged region; the overlay cost stays bounded by
         // the inspector layers themselves.
-        var force_full = true
+        var force_full = hp.force_full_present || unsafe(g_gtk_force_full) || !hp.bgra_ready || inspector_on || highlight_on
         var dn = ui_internal::damage_update(&hp.state.display, &mut hp.damage,
             Size.new(hp.width as float, hp.height as float), hp.state.frame.theme,
             hp.state.frame.text_scale, force_full)

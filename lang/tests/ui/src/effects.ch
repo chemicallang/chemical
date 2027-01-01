@@ -37,6 +37,32 @@ func gradient_checks() : bool {
     var tri=raster_pixel(&b,49u32,45u32);if(tri.a==0u8){return fail("gradient-path")}
     return true
 }
+func gradient_scale_checks() : bool {
+    var theme=Theme.light()
+    var ds=DisplayState.new(8u32); ds.list.viewport=Size.new(320.0f,200.0f)
+    var p=unsafe(new_painter(&raw mut ds.list,&raw mut theme,Size.new(160.0f,100.0f)))
+    var guard=p.push_transform(Transform2D.scale(2.0f,2.0f))
+    var stops=vector<GradientStop>()
+    stops.push(GradientStop{offset:0.0f,color:Color.rgba(255u8,0u8,0u8,255u8)})
+    stops.push(GradientStop{offset:0.5f,color:Color.rgba(255u8,0u8,0u8,0u8)})
+    stops.push(GradientStop{offset:1.0f,color:Color.rgba(255u8,0u8,0u8,0u8)})
+    p.gradient_rect(Rect.new(0.0f,0.0f,160.0f,100.0f),Gradient.Radial(Point.new(80.0f,50.0f),50.0f,stops))
+    var lin=vector<GradientStop>()
+    lin.push(GradientStop{offset:0.0f,color:Color.rgba(20u8,60u8,220u8,255u8)})
+    lin.push(GradientStop{offset:1.0f,color:Color.rgba(20u8,200u8,80u8,255u8)})
+    p.gradient_rounded_rect(Rect.new(10.0f,10.0f,40.0f,20.0f),8.0f,Gradient.Linear(Point.new(10.0f,10.0f),Point.new(50.0f,10.0f),lin))
+    var b=ColorBuffer.new(320u32,200u32);var r=unsafe(Rasterizer.new(&raw mut b));var st=r.render(&ds.list)
+    if(st.drawn==0u32){return fail("grad-scale-draw")}
+    var center=raster_pixel(&b,160u32,100u32)
+    if(center.r<180u8 || center.a<200u8){return fail("grad-scale-center")}
+    var corner=raster_pixel(&b,2u32,2u32)
+    if(corner.a!=0u8){return fail("grad-scale-cutoff")}
+    var inside=raster_pixel(&b,60u32,40u32)
+    if(inside.a!=255u8){return fail("grad-scale-rounded-inside")}
+    var cut=raster_pixel(&b,21u32,21u32)
+    if(cut.a!=0u8){return fail("grad-scale-rounded-corner")}
+    return true
+}
 func shadow_checks() : bool {
     var theme=Theme.light();var ds=DisplayState.new(8u32);ds.list.viewport=Size.new(64.0f,64.0f);var p=unsafe(new_painter(&raw mut ds.list,&raw mut theme,Size.new(64.0f,64.0f)))
     p.shadow(Rect.new(16.0f,16.0f,24.0f,24.0f),4.0f,Shadow{x:3.0f,y:4.0f,blur:8.0f,spread:2.0f,color:Color.rgba(0u8,0u8,0u8,180u8)})
@@ -178,6 +204,7 @@ func perf() : bool {
 }
 public func run_effect_tests() : bool {
     if(!gradient_checks()){return false}
+    if(!gradient_scale_checks()){return false}
     if(!shadow_checks()){return false}
     if(!shadow_falloff_checks()){return false}
     if(!shadow_clip_checks()){return false}

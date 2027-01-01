@@ -734,6 +734,37 @@ public struct Rasterizer {
         }
         return Color.rgba(0u8,0u8,0u8,0u8)
     }
+    func try_gradient_fast(&mut self, mode : u32, gax : float, gay : float, gbx : float, gby : float, rrad : float,
+                           stops : &vector<GradientStop>, tr : Transform2D,
+                           x0 : u32, y0 : u32, x1 : u32, y1 : u32, opacity : float,
+                           rct : Rect, rcorn : float) : bool {
+        unsafe {
+        var n = stops.size()
+        if(n == 0u32 || n > 8u32) { return false }
+        var goffs : [8]float = zeroed<[8]float>()
+        var gcols : [32]u8 = zeroed<[32]u8>()
+        var i : u32 = 0u32
+        while(i < n) {
+            var st = stops.get_ptr(i as size_t)[0]
+            goffs[i as size_t] = st.offset
+            var cc = st.color
+            gcols[(i as size_t) * 4u] = cc.r
+            gcols[(i as size_t) * 4u + 1u] = cc.g
+            gcols[(i as size_t) * 4u + 2u] = cc.b
+            gcols[(i as size_t) * 4u + 3u] = cc.a
+            i = i + 1u32
+        }
+        var cnt = ui_gradient_rect_fast(self.buffer.pixels.mutable_data(), self.buffer.width, self.buffer.height, self.buffer.stride,
+            x0, y0, x1, y1, mode, tr.m[0], tr.m[3], tr.m[4], tr.m[5],
+            gax, gay, gbx, gby, rrad, rct.x, rct.y, rct.w, rct.h, rcorn,
+            &raw mut goffs[0], &raw mut gcols[0], n, opacity)
+        if(cnt >= 0i32) {
+            self.stats.pixels = self.stats.pixels + (cnt as u64)
+            return true
+        }
+        return false
+        }
+    }
     func draw_gradient(&mut self, list : &DisplayList, c : DisplayCommand) : bool {
         unsafe {
         if(c.gradient_index>=list.gradients.size()){return false}
@@ -752,6 +783,18 @@ public struct Rasterizer {
         var clip=raster_command_clip(c,self.clip)
         var x0=glyph_floor(max32(minx,clip.x)) as u32;var y0=glyph_floor(max32(miny,clip.y)) as u32;var x1=glyph_ceil(min32(maxx,clip.x2())) as u32;var y1=glyph_ceil(min32(maxy,clip.y2())) as u32
         if(x0>=x1||y0>=y1){return true}
+        var axis_uniform = tr.m[1]==0.0f && tr.m[2]==0.0f && tr.m[0]>0.000001f && tr.m[3]>0.000001f && absf32(tr.m[0]-tr.m[3])<=0.0001f
+        if(!has_path && axis_uniform) {
+            var opac = c.opacity * self.opacity
+            switch(gptr) {
+                Linear(a,b,ss)=>{
+                    if(self.try_gradient_fast(0u32, a.x, a.y, b.x, b.y, 0.0f, &ss, tr, x0, y0, x1, y1, opac, c.rect, c.radius)) { return true }
+                }
+                Radial(center,radius,ss)=>{
+                    if(self.try_gradient_fast(1u32, center.x, center.y, 0.0f, 0.0f, radius, &ss, tr, x0, y0, x1, y1, opac, c.rect, c.radius)) { return true }
+                }
+            }
+        }
         var identity=tr.m[0]==1.0f&&tr.m[1]==0.0f&&tr.m[2]==0.0f&&tr.m[3]==1.0f&&tr.m[4]==0.0f&&tr.m[5]==0.0f
         if(!has_path && c.radius<=0.0f && identity){
             switch(gptr) { Linear(a,b,ss)=>{ if(ss.size()==2u){var q0=ss.get_ptr(0)[0].color;var q1=ss.get_ptr(1)[0].color;if(q0.a==255u8&&q1.a==255u8){var cnt=unsafe(ui_gradient_linear2(self.buffer.pixels.mutable_data(),self.buffer.width,self.buffer.height,self.buffer.stride,x0,y0,x1,y1,a.x,a.y,b.x,b.y,q0.r,q0.g,q0.b,q1.r,q1.g,q1.b,c.opacity*self.opacity));if(cnt>0i32){self.stats.pixels=self.stats.pixels+cnt as u64;return true}} } } Radial(_,_,_)=>{} }

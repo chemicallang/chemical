@@ -638,6 +638,40 @@ func painter_text_measure() : bool {
     fset.close()
     return true
 }
+// Regression: a Canvas paint command that carries its own translate+scale
+// transform and clip must be spliced with the marker clip converted into the
+// paint command's clip space. Intersecting raw command-space rects clipped the
+// transformed canvas to half size (the marker's viewport clip was scaled again
+// by the paint transform).
+func canvas_splice_transform_clip() : bool {
+    var b=new_view_builder(64u32,200.0f,120.0f); var root=view_root(&b)
+    var cv=b.canvas(key("cv"),Style.new().width(Dim.Px(200.0f)).height(Dim.Px(120.0f)),CanvasId.zero()); b.child(root,cv)
+    var theme=Theme.light(); var ctx=new_layout_context(empty_text_context(),200.0f,120.0f); var ls=new_layout_state(64u32)
+    var _=layout_run(&mut ls,&b,&ctx,&theme)
+    var ds=DisplayState.new(128u32)
+    var _n=display_build(&mut ds,&b,&ls,&theme,&empty_text_context(),Size.new(200.0f,120.0f))
+    var before=display_command_count(&ds)
+    var p=unsafe(new_painter(&raw mut ds.list,&raw mut theme,Size.new(200.0f,120.0f)))
+    {
+        var clip=p.push_clip(Rect.new(20.0f,20.0f,160.0f,80.0f),0.0f)
+        var tr=p.push_transform(Transform2D.translate(20.0f,20.0f).multiply(Transform2D.scale(0.5f,0.5f)))
+        p.rect(Rect.new(0.0f,0.0f,320.0f,160.0f),Color.rgba(255u8,0u8,0u8,255u8))
+    }
+    ds.canvas_ranges.push(before); ds.canvas_ranges.push(display_command_count(&ds))
+    ds.canvas_paint_keys.push(unsafe(ds.canvas_marker_keys.get_ptr(0u)[0]))
+    ui_internal::display_splice_canvas(&mut ds,before)
+    var buf=ColorBuffer.new(200u32,120u32)
+    var r=unsafe(Rasterizer.new(&raw mut buf))
+    var st=r.render(&ds.list)
+    if(st.drawn==0u32){return fail("canvas-xform-draw")}
+    var inside=raster_pixel(&buf,160u32,90u32)
+    if(inside.r!=255u8 || inside.g!=0u8 || inside.b!=0u8){return fail("canvas-xform-full")}
+    var corner=raster_pixel(&buf,30u32,30u32)
+    if(corner.r!=255u8 || corner.g!=0u8){return fail("canvas-xform-clip")}
+    var outside=raster_pixel(&buf,190u32,110u32)
+    if(outside.r==255u8 && outside.g==0u8 && outside.b==0u8){return fail("canvas-xform-outside")}
+    return true
+}
 func run_display() : bool {
     if(!painter_text_measure()) { return false }
     if(!node_commands()) { return false }
@@ -646,6 +680,7 @@ func run_display() : bool {
     if(!per_side_borders()) { return false }
     if(!shadow_extent()) { return false }
     if(!canvas_splice_clip()) { return false }
+    if(!canvas_splice_transform_clip()) { return false }
     if(!canvas_splice_two(false)) { return false }
     if(!canvas_splice_two(true)) { return false }
     if(!edit_overlay_transform()) { return false }

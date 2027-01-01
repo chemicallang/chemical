@@ -127,8 +127,11 @@ func transform_opacity_checks() : bool {
     {var g=p.push_transform(Transform2D.rotate(0.35f));p.rect(Rect.new(20.0f,20.0f,24.0f,12.0f),Color.rgba(220u8,20u8,20u8,255u8))}
     {var g=p.push_transform(Transform2D.scale(1.0f,0.5f));p.rect(Rect.new(4.0f,4.0f,8.0f,8.0f),Color.rgba(20u8,20u8,220u8,255u8))}
     {var g=p.push_opacity(0.5f);p.rect(Rect.new(40.0f,4.0f,12.0f,12.0f),Color.rgba(20u8,220u8,20u8,255u8))}
+    {var g=p.push_transform(Transform2D.translate(32.0f,46.0f).multiply(Transform2D.rotate(0.4f)));p.rounded_rect(Rect.new(-14.0f,-8.0f,28.0f,16.0f),5.0f,Color.rgba(240u8,160u8,30u8,255u8))}
     var b=ColorBuffer.new(64u32,64u32);var r=unsafe(Rasterizer.new(&raw mut b));var st=r.render(&ds.list);if(st.drawn==0u32){return fail("transform-draw")}
     var rot=raster_pixel(&b,25u32,32u32);if(rot.a==0u8){return fail("rotate-rect")}
+    var rround=raster_pixel(&b,32u32,46u32);if(rround.a!=255u8){return fail("rotate-rounded-center")}
+    var rcorner=raster_pixel(&b,46u32,54u32);if(rcorner.r>20u8){return fail("rotate-rounded-corner")}
     var op=raster_pixel(&b,44u32,8u32);if(op.a==0u8||op.a>=250u8){return fail("opacity")}
     var gds=DisplayState.new(4u32);gds.list.viewport=Size.new(64.0f,64.0f);var gp=unsafe(new_painter(&raw mut gds.list,&raw mut theme,Size.new(64.0f,64.0f)));{var g=gp.push_opacity(0.5f);gp.rect(Rect.new(4.0f,4.0f,20.0f,20.0f),Color.rgba(200u8,20u8,20u8,255u8));gp.rect(Rect.new(14.0f,4.0f,20.0f,20.0f),Color.rgba(200u8,20u8,20u8,255u8))};var gb=ColorBuffer.new(64u32,64u32);var gr=unsafe(Rasterizer.new(&raw mut gb));var _g=gr.render(&gds.list);var ov=raster_pixel(&gb,18u32,10u32);if(ov.a<110u8||ov.a>145u8){return fail("group-opacity")}
     var k:u32=0u32

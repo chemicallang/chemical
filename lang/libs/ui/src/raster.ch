@@ -872,6 +872,23 @@ public struct Rasterizer {
         }
     }
 
+    func rect_sdf(&self, p : Point, r : Rect, radius : float) : float {
+        var rad = radius
+        if(rad < 0.0f) { rad = 0.0f }
+        var lim = min32(r.w, r.h) * 0.5f
+        if(rad > lim) { rad = lim }
+        var cx = r.x + r.w * 0.5f
+        var cy = r.y + r.h * 0.5f
+        var hx = r.w * 0.5f
+        var hy = r.h * 0.5f
+        var qx = absf32(p.x - cx) - (hx - rad)
+        var qy = absf32(p.y - cy) - (hy - rad)
+        var ox = max32(qx, 0.0f)
+        var oy = max32(qy, 0.0f)
+        var outside = sqrt32(ox * ox + oy * oy)
+        var inside = min32(max32(qx, qy), 0.0f)
+        return outside + inside - rad
+    }
     func draw_rect_xform(&mut self, c : DisplayCommand) : bool {
         unsafe {
         var tr=c.transform;var det=tr.m[0]*tr.m[3]-tr.m[1]*tr.m[2];if(absf32(det)<0.000001f){return false}
@@ -882,14 +899,61 @@ public struct Rasterizer {
         if(x0>=x1||y0>=y1){return true}
         var inner_rect=Rect.zero();var has_inner=c.kind==DisplayCommandKind.Border
         if(has_inner){inner_rect=Rect.new(c.rect.x+c.width,c.rect.y+c.width,max32(0.0f,c.rect.w-2.0f*c.width),max32(0.0f,c.rect.h-2.0f*c.width))}
+        // Conservative interior/exterior classification: only the thin boundary
+        // band around the transformed shape needs 4x4 supersampling. Interior
+        // and far-outside pixels take the exact same full/zero coverage the
+        // 16-sample path would produce, without the 16x cost on large rotated
+        // fills (art canvas clouds, rotated cards, etc.).
+        var ic0x = tr.m[3] / det
+        var ic0y = (0.0f - tr.m[1]) / det
+        var ic1x = (0.0f - tr.m[2]) / det
+        var ic1y = tr.m[0] / det
+        var inv_sq = ic0x * ic0x + ic0y * ic0y + ic1x * ic1x + ic1y * ic1y
+        var sample_r = 0.375f * sqrt32(inv_sq) + 0.0005f
+        var eps = 0.0005f
+        var inner_r = max32(0.0f, c.radius - c.width)
         var y=y0
-        while(y<y1){var x=x0
-            while(x<x1){var cov=0u32;var sy:u32=0u32
-                while(sy<4u32){var sx:u32=0u32
-                    while(sx<4u32){var px=x as float+(sx as float+0.5f)/4.0f;var py=y as float+(sy as float+0.5f)/4.0f;var lp=self.inverse_point(tr,px,py);var inside=false
-                        if(c.radius>0.0f){inside=self.round_contains(lp,c.rect,c.radius)}else{inside=(lp.x>=c.rect.x&&lp.x<c.rect.x2()&&lp.y>=c.rect.y&&lp.y<c.rect.y2())}
-                        if(has_inner){var inn=false;if(c.radius>0.0f){inn=self.round_contains(lp,inner_rect,max32(0.0f,c.radius-c.width))}else{inn=(lp.x>=inner_rect.x&&lp.x<inner_rect.x2()&&lp.y>=inner_rect.y&&lp.y<inner_rect.y2())};if(inn){inside=false}}
-                        if(inside){cov=cov+1u32};sx=sx+1u32};sy=sy+1u32}
+        while(y<y1){
+            var yf = y as float
+            var x=x0
+            while(x<x1){
+                var xf = x as float
+                var lpc = self.inverse_point(tr, xf + 0.5f, yf + 0.5f)
+                var outer_d = self.rect_sdf(lpc, c.rect, c.radius)
+                var outer_out = outer_d > sample_r + eps
+                var outer_in = outer_d < (0.0f - sample_r - eps)
+                if(outer_out) {
+                    x = x + 1u32
+                    continue
+                }
+                var inner_hole = false
+                var inner_hole_all = false
+                if(has_inner) {
+                    var inner_d = self.rect_sdf(lpc, inner_rect, inner_r)
+                    if(inner_d < (0.0f - sample_r - eps)) { inner_hole_all = true }
+                }
+                if(inner_hole_all) {
+                    x = x + 1u32
+                    continue
+                }
+                var cov = 0u32
+                if(!has_inner && outer_in) {
+                    cov = 16u32
+                } else if(has_inner && outer_in) {
+                    var inner_d2 = self.rect_sdf(lpc, inner_rect, inner_r)
+                    if(inner_d2 > sample_r + eps) {
+                        cov = 16u32
+                    }
+                }
+                if(cov == 0u32 && !(outer_in && !has_inner)) {
+                    // Exact 4x4 coverage only near the boundary/corners.
+                    var sy:u32=0u32
+                    while(sy<4u32){var sx:u32=0u32
+                        while(sx<4u32){var px=xf+(sx as float+0.5f)/4.0f;var py=yf+(sy as float+0.5f)/4.0f;var lp=self.inverse_point(tr,px,py);var inside=false
+                            if(c.radius>0.0f){inside=self.round_contains(lp,c.rect,c.radius)}else{inside=(lp.x>=c.rect.x&&lp.x<c.rect.x2()&&lp.y>=c.rect.y&&lp.y<c.rect.y2())}
+                            if(has_inner){var inn=false;if(c.radius>0.0f){inn=self.round_contains(lp,inner_rect,inner_r)}else{inn=(lp.x>=inner_rect.x&&lp.x<inner_rect.x2()&&lp.y>=inner_rect.y&&lp.y<inner_rect.y2())};if(inn){inside=false}}
+                            if(inside){cov=cov+1u32};sx=sx+1u32};sy=sy+1u32}
+                }
                 if(cov>0u32){raster_blend(self.buffer,x,y,c.color,((cov*255u32)/16u32) as u8,c.opacity*self.opacity);self.stats.pixels=self.stats.pixels+1u64}
                 x=x+1u32};y=y+1u32}
         return true

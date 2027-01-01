@@ -3337,7 +3337,7 @@ func gtk_extra_button_cb(widget : *mut GtkWidget, event : *mut window::GdkEventB
         if((event.state & 0x8u32) != 0u32) { ev.modifiers |= window::MOD_ALT }
         gtk_host_event_window(hp, &ev, ew.id, false)
         gtk_widget_queue_draw(ew.area)
-        return 0
+        return 1
     }
 }
 @retained
@@ -3358,7 +3358,7 @@ public unsafe func gtk_extra_motion_cb(widget : *mut GtkWidget, event : *mut win
         ev.y = pt.y as int
         ev.button = window::MOUSE_LEFT
         gtk_host_event_window(hp, &ev, ew.id, false)
-        return 0
+        return 1
     }
 }
 @retained
@@ -3367,7 +3367,7 @@ public unsafe func gtk_extra_leave_cb(widget : *mut GtkWidget, event : *mut void
         var ew = data as *mut GtkExtraWindow
         if(ew == null || ew.host == null) { return 0 }
         host_reset_pointer_cursor(ew.host as *mut GtkHost, ew.id)
-        return 0
+        return 1
     }
 }
 
@@ -5018,7 +5018,7 @@ public unsafe func gtk_area_button(widget : *mut GtkWidget, event : *mut window:
         if((event.state & 0x4u32) != 0u32) { ev.modifiers |= window::MOD_CTRL }
         if((event.state & 0x8u32) != 0u32) { ev.modifiers |= window::MOD_ALT }
         gtk_host_event(host, &ev)
-        return 0
+        return 1
     }
 }
 @retained
@@ -5033,7 +5033,7 @@ public unsafe func gtk_area_motion(widget : *mut GtkWidget, event : *mut window:
         var s = host.scale
         if(s <= 0.0f || s != s) { s = 1.0f }
         var ev = window::Event.make(); ev.kind = window::EVENT_MOUSE_MOVE; ev.x = (event.x * s) as int; ev.y = (event.y * s) as int; ev.button = window::MOUSE_LEFT
-        gtk_host_event(host, &ev); return 0
+        gtk_host_event(host, &ev); return 1
     }
 }
 @retained
@@ -5042,7 +5042,7 @@ public unsafe func gtk_area_leave(widget : *mut GtkWidget, event : *mut void, da
         var host = data as *mut GtkHost
         if(host == null) { return 0 }
         host_reset_pointer_cursor(host, host.primary)
-        return 0
+        return 1
     }
 }
 @retained
@@ -5702,7 +5702,18 @@ public func <A> run_gtk_selected(app : &mut A, options : Options, selection : &u
     win.on_event(||(ev : &window::Event) => {
         unsafe {
             var hp = g_gtk_host as *mut GtkHost
-            if(hp != null) { gtk_host_event(hp, ev) }
+            if(hp != null) {
+                // Mouse input is owned by the drawing-area handlers below
+                // (they consume the event so GTK does not propagate a second
+                // copy to the toplevel window adapter with logical/window
+                // coordinates). Ignore any stray toplevel mouse copy here so
+                // pointer input can never be delivered twice or at half scale.
+                if(ev.kind == window::EVENT_MOUSE_DOWN || ev.kind == window::EVENT_MOUSE_UP ||
+                   ev.kind == window::EVENT_MOUSE_MOVE || ev.kind == window::EVENT_MOUSE_WHEEL) {
+                    return
+                }
+                gtk_host_event(hp, ev)
+            }
         }
     })
     // P3.5: intercept the raw GdkEventKey before the window adapter normalizes

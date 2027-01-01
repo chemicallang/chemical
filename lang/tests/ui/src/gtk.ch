@@ -491,7 +491,8 @@ func real_smoke() : bool {
     var zw=png_dim(zd.as_span(),16u); var zh=png_dim(zd.as_span(),20u)
     if(bw == 0u || bh == 0u || cw == 0u || ch == 0u || zw == 0u || zh == 0u){return fail("real-png-header")}
     if(bw != cw || bh != ch){return fail("real-click-size")}
-    if(zw >= bw){return fail("real-resize-size")}
+    // The plan resizes 320x240 -> 420x300, so the resized capture grows.
+    if(zw <= bw || zh <= bh){return fail("real-resize-size")}
     unsafe { printf("gtk real PASS clicks=%d updates=%d size=%dx%d resize=%dx%d\n", app.clicks as int, app.updates as int, bw as int, bh as int, zw as int, zh as int) }
     return true
 }

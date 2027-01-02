@@ -130,6 +130,10 @@ comptime const GDK_KEY_SPACE : int = 0x20
 comptime const GDK_KEY_RETURN : int = 0xFF0D
 comptime const GDK_SCROLL : int = 31
 comptime const GDK_SCROLL_SMOOTH : int = 4
+comptime const GDK_SCROLL_UP : int = 0
+comptime const GDK_SCROLL_DOWN : int = 1
+comptime const GDK_SCROLL_LEFT : int = 2
+comptime const GDK_SCROLL_RIGHT : int = 3
 
 // ATK role values (atk/atkobject.h). AT-SPI exposes a different role enum;
 // those names are what the probe checks.
@@ -3383,8 +3387,16 @@ public unsafe func gtk_extra_scroll_cb(widget : *mut GtkWidget, event : *mut win
         ev.kind = window::EVENT_MOUSE_WHEEL
         ev.x = pt.x as int
         ev.y = pt.y as int
-        ev.scroll_dx = (event.delta_x * 100.0) as int
-        ev.scroll_dy = (event.delta_y * 100.0) as int
+        // GTK3 mouse wheels on X11/Wayland commonly arrive as discrete
+        // directions with zero smooth deltas; map direction as well as deltas.
+        var sdx = event.delta_x * 100.0
+        var sdy = event.delta_y * 100.0
+        if(event.direction == GDK_SCROLL_UP) { sdy = 100.0 }
+        else if(event.direction == GDK_SCROLL_DOWN) { sdy = -100.0 }
+        else if(event.direction == GDK_SCROLL_LEFT) { sdx = -100.0 }
+        else if(event.direction == GDK_SCROLL_RIGHT) { sdx = 100.0 }
+        ev.scroll_dx = sdx as int
+        ev.scroll_dy = sdy as int
         gtk_host_event_window(hp, &ev, ew.id, false)
         return 1
     }
@@ -5053,7 +5065,15 @@ public unsafe func gtk_area_scroll(widget : *mut GtkWidget, event : *mut window:
         g_gtk_scroll_gdk_ok = true
         var s = host.scale
         if(s <= 0.0f || s != s) { s = 1.0f }
-        var ev = window::Event.make(); ev.kind = window::EVENT_MOUSE_WHEEL; ev.x = (event.x * s) as int; ev.y = (event.y * s) as int; ev.scroll_dx = (event.delta_x * 100.0) as int; ev.scroll_dy = (event.delta_y * 100.0) as int
+        var ev = window::Event.make(); ev.kind = window::EVENT_MOUSE_WHEEL; ev.x = (event.x * s) as int; ev.y = (event.y * s) as int
+        var sdx = event.delta_x * 100.0
+        var sdy = event.delta_y * 100.0
+        if(event.direction == GDK_SCROLL_UP) { sdy = 100.0 }
+        else if(event.direction == GDK_SCROLL_DOWN) { sdy = -100.0 }
+        else if(event.direction == GDK_SCROLL_LEFT) { sdx = -100.0 }
+        else if(event.direction == GDK_SCROLL_RIGHT) { sdx = 100.0 }
+        ev.scroll_dx = sdx as int
+        ev.scroll_dy = sdy as int
         gtk_host_event(host, &ev); return 1
     }
 }
@@ -5310,6 +5330,57 @@ public unsafe func gtk_host_test_hover_key(host : *mut GtkHost, k : Key) : bool 
         var rr = host_test_device_rect_for_key(hp, k)
         if(rr.w <= 0.0f || rr.h <= 0.0f) { return false }
         return gtk_host_put_motion(hp, rr.x + rr.w * 0.5f, rr.y + rr.h * 0.5f)
+    }
+}
+@retained
+public unsafe func gtk_host_test_scroll_dir(host : *mut GtkHost, x : float, y : float, direction : int) : bool {
+    unsafe {
+        var hp = host
+        if(hp == null || hp.area == null) { return false }
+        var gdkwin = window::gtk_widget_get_window(hp.area)
+        if(gdkwin == null) { return false }
+        g_gtk_scroll_gdk_ok = false
+        var ev = gdk_event_new(GDK_SCROLL)
+        if(ev == null) { return false }
+        var disp = window::gdk_display_get_default()
+        if(disp != null) {
+            var seat = gdk_display_get_default_seat(disp)
+            if(seat != null) {
+                var dev = gdk_seat_get_pointer(seat)
+                if(dev != null) { gdk_event_set_device(ev, dev) }
+            }
+        }
+        var s = ev as *mut window::GdkEventScroll
+        s.window = gdkwin
+        var _ref = g_object_ref(gdkwin as *mut void)
+        s.type_ = GDK_SCROLL
+        s.send_event = 1i8
+        s.time = 0u32
+        var sc = hp.scale
+        if(sc <= 0.0f || sc != sc) { sc = 1.0f }
+        var lx = x / sc
+        var ly = y / sc
+        s.x = lx as double
+        s.y = ly as double
+        s.state = 0u32
+        s.direction = direction
+        s.x_root = lx as double
+        s.y_root = ly as double
+        s.delta_x = 0.0
+        s.delta_y = 0.0
+        gtk_main_do_event(ev)
+        gdk_event_free(ev)
+        host_queue_draw(hp)
+        return true
+    }
+}
+
+@retained
+public unsafe func gtk_host_test_scroll_dir_center(host : *mut GtkHost, direction : int) : bool {
+    unsafe {
+        var hp = host
+        if(hp == null || hp.area == null) { return false }
+        return gtk_host_test_scroll_dir(hp, (hp.width as float) * 0.5f, (hp.height as float) * 0.5f, direction)
     }
 }
 public unsafe func gtk_host_test_scroll_center(host : *mut GtkHost, dx : float, dy : float) : bool {

@@ -1804,6 +1804,7 @@ func dash_ev_cb(data:*mut void) : int {
         else if(k==10u8){var ki=p[0].keyval as u32;var ck=g_dash_keys[ki as size_t];var okc=ui_native::gtk_host_test_click_key(host,ck);if(!okc){g_dash_ok=false};ui_native::gtk_host_test_flush(host)}
         else if(k==11u8){var hi=p[0].keyval as u32;var hk=g_dash_keys[hi as size_t];var okh=ui_native::gtk_host_test_hover_key(host,hk);if(!okh){g_dash_ok=false};ui_native::gtk_host_test_flush(host)}
         else if(k==12u8){var oks=ui_native::gtk_host_test_scroll_center(host,0.0f,p[0].dy);if(!oks){g_dash_ok=false};ui_native::gtk_host_test_flush(host)}
+        else if(k==14u8){var okd=ui_native::gtk_host_test_scroll_dir_center(host,p[0].keyval);if(!okd){g_dash_ok=false};ui_native::gtk_host_test_flush(host)}
         return 0
     }
 }
@@ -1903,7 +1904,8 @@ func dash_native_scroll() : bool {
     var app=ui_dashboard::DashboardApp.make();app.page=1u8
     ui_native::set_gtk_test_plan(dash_test_plan(1900u32))
     dash_sched(500u32,12u8,0.0f,0.0f,0,false,false,false,-100.0f)
-    dash_sched(900u32,12u8,0.0f,0.0f,0,false,false,false,-100.0f)
+    // Discrete Down event with zero smooth deltas (common on GTK3 X11/Wayland).
+    dash_sched(900u32,14u8,0.0f,0.0f,1,false,false,false,0.0f)
     var r=run_with(&mut app,dash_native_full_opts());ui_native::clear_gtk_test_plan()
     if(r is Result.Err || !g_dash_ok){return fail("dash-scroll-run")}
     if(!ui_native::gtk_scroll_gdk_ok()){return fail("dash-scroll-path")}

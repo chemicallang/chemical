@@ -239,8 +239,10 @@ public func scroll_by_hit(layout : &mut LayoutState, hit : &HitResult, dx : floa
     var Some(ai) = a else return Option.None<Key>()
     var n = node_at(layout, ai as size_t)
     var off = layout_scroll_offset(layout, n.key)
-    var nx = off.x + dx
-    var ny = off.y + dy
+    // UI scroll convention is negative for wheel-down/right, while layout
+    // offsets grow toward the content end.
+    var nx = off.x - dx
+    var ny = off.y - dy
     if(nx < 0.0f) { nx = 0.0f }
     if(ny < 0.0f) { ny = 0.0f }
     if(nx > n.scroll_max_x) { nx = n.scroll_max_x }

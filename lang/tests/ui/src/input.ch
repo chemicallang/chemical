@@ -207,7 +207,7 @@ func tab_checks() : bool {
 }
 func wheel_checks() : bool {
     headless_input_reset()
-    headless_input_wheel(100.0f, 120.0f, 20.0f, 30.0f, mods())
+    headless_input_wheel(100.0f, 120.0f, -20.0f, -30.0f, mods())
     var app = InputApp { updates:0u32, last_kind:EventKind.Frame, last_key:zeroed<Key>(), last_focus:Option.None<Key>(), last_scroll:Point.zero(), last_repeat:false, last_shift:false, last_code:KeyCode.Unknown }
     var r = run_headless(&mut app, options(400,240,1u32))
     if(r is Result.Err) { return fail("wheel-run") }
@@ -266,6 +266,10 @@ func scroll_10k_time() : bool {
     var h=hit_test(&ds,&ls,Point { x : 50.0f, y : 50.0f })
     if(h is Option.None) { return false }
     var Some(hv)=h else return false
+    var off0=ui_internal::layout_scroll_offset(&ls,key("sc"))
+    var _sd=ui_internal::scroll_by_hit(&mut ls,&hv,0.0f,-50.0f)
+    var off1=ui_internal::layout_scroll_offset(&ls,key("sc"))
+    if(off1.y <= off0.y) { return fail("scroll-wheel-direction") }
     var times:[5]i64; var t=0
     while(t<5) { var s=std::chrono::Instant.now(); var j=0u32; while(j<100u32){var _g=ui_internal::scroll_by_hit(&mut ls,&hv,0.5f,0.5f);j=j+1u32}; times[t]=s.elapsed().as_micros()/100i64; t=t+1 }
     var a=0; while(a<5){var b2=a+1; while(b2<5){if(times[b2]<times[a]){var x=times[a];times[a]=times[b2];times[b2]=x};b2=b2+1};a=a+1}

@@ -297,6 +297,10 @@ public struct Rasterizer {
     var layer_alpha : [8]float
     var layer_saved_opacity : [8]float
     var layer_count : u8
+    var clip_layer_buffers : vector<*mut ColorBuffer>
+    var clip_layer_saved : vector<*mut ColorBuffer>
+    var clip_layer_shapes : vector<Rect>
+    var clip_layer_radii : vector<float>
 
     public unsafe func new(buffer_ : *mut ColorBuffer) : Rasterizer {
         return Rasterizer.make(buffer_, true)
@@ -326,7 +330,9 @@ public struct Rasterizer {
         if(buffer_ != null) { unsafe { c = Rect.new(0.0f,0.0f,buffer_.width as float, buffer_.height as float) } }
         return Rasterizer { buffer : buffer_, stats : RasterStats { commands:0u32, drawn:0u32, skipped:0u32, clipped:0u32, pixels:0u64 }, clip:c, has_clip:true, opacity:1.0f, opacity_stack : zeroed<[16]float>(), opacity_count:0u8, use_simd : simd, image_simd : simd, atlas : null, mask_cache : null,
             layer_buffers : zeroed<[8]*mut ColorBuffer>(), layer_saved : zeroed<[8]*mut ColorBuffer>(),
-            layer_alpha : zeroed<[8]float>(), layer_saved_opacity : zeroed<[8]float>(), layer_count : 0u8 }
+            layer_alpha : zeroed<[8]float>(), layer_saved_opacity : zeroed<[8]float>(), layer_count : 0u8,
+            clip_layer_buffers : vector<*mut ColorBuffer>(), clip_layer_saved : vector<*mut ColorBuffer>(),
+            clip_layer_shapes : vector<Rect>(), clip_layer_radii : vector<float>() }
     }
 
     public func render(&mut self, list : &DisplayList) : RasterStats {
@@ -458,6 +464,97 @@ public struct Rasterizer {
         p.pixels.release();dealloc p;self.layer_buffers[i]=null;self.layer_saved[i]=null
         }
     }
+    func push_inactive_clip_layer(&mut self) {
+        self.clip_layer_buffers.push(null)
+        self.clip_layer_saved.push(null)
+        self.clip_layer_shapes.push(Rect.zero())
+        self.clip_layer_radii.push(0.0f)
+    }
+
+    // A rounded clip is an alpha coverage boundary, not merely a scissor.
+    // Render the balanced ClipPush/ClipPop subtree into an offscreen layer and
+    // composite that layer back through the analytic rounded-rect coverage.
+    // Radius-zero clips keep the old direct scissor path and allocate nothing.
+    func push_clip_layer(&mut self, c : DisplayCommand) {
+        if(c.radius <= 0.0f) { return }
+        if(self.buffer == null) { self.push_inactive_clip_layer(); return }
+        var xf = raster_rect_xf(c.rect, c.transform)
+        if(xf is Option.None || absf32(c.transform.m[1]) > 0.0001f || absf32(c.transform.m[2]) > 0.0001f) {
+            self.push_inactive_clip_layer()
+            return
+        }
+        var Some(shape) = xf else return
+        var sx = absf32(c.transform.m[0])
+        if(sx < 0.0001f) { sx = absf32(c.transform.m[3]) }
+        if(sx < 0.0001f) { sx = 1.0f }
+        var radius = c.radius * sx
+        if(!shape.is_finite() || shape.w <= 0.0f || shape.h <= 0.0f || radius <= 0.0f) {
+            self.push_inactive_clip_layer()
+            return
+        }
+        var w = 0u32
+        var h = 0u32
+        unsafe { w = self.buffer.width; h = self.buffer.height }
+        if((w as u64) * (h as u64) > 16777216u64) { self.push_inactive_clip_layer(); return }
+        unsafe {
+            var p = malloc(sizeof(ColorBuffer)) as *mut ColorBuffer
+            if(p == null) { self.push_inactive_clip_layer(); return }
+            memset(p as *mut void, 0u, sizeof(ColorBuffer))
+            p.width = w; p.height = h; p.stride = w * 4u32
+            p.pixels = vector<u8>(); p.pixels.resize((w as size_t) * (h as size_t) * 4u)
+            if(p.pixels.size() == 0u32) { dealloc p; self.push_inactive_clip_layer(); return }
+            p.clear()
+            self.clip_layer_buffers.push(p)
+            self.clip_layer_saved.push(self.buffer)
+            self.clip_layer_shapes.push(shape)
+            self.clip_layer_radii.push(radius)
+            self.buffer = p
+        }
+    }
+
+    func pop_clip_layer(&mut self, c : DisplayCommand) {
+        if(c.radius <= 0.0f || self.clip_layer_radii.size() == 0u) { return }
+        var i = self.clip_layer_radii.size() - 1u
+        unsafe {
+            var layer = self.clip_layer_buffers.get_ptr(i)[0]
+            var saved = self.clip_layer_saved.get_ptr(i)[0]
+            var shape = self.clip_layer_shapes.get_ptr(i)[0]
+            var radius = self.clip_layer_radii.get_ptr(i)[0]
+            self.clip_layer_buffers.erase(i)
+            self.clip_layer_saved.erase(i)
+            self.clip_layer_shapes.erase(i)
+            self.clip_layer_radii.erase(i)
+            if(layer == null || saved == null) { return }
+            self.buffer = saved
+            var clip = self.clip
+            var x0i = glyph_floor(max32(max32(clip.x, shape.x), 0.0f))
+            var y0i = glyph_floor(max32(max32(clip.y, shape.y), 0.0f))
+            var x1i = glyph_ceil(min32(min32(clip.x2(), shape.x2()), saved.width as float))
+            var y1i = glyph_ceil(min32(min32(clip.y2(), shape.y2()), saved.height as float))
+            if(x1i <= x0i || y1i <= y0i) { layer.pixels.release(); dealloc layer; return }
+            var x0 = x0i as u32; var y0 = y0i as u32
+            var x1 = x1i as u32; var y1 = y1i as u32
+            var y = y0
+            while(y < y1) {
+                var x = x0
+                while(x < x1) {
+                    var src = layer.pixel(x, y)
+                    if(src.a > 0u8) {
+                        var cov = raster_round_cov(x, y, shape, radius)
+                        if(cov > 0u8) {
+                            var straight = src.unpremultiply()
+                            raster_blend(saved, x, y, straight, cov, 1.0f)
+                        }
+                    }
+                    x = x + 1u32
+                }
+                y = y + 1u32
+            }
+            layer.pixels.release()
+            dealloc layer
+        }
+    }
+
     func draw_text_xform(&mut self, list : &DisplayList, c : DisplayCommand) : bool {
         if(self.atlas == null){return false}
         unsafe {
@@ -1370,8 +1467,8 @@ public struct Rasterizer {
         }
     }
     func draw_command(&mut self, list : &DisplayList, c : DisplayCommand) {
-        if(c.kind == DisplayCommandKind.ClipPush) { return }
-        if(c.kind == DisplayCommandKind.ClipPop) { return }
+        if(c.kind == DisplayCommandKind.ClipPush) { self.push_clip_layer(c); return }
+        if(c.kind == DisplayCommandKind.ClipPop) { self.pop_clip_layer(c); return }
         if(c.kind == DisplayCommandKind.Canvas) { return }
         if(c.kind == DisplayCommandKind.BackdropBlur) { self.apply_backdrop_blur(c); return }
         if(c.kind == DisplayCommandKind.Line) {

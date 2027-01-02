@@ -1626,15 +1626,29 @@ func display_build_node(state : &mut DisplayState, b : &ViewBuilder, layout : &L
         // horizontal scroll clip) while an ancestor's own clip stays fixed.
         var clip = parent_clip
         var has_clip = has_parent_clip
+        // The rectangle alone cannot describe a rounded overflow boundary. Keep
+        // the node-local shape/radius that owns this clip so the rasterizer can
+        // create the matching rounded coverage mask for the clipped subtree.
+        var own_clip_shape = Rect.zero()
+        var own_clip_radius = 0.0f
         if(n.has_clip) {
             var c = display_transform_rect(tr, n.clip)
             if(has_clip) { c = display_rect_intersect(c, parent_clip, true) }
             clip = c; has_clip = true
+            own_clip_shape = n.clip
+            var clip_border = max32(rs.border_left_width, rs.border_right_width)
+            clip_border = max32(clip_border, rs.border_top_width)
+            clip_border = max32(clip_border, rs.border_bottom_width)
+            own_clip_radius = max32(0.0f, rs.radius - clip_border)
         }
         if(n.spec.overflow == Overflow.Clip) {
             var c = display_transform_rect(tr, n.rect)
             if(has_clip) { c = display_rect_intersect(c, clip, true) }
             clip = c; has_clip = true
+            if(!n.has_clip) {
+                own_clip_shape = n.rect
+                own_clip_radius = max32(0.0f, rs.radius)
+            }
         }
         var visible = n.rect.is_finite() && n.rect.w > 0.0f && n.rect.h > 0.0f
         if(has_clip && !overlay_root) {
@@ -1694,7 +1708,12 @@ func display_build_node(state : &mut DisplayState, b : &ViewBuilder, layout : &L
             display_emit(&raw mut state.list, cptr)
         }
         if(has_clip) {
+            // The structural clip remains rectangular: every paint command still
+            // carries its exact scissor rect. Rounded subtree masking starts just
+            // before content so the node's own background, border and shadow are
+            // not double-covered by the same corner mask.
             var cp = display_empty_command(DisplayCommandKind.ClipPush)
+            cp.rect = own_clip_shape; cp.radius = 0.0f
             cp.clip = command_clip; cp.has_clip = true; cp.transform = tr
             display_emit(&raw mut state.list, cp)
         }
@@ -1765,6 +1784,13 @@ func display_build_node(state : &mut DisplayState, b : &ViewBuilder, layout : &L
                 }
             }
         }
+        var rounded_content_clip = own_clip_radius > 0.0f
+        if(rounded_content_clip) {
+            var rcp = display_empty_command(DisplayCommandKind.ClipPush)
+            rcp.rect = own_clip_shape; rcp.radius = own_clip_radius
+            rcp.clip = command_clip; rcp.has_clip = true; rcp.transform = tr
+            display_emit(&raw mut state.list, rcp)
+        }
         if(n.kind == ViewKind.RichText) {
             var _rglyphs = display_build_rich_run(state, textctx, b, theme, n, &rs, tr, clip, has_clip, opacity)
         } else if(layout_is_text(n.kind)) {
@@ -1822,6 +1848,11 @@ func display_build_node(state : &mut DisplayState, b : &ViewBuilder, layout : &L
             if(cp.kind != ViewKind.Overlay) { display_build_node(state, b, layout, theme, textctx, cur, tr, clip, has_clip, overlay_root) }
             cur = cp.next_sibling
         }
+        if(rounded_content_clip) {
+            var rcp_pop = display_empty_command(DisplayCommandKind.ClipPop)
+            rcp_pop.radius = own_clip_radius
+            display_emit(&raw mut state.list, rcp_pop)
+        }
         // Overlay children after normal flow, by layer bucket then tree order.
         var layer = 0u32
         while(layer < 5u32) {
@@ -1873,7 +1904,9 @@ func display_build_node(state : &mut DisplayState, b : &ViewBuilder, layout : &L
             display_emit(&raw mut state.list, display_empty_command(DisplayCommandKind.LayerPop))
         }
         if(has_clip) {
-            display_emit(&raw mut state.list, display_empty_command(DisplayCommandKind.ClipPop))
+            var clip_pop = display_empty_command(DisplayCommandKind.ClipPop)
+            clip_pop.radius = 0.0f
+            display_emit(&raw mut state.list, clip_pop)
         }
         if(has_node_transform) {
             display_emit(&raw mut state.list, display_empty_command(DisplayCommandKind.TransformPop))
@@ -2171,6 +2204,7 @@ public struct Painter {
     internal var has_clip : bool
     internal var opacity : float
     internal var clip_stack : [16]Rect
+    internal var clip_radius_stack : [16]float
     internal var transform_stack : [16]Transform2D
     internal var opacity_stack : [16]float
     internal var clip_count : u32
@@ -2194,7 +2228,9 @@ public struct Painter {
     }
     public func push_clip(&mut self, r : Rect, radius : float) : ClipGuard {
         if(self.clip_count >= 16u32) { return ClipGuard { owner : null, active : false } }
+        var shape = r
         self.clip_stack[self.clip_count as size_t] = self.clip
+        self.clip_radius_stack[self.clip_count as size_t] = radius
         self.clip_count = self.clip_count + 1u32
         // Place the clip in device space with the full transform in effect at
         // push time (translation included). A later transform must not drag it:
@@ -2203,7 +2239,7 @@ public struct Painter {
         if(self.has_clip) { r = ui_internal::display_rect_intersect(r, self.clip, true) }
         self.clip = r; self.has_clip = true
         var c = ui_internal::display_empty_command(ui_internal::DisplayCommandKind.ClipPush)
-        c.rect = r; c.radius = radius; c.clip = self.command_clip(); c.has_clip = true; c.transform = self.transform; c.opacity = self.opacity
+        c.rect = shape; c.radius = radius; c.clip = self.command_clip(); c.has_clip = true; c.transform = self.transform; c.opacity = self.opacity
         ui_internal::display_emit(self.list, c)
         return ClipGuard { owner : unsafe(&raw mut self), active : true }
     }
@@ -2457,8 +2493,11 @@ public struct Painter {
         if(self.clip_count == 0u32) { return }
         self.clip_count = self.clip_count - 1u32
         self.clip = self.clip_stack[self.clip_count as size_t]
+        var radius = self.clip_radius_stack[self.clip_count as size_t]
         if(self.clip_count == 0u32) { self.has_clip = false }
-        ui_internal::display_emit(self.list, ui_internal::display_empty_command(ui_internal::DisplayCommandKind.ClipPop))
+        var pop = ui_internal::display_empty_command(ui_internal::DisplayCommandKind.ClipPop)
+        pop.radius = radius
+        ui_internal::display_emit(self.list, pop)
     }
     internal func pop_opacity(&mut self) {
         if(self.opacity_count == 0u32) { return }
@@ -2499,6 +2538,7 @@ public unsafe func new_painter(list : *mut DisplayList, theme : *Theme, size : S
     return Painter { list : list, theme_ptr : theme, size_value : size,
         transform : Transform2D.identity(), clip : Rect.zero(),
         has_clip : false, opacity : 1.0f, clip_stack : zeroed<[16]Rect>(),
+        clip_radius_stack : zeroed<[16]float>(),
         transform_stack : zeroed<[16]Transform2D>(), opacity_stack : zeroed<[16]float>(),
         clip_count : 0u32, transform_count : 0u32, opacity_count : 0u32,
         text_ctx : null, has_text : false, state_ptr : null }

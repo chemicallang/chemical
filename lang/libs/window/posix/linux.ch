@@ -679,8 +679,8 @@ func linux_on_scroll(widget : *mut GtkWidget, event : *mut GdkEventScroll, data 
             ev.kind = EVENT_MOUSE_WHEEL
             ev.x = event.x as int
             ev.y = event.y as int
-            var sdx = (event.delta_x * 100.0) as float
-            var sdy = (event.delta_y * 100.0) as float
+            var sdx = (-(event.delta_x * 25.0)) as float
+            var sdy = (-(event.delta_y * 25.0)) as float
             if(event.direction == 0) { sdy = 100.0f }
             else if(event.direction == 1) { sdy = -100.0f }
             else if(event.direction == 2) { sdx = -100.0f }

@@ -134,6 +134,8 @@ comptime const GDK_SCROLL_UP : int = 0
 comptime const GDK_SCROLL_DOWN : int = 1
 comptime const GDK_SCROLL_LEFT : int = 2
 comptime const GDK_SCROLL_RIGHT : int = 3
+// GTK3's Wayland smooth-scroll path maps one smooth delta unit to ~25px.
+comptime const GDK_SMOOTH_SCROLL_SCALE : float = 25.0f
 
 // ATK role values (atk/atkobject.h). AT-SPI exposes a different role enum;
 // those names are what the probe checks.
@@ -3389,8 +3391,10 @@ public unsafe func gtk_extra_scroll_cb(widget : *mut GtkWidget, event : *mut win
         ev.y = pt.y as int
         // GTK3 mouse wheels on X11/Wayland commonly arrive as discrete
         // directions with zero smooth deltas; map direction as well as deltas.
-        var sdx = (event.delta_x * 100.0) as float
-        var sdy = (event.delta_y * 100.0) as float
+        // GTK smooth deltas are positive for wheel-down/right; our UI scroll
+        // convention is negative for wheel-down, so negate and convert to pixels.
+        var sdx = (-(event.delta_x * GDK_SMOOTH_SCROLL_SCALE as double)) as float
+        var sdy = (-(event.delta_y * GDK_SMOOTH_SCROLL_SCALE as double)) as float
         if(event.direction == GDK_SCROLL_UP) { sdy = 100.0f }
         else if(event.direction == GDK_SCROLL_DOWN) { sdy = -100.0f }
         else if(event.direction == GDK_SCROLL_LEFT) { sdx = -100.0f }
@@ -5066,8 +5070,8 @@ public unsafe func gtk_area_scroll(widget : *mut GtkWidget, event : *mut window:
         var s = host.scale
         if(s <= 0.0f || s != s) { s = 1.0f }
         var ev = window::Event.make(); ev.kind = window::EVENT_MOUSE_WHEEL; ev.x = (event.x * s) as int; ev.y = (event.y * s) as int
-        var sdx = (event.delta_x * 100.0) as float
-        var sdy = (event.delta_y * 100.0) as float
+        var sdx = (-(event.delta_x * GDK_SMOOTH_SCROLL_SCALE as double)) as float
+        var sdy = (-(event.delta_y * GDK_SMOOTH_SCROLL_SCALE as double)) as float
         if(event.direction == GDK_SCROLL_UP) { sdy = 100.0f }
         else if(event.direction == GDK_SCROLL_DOWN) { sdy = -100.0f }
         else if(event.direction == GDK_SCROLL_LEFT) { sdx = -100.0f }
@@ -5287,7 +5291,7 @@ public unsafe func gtk_host_test_scroll(host : *mut GtkHost, x : float, y : floa
         s.x_root = lx as double
         s.y_root = ly as double
         s.delta_x = 0.0
-        s.delta_y = (dy / 100.0) as double
+        s.delta_y = (-(dy / GDK_SMOOTH_SCROLL_SCALE as double)) as double
         gtk_main_do_event(ev)
         gdk_event_free(ev)
         host_queue_draw(hp)

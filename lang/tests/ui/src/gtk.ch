@@ -2336,7 +2336,7 @@ func settings_native_scroll() : bool {
     var app=ui_settings::SettingsApp.make();app.page=3u8
     unsafe{g_set_app=&raw mut app as *mut void}
     ui_native::set_gtk_test_plan(dash_test_plan(2200u32))
-    set_sched_scroll_click(600u32,key_of("security_delete",29u64),100.0f)
+    set_sched_scroll_click(600u32,key_of("security_delete",29u64),-100.0f)
     set_sched_snap(1100u32,0u32)
     var r=run_with(&mut app,settings_native_opts(720,500,2.0f));ui_native::clear_gtk_test_plan()
     if(r is Result.Err || !g_set_ok){return fail("settings-scroll-run")}

@@ -333,6 +333,39 @@ func measured_path() : bool {
     }
     return true
 }
+func index_shift_no_false_damage() : bool {
+    var theme=Theme.light()
+    var a=DisplayState.new(16u32); a.list.viewport=Size.new(1280.0f,800.0f)
+    var pa=unsafe(new_painter(&raw mut a.list,&raw mut theme,Size.new(1280.0f,800.0f)))
+    pa.rect(Rect.new(0.0f,0.0f,1280.0f,800.0f),Color.rgba(255u8,255u8,255u8,255u8))
+    var s1=vector<GradientStop>()
+    s1.push(GradientStop{offset:0.0f,color:Color.rgba(20u8,20u8,20u8,255u8)})
+    s1.push(GradientStop{offset:1.0f,color:Color.rgba(80u8,80u8,80u8,255u8)})
+    pa.gradient_rect(Rect.new(700.0f,80.0f,80.0f,80.0f),Gradient.Linear(Point.new(700.0f,80.0f),Point.new(700.0f,160.0f),s1))
+    var b=DisplayState.new(16u32); b.list.viewport=Size.new(1280.0f,800.0f)
+    var pb=unsafe(new_painter(&raw mut b.list,&raw mut theme,Size.new(1280.0f,800.0f)))
+    pb.rect(Rect.new(0.0f,0.0f,1280.0f,800.0f),Color.rgba(255u8,255u8,255u8,255u8))
+    var s0=vector<GradientStop>()
+    s0.push(GradientStop{offset:0.0f,color:Color.rgba(200u8,20u8,20u8,255u8)})
+    s0.push(GradientStop{offset:1.0f,color:Color.rgba(20u8,200u8,20u8,255u8)})
+    pb.gradient_rect(Rect.new(40.0f,80.0f,80.0f,80.0f),Gradient.Linear(Point.new(40.0f,80.0f),Point.new(40.0f,160.0f),s0))
+    var s1b=vector<GradientStop>()
+    s1b.push(GradientStop{offset:0.0f,color:Color.rgba(20u8,20u8,20u8,255u8)})
+    s1b.push(GradientStop{offset:1.0f,color:Color.rgba(80u8,80u8,80u8,255u8)})
+    pb.gradient_rect(Rect.new(700.0f,80.0f,80.0f,80.0f),Gradient.Linear(Point.new(700.0f,80.0f),Point.new(700.0f,160.0f),s1b))
+    var d=DamageState.new()
+    var _n0=damage_update(&a,&mut d,Size.new(1280.0f,800.0f),ThemeMode.Light,1.0f,true)
+    var n=damage_update(&b,&mut d,Size.new(1280.0f,800.0f),ThemeMode.Light,1.0f,false)
+    if(n==0u32){return fail("index-shift-no-damage")}
+    var i=0u32
+    while(i<n){
+        var pr=damage_present_rect(&d,i)
+        if(pr.x2()>650.0f && pr.x<800.0f && pr.y2()>60.0f && pr.y<180.0f){return fail("index-shift-false-damage")}
+        i=i+1u32
+    }
+    return true
+}
+
 func scaled_clip_bounds_checks() : bool {
     // A clipped command under a 2x transform must report its full device-space
     // damage bounds, not intersection with the command-space clip rect.
@@ -404,6 +437,7 @@ func run() : bool {
     if(!present_conversion_partial()){return false}
     if(!measured_path()){return false}
     if(!scaled_clip_bounds_checks()){return false}
+    if(!index_shift_no_false_damage()){return false}
     if(!hover_clip_shift_not_full()){return false}
     return true
 }

@@ -497,7 +497,62 @@ func damage_hash_style(h : u64, s : TextStyle) : u64 {
     x = mask_mix(x, s.features.stylistic_set as u64)
     return x
 }
-func display_command_signature(c : DisplayCommand, shape : bool) : u64 {
+func damage_hash_path(h : u64, path : &Path) : u64 {
+    var hh = mask_mix(h, path.fill_rule as u64)
+    unsafe {
+        var i : size_t = 0u
+        while(i < path.commands.size()) {
+            var cmd = path.commands.get_ptr(i)[0]
+            var tag : u64 = 0u64
+            switch(cmd) {
+                MoveTo(p)=>{tag=1u64;hh=damage_hash_f32(hh,p.x);hh=damage_hash_f32(hh,p.y)}
+                MoveBy(p)=>{tag=2u64;hh=damage_hash_f32(hh,p.x);hh=damage_hash_f32(hh,p.y)}
+                LineTo(p)=>{tag=3u64;hh=damage_hash_f32(hh,p.x);hh=damage_hash_f32(hh,p.y)}
+                LineBy(p)=>{tag=4u64;hh=damage_hash_f32(hh,p.x);hh=damage_hash_f32(hh,p.y)}
+                HorizontalTo(x)=>{tag=5u64;hh=damage_hash_f32(hh,x)}
+                HorizontalBy(x)=>{tag=6u64;hh=damage_hash_f32(hh,x)}
+                VerticalTo(y)=>{tag=7u64;hh=damage_hash_f32(hh,y)}
+                VerticalBy(y)=>{tag=8u64;hh=damage_hash_f32(hh,y)}
+                QuadTo(a,b)=>{tag=9u64;hh=damage_hash_f32(hh,a.x);hh=damage_hash_f32(hh,a.y);hh=damage_hash_f32(hh,b.x);hh=damage_hash_f32(hh,b.y)}
+                QuadBy(a,b)=>{tag=10u64;hh=damage_hash_f32(hh,a.x);hh=damage_hash_f32(hh,a.y);hh=damage_hash_f32(hh,b.x);hh=damage_hash_f32(hh,b.y)}
+                CubicTo(a,b,d)=>{tag=11u64;hh=damage_hash_f32(hh,a.x);hh=damage_hash_f32(hh,a.y);hh=damage_hash_f32(hh,b.x);hh=damage_hash_f32(hh,b.y);hh=damage_hash_f32(hh,d.x);hh=damage_hash_f32(hh,d.y)}
+                CubicBy(a,b,d)=>{tag=12u64;hh=damage_hash_f32(hh,a.x);hh=damage_hash_f32(hh,a.y);hh=damage_hash_f32(hh,b.x);hh=damage_hash_f32(hh,b.y);hh=damage_hash_f32(hh,d.x);hh=damage_hash_f32(hh,d.y)}
+                SmoothQuadTo(p)=>{tag=13u64;hh=damage_hash_f32(hh,p.x);hh=damage_hash_f32(hh,p.y)}
+                SmoothQuadBy(p)=>{tag=14u64;hh=damage_hash_f32(hh,p.x);hh=damage_hash_f32(hh,p.y)}
+                SmoothCubicTo(a,b)=>{tag=15u64;hh=damage_hash_f32(hh,a.x);hh=damage_hash_f32(hh,a.y);hh=damage_hash_f32(hh,b.x);hh=damage_hash_f32(hh,b.y)}
+                SmoothCubicBy(a,b)=>{tag=16u64;hh=damage_hash_f32(hh,a.x);hh=damage_hash_f32(hh,a.y);hh=damage_hash_f32(hh,b.x);hh=damage_hash_f32(hh,b.y)}
+                ArcTo(rx,ry,rot,large,sweep,p)=>{tag=17u64;hh=damage_hash_f32(hh,rx);hh=damage_hash_f32(hh,ry);hh=damage_hash_f32(hh,rot);hh=mask_mix(hh,(if_bool_u64(large)));hh=mask_mix(hh,(if_bool_u64(sweep)));hh=damage_hash_f32(hh,p.x);hh=damage_hash_f32(hh,p.y)}
+                ArcBy(rx,ry,rot,large,sweep,p)=>{tag=18u64;hh=damage_hash_f32(hh,rx);hh=damage_hash_f32(hh,ry);hh=damage_hash_f32(hh,rot);hh=mask_mix(hh,(if_bool_u64(large)));hh=mask_mix(hh,(if_bool_u64(sweep)));hh=damage_hash_f32(hh,p.x);hh=damage_hash_f32(hh,p.y)}
+                Close()=>{tag=19u64}
+            }
+            hh = mask_mix(hh, tag)
+            i = i + 1u
+        }
+    }
+    return hh
+}
+func if_bool_u64(b : bool) : u64 { if(b) { return 1u64 } return 0u64 }
+func damage_hash_gradient(h : u64, g : &Gradient) : u64 {
+    var hh = h
+    switch(g) {
+        Linear(a,b,stops)=>{
+            hh = mask_mix(hh, 1u64)
+            hh = damage_hash_f32(hh,a.x); hh = damage_hash_f32(hh,a.y)
+            hh = damage_hash_f32(hh,b.x); hh = damage_hash_f32(hh,b.y)
+            hh = mask_mix(hh, stops.size() as u64)
+            unsafe { var i:size_t=0u; while(i<stops.size()){ var st=stops.get_ptr(i)[0]; hh=damage_hash_f32(hh,st.offset); hh=mask_mix(hh,st.color.r as u64); hh=mask_mix(hh,st.color.g as u64); hh=mask_mix(hh,st.color.b as u64); hh=mask_mix(hh,st.color.a as u64); i=i+1u } }
+        }
+        Radial(c,r,stops)=>{
+            hh = mask_mix(hh, 2u64)
+            hh = damage_hash_f32(hh,c.x); hh = damage_hash_f32(hh,c.y); hh = damage_hash_f32(hh,r)
+            hh = mask_mix(hh, stops.size() as u64)
+            unsafe { var i:size_t=0u; while(i<stops.size()){ var st=stops.get_ptr(i)[0]; hh=damage_hash_f32(hh,st.offset); hh=mask_mix(hh,st.color.r as u64); hh=mask_mix(hh,st.color.g as u64); hh=mask_mix(hh,st.color.b as u64); hh=mask_mix(hh,st.color.a as u64); i=i+1u } }
+        }
+    }
+    return hh
+}
+
+func display_command_signature(c : DisplayCommand, shape : bool, list : &DisplayList) : u64 {
     var h : u64 = 1469598103934665603u64
     h = mask_mix(h, c.kind as u64)
     h = damage_hash_rect(h, c.rect, !shape)
@@ -519,9 +574,17 @@ func display_command_signature(c : DisplayCommand, shape : bool) : u64 {
     h = damage_hash_f32(h, c.baseline)
     h = mask_mix(h, c.layer as u64)
     h = mask_mix(h, c.z as u64)
-    h = mask_mix(h, c.path_index as u64)
-    h = mask_mix(h, c.gradient_index as u64)
     h = mask_mix(h, damage_bool_u64(c.has_path_gradient))
+    if(c.kind == DisplayCommandKind.Path && (c.path_index as size_t) < list.paths.size()) {
+        h = damage_hash_path(h, unsafe(&*list.paths.get_ptr(c.path_index as size_t)))
+    } else if(c.kind == DisplayCommandKind.Gradient) {
+        if((c.gradient_index as size_t) < list.gradients.size()) {
+            h = damage_hash_gradient(h, unsafe(&*list.gradients.get_ptr(c.gradient_index as size_t)))
+        }
+        if(c.has_path_gradient && (c.path_index as size_t) < list.paths.size()) {
+            h = damage_hash_path(h, unsafe(&*list.paths.get_ptr(c.path_index as size_t)))
+        }
+    }
     h = mask_mix(h, damage_bool_u64(c.text_transformed))
     h = mask_mix(h, c.stroke_cap as u64)
     h = mask_mix(h, c.stroke_join as u64)
@@ -535,7 +598,8 @@ func display_command_signature(c : DisplayCommand, shape : bool) : u64 {
     h = damage_hash_f32(h, c.nine_slice.dst_right); h = damage_hash_f32(h, c.nine_slice.dst_bottom)
     h = mask_mix(h, damage_bool_u64(c.nine_slice.tile_center))
     h = mask_mix(h, c.icon.index() as u64)
-    h = mask_mix(h, c.glyph_start as u64)
+    // Do not hash glyph_start: inserting/removing glyphs earlier in the frame
+    // shifts every later text run's index and falsely damages the whole scene.
     h = mask_mix(h, c.glyph_count as u64)
     return h
 }
@@ -688,8 +752,8 @@ func damage_build_track(st : &DisplayState, viewport : Size) : DamageTrack {
         var i : size_t = 0u
         while(i < n) {
             var c = st.list.commands.get_ptr(i)[0]
-            tr.sigs.push(display_command_signature(c, false))
-            tr.shapes.push(display_command_signature(c, true))
+            tr.sigs.push(display_command_signature(c, false, &st.list))
+            tr.shapes.push(display_command_signature(c, true, &st.list))
             tr.rects.push(c.rect)
             tr.transforms.push(c.transform)
             tr.clips.push(c.clip)

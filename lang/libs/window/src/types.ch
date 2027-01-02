@@ -128,8 +128,8 @@ public struct Event {
     var key : int    // key: platform key code (VK on Windows, GDK keyval on Linux)
     var key_char : uchar // printable character for EVENT_CHAR
     var modifiers : int  // MOD_* bit flags
-    var scroll_dx : int  // wheel: horizontal delta in pixels (x/y stay cursor position)
-    var scroll_dy : int  // wheel: vertical delta in pixels
+    var scroll_dx : float  // wheel: horizontal delta in pixels (fractional for touchpads)
+    var scroll_dy : float  // wheel: vertical delta in pixels (fractional for touchpads)
 
     @make
     func make() : Event {
@@ -141,8 +141,8 @@ public struct Event {
             key : 0,
             key_char : 0,
             modifiers : 0,
-            scroll_dx : 0,
-            scroll_dy : 0
+            scroll_dx : 0.0f,
+            scroll_dy : 0.0f
         }
     }
 }

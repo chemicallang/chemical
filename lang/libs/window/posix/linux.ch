@@ -162,6 +162,7 @@ public comptime const GDK_POINTER_MOTION_MASK : int = 1 << 2
 public comptime const GDK_BUTTON_PRESS_MASK : int = 1 << 8
 public comptime const GDK_BUTTON_RELEASE_MASK : int = 1 << 9
 public comptime const GDK_SCROLL_MASK : int = 1 << 21
+public comptime const GDK_SMOOTH_SCROLL_MASK : int = 1 << 23
 public comptime const GDK_ENTER_NOTIFY_MASK : int = 1 << 12
 public comptime const GDK_LEAVE_NOTIFY_MASK : int = 1 << 13
 
@@ -678,14 +679,14 @@ func linux_on_scroll(widget : *mut GtkWidget, event : *mut GdkEventScroll, data 
             ev.kind = EVENT_MOUSE_WHEEL
             ev.x = event.x as int
             ev.y = event.y as int
-            var sdx = event.delta_x * 100.0
-            var sdy = event.delta_y * 100.0
-            if(event.direction == 0) { sdy = 100.0 }
-            else if(event.direction == 1) { sdy = -100.0 }
-            else if(event.direction == 2) { sdx = -100.0 }
-            else if(event.direction == 3) { sdx = 100.0 }
-            ev.scroll_dx = sdx as int
-            ev.scroll_dy = sdy as int
+            var sdx = (event.delta_x * 100.0) as float
+            var sdy = (event.delta_y * 100.0) as float
+            if(event.direction == 0) { sdy = 100.0f }
+            else if(event.direction == 1) { sdy = -100.0f }
+            else if(event.direction == 2) { sdx = -100.0f }
+            else if(event.direction == 3) { sdx = 100.0f }
+            ev.scroll_dx = sdx
+            ev.scroll_dy = sdy
             ev.modifiers = 0
             if((event.state & 0x1u32) != 0u32) { ev.modifiers |= MOD_SHIFT }
             if((event.state & 0x4u32) != 0u32) { ev.modifiers |= MOD_CTRL }
@@ -798,7 +799,7 @@ public unsafe func window_create(w : *mut NativeWindow) : std::Result<std::Unit,
             w.widget,
             GDK_KEY_PRESS_MASK | GDK_KEY_RELEASE_MASK | GDK_POINTER_MOTION_MASK |
             GDK_BUTTON_PRESS_MASK | GDK_BUTTON_RELEASE_MASK | GDK_SCROLL_MASK |
-            GDK_ENTER_NOTIFY_MASK | GDK_LEAVE_NOTIFY_MASK
+            GDK_SMOOTH_SCROLL_MASK | GDK_ENTER_NOTIFY_MASK | GDK_LEAVE_NOTIFY_MASK
         ) }
 
         // min/max constraints

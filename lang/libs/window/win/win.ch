@@ -775,7 +775,7 @@ func win_window_proc(hwnd : HWND, msg : UINT, wp : WPARAM, lp : LPARAM) : LRESUL
                 var _ok = ScreenToClient(hwnd, &raw mut pt)
                 ev.x = pt.x
                 ev.y = pt.y
-                ev.scroll_dy = ((wp as DWORD) >> 16) as int // wheel delta
+                ev.scroll_dy = (((wp as DWORD) >> 16) as int) as float // wheel delta
                 ev.modifiers = current_modifiers()
                 ctx.event_cb(ctx.user_data, &raw mut ev)
             }

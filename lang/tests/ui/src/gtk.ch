@@ -1902,14 +1902,17 @@ func dash_native_scroll() : bool {
     if(!have_display()){unsafe{printf("gtk dashboard-scroll BLOCKED no display\n")};return true}
     dash_reset_events();ui_internal::style_store_reset()
     var app=ui_dashboard::DashboardApp.make();app.page=1u8
-    ui_native::set_gtk_test_plan(dash_test_plan(1900u32))
+    ui_native::set_gtk_test_plan(dash_test_plan(2300u32))
     dash_sched(500u32,12u8,0.0f,0.0f,0,false,false,false,-100.0f)
     // Discrete Down event with zero smooth deltas (common on GTK3 X11/Wayland).
     dash_sched(900u32,14u8,0.0f,0.0f,1,false,false,false,0.0f)
+    // Fractional smooth deltas from laptop touchpads must not truncate to zero.
+    dash_sched(1300u32,12u8,0.0f,0.0f,0,false,false,false,-0.5f)
+    dash_sched(1600u32,12u8,0.0f,0.0f,0,false,false,false,-0.5f)
     var r=run_with(&mut app,dash_native_full_opts());ui_native::clear_gtk_test_plan()
     if(r is Result.Err || !g_dash_ok){return fail("dash-scroll-run")}
     if(!ui_native::gtk_scroll_gdk_ok()){return fail("dash-scroll-path")}
-    if(app.table_offset<199.0f || app.table_offset>201.0f){unsafe{printf("gtk dashboard-scroll offset=%.1f\n",app.table_offset as double)};return fail("dash-scroll-offset")}
+    if(app.table_offset<200.5f || app.table_offset>201.5f){unsafe{printf("gtk dashboard-scroll offset=%.2f\n",app.table_offset as double)};return fail("dash-scroll-offset")}
     unsafe{printf("gtk dashboard-scroll PASS offset=%.1f gdk=%d\n",app.table_offset as double,ui_native::gtk_scroll_gdk_ok() as int)}
     return true
 }

@@ -64,7 +64,7 @@ public func mapping_checks() : bool {
 
     var wheel = window::Event.make()
     wheel.kind = window::EVENT_MOUSE_WHEEL; wheel.x = 30; wheel.y = 40
-    wheel.scroll_dy = 100
+    wheel.scroll_dy = 100.0f
     var wm = ui_native::map_window_event(&wheel, 1.0f)
     var we = ui_native::option_event(wm, ue)
     if(we.kind != EventKind.Scroll || we.scroll_dy != 100.0f) { return fail("map-wheel") }

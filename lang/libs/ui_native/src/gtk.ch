@@ -340,7 +340,7 @@ public func map_window_event(ev : &window::Event, scale : float) : Option<UiEven
         scroll_dx : 0.0f, scroll_dy : 0.0f,
         key_code : KeyCode.Unknown, key_repeat : false, text_value : ""
     }
-    if(kind == EventKind.Scroll) { out.scroll_dx = ev.scroll_dx as float; out.scroll_dy = ev.scroll_dy as float }
+    if(kind == EventKind.Scroll) { out.scroll_dx = ev.scroll_dx; out.scroll_dy = ev.scroll_dy }
     if(kind == EventKind.KeyDown || kind == EventKind.KeyUp) { out.key_code = key_from_gdk(ev.key) }
     return Option.Some<UiEvent>(out)
 }
@@ -3124,7 +3124,7 @@ func host_extra_create(hp : *mut GtkHost, id : WindowId) : *mut GtkExtraWindow {
             gtk_widget_set_vexpand(area, 1)
         }
         gtk_widget_set_can_focus(area, 1)
-        window::gtk_widget_add_events(area, window::GDK_BUTTON_PRESS_MASK | window::GDK_BUTTON_RELEASE_MASK | window::GDK_POINTER_MOTION_MASK | window::GDK_SCROLL_MASK | window::GDK_KEY_PRESS_MASK | window::GDK_KEY_RELEASE_MASK | window::GDK_ENTER_NOTIFY_MASK | window::GDK_LEAVE_NOTIFY_MASK)
+        window::gtk_widget_add_events(area, window::GDK_BUTTON_PRESS_MASK | window::GDK_BUTTON_RELEASE_MASK | window::GDK_POINTER_MOTION_MASK | window::GDK_SCROLL_MASK | window::GDK_SMOOTH_SCROLL_MASK | window::GDK_KEY_PRESS_MASK | window::GDK_KEY_RELEASE_MASK | window::GDK_ENTER_NOTIFY_MASK | window::GDK_LEAVE_NOTIFY_MASK)
         var _draw = window::g_signal_connect_data(area as *mut void, "draw\0" as *char, gtk_extra_draw_cb as *mut void, ew as *mut void, null, 0)
         var _bp = window::g_signal_connect_data(area as *mut void, "button-press-event\0" as *char, gtk_extra_press_cb as *mut void, ew as *mut void, null, 0)
         var _br = window::g_signal_connect_data(area as *mut void, "button-release-event\0" as *char, gtk_extra_release_cb as *mut void, ew as *mut void, null, 0)
@@ -3389,14 +3389,14 @@ public unsafe func gtk_extra_scroll_cb(widget : *mut GtkWidget, event : *mut win
         ev.y = pt.y as int
         // GTK3 mouse wheels on X11/Wayland commonly arrive as discrete
         // directions with zero smooth deltas; map direction as well as deltas.
-        var sdx = event.delta_x * 100.0
-        var sdy = event.delta_y * 100.0
-        if(event.direction == GDK_SCROLL_UP) { sdy = 100.0 }
-        else if(event.direction == GDK_SCROLL_DOWN) { sdy = -100.0 }
-        else if(event.direction == GDK_SCROLL_LEFT) { sdx = -100.0 }
-        else if(event.direction == GDK_SCROLL_RIGHT) { sdx = 100.0 }
-        ev.scroll_dx = sdx as int
-        ev.scroll_dy = sdy as int
+        var sdx = (event.delta_x * 100.0) as float
+        var sdy = (event.delta_y * 100.0) as float
+        if(event.direction == GDK_SCROLL_UP) { sdy = 100.0f }
+        else if(event.direction == GDK_SCROLL_DOWN) { sdy = -100.0f }
+        else if(event.direction == GDK_SCROLL_LEFT) { sdx = -100.0f }
+        else if(event.direction == GDK_SCROLL_RIGHT) { sdx = 100.0f }
+        ev.scroll_dx = sdx
+        ev.scroll_dy = sdy
         gtk_host_event_window(hp, &ev, ew.id, false)
         return 1
     }
@@ -5066,14 +5066,14 @@ public unsafe func gtk_area_scroll(widget : *mut GtkWidget, event : *mut window:
         var s = host.scale
         if(s <= 0.0f || s != s) { s = 1.0f }
         var ev = window::Event.make(); ev.kind = window::EVENT_MOUSE_WHEEL; ev.x = (event.x * s) as int; ev.y = (event.y * s) as int
-        var sdx = event.delta_x * 100.0
-        var sdy = event.delta_y * 100.0
-        if(event.direction == GDK_SCROLL_UP) { sdy = 100.0 }
-        else if(event.direction == GDK_SCROLL_DOWN) { sdy = -100.0 }
-        else if(event.direction == GDK_SCROLL_LEFT) { sdx = -100.0 }
-        else if(event.direction == GDK_SCROLL_RIGHT) { sdx = 100.0 }
-        ev.scroll_dx = sdx as int
-        ev.scroll_dy = sdy as int
+        var sdx = (event.delta_x * 100.0) as float
+        var sdy = (event.delta_y * 100.0) as float
+        if(event.direction == GDK_SCROLL_UP) { sdy = 100.0f }
+        else if(event.direction == GDK_SCROLL_DOWN) { sdy = -100.0f }
+        else if(event.direction == GDK_SCROLL_LEFT) { sdx = -100.0f }
+        else if(event.direction == GDK_SCROLL_RIGHT) { sdx = 100.0f }
+        ev.scroll_dx = sdx
+        ev.scroll_dy = sdy
         gtk_host_event(host, &ev); return 1
     }
 }
@@ -5887,7 +5887,7 @@ public func <A> run_gtk_selected(app : &mut A, options : Options, selection : &u
             gtk_widget_set_vexpand(area, 1)
         }
         var _ = window::g_signal_connect_data(area as *mut void, "draw\0" as *char, gtk_draw_cb as *mut void, &raw mut host as *mut void, null, 0)
-        window::gtk_widget_add_events(area, window::GDK_BUTTON_PRESS_MASK | window::GDK_BUTTON_RELEASE_MASK | window::GDK_POINTER_MOTION_MASK | window::GDK_SCROLL_MASK | window::GDK_KEY_PRESS_MASK | window::GDK_KEY_RELEASE_MASK | window::GDK_ENTER_NOTIFY_MASK | window::GDK_LEAVE_NOTIFY_MASK)
+        window::gtk_widget_add_events(area, window::GDK_BUTTON_PRESS_MASK | window::GDK_BUTTON_RELEASE_MASK | window::GDK_POINTER_MOTION_MASK | window::GDK_SCROLL_MASK | window::GDK_SMOOTH_SCROLL_MASK | window::GDK_KEY_PRESS_MASK | window::GDK_KEY_RELEASE_MASK | window::GDK_ENTER_NOTIFY_MASK | window::GDK_LEAVE_NOTIFY_MASK)
         var _abp = window::g_signal_connect_data(area as *mut void, "button-press-event\0" as *char, gtk_area_press as *mut void, &raw mut host as *mut void, null, 0)
         var _abr = window::g_signal_connect_data(area as *mut void, "button-release-event\0" as *char, gtk_area_release as *mut void, &raw mut host as *mut void, null, 0)
         var _amm = window::g_signal_connect_data(area as *mut void, "motion-notify-event\0" as *char, gtk_area_motion as *mut void, &raw mut host as *mut void, null, 0)

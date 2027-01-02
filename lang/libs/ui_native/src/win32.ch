@@ -264,7 +264,7 @@ public func map_window_event(ev : &window::Event, scale : float) : Option<UiEven
         scroll_dx : 0.0f, scroll_dy : 0.0f,
         key_code : KeyCode.Unknown, key_repeat : false, text_value : ""
     }
-    if(kind == EventKind.Scroll) { out.scroll_dx = ev.scroll_dx as float; out.scroll_dy = ev.scroll_dy as float }
+    if(kind == EventKind.Scroll) { out.scroll_dx = ev.scroll_dx; out.scroll_dy = ev.scroll_dy }
     if(kind == EventKind.KeyDown || kind == EventKind.KeyUp) { out.key_code = map_vk(ev.key) }
     return Option.Some<UiEvent>(out)
 }
@@ -1426,7 +1426,7 @@ func win32_host_on_wheel_window(host : *mut Win32Host, window_id : WindowId, hwn
         ev.x = pt.x as int
         ev.y = pt.y as int
         var scrolled = (delta * 100) / 120
-        if(msg == WIN32_WM_MOUSEHWHEEL) { ev.scroll_dx = scrolled } else { ev.scroll_dy = scrolled }
+        if(msg == WIN32_WM_MOUSEHWHEEL) { ev.scroll_dx = scrolled as float } else { ev.scroll_dy = scrolled as float }
         var mods = 0
         if((window::GetKeyState(0x10) & 0x8000) != 0) { mods = mods | window::MOD_SHIFT }
         if((window::GetKeyState(0x11) & 0x8000) != 0) { mods = mods | window::MOD_CTRL }
